@@ -1633,4 +1633,10 @@ export default {
 	"{shell} in {folder}": "{folder} で {shell}",
 	"couldn't start": "起動できませんでした",
 	"didn't start": "起動しませんでした",
+	"Close others": "他を閉じる",
+	"Close tabs to the right": "右側のタブを閉じる",
+	"Middle-click": "中クリック",
+	"New tab": "新しいタブ",
+	"Open a file…": "ファイルを開く…",
+	"Reopen closed tab": "閉じたタブを開き直す",
 } satisfies Record<string, string>;

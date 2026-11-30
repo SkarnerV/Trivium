@@ -1,10 +1,11 @@
 import { type ReactNode, useRef, useState } from "react";
-import type { SessionView } from "../../shared/protocol.ts";
-import { CloseIcon, CodeIcon, MoreIcon } from "../icons.tsx";
-import { liveChanges, type PanelView, panelViews, shownView } from "../panels.ts";
-import { closePanelView, closePreview, selectPreview, setState, useStore } from "../store.ts";
-import { ContextMenu } from "./ContextMenu.tsx";
+import type { ReaderFile, SessionView } from "../../shared/protocol.ts";
+import { BranchIcon, ChartIcon, CloseIcon, CodeIcon, EyeIcon, FileIcon, FolderIcon, GlobeIcon, ImageIcon, MoreIcon, PenIcon, ServerIcon, UndoIcon } from "../icons.tsx";
+import { fileTabKey, liveChanges, orderTabs, type PanelView, panelViews, shownView } from "../panels.ts";
+import { pickPreview, reopenPanelTab, selectPreview, setState, showPanelView, useStore } from "../store.ts";
+import { ContextMenu, type MenuEntry } from "./ContextMenu.tsx";
 import { FilesBody } from "./FilesPanel.tsx";
+import { PanelTabs, type TabSpec } from "./PanelTabs.tsx";
 import { hasSource, PreviewBody, previewMenu } from "./PreviewPanel.tsx";
 import { Resizer } from "./Resizer.tsx";
 import { ReviewBody } from "./ReviewPanel.tsx";
@@ -15,46 +16,28 @@ import { t } from "../i18n.tsx";
 
 const VIEW_NAMES: Record<PanelView, string> = { git: "Source Control", files: "Files", preview: "Preview", services: "Services", review: "Review" };
 
-/**
- * One tab in the panel's head: a name, and only what it has to say beside it, a count or a dot for how its services
- * are doing. Closed by its own button or a middle click, as a browser's are. One with no `onClose` stays.
- */
-function PanelTab({ name, mono, title, badge, mark, current, onSelect, onClose }: {
-	name: string;
-	/** A file's name, in the code font. */
-	mono?: boolean;
-	title?: string;
-	/** A dot after the name. */
-	mark?: ReactNode;
-	/** A count beside the name, such as Source Control's changed files. */
-	badge?: number;
-	current: boolean;
-	onSelect: () => void;
-	onClose?: () => void;
-}) {
-	return (
-		<div
-			className="panel-tab"
-			aria-current={current}
-			title={title ?? name}
-			onAuxClick={(event) => {
-				if (event.button !== 1) return;
-				event.preventDefault();
-				onClose?.();
-			}}
-		>
-			<button type="button" role="tab" aria-selected={current} className="panel-tab-name" onClick={onSelect}>
-				<span className={`ellipsis${mono ? " mono" : ""}`}>{name}</span>
-				{badge ? <span className="panel-tab-badge">{badge}</span> : null}
-				{mark}
-			</button>
-			{onClose && (
-				<button type="button" className="panel-tab-close" aria-label={t("Close {name}", { name })} title={t("Close")} onClick={onClose}>
-					<CloseIcon size={10} width={2.4} />
-				</button>
-			)}
-		</div>
-	);
+const VIEW_ICONS: Record<PanelView, () => ReactNode> = {
+	git: () => <BranchIcon size={14} />,
+	files: () => <FolderIcon size={14} />,
+	preview: () => <EyeIcon size={14} />,
+	services: () => <ServerIcon size={14} />,
+	review: () => <PenIcon size={14} />,
+};
+
+/** Code's views, as the New tab menu offers them. */
+const CODE_VIEWS: PanelView[] = ["git", "files", "services"];
+
+function fileIcon(file: ReaderFile) {
+	if (file.kind === "web") return <GlobeIcon size={14} />;
+	if (file.kind === "diagram") return <ChartIcon size={14} />;
+	if (file.kind === "image") return <ImageIcon size={14} />;
+	return <FileIcon size={14} />;
+}
+
+/** The More menu's entries for a file, without the last part, which opens another file. */
+function fileMenu(path: string, file: ReaderFile): MenuEntry[] {
+	const entries = previewMenu(path, file);
+	return entries.slice(0, entries.lastIndexOf("separator"));
 }
 
 /**
@@ -67,9 +50,11 @@ export function ChangesPanel({ view }: { view: SessionView }) {
 	const git = useStore((s) => s.git[view.path]);
 	const servicesTone = useServicesTone(view.path);
 	const picked = useStore((s) => s.panelTab[view.path]);
-	const tabs = useStore((s) => s.panelTabs[view.path]);
+	const open = useStore((s) => s.panelTabs[view.path]);
+	const order = useStore((s) => s.panelOrder[view.path]);
+	const lastClosed = useStore((s) => s.panelClosed[view.path]?.at(-1));
 	const previews = useStore((s) => s.previews[view.path]);
-	const views = panelViews(view, tabs);
+	const views = panelViews(view, open);
 	const tab = shownView(views, picked);
 	const files = previews?.files ?? [];
 	const file = files.find((f) => f.id === previews?.active) ?? files.at(-1);
@@ -84,41 +69,60 @@ export function ChangesPanel({ view }: { view: SessionView }) {
 			setState((s) => ({ panelTab: { ...s.panelTab, [view.path]: next } }));
 			then?.();
 		});
+
+	const tabs = orderTabs(
+		views.flatMap((name): TabSpec[] =>
+			name === "preview" && files.length
+				? files.map((each) => ({
+						key: fileTabKey(each.path),
+						name: each.name,
+						title: each.rel,
+						icon: fileIcon(each),
+						mono: each.kind !== "web" && each.kind !== "diagram",
+						current: tab === "preview" && each.id === file?.id,
+						select: () => pick("preview", () => selectPreview(view.path, each.id)),
+						closable: true,
+						menu: fileMenu(view.path, each),
+					}))
+				: [
+						{
+							key: name,
+							name: t(VIEW_NAMES[name]),
+							icon: VIEW_ICONS[name](),
+							badge: name === "git" ? changedCount(git) : undefined,
+							mark:
+								name === "services" && servicesTone ? (
+									<span className={`panel-tab-dot ${servicesTone}`} role="img" aria-label={t(servicesTone === "bad" ? "Something stopped" : "Running")} />
+								) : undefined,
+							current: tab === name,
+							select: () => pick(name),
+							closable: name !== "review",
+						},
+					],
+		),
+		order,
+	);
+
+	const newTab: MenuEntry[] = [
+		...(view.app === "code"
+			? CODE_VIEWS.map((name) => ({ label: t(VIEW_NAMES[name]), icon: VIEW_ICONS[name](), checked: views.includes(name), onSelect: () => showPanelView(view.path, name) }))
+			: []),
+		{ label: t("Open a file…"), icon: <FileIcon size={14} />, onSelect: () => void pickPreview(view.path) },
+		"separator",
+		{
+			label: t("Reopen closed tab"),
+			icon: <UndoIcon size={14} />,
+			hint: lastClosed ? (lastClosed.kind === "view" ? t(VIEW_NAMES[lastClosed.view]) : lastClosed.name) : undefined,
+			disabled: !lastClosed,
+			onSelect: () => reopenPanelTab(view.path),
+		},
+	];
+
 	return (
 		<aside className="changes" aria-label={t(VIEW_NAMES[tab])}>
 			<Resizer target="panel" />
 			<div className={`panel-head${tab === "preview" ? " is-flush" : ""}`}>
-				<div className="panel-tabs" role="tablist" aria-label={t("Panel views")}>
-					{views.flatMap((name) =>
-						name === "preview" && files.length
-							? files.map((open) => (
-									<PanelTab
-										key={open.id}
-										name={open.name}
-										title={open.rel}
-										mono
-										current={tab === "preview" && open.id === file?.id}
-										onSelect={() => pick("preview", () => selectPreview(view.path, open.id))}
-										onClose={() => closePreview(view.path, open.id)}
-									/>
-								))
-							: [
-									<PanelTab
-										key={name}
-										name={t(VIEW_NAMES[name])}
-										badge={name === "git" ? changedCount(git) : undefined}
-										mark={
-											name === "services" && servicesTone ? (
-												<span className={`panel-tab-dot ${servicesTone}`} role="img" aria-label={t(servicesTone === "bad" ? "Something stopped" : "Running")} />
-											) : undefined
-										}
-										current={tab === name}
-										onSelect={() => pick(name)}
-										onClose={name === "review" ? undefined : () => closePanelView(view.path, name)}
-									/>,
-								],
-					)}
-				</div>
+				<PanelTabs path={view.path} tabs={tabs} newTab={newTab} />
 				<div className="panel-tools">
 					{tab === "preview" && file && hasSource(file) && (
 						<button
@@ -148,7 +152,6 @@ export function ChangesPanel({ view }: { view: SessionView }) {
 							<MoreIcon size={16} />
 						</button>
 					)}
-					<span className="panel-sep" aria-hidden="true" />
 					<button
 						type="button"
 						className="icon-btn"

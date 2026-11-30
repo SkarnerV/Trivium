@@ -41,6 +41,42 @@ export function panelViews(view: Pick<SessionView, "app" | "changes">, open: Pan
 	return open?.length ? open : ["git", "files"];
 }
 
+/** A closed panel tab, enough to open it again: a view, or a file by its path (a web page by its address). */
+export type ClosedTab = { kind: "view"; view: PanelView } | { kind: "file"; path: string; name: string; web: boolean };
+
+/** How many closed tabs a session remembers. */
+export const CLOSED_TABS = 10;
+
+/** A file's tab key, by its path, which stays the same when the file is opened again. */
+export function fileTabKey(path: string): string {
+	return `file:${path}`;
+}
+
+/**
+ * Tabs in the order the user dragged them into. Tabs the order doesn't name, such as ones opened since, keep their
+ * own order after the rest, as a browser opens a new tab at the end.
+ */
+export function orderTabs<T extends { key: string }>(tabs: T[], order: string[] | undefined): T[] {
+	if (!order?.length) return tabs;
+	const rank = new Map(order.map((key, index) => [key, index]));
+	const known = tabs.filter((tab) => rank.has(tab.key)).sort((a, b) => rank.get(a.key)! - rank.get(b.key)!);
+	return [...known, ...tabs.filter((tab) => !rank.has(tab.key))];
+}
+
+/** The keys with one moved to a new index, as a drag leaves them. */
+export function moveTab(keys: string[], key: string, to: number): string[] {
+	const rest = keys.filter((other) => other !== key);
+	if (rest.length === keys.length) return keys;
+	const at = Math.max(0, Math.min(to, rest.length));
+	return [...rest.slice(0, at), key, ...rest.slice(at)];
+}
+
+/** Remembers a closed tab, most recent last, once each and at most `CLOSED_TABS`. */
+export function withClosed(closed: ClosedTab[] | undefined, tab: ClosedTab): ClosedTab[] {
+	const same = (other: ClosedTab) => (other.kind === "view" && tab.kind === "view" ? other.view === tab.view : other.kind === "file" && tab.kind === "file" && other.path === tab.path);
+	return [...(closed ?? []).filter((other) => !same(other)), tab].slice(-CLOSED_TABS);
+}
+
 /** The tab showing: the one the user picked while it is open, else the last one. */
 export function shownView(views: PanelView[], picked: PanelView | undefined): PanelView {
 	return picked && views.includes(picked) ? picked : views.at(-1)!;

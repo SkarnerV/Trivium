@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { panelFor, panelOpen, panelViews, shownView, workingDocument } from "../src/renderer/panels.ts";
+import { CLOSED_TABS, fileTabKey, moveTab, orderTabs, panelFor, panelOpen, panelViews, shownView, withClosed, workingDocument } from "../src/renderer/panels.ts";
 import type { FileChange, Run, SessionView, Step } from "../src/shared/protocol.ts";
 
 const change = (path: string, status: FileChange["status"] = "modified") => ({ path, status }) as FileChange;
@@ -63,4 +63,31 @@ test("the file the session edited last wins, open documents or not", () => {
 	assert.equal(workingDocument(steps, true), "b.tex");
 	assert.equal(workingDocument(steps, false), "b.tex");
 	assert.equal(workingDocument([...runs(step("edit", "a.md")), ...runs(step("write", "b.md"))], false), "b.md");
+});
+
+test("tabs keep the order they were dragged into; ones opened since go at the end", () => {
+	const tabs = ["git", "files", fileTabKey("/p/a.ts"), "services"].map((key) => ({ key }));
+	assert.deepEqual(orderTabs(tabs, undefined), tabs);
+	const order = ["services", fileTabKey("/p/a.ts"), "git", "files"];
+	assert.deepEqual(orderTabs(tabs, order).map((tab) => tab.key), order);
+	// A tab the order doesn't know goes last; one the order names but that is closed is skipped.
+	const opened = [...tabs, { key: fileTabKey("/p/b.ts") }].filter((tab) => tab.key !== "files");
+	assert.deepEqual(orderTabs(opened, order).map((tab) => tab.key), ["services", fileTabKey("/p/a.ts"), "git", fileTabKey("/p/b.ts")]);
+});
+
+test("a drag moves one tab to its new place", () => {
+	assert.deepEqual(moveTab(["a", "b", "c", "d"], "a", 2), ["b", "c", "a", "d"]);
+	assert.deepEqual(moveTab(["a", "b", "c", "d"], "d", 0), ["d", "a", "b", "c"]);
+	assert.deepEqual(moveTab(["a", "b"], "b", 9), ["a", "b"]);
+	assert.deepEqual(moveTab(["a", "b"], "x", 0), ["a", "b"]);
+});
+
+test("closed tabs are remembered once each, the latest last, up to a limit", () => {
+	let closed = withClosed(undefined, { kind: "view", view: "files" });
+	closed = withClosed(closed, { kind: "file", path: "/p/a.ts", name: "a.ts", web: false });
+	closed = withClosed(closed, { kind: "view", view: "files" });
+	assert.deepEqual(closed.map((tab) => (tab.kind === "view" ? tab.view : tab.path)), ["/p/a.ts", "files"]);
+	for (let i = 0; i < 20; i++) closed = withClosed(closed, { kind: "file", path: `/p/${i}`, name: String(i), web: false });
+	assert.equal(closed.length, CLOSED_TABS);
+	assert.equal(closed.at(-1)?.kind === "file" && closed.at(-1)?.path, "/p/19");
 });

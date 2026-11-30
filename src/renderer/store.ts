@@ -27,7 +27,7 @@ import type {
 } from "../shared/protocol.ts";
 import { type Locale, resolveLocale, setLocale, t } from "../shared/i18n.ts";
 import type { PermissionModeId } from "../shared/permissions.ts";
-import { type PanelView, panelViews, shownView } from "./panels.ts";
+import { type ClosedTab, fileTabKey, type PanelView, panelViews, shownView, withClosed } from "./panels.ts";
 import type { DrawnDiagram } from "./preview.ts";
 import type { SubagentTarget } from "./components/Subagents.tsx";
 import { type Split, placeInSplit, showInSplit, visibleSessions, withoutSessions } from "./split.ts";
@@ -72,6 +72,10 @@ export interface State {
 	panelTabs: Record<string, PanelView[]>;
 	/** The panel tab the user picked for each session; unset shows the last one. */
 	panelTab: Record<string, PanelView>;
+	/** The order the user dragged each session's panel tabs into, by tab key; tabs it doesn't name go after, as opened. */
+	panelOrder: Record<string, string[]>;
+	/** Each session's closed panel tabs, last closed last, to open again. */
+	panelClosed: Record<string, ClosedTab[]>;
 	/** Sessions showing the summary cards beside the conversation. */
 	/** The subagent whose own session shows in a drawer beside each session's thread. */
 	subagentShown: Record<string, SubagentTarget>;
@@ -171,6 +175,8 @@ let state: State = {
 	changesHidden: {},
 	panelTabs: {},
 	panelTab: {},
+	panelOrder: {},
+	panelClosed: {},
 	subagentShown: {},
 	previews: {},
 	followed: {},
@@ -653,6 +659,40 @@ export function closePreview(path: string, id: string): void {
 	if (!getState().previews[path]?.files.length) closePanelView(path, "preview");
 }
 
+/**
+ * Closes panel tabs by key, as their close buttons, middle clicks and menu do: views by name, files by
+ * `fileTabKey`. Each is remembered to open again, except a drawn diagram, which has no file to open.
+ */
+export function closePanelTabs(path: string, keys: string[]): void {
+	for (const key of keys) {
+		const file = getState().previews[path]?.files.find((open) => fileTabKey(open.path) === key);
+		let closed: ClosedTab | undefined;
+		if (file) {
+			if (file.kind !== "diagram") closed = { kind: "file", path: file.path, name: file.name, web: file.kind === "web" };
+			closePreview(path, file.id);
+		} else if (!key.startsWith("file:")) {
+			closed = { kind: "view", view: key as PanelView };
+			closePanelView(path, key as PanelView);
+		}
+		if (closed) setState((s) => ({ panelClosed: { ...s.panelClosed, [path]: withClosed(s.panelClosed[path], closed) } }));
+	}
+}
+
+/** Opens the last closed tab again, where it was when the order remembers it. */
+export function reopenPanelTab(path: string): void {
+	const last = getState().panelClosed[path]?.at(-1);
+	if (!last) return;
+	setState((s) => ({ panelClosed: { ...s.panelClosed, [path]: (s.panelClosed[path] ?? []).slice(0, -1) } }));
+	if (last.kind === "view") showPanelView(path, last.view);
+	else if (last.web) openWebPreview(path, last.path);
+	else void openPreview(path, last.path);
+}
+
+/** Keeps the order the user dragged a session's panel tabs into. */
+export function setPanelOrder(path: string, keys: string[]): void {
+	setState((s) => ({ panelOrder: { ...s.panelOrder, [path]: keys } }));
+}
+
 /** Puts a file's new state in place of its old one, wherever it is open; `id` is the one it had. */
 function replacePreview(id: string, file: ReaderFile): void {
 	setState((s) => ({
@@ -1121,6 +1161,8 @@ export async function deleteSessions(paths: string[]): Promise<void> {
 		dialogs: s.dialogs.filter((dialog) => !gone.has(dialog.sessionPath)),
 		changesHidden: Object.fromEntries(Object.entries(s.changesHidden).filter(([path]) => !gone.has(path))),
 		panelTabs: Object.fromEntries(Object.entries(s.panelTabs).filter(([path]) => !gone.has(path))),
+		panelOrder: Object.fromEntries(Object.entries(s.panelOrder).filter(([path]) => !gone.has(path))),
+		panelClosed: Object.fromEntries(Object.entries(s.panelClosed).filter(([path]) => !gone.has(path))),
 		followed: Object.fromEntries(Object.entries(s.followed).filter(([path]) => !gone.has(path))),
 		subagentShown: Object.fromEntries(Object.entries(s.subagentShown).filter(([path]) => !gone.has(path))),
 		pinnedSessions: Object.fromEntries(Object.entries(s.pinnedSessions).filter(([path]) => !gone.has(path))),

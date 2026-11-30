@@ -1633,4 +1633,10 @@ export default {
 	"{shell} in {folder}": "在 {folder} 中使用 {shell}",
 	"couldn't start": "无法启动",
 	"didn't start": "未启动",
+	"Close others": "关闭其他",
+	"Close tabs to the right": "关闭右侧标签页",
+	"Middle-click": "中键点击",
+	"New tab": "新标签页",
+	"Open a file…": "打开文件…",
+	"Reopen closed tab": "重新打开关闭的标签页",
 } satisfies Record<string, string>;

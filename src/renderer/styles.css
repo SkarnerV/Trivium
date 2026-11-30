@@ -8263,8 +8263,21 @@ body.resizing * {
 
 /* The Code panel's head: the views open in it as tabs, as a browser holds pages; Preview shows its file edge to edge. */
 
+/*
+ * The panel's tabs, as a browser's: they sit on the tray-colored strip, and the current one is the page's own white,
+ * joined to it by curved feet. The others part with short hairlines and light up on hover.
+ */
 .panel-head:has(.panel-tabs) {
-	padding-left: 6px;
+	align-items: flex-end;
+	gap: 6px;
+	padding: 0 10px 0 0;
+	border-bottom: 0;
+	background: var(--tray);
+	box-shadow: inset 0 -1px var(--line);
+}
+
+.panel-head:has(.panel-tabs) .panel-tools {
+	align-self: center;
 }
 
 .panel-head.is-flush {
@@ -8272,44 +8285,126 @@ body.resizing * {
 }
 
 .panel-tabs {
+	position: relative;
 	flex: 1;
 	min-width: 0;
 	align-self: stretch;
 	display: flex;
+	align-items: flex-end;
+	padding-left: 10px;
 	overflow-x: auto;
+	overflow-y: hidden;
 	scrollbar-width: none;
+}
+
+.panel-tabs::-webkit-scrollbar {
+	display: none;
 }
 
 .panel-tab {
 	position: relative;
-	flex: none;
+	flex: 0 1 176px;
+	min-width: 40px;
+	height: 40px;
 	display: flex;
-	align-items: center;
-	gap: 2px;
-	max-width: 200px;
-	padding: 0 4px 0 10px;
+	padding: 6px 2px 0;
+	border-radius: 10px 10px 0 0;
 	color: var(--ink-3);
+	container-type: inline-size;
+	touch-action: none;
+}
+
+/* A hairline before each tab, except beside the current one. */
+.panel-tab:not([aria-current="true"]) + .panel-tab:not([aria-current="true"])::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 18px;
+	width: 1px;
+	height: 14px;
+	background: var(--border);
 }
 
 .panel-tab[aria-current="true"] {
+	min-width: 112px;
+	background: #fff;
 	color: var(--ink);
+	z-index: 1;
 }
 
+.panel-tab[aria-current="true"]::before,
 .panel-tab[aria-current="true"]::after {
 	content: "";
 	position: absolute;
-	inset: auto 8px -1px 10px;
-	height: 1.5px;
-	border-radius: 1px;
-	background: var(--ink);
+	bottom: 0;
+	width: 10px;
+	height: 10px;
+}
+
+.panel-tab[aria-current="true"]::before {
+	left: -10px;
+	background: radial-gradient(circle at 0 0, transparent 9.5px, #fff 10px);
+}
+
+.panel-tab[aria-current="true"]::after {
+	right: -10px;
+	background: radial-gradient(circle at 100% 0, transparent 9.5px, #fff 10px);
+}
+
+.panel-tab-box {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	height: 28px;
+	border-radius: 8px;
+	transition: background 100ms ease;
+}
+
+.panel-tab:not([aria-current="true"]) .panel-tab-box:hover {
+	background: color-mix(in srgb, var(--tab) 70%, transparent);
+}
+
+.panel-tab-name {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	height: 28px;
+	padding: 0 4px 0 10px;
+	border: 0;
+	background: none;
+	color: inherit;
+	font-size: 12.5px;
+	font-weight: 500;
+	white-space: nowrap;
 }
 
 .panel-tab[aria-current="true"] .panel-tab-name {
 	font-weight: 550;
 }
 
-.panel-tab-name .mono {
+.panel-tab-icon {
+	flex: none;
+	display: grid;
+	color: var(--muted);
+}
+
+.panel-tab[aria-current="true"] .panel-tab-icon {
+	color: var(--accent);
+}
+
+.panel-tab-label.mono {
 	font-size: 12px;
+}
+
+.panel-tab-badge {
+	flex: none;
+	color: var(--ink-3);
+	font-size: 11px;
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
 }
 
 /* How the Services tab's services are doing, at a glance. */
@@ -8325,32 +8420,18 @@ body.resizing * {
 	background: var(--del);
 }
 
-.panel-tab-name {
-	min-width: 0;
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	padding: 6px 0;
-	border: 0;
-	background: none;
-	color: inherit;
-	font-size: 12.5px;
-	font-weight: 500;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-
 .panel-tab-close {
-	width: 18px;
-	height: 18px;
 	flex: none;
 	display: grid;
 	place-items: center;
+	width: 18px;
+	height: 18px;
+	margin-right: 6px;
+	padding: 0;
 	border: 0;
-	border-radius: 5px;
+	border-radius: 50%;
 	background: none;
-	color: var(--ink-4);
+	color: var(--ink-3);
 	opacity: 0;
 }
 
@@ -8362,6 +8443,60 @@ body.resizing * {
 
 .panel-tab-close:hover {
 	background: var(--tab);
+	color: var(--ink);
+}
+
+/* Too narrow for a name: the icon alone, centered, and no close button but on the current tab. */
+@container (max-width: 76px) {
+	.panel-tab-name {
+		justify-content: center;
+		padding: 0;
+	}
+
+	.panel-tab-label,
+	.panel-tab-badge {
+		display: none;
+	}
+
+	.panel-tab:not([aria-current="true"]) .panel-tab-close {
+		display: none;
+	}
+}
+
+/* A dragged tab lifts off the strip and follows the pointer; the others slide aside. */
+.panel-tab.dragging {
+	z-index: 2;
+	transition: none;
+}
+
+.panel-tab.dragging .panel-tab-box {
+	background: #fff;
+	box-shadow:
+		0 0 0 1px var(--edge),
+		0 8px 20px -6px rgba(23, 30, 51, 0.25);
+}
+
+.panel-tabs.is-dragging .panel-tab {
+	cursor: grabbing;
+}
+
+.panel-new-tab {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	margin: 0 0 6px 4px;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--muted);
+}
+
+.panel-new-tab:hover,
+.panel-new-tab[aria-expanded="true"] {
+	background: color-mix(in srgb, var(--tab) 70%, transparent);
 	color: var(--ink);
 }
 
@@ -8688,13 +8823,6 @@ body.resizing * {
  * Source Control and Files: one tab each, flat like the rest of the panel. Lists run edge to edge from one 16px
  * edge, sections part with a single hairline, and what a list picks opens below it in the same tab.
  */
-
-.panel-tab-badge {
-	color: var(--ink-3);
-	font-size: 11px;
-	font-weight: 500;
-	font-variant-numeric: tabular-nums;
-}
 
 .sc-body {
 	flex: 1;

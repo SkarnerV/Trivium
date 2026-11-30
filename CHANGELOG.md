@@ -2,6 +2,19 @@
 
 All notable changes to Trivium are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.16.0] - 2026-11-30
+
+### Added
+
+- **A start surface replaces the New Session dialog.** New session opens in the card with an optional first message, your recent projects with their branch, session count and last use, No project, and Open another folder. The session is made only when you start it, and sends the message if you wrote one. The sidebar's per-project buttons open it with that project picked, and it shows in place of the empty pane when no session is selected.
+- **Start a Code session in a new worktree.** In a git repository, a Code session can start on a new branch in a worktree checked out beside the project in `<repo>.worktrees/`. The worktree is made before the session, so a branch git refuses leaves no empty session behind.
+- **The agent can start, restart and stop your app.** Code sessions get a `launch` tool that does what the Launch button does. Start and restart open the same confirmation as the button, so you still confirm every launch, even in bypass mode, and restart stops the old app only once you confirm. The tool returns the app's address and latest output so the agent can check a fix worked.
+
+### Changed
+
+- **Code mode is cobalt.** Its lavender-tinted indigo becomes a cobalt accent on cool slate greys, so it sits apart from Research's teal and Write's amber. The app icon, taskbar icon and window background follow.
+- The sidebar header in every mode shows just the mode's name in its accent, without the icon tile.
+
 ## [0.15.0] - 2026-11-28
 
 ### Added

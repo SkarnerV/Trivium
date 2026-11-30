@@ -27,10 +27,10 @@ export function panelOpen(app: AppId, view: SessionView, hidden: boolean | undef
 
 /**
  * What the tabbed panel can show: Source Control (the repository's changes, commits and history, or outside one this
- * session's edits), the project's files, files open to read, what commands left running, or a document's edits to
- * accept or reject.
+ * session's edits), the project's files, files open to read, what commands left running, a document's edits to
+ * accept or reject, or the New tab page that opens the others.
  */
-export type PanelView = "git" | "files" | "preview" | "services" | "review";
+export type PanelView = "git" | "files" | "preview" | "services" | "review" | "newtab";
 
 /**
  * The views in a session's tabbed panel. Code's are the ones open as tabs, in the order they were opened, or Source
@@ -43,6 +43,64 @@ export function panelViews(view: Pick<SessionView, "app" | "changes">, open: Pan
 
 /** A closed panel tab, enough to open it again: a view, or a file by its path (a web page by its address). */
 export type ClosedTab = { kind: "view"; view: PanelView } | { kind: "file"; path: string; name: string; web: boolean };
+
+/**
+ * The keys of a session's panel tabs before the user's order: each view by its name, except Preview, which is a tab
+ * per file while it has files.
+ */
+export function panelKeys(views: PanelView[], files: string[]): string[] {
+	return views.flatMap((name) => (name === "preview" && files.length ? files.map(fileTabKey) : [name]));
+}
+
+/** The keys with one tab in another's place, as the New tab becomes what it opens; just without it when the other is there already. */
+export function replaceTab(keys: string[], from: string, to: string): string[] {
+	return keys.includes(to) ? keys.filter((key) => key !== from) : keys.map((key) => (key === from ? to : key));
+}
+
+/** A file the New tab's search found: its path in the project, and where the text starts in its name. */
+export interface FileMatch {
+	rel: string;
+	/** -1 when only its folders hold the text. */
+	at: number;
+}
+
+/** Files whose name holds the text, those starting with it first, then files whose folders hold it; at most `limit`. */
+export function matchFiles(files: string[], query: string, limit = 8): FileMatch[] {
+	const text = query.trim().toLowerCase();
+	if (!text) return [];
+	const found: (FileMatch & { rank: number })[] = [];
+	for (const rel of files) {
+		const at = rel
+			.slice(rel.lastIndexOf("/") + 1)
+			.toLowerCase()
+			.indexOf(text);
+		if (at >= 0) found.push({ rel, at, rank: at === 0 ? 0 : 1 });
+		else if (rel.toLowerCase().includes(text)) found.push({ rel, at: -1, rank: 2 });
+	}
+	found.sort((a, b) => a.rank - b.rank || a.rel.length - b.rel.length || a.rel.localeCompare(b.rel));
+	return found.slice(0, limit).map(({ rel, at }) => ({ rel, at }));
+}
+
+/**
+ * The address typed, as a URL, when it is a page on this computer, such as localhost:5173 or 127.0.0.1:8080/login.
+ * Anything else is a file name to look for: only local pages open in Preview, as the services serve them.
+ */
+export function localAddress(text: string): string | undefined {
+	const typed = text.trim();
+	if (!typed || /\s/.test(typed)) return undefined;
+	const scheme = /^https?:\/\//i.test(typed);
+	let url: URL;
+	try {
+		url = new URL(scheme ? typed : `http://${typed}`);
+	} catch {
+		return undefined;
+	}
+	const host = url.hostname.toLowerCase();
+	const local = host === "localhost" || host.endsWith(".localhost") || host === "127.0.0.1" || host === "[::1]" || host === "0.0.0.0";
+	// Without a scheme, a local name needs its port, or to be localhost itself, so a file such as "app.localhost.ts" isn't taken for one.
+	if (!local || (!scheme && !url.port && !/^localhost(\/|$)/i.test(typed))) return undefined;
+	return url.href;
+}
 
 /** How many closed tabs a session remembers. */
 export const CLOSED_TABS = 10;
@@ -73,8 +131,13 @@ export function moveTab(keys: string[], key: string, to: number): string[] {
 
 /** Remembers a closed tab, most recent last, once each and at most `CLOSED_TABS`. */
 export function withClosed(closed: ClosedTab[] | undefined, tab: ClosedTab): ClosedTab[] {
+	return [...withoutClosed(closed, tab), tab].slice(-CLOSED_TABS);
+}
+
+/** Forgets a closed tab, as opening it again does. */
+export function withoutClosed(closed: ClosedTab[] | undefined, tab: ClosedTab): ClosedTab[] {
 	const same = (other: ClosedTab) => (other.kind === "view" && tab.kind === "view" ? other.view === tab.view : other.kind === "file" && tab.kind === "file" && other.path === tab.path);
-	return [...(closed ?? []).filter((other) => !same(other)), tab].slice(-CLOSED_TABS);
+	return (closed ?? []).filter((other) => !same(other));
 }
 
 /** The tab showing: the one the user picked while it is open, else the last one. */

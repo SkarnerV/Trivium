@@ -27,7 +27,7 @@ import type {
 } from "../shared/protocol.ts";
 import { type Locale, resolveLocale, setLocale, t } from "../shared/i18n.ts";
 import type { PermissionModeId } from "../shared/permissions.ts";
-import { type ClosedTab, fileTabKey, type PanelView, panelViews, shownView, withClosed } from "./panels.ts";
+import { type ClosedTab, fileTabKey, orderTabs, panelKeys, type PanelView, panelViews, replaceTab, shownView, withClosed, withoutClosed } from "./panels.ts";
 import type { DrawnDiagram } from "./preview.ts";
 import type { SubagentTarget } from "./components/Subagents.tsx";
 import { type Split, placeInSplit, showInSplit, visibleSessions, withoutSessions } from "./split.ts";
@@ -76,6 +76,8 @@ export interface State {
 	panelOrder: Record<string, string[]>;
 	/** Each session's closed panel tabs, last closed last, to open again. */
 	panelClosed: Record<string, ClosedTab[]>;
+	/** The tab each session's New tab was opened from, to go back to when it closes: a view, and Preview's file. */
+	panelBack: Record<string, { view: PanelView; preview?: string }>;
 	/** Sessions showing the summary cards beside the conversation. */
 	/** The subagent whose own session shows in a drawer beside each session's thread. */
 	subagentShown: Record<string, SubagentTarget>;
@@ -177,6 +179,7 @@ let state: State = {
 	panelTab: {},
 	panelOrder: {},
 	panelClosed: {},
+	panelBack: {},
 	subagentShown: {},
 	previews: {},
 	followed: {},
@@ -670,12 +673,87 @@ export function closePanelTabs(path: string, keys: string[]): void {
 		if (file) {
 			if (file.kind !== "diagram") closed = { kind: "file", path: file.path, name: file.name, web: file.kind === "web" };
 			closePreview(path, file.id);
+		} else if (key === "newtab") {
+			closeNewTab(path);
 		} else if (!key.startsWith("file:")) {
 			closed = { kind: "view", view: key as PanelView };
 			closePanelView(path, key as PanelView);
 		}
 		if (closed) setState((s) => ({ panelClosed: { ...s.panelClosed, [path]: withClosed(s.panelClosed[path], closed) } }));
 	}
+}
+
+/** The keys of a session's panel tabs, in the order they show. */
+function shownKeys(s: State, path: string): string[] {
+	const keys = panelKeys(openViews(s, path), (s.previews[path]?.files ?? []).map((file) => file.path));
+	return orderTabs(
+		keys.map((key) => ({ key })),
+		s.panelOrder[path],
+	).map((tab) => tab.key);
+}
+
+/**
+ * Opens a session's New tab page, or goes to it when it is open already: there is one at a time. It remembers the
+ * tab it was opened from, to go back to when it closes.
+ */
+export function openNewTab(path: string): void {
+	const s = getState();
+	const showing = shownView(openViews(s, path), s.panelTab[path]);
+	const hidden = s.changesHidden[path] ?? false;
+	if (showing !== "newtab" && !hidden) {
+		const back = { view: showing, preview: showing === "preview" ? s.previews[path]?.active : undefined };
+		setState((now) => ({ panelBack: { ...now.panelBack, [path]: back } }));
+	}
+	transition("tab", () => showPanelView(path, "newtab"));
+}
+
+/** Closes the New tab, going back to the tab it was opened from while that is still open. It isn't remembered as closed. */
+function closeNewTab(path: string): void {
+	const back = getState().panelBack[path];
+	closePanelView(path, "newtab");
+	setState((s) => {
+		const { [path]: _, ...panelBack } = s.panelBack;
+		if (!back || s.changesHidden[path] || !openViews(s, path).includes(back.view)) return { panelBack };
+		const files = s.previews[path]?.files ?? [];
+		const preview = back.preview && files.some((file) => file.id === back.preview) ? { previews: { ...s.previews, [path]: { files, active: back.preview } } } : {};
+		return { panelBack, panelTab: { ...s.panelTab, [path]: back.view }, ...preview };
+	});
+}
+
+/**
+ * Opens a view, a project file or a local page from the New tab, which becomes it, in its place, as a browser's
+ * address bar does. One open already is gone to instead, and the New tab closes.
+ */
+export async function openFromNewTab(path: string, tab: ClosedTab): Promise<void> {
+	const before = shownKeys(getState(), path);
+	let key: string;
+	let view: PanelView;
+	let shown = tab;
+	if (tab.kind === "view") {
+		showPanelView(path, tab.view);
+		[key, view] = [tab.view, tab.view];
+	} else if (tab.web) {
+		openWebPreview(path, tab.path);
+		[key, view] = [fileTabKey(tab.path), "preview"];
+	} else {
+		const opened = await attempt(() => trivium.openReader(path, tab.path));
+		if (!opened) return;
+		showPreview(path, opened);
+		[key, view] = [fileTabKey(opened.path), "preview"];
+		shown = { ...tab, path: opened.path };
+	}
+	// Preview shows the file in its own transition; whichever lands first, the New tab is gone and the file's tab is picked.
+	setState((s) => {
+		const { [path]: _, ...panelBack } = s.panelBack;
+		const open: PanelView[] = openViews(s, path).filter((name) => name !== "newtab");
+		return {
+			panelBack,
+			panelTabs: { ...s.panelTabs, [path]: open.includes(view) ? open : [...open, view] },
+			panelTab: { ...s.panelTab, [path]: view },
+			panelOrder: { ...s.panelOrder, [path]: replaceTab(before, "newtab", key) },
+			panelClosed: { ...s.panelClosed, [path]: withoutClosed(s.panelClosed[path], shown) },
+		};
+	});
 }
 
 /** Opens the last closed tab again, where it was when the order remembers it. */
@@ -1163,6 +1241,7 @@ export async function deleteSessions(paths: string[]): Promise<void> {
 		panelTabs: Object.fromEntries(Object.entries(s.panelTabs).filter(([path]) => !gone.has(path))),
 		panelOrder: Object.fromEntries(Object.entries(s.panelOrder).filter(([path]) => !gone.has(path))),
 		panelClosed: Object.fromEntries(Object.entries(s.panelClosed).filter(([path]) => !gone.has(path))),
+		panelBack: Object.fromEntries(Object.entries(s.panelBack).filter(([path]) => !gone.has(path))),
 		followed: Object.fromEntries(Object.entries(s.followed).filter(([path]) => !gone.has(path))),
 		subagentShown: Object.fromEntries(Object.entries(s.subagentShown).filter(([path]) => !gone.has(path))),
 		pinnedSessions: Object.fromEntries(Object.entries(s.pinnedSessions).filter(([path]) => !gone.has(path))),

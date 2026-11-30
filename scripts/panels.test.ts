@@ -1,6 +1,22 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CLOSED_TABS, fileTabKey, moveTab, orderTabs, panelFor, panelOpen, panelViews, shownView, withClosed, workingDocument } from "../src/renderer/panels.ts";
+import {
+	CLOSED_TABS,
+	fileTabKey,
+	localAddress,
+	matchFiles,
+	moveTab,
+	orderTabs,
+	panelFor,
+	panelKeys,
+	panelOpen,
+	panelViews,
+	replaceTab,
+	shownView,
+	withClosed,
+	withoutClosed,
+	workingDocument,
+} from "../src/renderer/panels.ts";
 import type { FileChange, Run, SessionView, Step } from "../src/shared/protocol.ts";
 
 const change = (path: string, status: FileChange["status"] = "modified") => ({ path, status }) as FileChange;
@@ -90,4 +106,46 @@ test("closed tabs are remembered once each, the latest last, up to a limit", () 
 	for (let i = 0; i < 20; i++) closed = withClosed(closed, { kind: "file", path: `/p/${i}`, name: String(i), web: false });
 	assert.equal(closed.length, CLOSED_TABS);
 	assert.equal(closed.at(-1)?.kind === "file" && closed.at(-1)?.path, "/p/19");
+});
+
+test("preview is a tab per file while it has files, and one tab without", () => {
+	assert.deepEqual(panelKeys(["git", "preview", "newtab"], ["/p/a.ts", "/p/b.ts"]), ["git", fileTabKey("/p/a.ts"), fileTabKey("/p/b.ts"), "newtab"]);
+	assert.deepEqual(panelKeys(["git", "preview"], []), ["git", "preview"]);
+});
+
+test("the New tab becomes what it opens, in its place; one open already keeps its own", () => {
+	assert.deepEqual(replaceTab(["git", "newtab", "files"], "newtab", "services"), ["git", "services", "files"]);
+	assert.deepEqual(replaceTab(["git", "newtab", "files"], "newtab", "git"), ["git", "files"]);
+});
+
+test("the search finds files by name, those starting with the text first, then by folder", () => {
+	const files = ["src/auth/redirect.ts", "test/redirect.test.ts", "src/auth/guard.ts", "src/myredirect.ts", "docs/redirects/notes.md", "README.md"];
+	assert.deepEqual(matchFiles(files, "redir"), [
+		{ rel: "src/auth/redirect.ts", at: 0 },
+		{ rel: "test/redirect.test.ts", at: 0 },
+		{ rel: "src/myredirect.ts", at: 2 },
+		{ rel: "docs/redirects/notes.md", at: -1 },
+	]);
+	assert.deepEqual(matchFiles(files, "GUARD"), [{ rel: "src/auth/guard.ts", at: 0 }]);
+	assert.deepEqual(matchFiles(files, "  "), []);
+	assert.equal(matchFiles(files, "s", 2).length, 2);
+});
+
+test("only a page on this computer is an address; anything else is a file to look for", () => {
+	assert.equal(localAddress("localhost:5173"), "http://localhost:5173/");
+	assert.equal(localAddress("127.0.0.1:8080/login"), "http://127.0.0.1:8080/login");
+	assert.equal(localAddress("http://app.localhost/x"), "http://app.localhost/x");
+	assert.equal(localAddress("localhost"), "http://localhost/");
+	assert.equal(localAddress("https://example.com"), undefined);
+	assert.equal(localAddress("example.com:80"), undefined);
+	assert.equal(localAddress("redirect.ts"), undefined);
+	assert.equal(localAddress("app.localhost.ts"), undefined);
+	assert.equal(localAddress("localhost.ts"), undefined);
+	assert.equal(localAddress("local host"), undefined);
+});
+
+test("a closed tab opened again is forgotten", () => {
+	const closed = withClosed(withClosed(undefined, { kind: "view", view: "files" }), { kind: "file", path: "/p/a.ts", name: "a.ts", web: false });
+	assert.deepEqual(withoutClosed(closed, { kind: "file", path: "/p/a.ts", name: "", web: false }), [{ kind: "view", view: "files" }]);
+	assert.deepEqual(withoutClosed(closed, { kind: "view", view: "git" }), closed);
 });

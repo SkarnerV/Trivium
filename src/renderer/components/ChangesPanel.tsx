@@ -1,10 +1,11 @@
 import { type ReactNode, useRef, useState } from "react";
 import type { ReaderFile, SessionView } from "../../shared/protocol.ts";
-import { BranchIcon, ChartIcon, CloseIcon, CodeIcon, EyeIcon, FileIcon, FolderIcon, GlobeIcon, ImageIcon, MoreIcon, PenIcon, ServerIcon, UndoIcon } from "../icons.tsx";
+import { BranchIcon, ChartIcon, CloseIcon, CodeIcon, EyeIcon, FileIcon, FolderIcon, GlobeIcon, ImageIcon, MoreIcon, PenIcon, PlusIcon, ServerIcon, UndoIcon } from "../icons.tsx";
 import { fileTabKey, liveChanges, orderTabs, type PanelView, panelViews, shownView } from "../panels.ts";
-import { pickPreview, reopenPanelTab, selectPreview, setState, showPanelView, useStore } from "../store.ts";
+import { openNewTab, pickPreview, reopenPanelTab, selectPreview, setState, useStore } from "../store.ts";
 import { ContextMenu, type MenuEntry } from "./ContextMenu.tsx";
 import { FilesBody } from "./FilesPanel.tsx";
+import { NewTabBody } from "./NewTabPage.tsx";
 import { PanelTabs, type TabSpec } from "./PanelTabs.tsx";
 import { hasSource, PreviewBody, previewMenu } from "./PreviewPanel.tsx";
 import { Resizer } from "./Resizer.tsx";
@@ -14,7 +15,7 @@ import { changedCount, pathKey, SourceControlBody } from "./SourceControl.tsx";
 import { transition } from "../transition.ts";
 import { t } from "../i18n.tsx";
 
-const VIEW_NAMES: Record<PanelView, string> = { git: "Source Control", files: "Files", preview: "Preview", services: "Services", review: "Review" };
+const VIEW_NAMES: Record<PanelView, string> = { git: "Source Control", files: "Files", preview: "Preview", services: "Services", review: "Review", newtab: "New tab" };
 
 const VIEW_ICONS: Record<PanelView, () => ReactNode> = {
 	git: () => <BranchIcon size={14} />,
@@ -22,10 +23,8 @@ const VIEW_ICONS: Record<PanelView, () => ReactNode> = {
 	preview: () => <EyeIcon size={14} />,
 	services: () => <ServerIcon size={14} />,
 	review: () => <PenIcon size={14} />,
+	newtab: () => <PlusIcon size={14} />,
 };
-
-/** Code's views, as the New tab menu offers them. */
-const CODE_VIEWS: PanelView[] = ["git", "files", "services"];
 
 function fileIcon(file: ReaderFile) {
 	if (file.kind === "web") return <GlobeIcon size={14} />;
@@ -103,10 +102,8 @@ export function ChangesPanel({ view }: { view: SessionView }) {
 		order,
 	);
 
+	// Code's + opens the New tab page; Write's offers a file to open and the last tab closed.
 	const newTab: MenuEntry[] = [
-		...(view.app === "code"
-			? CODE_VIEWS.map((name) => ({ label: t(VIEW_NAMES[name]), icon: VIEW_ICONS[name](), checked: views.includes(name), onSelect: () => showPanelView(view.path, name) }))
-			: []),
 		{ label: t("Open a file…"), icon: <FileIcon size={14} />, onSelect: () => void pickPreview(view.path) },
 		"separator",
 		{
@@ -122,7 +119,7 @@ export function ChangesPanel({ view }: { view: SessionView }) {
 		<aside className="changes" aria-label={t(VIEW_NAMES[tab])}>
 			<Resizer target="panel" />
 			<div className={`panel-head${tab === "preview" ? " is-flush" : ""}`}>
-				<PanelTabs path={view.path} tabs={tabs} newTab={newTab} />
+				<PanelTabs path={view.path} tabs={tabs} newTab={view.app === "code" ? () => openNewTab(view.path) : newTab} />
 				<div className="panel-tools">
 					{tab === "preview" && file && hasSource(file) && (
 						<button
@@ -163,7 +160,9 @@ export function ChangesPanel({ view }: { view: SessionView }) {
 					</button>
 				</div>
 			</div>
-			{tab === "services" ? (
+			{tab === "newtab" ? (
+				<NewTabBody key={view.path} view={view} />
+			) : tab === "services" ? (
 				<ServicesBody view={view} />
 			) : tab === "files" ? (
 				<FilesBody key={view.path} view={view} git={git} />

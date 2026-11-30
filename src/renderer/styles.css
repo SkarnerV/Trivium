@@ -8446,19 +8446,28 @@ body.resizing * {
 	color: var(--ink);
 }
 
-/* Too narrow for a name: the icon alone, centered, and no close button but on the current tab. */
-@container (max-width: 76px) {
+/*
+ * Too narrow for a readable name: the icon, centered, with its count or dot, and no close button but on the current
+ * tab. A letter or two of a name says nothing.
+ */
+@container (max-width: 96px) {
 	.panel-tab-name {
 		justify-content: center;
+		gap: 6px;
 		padding: 0;
 	}
 
-	.panel-tab-label,
-	.panel-tab-badge {
+	.panel-tab-label {
 		display: none;
 	}
 
 	.panel-tab:not([aria-current="true"]) .panel-tab-close {
+		display: none;
+	}
+}
+
+@container (max-width: 52px) {
+	.panel-tab-badge {
 		display: none;
 	}
 }
@@ -8498,6 +8507,258 @@ body.resizing * {
 .panel-new-tab[aria-expanded="true"] {
 	background: color-mix(in srgb, var(--tab) 70%, transparent);
 	color: var(--ink);
+}
+
+/*
+ * The panel's New tab page, as a browser's: one search box for a file or a local page, the views as flat tiles, then
+ * what's running and what was closed, as plain rows.
+ */
+.newtab {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	padding: 24px 24px 20px;
+	container-type: inline-size;
+}
+
+.newtab-go {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	height: 40px;
+	padding: 0 12px;
+	border-radius: 10px;
+	background: var(--tray);
+	box-shadow: inset 0 0 0 1px var(--line);
+	color: var(--muted);
+	cursor: text;
+}
+
+.newtab-go:focus-within {
+	background: #fff;
+	box-shadow:
+		inset 0 0 0 1px var(--accent),
+		0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.newtab-go input {
+	flex: 1;
+	min-width: 0;
+	height: 38px;
+	padding: 0;
+	border: 0;
+	outline: 0;
+	background: transparent;
+	color: var(--ink);
+	font: inherit;
+	font-size: 13.5px;
+}
+
+.newtab-go input::placeholder {
+	color: var(--ink-4);
+}
+
+.newtab-kbd {
+	flex: none;
+	padding: 1px 6px;
+	border-radius: 5px;
+	background: #fff;
+	box-shadow: inset 0 0 0 1px var(--edge);
+	color: var(--ink-3);
+	font-family: var(--sans);
+	font-size: 11px;
+}
+
+.newtab-head {
+	margin: 0 0 8px;
+	color: var(--ink-3);
+	font-size: 12px;
+	font-weight: 500;
+}
+
+.newtab-views {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 8px;
+}
+
+.newtab-view {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 2px;
+	min-width: 0;
+	padding: 12px;
+	border: 0;
+	border-radius: 10px;
+	background: var(--tray);
+	color: var(--ink);
+	text-align: left;
+	transition: background 100ms ease;
+}
+
+.newtab-view:hover {
+	background: color-mix(in srgb, var(--tab) 80%, var(--tray));
+}
+
+.newtab-view-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	align-self: stretch;
+	margin-bottom: 10px;
+	color: var(--accent);
+}
+
+.newtab-open {
+	color: var(--ink-3);
+	font-size: 11px;
+}
+
+.newtab-view-name {
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.newtab-view-status {
+	max-width: 100%;
+	overflow: hidden;
+	color: var(--ink-3);
+	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* A narrow panel lists the views, one a row. */
+@container (max-width: 380px) {
+	.newtab-views {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 6px;
+	}
+
+	.newtab-view {
+		display: grid;
+		grid-template-columns: auto auto minmax(0, 1fr);
+		align-items: center;
+		gap: 10px;
+		padding: 10px 12px;
+	}
+
+	.newtab-view-top {
+		display: contents;
+	}
+
+	.newtab-view-top svg {
+		grid-column: 1;
+	}
+
+	.newtab-open {
+		display: none;
+	}
+
+	.newtab-view-name {
+		grid-column: 2;
+		grid-row: 1;
+	}
+
+	.newtab-view-status {
+		grid-column: 3;
+		grid-row: 1;
+		justify-self: end;
+	}
+}
+
+.newtab-item {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	height: 32px;
+	padding: 0 8px;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--ink);
+	font-size: 12.5px;
+	text-align: left;
+}
+
+.newtab-item:hover,
+.newtab-item.picked {
+	background: var(--tray);
+}
+
+.newtab-item > svg {
+	flex: none;
+	color: var(--muted);
+}
+
+.newtab-name {
+	flex: none;
+	max-width: 60%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.newtab-name.mono {
+	font-size: 12px;
+}
+
+.newtab-name mark {
+	background: transparent;
+	color: var(--accent-text);
+	font-weight: 600;
+}
+
+.newtab-where {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	color: var(--ink-3);
+	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.newtab-where .mono {
+	font-size: 11.5px;
+}
+
+.newtab-hint {
+	flex: none;
+	margin-left: auto;
+	color: var(--ink-3);
+	font-size: 11.5px;
+	opacity: 0;
+}
+
+.newtab-item:hover .newtab-hint,
+.newtab-item.picked .newtab-hint,
+.newtab-item:focus-visible .newtab-hint {
+	opacity: 1;
+}
+
+.newtab-results {
+	margin-top: -16px;
+}
+
+.newtab-empty {
+	margin: 6px 8px;
+	color: var(--ink-3);
+	font-size: 12.5px;
+}
+
+.newtab-keys {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px;
+	margin: 8px 8px 0;
+	color: var(--ink-3);
+	font-size: 11.5px;
 }
 
 .preview-body {

@@ -3,7 +3,7 @@ import { appIconFilename } from "../../shared/branding.ts";
 import type { AppId, Notice } from "../../shared/protocol.ts";
 import { APP_IDS } from "../../shared/protocol.ts";
 import { AlertIcon, Chevron, CloseIcon, InfoIcon, MaximizeIcon, MinusIcon, RestoreIcon, TriviumIcon, WarnIcon } from "../icons.tsx";
-import { attempt, closeSettings, openNewSession, dismissNotice, getState, holdNotice, notify, openSettings, setState, switchApp, toggleSplit, trivium, useStore } from "../store.ts";
+import { attempt, closeSettings, openNewSession, openNewTab, dismissNotice, getState, holdNotice, notify, openSettings, reopenPanelTab, setState, switchApp, toggleSplit, trivium, useStore } from "../store.ts";
 import { NEUTRAL, sectionTheme, themeVars } from "../theme.ts";
 import { panelFor, panelOpen } from "../panels.ts";
 import { commandKey, IS_WINDOWS } from "../platform.ts";
@@ -119,6 +119,22 @@ function Toasts() {
 	);
 }
 
+/** The session on screen, when it is in one of these apps and so has a tabbed panel. */
+function panelSession(state: ReturnType<typeof getState>, apps: AppId[]): string | undefined {
+	const path = state.selected[state.app];
+	const view = path ? state.views[path] : undefined;
+	return view && apps.includes(view.app) ? path : undefined;
+}
+
+/** Goes to the session's New tab and its search box, opening it if it isn't the tab showing. */
+function goToNewTab(path: string): void {
+	const input = document.querySelector<HTMLInputElement>(`.newtab-go input[data-path="${CSS.escape(path)}"]`);
+	if (input) {
+		input.focus();
+		input.select();
+	} else openNewTab(path);
+}
+
 function useShortcuts() {
 	useEffect(() => {
 		const onKey = (event: KeyboardEvent) => {
@@ -141,6 +157,10 @@ function useShortcuts() {
 				setState({ overlay: state.overlay === "search" ? null : "search" });
 			} else if (event.key === "\\") {
 				setState({ folded: !state.folded, peek: false });
+			} else if (event.key.toLowerCase() === "t" && event.shiftKey && !state.overlay && panelSession(state, ["code", "write"])) {
+				reopenPanelTab(panelSession(state, ["code", "write"])!);
+			} else if ((event.key === "t" || event.key === "p") && !event.shiftKey && !state.overlay && panelSession(state, ["code"])) {
+				goToNewTab(panelSession(state, ["code"])!);
 			} else {
 				return;
 			}

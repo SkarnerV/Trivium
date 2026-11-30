@@ -39,7 +39,7 @@ export function serviceCount(count: number): string {
 }
 
 /** What the service is, in a word or two: its task's label, or its main program. */
-function serviceName(service: ServiceInfo): string {
+export function serviceName(service: ServiceInfo): string {
 	if (service.launch) return service.launch;
 	const main = service.processes.find((process) => !/^(bash|sh|conhost|cmd)$/i.test(process.name)) ?? service.processes[0];
 	return main?.name || t("Process");

@@ -3,6 +3,7 @@ import { PlusIcon, CloseIcon } from "../icons.tsx";
 import { moveTab } from "../panels.ts";
 import { closePanelTabs, setPanelOrder } from "../store.ts";
 import { ContextMenu, type MenuEntry } from "./ContextMenu.tsx";
+import { keyCombo } from "../platform.ts";
 import { t } from "../i18n.tsx";
 
 /** One tab in the panel's strip. */
@@ -34,9 +35,10 @@ const DRAG_START = 4;
  * The side panel's tabs, as a browser's: the current one joins the page below, the rest sit on the strip. A tab is
  * picked on press, dragged to move it, closed by its button, a middle click or Delete, and right-clicked for Close,
  * Close others and Close tabs to the right. The arrows move between tabs. They share the width and shrink to their
- * icon; past that the strip scrolls, keeping the current tab in view. The + menu opens what isn't open.
+ * icon; past that the strip scrolls, keeping the current tab in view. The + button opens a New tab, or a menu of what
+ * to open when `newTab` is one.
  */
-export function PanelTabs({ path, tabs, newTab }: { path: string; tabs: TabSpec[]; newTab: MenuEntry[] }) {
+export function PanelTabs({ path, tabs, newTab }: { path: string; tabs: TabSpec[]; newTab: MenuEntry[] | (() => void) }) {
 	const strip = useRef<HTMLDivElement>(null);
 	const drag = useRef<{ key: string; startX: number; grab: number; left: number; moved: boolean; el: HTMLElement }>(undefined);
 	const [dragging, setDragging] = useState<string>();
@@ -165,15 +167,16 @@ export function PanelTabs({ path, tabs, newTab }: { path: string; tabs: TabSpec[
 						</div>
 					</div>
 				))}
-				{newTab.length > 0 && (
+				{(typeof newTab === "function" || newTab.length > 0) && (
 					<button
 						type="button"
 						className="panel-new-tab"
 						aria-label={t("New tab")}
-						title={t("New tab")}
-						aria-haspopup="menu"
-						aria-expanded={Boolean(menu && !menu.key)}
+						title={typeof newTab === "function" ? `${t("New tab")} (${keyCombo(["⌘", "T"])})` : t("New tab")}
+						aria-haspopup={typeof newTab === "function" ? undefined : "menu"}
+						aria-expanded={typeof newTab === "function" ? undefined : Boolean(menu && !menu.key)}
 						onClick={(event) => {
+							if (typeof newTab === "function") return newTab();
 							if (Date.now() - shut.current < 300) return;
 							const rect = event.currentTarget.getBoundingClientRect();
 							setMenu({ x: rect.left, y: rect.bottom + 6 });
@@ -188,7 +191,7 @@ export function PanelTabs({ path, tabs, newTab }: { path: string; tabs: TabSpec[
 					x={menu.x}
 					y={menu.y}
 					label={menu.key ? (tabs.find((tab) => tab.key === menu.key)?.name ?? "") : t("New tab")}
-					entries={menu.key ? tabMenu(menu.key) : newTab}
+					entries={menu.key ? tabMenu(menu.key) : typeof newTab === "function" ? [] : newTab}
 					onClose={() => {
 						shut.current = Date.now();
 						setMenu(undefined);

@@ -1595,4 +1595,9 @@ export default {
 	"Startup output": "启动输出",
 	"{sessions} use it too, and their apps lose it. Saved data is kept.": "{sessions} 也在使用它，它们的应用会失去它。已保存的数据会保留。",
 	"Project folder": "项目文件夹",
+	"Restart {name}?": "重新启动 {name}？",
+	"Restart": "重新启动",
+	"Asked for in the chat in {session}.": "在 {session} 的聊天中请求。",
+	"Asked for in the chat in {session}. It stops the running {name} first.": "在 {session} 的聊天中请求。会先停止正在运行的 {name}。",
+	"this session": "此会话",
 } satisfies Record<string, string>;

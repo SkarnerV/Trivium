@@ -11,6 +11,8 @@
 // - A prompt that mentions "format", in Code, runs a command that rewrites a file and creates another, for the Changes view.
 // - A prompt that mentions "slow", in Code, runs a command that outlasts the bash limit; "hang" sets a short timeout, which only shortens the wait.
 // - A prompt that mentions "diagram", in any app, gets a reply with a Mermaid diagram.
+// - A prompt that says "launch", "restart", "stop" or "status", in Code, calls the launch tool for the task named in
+//   double quotes (API when none is), then repeats what it said.
 // - "orchestrator", in Code, scouts, then fans out to two worktree writers and a reviewer (plan, waiting, failure,
 //   patches, a kept worktree). "orchestrator eight" fans out to eight reviewers with a failure and a timeout;
 //   "orchestrator queued" holds its children queued first; "orchestrator limit" cuts the fan-out short with a
@@ -624,6 +626,21 @@ export default function (pi: ExtensionAPI) {
 		const ended = /Background command [^"\\]*/.exec(prompt)?.[0];
 		if (ended) return fauxAssistantMessage(fauxText(`Done. ${ended}`));
 		if (/diagram/i.test(prompt)) return DIAGRAM_REPLY();
+		// "launch", "restart" or "stop" the app, in Code: the launch tool, then what it said.
+		const launching = app === "code" && /\b(launch|restart|stop|status)\b/i.exec(prompt)?.[1]?.toLowerCase();
+		if (launching) {
+			const action = launching === "launch" ? "start" : launching;
+			// The prompt is the message as JSON, so the quotes around the task's name come escaped.
+			const task = /\\"([^"\\]+)\\"/.exec(prompt)?.[1] ?? "API";
+			if (step === 0) {
+				return fauxAssistantMessage([fauxText(`I'll ${launching} ${action === "status" ? "check" : task}.`), fauxToolCall("launch", action === "status" ? { action } : { action, task })], {
+					stopReason: "toolUse",
+				});
+			}
+			const result = context.messages.findLast((m) => m.role === "toolResult");
+			const parts = (result?.content ?? []) as { type: string; text?: string }[];
+			return fauxAssistantMessage(fauxText(`Launch said:\n\n${parts.map((part) => part.text ?? "").join("\n")}`));
+		}
 		const coded = app === "code" && (/server/i.test(prompt) ? SERVER_STORY : /slow/i.test(prompt) ? SLOW_STORY : /hang/i.test(prompt) ? HANG_STORY : /format/i.test(prompt) ? FORMAT_STORY : undefined);
 		const story = app === "code" && /orchestrat/i.test(prompt) ? orchestratorStory(prompt) : /subagent/i.test(prompt) ? SUBAGENT_STORY : coded || scripts[app]!;
 		return story[Math.min(step, story.length - 1)]!();

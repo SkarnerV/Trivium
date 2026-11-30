@@ -552,6 +552,8 @@ export type HostEvent =
 	| { type: "reader_changed"; id: string }
 	| { type: "services"; services: Record<string, ServiceInfo[]> }
 	| { type: "launch"; state: LaunchState }
+	/** The agent asked to launch: show this plan for the user to confirm, or close it when the ask is over. */
+	| { type: "launchPlan"; plan?: LaunchPlan; closed?: string }
 	| { type: "update"; update: UpdateStatus }
 	| { type: "proxy"; status: ProxyStatus };
 
@@ -661,6 +663,10 @@ export interface LaunchPlan {
 	command: string;
 	cwd: string;
 	envNames: string[];
+	/** Asked for by the agent in the chat, rather than from the Launch button. */
+	requested?: boolean;
+	/** Stops the running app first: the agent asked for a restart. */
+	restart?: boolean;
 	infra?: {
 		label: string;
 		project: string;

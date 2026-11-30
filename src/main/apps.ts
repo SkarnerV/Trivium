@@ -24,7 +24,8 @@ const LAUNCH = [
 	'- App task: unique "label", "type": "shell", a string "command" with no ${...} in it, optional "args" (each only letters, digits and _@%+=:,./-), optional "options" with only "cwd" and "env" (string values; ${workspaceFolder} is the only variable), optional windows/osx/linux blocks with command, args and options, and optional "dependsOn" naming exactly one docker-compose task.',
 	'- Infrastructure task: "type": "docker-compose", "dockerCompose": { "files": [Compose files inside the project], "up": { "services": [...] or "profiles": [...], "build": true or false, "customOptions": "--wait" }, optional "envFile" }. No projectName, down, scale, "detached": false, options or dependsOn.',
 	"- In the Compose file, give each service a healthcheck so Launch waits until it is ready, bind ports to 127.0.0.1, and keep data in named volumes. Keep secrets out of tasks.json: use an env file or ${VAR:?message} in the Compose file.",
-	"Afterwards, tell the user to press Launch in the session header; it shows what will run and asks before running it. Don't start the app yourself for them to use.",
+	"When the user asks to start, run, restart or stop their app, or whether it is running, use the launch tool with the task's label. The user confirms each start and restart in the window, so call it right away instead of asking them first in the chat. If they say no, leave it. Don't start the app with bash for them to use: Launch tracks it in the Services panel and stops it with its infrastructure. After restarting to try a fix, read the output the tool returns to check it worked.",
+	"If no task fits, set one up as above first, then launch it.",
 ].join("\n");
 
 const PROFILES: Record<AppId, AppProfile> = {

@@ -1595,4 +1595,9 @@ export default {
 	"Startup output": "起動時の出力",
 	"{sessions} use it too, and their apps lose it. Saved data is kept.": "{sessions} も使っていて、そのアプリも使えなくなります。保存されたデータは保持されます。",
 	"Project folder": "プロジェクトフォルダー",
+	"Restart {name}?": "{name} を再起動しますか？",
+	"Restart": "再起動",
+	"Asked for in the chat in {session}.": "{session} のチャットで依頼されました。",
+	"Asked for in the chat in {session}. It stops the running {name} first.": "{session} のチャットで依頼されました。実行中の {name} を先に停止します。",
+	"this session": "このセッション",
 } satisfies Record<string, string>;

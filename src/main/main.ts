@@ -132,6 +132,11 @@ const host: SessionHost = new SessionHost({
 	services,
 	onDeleting: (path): Promise<void> => launcher.sessionDeleted(path),
 	onDeleted: (path): void => launcher.sessionGone(path),
+	launchTool: {
+		request: (path, label, options) => launcher.request(path, label, options),
+		stopApp: (path, label) => launcher.stopApp(path, label),
+		status: (path) => launcher.status(path),
+	},
 });
 const infra = new InfraManager({ file: join(triviumDir, "launch", "infra.json"), emit: () => launcher.emit() });
 const launcher: LaunchManager = new LaunchManager({
@@ -145,6 +150,10 @@ const launcher: LaunchManager = new LaunchManager({
 	triviumDir,
 	emit: (state) => send({ type: "launch", state }),
 	notice: (message, copy) => send({ type: "notice", notice: { id: randomUUID(), message, level: copy ? "warning" : "error", copy } }),
+	showPlan: (plan, closed) => {
+		if (plan && window && !window.isDestroyed() && !window.isFocused()) window.flashFrame(true);
+		send({ type: "launchPlan", plan, closed });
+	},
 });
 
 /** A preview at most 320×240, twice the size it shows at. JPEG keeps it small; PNG keeps transparency. */

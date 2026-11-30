@@ -181,6 +181,7 @@ export function LaunchButton({ view }: { view: SessionView }) {
  */
 export function LaunchConfirm() {
 	const plan = useStore((s) => s.launchPlan);
+	const title = useStore((s) => s.sessions.find((session) => session.path === s.launchPlan?.sessionPath)?.title) || t("this session");
 	const confirm = useRef<HTMLButtonElement>(null);
 	useEffect(() => confirm.current?.focus(), [plan]);
 	if (!plan) return null;
@@ -198,7 +199,14 @@ export function LaunchConfirm() {
 		>
 			<div className="modal launch-confirm" role="dialog" aria-modal="true" aria-labelledby="launch-title">
 				<div className="launch-confirm-head">
-					<h2 id="launch-title">{t("Launch {name}?", { name: plan.label })}</h2>
+					<h2 id="launch-title">{t(plan.restart ? "Restart {name}?" : "Launch {name}?", { name: plan.label })}</h2>
+					{plan.requested && (
+						<p className="launch-confirm-sub">
+							{plan.restart
+								? t("Asked for in the chat in {session}. It stops the running {name} first.", { session: title, name: plan.label })
+								: t("Asked for in the chat in {session}.", { session: title })}
+						</p>
+					)}
 				</div>
 				{infra && (
 					<section className="launch-section">
@@ -266,7 +274,7 @@ export function LaunchConfirm() {
 						{t("Cancel")}
 					</button>
 					<button ref={confirm} type="button" className="btn primary" onClick={() => void confirmLaunch()}>
-						{t("Launch")}
+						{t(plan.restart ? "Restart" : "Launch")}
 					</button>
 				</div>
 			</div>

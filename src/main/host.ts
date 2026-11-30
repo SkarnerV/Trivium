@@ -82,6 +82,7 @@ import { agentSteps } from "../shared/agent-counts.ts";
 import { requestBackgroundStop, sessionUsage, stopTarget, subagentRpc, SUPERVISOR_TOOL } from "./subagents.ts";
 import { handoffRoots } from "./extension-paths.ts";
 import { WorkModeIndex, workModeExtension } from "./work-modes.ts";
+import { launchTool, type LaunchToolHost } from "./launch-tool.ts";
 import { writerLock, writerOf } from "./writer-lock.ts";
 import { isWorkMode, type WorkModeId } from "../shared/work-modes.ts";
 import { packageName } from "../shared/packages.ts";
@@ -257,6 +258,7 @@ export class SessionHost {
 	private live = new Map<string, Live>();
 	private onDeleting?: (path: string) => Promise<void>;
 	private onDeleted?: (path: string) => void;
+	private launchTool?: LaunchToolHost;
 	/** Sessions being loaded, so that opening one twice loads it once. */
 	private loading = new Map<string, Promise<Live>>();
 	private deleting = new Set<string>();
@@ -304,7 +306,10 @@ export class SessionHost {
 		onDeleting?: (path: string) => Promise<void>;
 		/** Told once a session's deletion is over. */
 		onDeleted?: (path: string) => void;
+		/** The Launch button's manager, for the agent's launch tool in Code sessions with a project. */
+		launchTool?: LaunchToolHost;
 	}) {
+		this.launchTool = options.launchTool;
 		this.onDeleting = options.onDeleting;
 		this.onDeleted = options.onDeleted;
 		this.emit = options.emit;
@@ -1564,6 +1569,7 @@ export class SessionHost {
 				},
 				...(app === "code" ? [{ name: "permissions", factory: permissionGate(() => this.permissionMode()) }] : []),
 				...(app === "code" && !isChat(cwd) ? [{ name: "work-mode", factory: workModeExtension(() => this.workModes.get(sessionManager.getSessionId())) }] : []),
+				...(app === "code" && !isChat(cwd) && this.launchTool ? [{ name: "launch", factory: launchTool(() => this.launchTool, () => sessionPath) }] : []),
 				// After the gate, so the project is snapshotted only for a command that was allowed to run.
 				delegationHooks({
 					app,

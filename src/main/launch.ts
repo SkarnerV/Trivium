@@ -9,8 +9,8 @@ import type { AppExit, ServiceTracker } from "./services.ts";
 
 /**
  * The Launch button: starts an app from a Code project's .vscode/tasks.json, after the Docker Compose infrastructure
- * it depends on is healthy. Only the user starts it, from the window, and confirms every launch; nothing here is
- * reachable from the agent.
+ * it depends on is healthy. The user starts it from the window, or the agent asks to in the chat; either way the user
+ * confirms every launch in the window, and nothing runs without that.
  */
 
 const TASKS_FILE = join(".vscode", "tasks.json");
@@ -70,6 +70,14 @@ interface Pending {
 	cancelled: boolean;
 }
 
+/** How the user answered a launch the agent asked for. */
+type Answer = { started: true } | { started: false; error?: string };
+
+/** How long the agent's launch waits for the app to come up, past its infrastructure, before it reports back. */
+const OUTCOME_MS = 5 * 60_000;
+/** How long a started app is watched for an early exit before the agent hears it is running. */
+const SETTLE_MS = 3_000;
+
 export class LaunchManager {
 	private readonly host: LaunchHost;
 	private readonly services: ServiceTracker;
@@ -78,6 +86,9 @@ export class LaunchManager {
 	private readonly emitState: (state: LaunchState) => void;
 	private readonly notice: (message: string, copy?: string) => void;
 	private plans = new Map<string, Plan>();
+	/** Plans the agent asked for, waiting on the user's answer. */
+	private asks = new Map<string, (answer: Answer) => void>();
+	private readonly showPlan: (plan: LaunchPlan | undefined, closed?: string) => void;
 	/** Launches under way, by session and label. */
 	private pending = new Map<string, Pending>();
 	private apps = new Map<string, AppLaunchInfo>();
@@ -92,6 +103,8 @@ export class LaunchManager {
 		triviumDir: string;
 		emit: (state: LaunchState) => void;
 		notice: (message: string, copy?: string) => void;
+		/** Shows a plan the agent asked for, or closes one that is no longer asked. */
+		showPlan?: (plan: LaunchPlan | undefined, closed?: string) => void;
 	}) {
 		this.host = options.host;
 		this.services = options.services;
@@ -99,6 +112,7 @@ export class LaunchManager {
 		this.triviumDir = options.triviumDir;
 		this.emitState = options.emit;
 		this.notice = options.notice;
+		this.showPlan = options.showPlan ?? (() => {});
 	}
 
 	state(): LaunchState {
@@ -222,6 +236,13 @@ export class LaunchManager {
 
 	cancel(id: string): void {
 		this.plans.delete(id);
+		this.answer(id, { started: false });
+	}
+
+	private answer(id: string, answer: Answer): void {
+		const resolve = this.asks.get(id);
+		this.asks.delete(id);
+		resolve?.(answer);
 	}
 
 	/**
@@ -230,6 +251,16 @@ export class LaunchManager {
 	 * file or env file changed while the confirmation was open.
 	 */
 	async start(id: string): Promise<void> {
+		try {
+			await this.begin(id);
+			this.answer(id, { started: true });
+		} catch (error) {
+			this.answer(id, { started: false, error: error instanceof Error ? error.message : String(error) });
+			throw error;
+		}
+	}
+
+	private async begin(id: string): Promise<void> {
 		const entry = this.plans.get(id);
 		this.plans.delete(id);
 		if (!entry || entry.expires < Date.now()) throw new Error("This launch is out of date. Run Launch again.");
@@ -238,7 +269,8 @@ export class LaunchManager {
 		if (this.shuttingDown) throw new Error("Trivium is quitting.");
 		if (this.deleted.has(plan.sessionPath)) throw new Error("This session is being deleted.");
 		if (this.pending.has(key)) throw new Error(`${plan.label} is already starting.`);
-		if (this.services.launched(plan.sessionPath, plan.label)) throw new Error(`${plan.label} is already running. Stop it first.`);
+		const old = this.services.launched(plan.sessionPath, plan.label);
+		if (old && !plan.restart) throw new Error(`${plan.label} is already running. Stop it first.`);
 		const session = this.session(plan.sessionPath);
 		if (this.host.trustDenied(session.cwd)) throw new Error("This project is not trusted, so Launch is off.");
 		const pending: Pending = { cancelled: false };
@@ -248,6 +280,8 @@ export class LaunchManager {
 				const now = await digest(file).catch(() => undefined);
 				if (now !== hash) throw new Error(`Not launched: ${relative(entry.workspace, file).split(sep).join("/")} changed while the confirmation was open. Run Launch again.`);
 			}
+			// A restart stops the running app only now that the user said yes to starting it again.
+			if (old) await this.services.stop(old);
 		} catch (error) {
 			this.pending.delete(key);
 			throw error;
@@ -278,14 +312,15 @@ export class LaunchManager {
 				this.apps.delete(key);
 				return;
 			}
-			const serviceId = this.services.launchApp({
+			let serviceId = "";
+			serviceId = this.services.launchApp({
 				sessionPath: plan.sessionPath,
 				label: plan.label,
 				command: commandLine(app),
 				cwd: app.cwd,
 				env: { ...process.env, ...app.env },
 				shellPath: entry.shellPath,
-				onExit: (exit) => this.exited(key, plan, exit),
+				onExit: (exit) => this.exited(key, plan, exit, serviceId),
 			});
 			this.apps.set(key, { sessionPath: plan.sessionPath, label: plan.label, state: "running", serviceId, project: infra?.project });
 		} finally {
@@ -294,8 +329,10 @@ export class LaunchManager {
 		}
 	}
 
-	private exited(key: string, plan: LaunchPlan, exit: AppExit): void {
+	private exited(key: string, plan: LaunchPlan, exit: AppExit, serviceId: string): void {
 		const current = this.apps.get(key);
+		// A restart's old app, ending after the new one is on its way: it says nothing about the new one.
+		if (current && current.serviceId !== serviceId) return;
 		if (exit.stopped || (exit.code === 0 && !exit.error) || this.deleted.has(plan.sessionPath)) this.apps.delete(key);
 		else {
 			this.apps.set(key, {
@@ -334,7 +371,12 @@ export class LaunchManager {
 		this.deleted.add(path);
 		for (const [key, pending] of this.pending) if (key.startsWith(`${path}\0`)) pending.cancelled = true;
 		for (const key of [...this.apps.keys()]) if (key.startsWith(`${path}\0`)) this.apps.delete(key);
-		for (const [id, plan] of this.plans) if (plan.plan.sessionPath === path) this.plans.delete(id);
+		for (const [id, plan] of this.plans) {
+			if (plan.plan.sessionPath !== path) continue;
+			this.plans.delete(id);
+			this.showPlan(undefined, id);
+			this.answer(id, { started: false, error: "This session is being deleted." });
+		}
 		for (const info of this.infra.list()) {
 			if (!info.holders.includes(path)) continue;
 			try {
@@ -360,6 +402,10 @@ export class LaunchManager {
 	shutdown(): void {
 		this.shuttingDown = true;
 		for (const pending of this.pending.values()) pending.cancelled = true;
+		for (const id of [...this.asks.keys()]) {
+			this.showPlan(undefined, id);
+			this.answer(id, { started: false, error: "Trivium is quitting." });
+		}
 		this.plans.clear();
 		this.emit();
 	}
@@ -376,5 +422,127 @@ export class LaunchManager {
 		const failed = await this.infra.stopAll(timeoutMs);
 		this.emit();
 		return failed.map((record) => record.label);
+	}
+
+	// The agent's side: it asks in the chat, and the user confirms in the window as for the Launch button.
+
+	/**
+	 * The agent asked to start a task, or to restart it when it is running. Shows the confirmation, waits for the
+	 * user, then for the app to come up, and resolves with what happened, in words for the agent.
+	 */
+	async request(path: string, label: string, options: { restart?: boolean; signal?: AbortSignal } = {}): Promise<string> {
+		const key = `${path}\0${label}`;
+		const running = this.services.launched(path, label);
+		if (running && !options.restart) return `${label} is already running. Ask with restart to start it again.\n\n${this.describe(path, label)}`;
+		if (this.pending.has(key)) return `${label} is already starting. Its progress shows in the Services panel.`;
+		const plan = await this.prepare(path, label);
+		plan.requested = true;
+		plan.restart = !!running;
+		const answer = await new Promise<Answer>((resolve) => {
+			const done = (value: Answer) => {
+				clearTimeout(timer);
+				options.signal?.removeEventListener("abort", abort);
+				resolve(value);
+			};
+			const close = (value: Answer) => {
+				this.plans.delete(plan.id);
+				this.asks.delete(plan.id);
+				this.showPlan(undefined, plan.id);
+				done(value);
+			};
+			const abort = () => close({ started: false, error: "The request was stopped before the user answered." });
+			const timer = setTimeout(() => close({ started: false, error: "The user didn't answer, so nothing was launched." }), PLAN_MS);
+			this.asks.set(plan.id, done);
+			options.signal?.addEventListener("abort", abort, { once: true });
+			if (options.signal?.aborted) abort();
+			else this.showPlan(plan);
+		});
+		if (!answer.started) {
+			if (answer.error) throw new Error(answer.error);
+			return plan.restart
+				? `The user chose not to restart ${label}. It is still running as before; don't restart it another way unless they ask.`
+				: `The user chose not to launch ${label}. Nothing was started; don't start it another way unless they ask.`;
+		}
+		return this.outcome(path, label, options.signal);
+	}
+
+	/** Waits for a confirmed launch to settle, and says how it went. */
+	private async outcome(path: string, label: string, signal?: AbortSignal): Promise<string> {
+		const key = `${path}\0${label}`;
+		const until = Date.now() + OUTCOME_MS;
+		let settleAt: number | undefined;
+		while (!signal?.aborted && Date.now() < until) {
+			const app = this.apps.get(key);
+			if (app?.state === "not_started") return `${label} was not started: ${app.reason ?? "its infrastructure did not come up"}. The Services panel shows the startup output and container logs.`;
+			if (app?.state === "exited") {
+				const how = app.exitCode === null || app.exitCode === undefined ? `couldn't start${app.reason ? `: ${app.reason}` : ""}` : `exited with code ${app.exitCode}`;
+				return `${label} ${how}.${app.tail?.trim() ? `\n\nLast output:\n${app.tail.trimEnd()}` : ""}`;
+			}
+			const live = this.services.launched(path, label);
+			if (live && app?.state !== "waiting" && app?.state !== "starting") {
+				settleAt ??= Date.now() + SETTLE_MS;
+				if (Date.now() >= settleAt) return `${label} is running.\n\n${this.describe(path, label)}`;
+			} else if (!app && !live && !this.pending.has(key)) {
+				return `${label} started and ended on its own, without an error.`;
+			}
+			await new Promise((resolve) => setTimeout(resolve, 250));
+		}
+		return `${label} is still starting. Its progress shows in the Services panel; ask for the status to check again.`;
+	}
+
+	/** A running launched app: its address, ports and latest output, for the agent. */
+	private describe(path: string, label: string): string {
+		const service = (this.services.list()[path] ?? []).find((entry) => entry.launch === label);
+		if (!service) return `${label} is not running.`;
+		const lines = [
+			service.url ? `Address: ${service.url}` : undefined,
+			service.ports.length ? `Ports: ${service.ports.join(", ")}` : undefined,
+			service.output.trim() ? `Latest output:\n${service.output.trimEnd().split("\n").slice(-30).join("\n")}` : "No output yet.",
+		];
+		return lines.filter(Boolean).join("\n");
+	}
+
+	/** The agent asked to stop a launched app. Its Docker services keep running, for the next launch. */
+	async stopApp(path: string, label: string): Promise<string> {
+		this.session(path);
+		const key = `${path}\0${label}`;
+		const id = this.services.launched(path, label);
+		if (!id) {
+			if (this.apps.has(key) && !this.pending.has(key)) this.dismiss(path, label);
+			return `${label} is not running.`;
+		}
+		const project = this.apps.get(key)?.project;
+		await this.services.stop(id);
+		const infra = project ? this.infra.get(project) : undefined;
+		return `Stopped ${label}.${infra ? ` ${infra.label} keeps running in Docker; the user can stop it in the Services panel.` : ""}`;
+	}
+
+	/** What can be launched in the session, and what is running, for the agent. */
+	async status(path: string): Promise<string> {
+		const list = await this.list(path);
+		if (list.blocked) return list.blocked;
+		if (list.error) return `${list.file} has a mistake: ${list.error.message}${list.error.line ? ` (line ${list.error.line})` : ""}`;
+		if (list.missing || !list.tasks.length) return `Nothing is set up to launch: ${list.file} has no shell tasks.`;
+		const lines = list.tasks.map((task) => {
+			const key = `${path}\0${task.label}`;
+			const app = this.apps.get(key);
+			const state = this.services.launched(path, task.label)
+				? "running"
+				: this.pending.has(key)
+					? "starting"
+					: app?.state === "exited"
+						? `exited with code ${app.exitCode ?? "?"}`
+						: app?.state === "not_started"
+							? `not started: ${app.reason ?? ""}`
+							: task.error
+								? `can't launch: ${task.error}`
+								: "not running";
+			return `- ${task.label}: ${state}${task.dependsOn ? ` (starts ${task.dependsOn} first)` : ""}`;
+		});
+		const infra = this.infra
+			.list()
+			.filter((info) => info.holders.includes(path))
+			.map((info) => `- ${info.label} (Docker): ${info.state}`);
+		return ["Tasks:", ...lines, ...(infra.length ? ["Docker:", ...infra] : [])].join("\n");
 	}
 }

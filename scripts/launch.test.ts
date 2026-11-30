@@ -7,6 +7,7 @@ import { downArgs, downCommand, type DockerResult, type DockerRunner, InfraManag
 import { parseJsonc, readTasks, TasksFileError } from "../src/main/launch-config.ts";
 import { isWithin, type LaunchHost, LaunchManager } from "../src/main/launch.ts";
 import type { ServiceTracker } from "../src/main/services.ts";
+import type { LaunchPlan } from "../src/shared/protocol.ts";
 
 const WS = process.platform === "win32" ? "C:\\work\\api" : "/work/api";
 
@@ -213,7 +214,7 @@ test("recovery keeps what is left, drops what is gone, and marks an unreachable 
 });
 
 /** A workspace with a tasks.json, and a launch manager whose services only record what they were asked to spawn. */
-function setup(options: { denied?: boolean; files?: Record<string, string> } = {}) {
+function setup(options: { denied?: boolean; files?: Record<string, string>; tracked?: boolean } = {}) {
 	const root = mkdtempSync(join(tmpdir(), "trivium-launch-"));
 	const workspace = join(root, "api");
 	mkdirSync(join(workspace, ".vscode"), { recursive: true });
@@ -221,13 +222,22 @@ function setup(options: { denied?: boolean; files?: Record<string, string> } = {
 	writeFileSync(join(workspace, "compose.yaml"), "services:\n  db:\n    image: postgres:16\n");
 	for (const [name, text] of Object.entries(options.files ?? {})) writeFileSync(join(workspace, name), text);
 	const spawned: string[] = [];
+	const stopped: string[] = [];
+	const running = new Set<string>();
 	const services = {
 		launchApp: (o: { label: string }) => {
 			spawned.push(o.label);
+			running.add(o.label);
 			return `svc-${o.label}`;
 		},
-		launched: () => undefined,
+		launched: (_path: string, label: string) => (options.tracked && running.has(label) ? `svc-${label}` : undefined),
+		stop: async (id: string) => {
+			stopped.push(id);
+			running.delete(id.slice(4));
+		},
+		list: () => ({ s1: [...running].map((label) => ({ launch: label, ports: [8080], url: "http://localhost:8080", output: "listening\n" })) }),
 	} as unknown as ServiceTracker;
+	const shown: { plan?: LaunchPlan; closed?: string }[] = [];
 	const docker = fakeDocker();
 	const host: LaunchHost = {
 		session: () => ({ cwd: workspace, eligible: true, title: "Session" }),
@@ -236,9 +246,76 @@ function setup(options: { denied?: boolean; files?: Record<string, string> } = {
 	};
 	const infra = new InfraManager({ file: join(root, "infra.json"), run: docker.run, emit: () => {} });
 	const notices: string[] = [];
-	const launch = new LaunchManager({ host, services, infra, triviumDir: join(root, "home"), emit: () => {}, notice: (message) => notices.push(message) });
-	return { root, workspace, launch, spawned, docker, infra, notices };
+	const launch = new LaunchManager({
+		host,
+		services,
+		infra,
+		triviumDir: join(root, "home"),
+		emit: () => {},
+		notice: (message) => notices.push(message),
+		showPlan: (plan, closed) => shown.push({ plan, closed }),
+	});
+	return { root, workspace, launch, spawned, stopped, running, shown, docker, infra, notices };
 }
+
+/** The plan the agent's request put up for the user, once it is up. */
+async function shownPlan(shown: { plan?: LaunchPlan }[]): Promise<LaunchPlan> {
+	for (let attempt = 0; attempt < 100 && !shown.at(-1)?.plan; attempt++) await settle();
+	const plan = shown.at(-1)?.plan;
+	assert.ok(plan, "the request shows its plan");
+	// Taken, so the next request's plan is the one found next.
+	shown.length = 0;
+	return plan;
+}
+
+test("the agent's launch shows the confirmation and runs nothing until the user confirms; a no runs nothing", async () => {
+	const { launch, spawned, docker, shown } = setup({ tracked: true });
+	const asked = launch.request("s1", "API");
+	const plan = await shownPlan(shown);
+	assert.equal(plan.requested, true);
+	assert.equal(plan.restart, false);
+	await settle();
+	assert.equal(docker.calls.length + spawned.length, 0);
+	launch.cancel(plan.id);
+	assert.match(await asked, /chose not to launch API/);
+	assert.equal(docker.calls.length + spawned.length, 0);
+
+	const again = launch.request("s1", "Solo");
+	launch.start((await shownPlan(shown)).id);
+	const said = await again;
+	assert.deepEqual(spawned, ["Solo"]);
+	assert.match(said, /Solo is running/);
+	assert.match(said, /http:\/\/localhost:8080/);
+	assert.match(said, /listening/);
+});
+
+test("the agent's restart stops the running app only once the user confirms; stopping the request closes it", async () => {
+	const { launch, spawned, stopped, running, shown } = setup({ tracked: true });
+	running.add("Solo");
+	assert.match(await launch.request("s1", "Solo"), /already running/);
+	const declined = launch.request("s1", "Solo", { restart: true });
+	const first = await shownPlan(shown);
+	assert.equal(first.restart, true);
+	launch.cancel(first.id);
+	assert.match(await declined, /still running as before/);
+	assert.deepEqual(stopped, []);
+
+	const restarted = launch.request("s1", "Solo", { restart: true });
+	await launch.start((await shownPlan(shown)).id);
+	assert.match(await restarted, /Solo is running/);
+	assert.deepEqual(stopped, ["svc-Solo"]);
+	assert.deepEqual(spawned, ["Solo"]);
+
+	const controller = new AbortController();
+	const aborted = launch.request("s1", "API", { signal: controller.signal });
+	const plan = await shownPlan(shown);
+	controller.abort();
+	await assert.rejects(aborted, /stopped before the user answered/);
+	assert.equal(shown.at(-1)?.closed, plan.id);
+	await assert.rejects(launch.start(plan.id), /out of date/);
+	assert.match(await launch.stopApp("s1", "Solo"), /Stopped Solo/);
+	assert.match(await launch.status("s1"), /- API: not running \(starts Database first\)/);
+});
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 

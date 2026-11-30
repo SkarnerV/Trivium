@@ -710,7 +710,7 @@ function createWindow(): void {
 		height: 940,
 		minWidth: 900,
 		minHeight: 600,
-		backgroundColor: "#EEEFFA",
+		backgroundColor: "#EDF0F5",
 		icon: join(assets, appIconFilename("code", process.platform === "win32" ? "ico" : "png")),
 		titleBarStyle: process.platform === "darwin" ? "hiddenInset" : "default",
 		...(process.platform === "win32" ? {

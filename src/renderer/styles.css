@@ -54,7 +54,7 @@ body,
 }
 
 body {
-	background: var(--chrome, #eeeffa);
+	background: var(--chrome, #edf0f5);
 	color: var(--ink);
 	font-family: var(--sans);
 	font-size: 13px;
@@ -365,26 +365,15 @@ body.resizing * {
 }
 
 .app-name {
-	display: flex;
-	align-items: center;
-	gap: 9px;
+	display: block;
 	min-width: 0;
+	/* Lines the name up with the row icons below (rows pad 10px, the header 4px). */
+	padding-left: 6px;
+	line-height: 26px;
 	color: var(--accent-text);
 	font-weight: 650;
 	font-size: 16px;
 	letter-spacing: -0.02em;
-}
-
-.app-name-mark {
-	flex: none;
-	display: grid;
-	place-items: center;
-	width: 26px;
-	height: 26px;
-	border-radius: 8px;
-	color: #fff;
-	background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 78%, #fff), var(--accent));
-	box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 35%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.22);
 }
 
 .switcher {

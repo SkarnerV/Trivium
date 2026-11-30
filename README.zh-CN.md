@@ -39,7 +39,7 @@
 
 | | 模式 | 适用场景 | 默认配置 |
 |---|---|---|---|
-| <img src="https://img.shields.io/badge/-%20-5457E8?style=flat-square" alt=""> | **代码** | 修复和构建软件 | `read` `bash` `edit` `write`，以及包含源代码管理、文件、预览和服务的标签页侧边面板 |
+| <img src="https://img.shields.io/badge/-%20-2B5CE6?style=flat-square" alt=""> | **代码** | 修复和构建软件 | `read` `bash` `edit` `write`，以及包含源代码管理、文件、预览和服务的标签页侧边面板 |
 | <img src="https://img.shields.io/badge/-%20-0B7A6E?style=flat-square" alt=""> | **研究** | 阅读资料、撰写笔记 | 不使用 shell；`read` `write` `grep` `find` `ls` 以及任何 `web_*` 工具；要求为每个论点注明出处 |
 | <img src="https://img.shields.io/badge/-%20-A65A08?style=flat-square" alt=""> | **写作** | 项目中的文档 | 编辑类工具；要求保留你的文风，并以小而可审阅的步骤修改 |
 

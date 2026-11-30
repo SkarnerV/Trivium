@@ -40,7 +40,7 @@ pi CLI でも開けますし、pi の拡張機能、スキル、プロバイダ�
 
 | | モード | 用途 | 初期設定 |
 |---|---|---|---|
-| <img src="https://img.shields.io/badge/-%20-5457E8?style=flat-square" alt=""> | **コード** | ソフトウェアを直す、作る | `read` `bash` `edit` `write` と、ソース管理・ファイル・プレビュー・サービスのタブ付きパネル |
+| <img src="https://img.shields.io/badge/-%20-2B5CE6?style=flat-square" alt=""> | **コード** | ソフトウェアを直す、作る | `read` `bash` `edit` `write` と、ソース管理・ファイル・プレビュー・サービスのタブ付きパネル |
 | <img src="https://img.shields.io/badge/-%20-0B7A6E?style=flat-square" alt=""> | **リサーチ** | 資料を読み、ノートを書く | シェルなし。`read` `write` `grep` `find` `ls` と `web_*` ツール。すべての主張に出典を示すよう指示 |
 | <img src="https://img.shields.io/badge/-%20-A65A08?style=flat-square" alt=""> | **ライティング** | プロジェクト内の文書 | 編集ツール。あなたの文体を保ち、確認しやすい小さな編集をするよう指示 |
 

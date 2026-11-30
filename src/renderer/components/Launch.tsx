@@ -1,25 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LaunchTaskList, SessionView } from "../../shared/protocol.ts";
-import { PlayIcon } from "../icons.tsx";
+import { baseName } from "../format.ts";
+import { CheckIcon, PlayIcon, ReloadIcon } from "../icons.tsx";
 import { attempt, cancelLaunch, confirmLaunch, errorText, prepareLaunch, showPanelView, trivium, useStore } from "../store.ts";
-import { t } from "../i18n.tsx";
+import { t, tx } from "../i18n.tsx";
 import { useServices } from "./ServicesPanel.tsx";
 
 const Caret = () => (
-	<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+	<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
 		<path d="M4 6l4 4 4-4" />
 	</svg>
 );
 
 /**
  * Starts an app from the project's .vscode/tasks.json, with the Docker Compose infrastructure it depends on. The
- * main half repeats the last task, or the only one; the caret lists them all. Every launch is confirmed first.
- * Only in Code sessions with a project folder.
+ * main half repeats the last task, or the only one, and says how it is doing: starting, running on its port, or
+ * how it ended. The caret lists them all. Every launch is confirmed first. Only in Code sessions with a project folder.
  */
 export function LaunchButton({ view }: { view: SessionView }) {
 	const last = useStore((s) => s.lastLaunch[view.path]);
 	const apps = useStore((s) => s.launch.apps);
-	const infra = useStore((s) => s.launch.infra);
 	const shuttingDown = useStore((s) => s.launch.shuttingDown);
 	const services = useServices(view.path);
 	const [list, setList] = useState<LaunchTaskList>();
@@ -60,12 +60,17 @@ export function LaunchButton({ view }: { view: SessionView }) {
 
 	const ready = list?.tasks.filter((task) => !task.error) ?? [];
 	const known = (label: string | undefined) => label !== undefined && ready.some((task) => task.label === label);
-	const current = known(last) ? last : list?.tasks.length === 1 && ready.length === 1 ? ready[0]!.label : undefined;
+	// The last task, unless another launched one is the one running: the button shows what runs.
+	const up = services.find((entry) => entry.launch === last) ?? services.find((entry) => entry.launch && known(entry.launch));
+	const current = up?.launch ?? (known(last) ? last : list?.tasks.length === 1 && ready.length === 1 ? ready[0]!.label : undefined);
 	const app = current ? apps.find((entry) => entry.sessionPath === view.path && entry.label === current) : undefined;
-	const running = current ? services.some((service) => service.launch === current) : false;
+	const service = current ? services.find((entry) => entry.launch === current) : undefined;
+	const running = !!service;
 	const busy = !running && (app?.state === "waiting" || app?.state === "starting");
 	const failed = !running && !busy && (app?.state === "exited" || app?.state === "not_started");
 	const blocked = shuttingDown ? t("Trivium is quitting.") : list?.blocked;
+	// What else is running gets a count beside the app's name, so one control says it all.
+	const others = services.filter((entry) => !entry.launch).length;
 
 	const toggle = () => {
 		if (!open) void load();
@@ -73,32 +78,26 @@ export function LaunchButton({ view }: { view: SessionView }) {
 	};
 	const launch = (label: string) => {
 		setOpen(false);
-		if (services.some((service) => service.launch === label)) showPanelView(view.path, "services");
+		if (services.some((entry) => entry.launch === label)) showPanelView(view.path, "services");
 		else void prepareLaunch(view.path, label);
 	};
 	const main = () => {
-		if (running) showPanelView(view.path, "services");
+		if (running || failed) showPanelView(view.path, "services");
 		else if (current) launch(current);
 		else toggle();
 	};
 
-	let label = t("Launch");
-	if (current) {
-		if (busy) label = t("Starting {name}…", { name: current });
-		else if (running) label = t("{name} running", { name: current });
-		else if (app?.state === "exited") label = t("{name} exited ({code})", { name: current, code: String(app.exitCode ?? "?") });
-		else if (app?.state === "not_started") label = t("{name} didn't start", { name: current });
-		else label = t("Launch {name}", { name: current });
-	}
 	const tone = running ? " running" : failed ? " failed" : "";
 	// Nothing set up to launch: no button at all, unless something it launched is still around. A setup with a
 	// mistake keeps the button, so the mistake can be found.
-	const active = services.some((service) => service.launch) || apps.some((entry) => entry.sessionPath === view.path);
+	const active = services.some((entry) => entry.launch) || apps.some((entry) => entry.sessionPath === view.path);
 	if (!list || (!list.error && !list.tasks.length && !active)) return null;
 	const fileOf = (line?: number) => () => {
 		setOpen(false);
 		void attempt(() => trivium.openInEditor(`${view.cwd}/${list?.file ?? ".vscode/tasks.json"}`, line));
 	};
+	// The port it listens on, or the one in the address it printed, before the port shows up.
+	const port = service?.ports[0] ?? (service?.url ? Number(/:(\d+)/.exec(service.url.replace(/^\w+:\/\//, ""))?.[1]) || undefined : undefined);
 
 	return (
 		<div className="launch" ref={box}>
@@ -107,11 +106,28 @@ export function LaunchButton({ view }: { view: SessionView }) {
 					type="button"
 					className="launch-main"
 					disabled={busy || !!blocked}
-					title={blocked ?? (running ? t("Show it in Services") : current ? t("Launch {name} again", { name: current }) : t("Choose what to launch"))}
+					title={
+						blocked ??
+						(running
+							? t("Show it in Services")
+							: failed
+								? t("Show what happened in Services")
+								: current
+									? t("Launch {name} again", { name: current })
+									: t("Choose what to launch"))
+					}
 					onClick={main}
 				>
-					{busy ? <span className="launch-spin" aria-hidden="true" /> : running || failed ? <span className="launch-dot" aria-hidden="true" /> : <PlayIcon size={12} />}
-					<span>{label}</span>
+					{busy ? <span className="launch-spin" aria-hidden="true" /> : running || failed ? <span className="launch-dot" aria-hidden="true" /> : <PlayIcon size={11} />}
+					<span>{current ?? t("Launch")}</span>
+					{busy && <span className="launch-note">{t("starting")}</span>}
+					{running && port !== undefined && <span className="launch-note mono">:{port}</span>}
+					{running && others > 0 && <span className="launch-note">+{others}</span>}
+					{failed && (
+						<span className="launch-note">
+							{app?.state === "not_started" ? t("didn't start") : t("exited {code}", { code: String(app?.exitCode ?? "?") })}
+						</span>
+					)}
 				</button>
 				<button type="button" className="launch-caret" disabled={!!blocked} aria-label={t("Choose a task to launch")} aria-expanded={open} aria-haspopup="menu" onClick={toggle}>
 					<Caret />
@@ -121,7 +137,7 @@ export function LaunchButton({ view }: { view: SessionView }) {
 				<div className="launch-menu" role="menu" aria-label={t("Launch a task")}>
 					{list.error ? (
 						<div className="launch-state">
-							<span className="launch-state-title bad">{t("The launch setup has a mistake")}</span>
+							<span className="launch-state-title bad">{t("{file} has a mistake", { file: baseName(list.file) })}</span>
 							<p className="launch-state-code mono">{list.error.message}</p>
 							<div className="launch-links">
 								<button type="button" className="launch-link" onClick={fileOf(list.error.line)}>
@@ -139,21 +155,28 @@ export function LaunchButton({ view }: { view: SessionView }) {
 						</div>
 					) : (
 						list.tasks.map((task) => {
-							const up = task.dependsOn && infra.some((entry) => entry.label === task.dependsOn && entry.holders.includes(view.path) && entry.state === "running");
-							const isRunning = services.some((service) => service.launch === task.label);
+							const isRunning = services.some((entry) => entry.launch === task.label);
 							return (
 								<button key={task.label} type="button" role="menuitem" className="launch-item" disabled={!!task.error} onClick={() => launch(task.label)}>
-									<span className="launch-item-head">
-										<span className="launch-item-name">{task.label}</span>
-										{task.label === last && !isRunning && <span className="launch-item-note">{t("Last used")}</span>}
-										{isRunning && <span className="launch-item-ok">{t("Running")}</span>}
-										{!isRunning && up && <span className="launch-item-ok">{t("· {name} up", { name: task.dependsOn! })}</span>}
-									</span>
-									{task.command && <span className="launch-item-cmd mono">{task.command}</span>}
-									{task.dependsOn && !task.error && (
-										<span className="launch-item-dep">{t("Starts {name} first", { name: task.dependsOn })}</span>
+									{task.error ? <span /> : <PlayIcon size={10} />}
+									<span className="launch-item-name ellipsis">{task.label}</span>
+									{isRunning ? (
+										<span className="launch-item-ok">{t("Running")}</span>
+									) : task.label === last ? (
+										<span className="launch-item-note">{t("Last used")}</span>
+									) : (
+										<span />
 									)}
-									{task.error && <span className="launch-item-error" title={task.error}>{t("Can't launch: its setup uses something Trivium doesn't support.")}</span>}
+									{task.error ? (
+										<span className="launch-item-error" title={task.error}>
+											{t("Can't launch: its setup uses something Trivium doesn't support.")}
+										</span>
+									) : (
+										<span className="launch-item-cmd ellipsis" title={task.command}>
+											<span className="mono">{task.command}</span>
+											{task.dependsOn && <> · {t("after {name}", { name: task.dependsOn })}</>}
+										</span>
+									)}
 								</button>
 							);
 						})
@@ -161,11 +184,11 @@ export function LaunchButton({ view }: { view: SessionView }) {
 					<div className="launch-menu-foot">
 						{!list.missing && !list.error && (
 							<button type="button" className="launch-link" onClick={fileOf()}>
-								{t("Edit setup")}
+								{t("Edit {file}", { file: baseName(list.file) })}
 							</button>
 						)}
-						<button type="button" className="launch-link" onClick={() => void load()}>
-							{t("Reload")}
+						<button type="button" className="icon-btn" aria-label={t("Reload")} title={t("Reload")} onClick={() => void load()}>
+							<ReloadIcon size={13} />
 						</button>
 					</div>
 				</div>
@@ -175,9 +198,9 @@ export function LaunchButton({ view }: { view: SessionView }) {
 }
 
 /**
- * Shows everything a launch will run before it runs: Compose files, env file, services or profiles and build for
- * the infrastructure; shell, command, folder and the names of the environment variables for the app. Asked every
- * time, in trusted projects too, and remembers nothing.
+ * Shows everything a launch will run before it runs, as steps in the order they run: the infrastructure's Compose
+ * files, env file, services or profiles and build, then the app's command, shell, folder and the names of the
+ * environment variables it adds. Asked every time, in trusted projects too, and remembers nothing.
  */
 export function LaunchConfirm() {
 	const plan = useStore((s) => s.launchPlan);
@@ -186,6 +209,12 @@ export function LaunchConfirm() {
 	useEffect(() => confirm.current?.focus(), [plan]);
 	if (!plan) return null;
 	const infra = plan.infra;
+	const mono = (text: string) => <span className="mono">{text}</span>;
+	const list = (items: string[]) => items.map((item, index) => <span key={item}>{index ? ", " : ""}{mono(item)}</span>);
+	let sub: string | undefined;
+	if (plan.requested && plan.restart) sub = t("Asked for in the chat in {session}. It stops the running {name} first.", { session: title, name: plan.label });
+	else if (plan.requested) sub = t("Asked for in the chat in {session}.", { session: title });
+	else if (infra) sub = t("Two steps, in order.");
 	return (
 		<div
 			className="scrim top"
@@ -200,81 +229,72 @@ export function LaunchConfirm() {
 			<div className="modal launch-confirm" role="dialog" aria-modal="true" aria-labelledby="launch-title">
 				<div className="launch-confirm-head">
 					<h2 id="launch-title">{t(plan.restart ? "Restart {name}?" : "Launch {name}?", { name: plan.label })}</h2>
-					{plan.requested && (
-						<p className="launch-confirm-sub">
-							{plan.restart
-								? t("Asked for in the chat in {session}. It stops the running {name} first.", { session: title, name: plan.label })
-								: t("Asked for in the chat in {session}.", { session: title })}
-						</p>
-					)}
+					{sub && <p className="launch-confirm-sub">{sub}</p>}
 				</div>
-				{infra && (
-					<section className="launch-section">
-						<div className="launch-section-title">{t("1 · {name} · Docker", { name: infra.label })}</div>
-						<dl className="launch-kv">
-							<dt>{t("Compose files")}</dt>
-							<dd className="mono">{infra.files.join(", ")}</dd>
-							{infra.envFile && (
-								<>
-									<dt>{t("Env file")}</dt>
-									<dd className="mono">{infra.envFile}</dd>
-								</>
-							)}
-							{infra.services?.length ? (
-								<>
-									<dt>{t("Services")}</dt>
-									<dd className="mono">{infra.services.join(", ")}</dd>
-								</>
-							) : infra.profiles?.length ? (
-								<>
-									<dt>{t("Profiles")}</dt>
-									<dd className="mono">{infra.profiles.join(", ")}</dd>
-								</>
-							) : (
-								<>
-									<dt>{t("Services")}</dt>
-									<dd className="launch-none">{t("All in the files")}</dd>
-								</>
-							)}
-							<dt>{t("Build images")}</dt>
-							<dd>{t(infra.build ? "Yes" : "No")}</dd>
-						</dl>
-						{infra.sharedWith.length > 0 && (
-							<p className="launch-warn">
-								{t("Shared with {sessions}. Stopping it in any of them stops it for all.", { sessions: infra.sharedWith.join(", ") })}
-							</p>
-						)}
-						{infra.running && <p className="launch-ok">{t("Already running. Trivium checks it is healthy and reuses it.")}</p>}
-					</section>
-				)}
-				<section className="launch-section">
-					<div className="launch-section-title">{infra ? t("2 · {name}", { name: plan.label }) : plan.label}</div>
-					<dl className="launch-kv">
-						<dt>{t("Command")}</dt>
-						<dd className="mono strong">{plan.command}</dd>
-						<dt>{t("Shell")}</dt>
-						<dd>{plan.shell}</dd>
-						<dt>{t("Folder")}</dt>
-						{plan.cwd === "." ? <dd>{t("Project folder")}</dd> : <dd className="mono">{plan.cwd}</dd>}
-						<dt>{t("Environment")}</dt>
-						<dd>
-							{plan.envNames.length ? (
-								<>
-									<span className="mono">{plan.envNames.join(", ")}</span> <span className="launch-none">{t("values hidden")}</span>
-								</>
-							) : (
-								<span className="launch-none">{t("Nothing added")}</span>
-							)}
-						</dd>
-					</dl>
-				</section>
+				<ol className="launch-steps">
+					{infra && (
+						<li className="launch-step">
+							<span className="launch-step-rail">
+								{infra.running ? (
+									<span className="launch-step-no done" title={t("Already running")}>
+										<CheckIcon size={11} width={2.6} />
+									</span>
+								) : (
+									<span className="launch-step-no">1</span>
+								)}
+								<span className="launch-step-line" aria-hidden="true" />
+							</span>
+							<div className="launch-step-body">
+								<span>
+									<b>{infra.label}</b> <span className="launch-none">· Docker Compose</span>
+								</span>
+								{infra.running ? (
+									<span className="launch-ok">{t("Already running. Trivium checks it is healthy and reuses it.")}</span>
+								) : (
+									<>
+										<span className="launch-step-what">
+											{infra.services?.length ? list(infra.services) : infra.profiles?.length ? tx("Profiles {names}", { names: list(infra.profiles) }) : t("All services in the files")}
+										</span>
+										<span className="launch-step-meta">
+											{infra.envFile
+												? tx("From {files} with {env}", { files: list(infra.files), env: mono(infra.envFile) })
+												: tx("From {files}", { files: list(infra.files) })}
+											{" · "}
+											{t(infra.build ? "images rebuilt" : "images not rebuilt")}
+										</span>
+									</>
+								)}
+								{infra.sharedWith.length > 0 && (
+									<span className="launch-warn">{t("Shared with {sessions}. Stopping it in any of them stops it for all.", { sessions: infra.sharedWith.join(", ") })}</span>
+								)}
+							</div>
+						</li>
+					)}
+					<li className="launch-step">
+						<span className="launch-step-rail">
+							<span className="launch-step-no">{infra ? 2 : 1}</span>
+						</span>
+						<div className="launch-step-body">
+							<b>{plan.label}</b>
+							<code className="launch-cmd mono">{plan.command}</code>
+							<span className="launch-step-meta">
+								{plan.cwd === "." ? tx("{shell} in the project folder", { shell: plan.shell }) : tx("{shell} in {folder}", { shell: plan.shell, folder: mono(plan.cwd) })}
+								{" · "}
+								{plan.envNames.length ? tx("adds {names} (values hidden)", { names: list(plan.envNames) }) : t("nothing added to the environment")}
+							</span>
+						</div>
+					</li>
+				</ol>
 				<div className="launch-confirm-foot">
 					<span>{t("Asked before every launch.")}</span>
 					<button type="button" className="btn ghost" onClick={cancelLaunch}>
 						{t("Cancel")}
 					</button>
-					<button ref={confirm} type="button" className="btn primary" onClick={() => void confirmLaunch()}>
+					<button ref={confirm} type="button" className="btn primary launch-go" onClick={() => void confirmLaunch()}>
 						{t(plan.restart ? "Restart" : "Launch")}
+						<span className="launch-key mono" aria-hidden="true">
+							↵
+						</span>
 					</button>
 				</div>
 			</div>

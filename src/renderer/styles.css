@@ -2619,7 +2619,7 @@ body.resizing * {
 	padding: 0;
 }
 
-/* Services: processes a session's commands left running. A green dot in the header, the sidebar and the panel. */
+/* Services: what a session launched, and processes its commands left running. A green dot in the header, the sidebar and the panel. */
 .service-dot {
 	flex: none;
 	width: 7px;
@@ -2634,6 +2634,16 @@ body.resizing * {
 	box-shadow: none;
 }
 
+.service-dot.bad {
+	background: var(--del);
+	box-shadow: none;
+}
+
+.service-dot.warn {
+	background: var(--warn);
+	box-shadow: none;
+}
+
 .services-toggle {
 	color: var(--add);
 }
@@ -2643,20 +2653,38 @@ body.resizing * {
 	min-height: 0;
 	display: flex;
 	flex-direction: column;
-	padding: 0 16px 12px;
+	padding: 0 18px 12px;
 	overflow: auto;
 }
 
-/* Flat: one hairline between entries, no boxes, no fills behind text. */
-.service {
+.services-heading {
+	flex: none;
 	display: flex;
-	flex-direction: column;
-	gap: 6px;
-	padding: 14px 2px;
+	align-items: center;
+	min-height: 24px;
+	font-size: 11.5px;
+	font-weight: 500;
+	color: var(--muted);
+}
+
+.services-heading.split {
+	margin-top: 4px;
+	padding-top: 12px;
 	border-top: 1px solid var(--line);
 }
 
-.service:first-child {
+/* Flat: a row per service, one hairline between rows; only the command's output sits on the tray color. */
+.service {
+	flex: none;
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	padding: 12px 0 14px;
+	border-top: 1px solid var(--line);
+}
+
+.service:first-child,
+.services-heading + .service {
 	border-top: 0;
 	padding-top: 4px;
 }
@@ -2664,77 +2692,98 @@ body.resizing * {
 .service-head {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 9px;
 	min-width: 0;
 	min-height: 28px;
 }
 
-.service-head > svg {
+.service-mark {
 	flex: none;
-	color: var(--muted);
+	display: grid;
+	place-items: center;
+	width: 11px;
 }
 
 .service-name {
+	flex: 0 1 auto;
 	min-width: 0;
-	font-size: 13.5px;
+	font-size: 13px;
 	font-weight: 600;
 	color: var(--ink);
 }
 
-.service-kind {
-	flex: none;
-	font-size: 12px;
-	color: var(--ink-4);
-}
-
 .service-state {
-	flex: none;
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	font-size: 12px;
-	font-weight: 500;
 	color: var(--ink-3);
 }
 
-.service.infra.running .service-state {
+.service-state.ok {
 	color: var(--add);
 }
 
-.service.infra.starting .service-state {
+.service-state.busy {
 	color: var(--accent-text);
 }
 
-.service.infra.failed .service-state,
-.service.failed .service-state {
+.service-state.bad {
 	color: var(--del);
 }
 
-.service.infra.unknown .service-state {
+.service-state.warn {
 	color: var(--warn);
 }
 
-.service-dot.bad {
-	background: var(--del);
-	box-shadow: none;
+.service-url {
+	display: block;
+	color: var(--accent-text);
+	font-size: 12px;
+	text-decoration: none;
 }
 
-.service-port {
+.service-url:hover {
+	text-decoration: underline;
+}
+
+.service-acts {
 	flex: none;
-	color: var(--ink-4);
-	font-size: 11.5px;
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	margin-left: auto;
+}
+
+.service-acts .icon-btn {
+	border-radius: 8px;
+	opacity: 0.6;
+	transition: opacity 120ms ease;
+}
+
+.service:hover .service-acts .icon-btn,
+.service-acts .icon-btn:focus-visible {
+	opacity: 1;
+}
+
+.service-acts .service-stop:hover:not(:disabled) {
+	background: #fcedee;
+	color: var(--del);
 }
 
 .service-action {
 	flex: none;
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
-	min-height: 28px;
-	margin-left: auto;
+	min-height: 26px;
 	padding: 0 8px;
 	border: 0;
-	border-radius: 8px;
+	border-radius: 7px;
 	background: transparent;
 	color: var(--accent-text);
-	font-size: 12.5px;
+	font-size: 12px;
 	font-weight: 500;
 }
 
@@ -2742,53 +2791,31 @@ body.resizing * {
 	background: var(--soft);
 }
 
-.service-action.stop {
-	color: var(--del);
-}
-
-.service-action.stop:hover:not(:disabled) {
-	background: #fdeeee;
-}
-
 .service-action.muted {
 	color: var(--ink-3);
 }
 
-.service-action:disabled {
-	color: var(--ink-4);
+.service-action.muted:hover:not(:disabled) {
+	background: var(--tab);
 }
 
-.service-links {
-	display: flex;
-	margin-left: -8px;
-}
-
-.service-links .service-action {
-	margin-left: 0;
-}
-
-.service-line {
-	display: -webkit-box;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 3;
-	overflow: hidden;
-	color: var(--ink-2);
-	font-family: var(--mono);
+.service-meta,
+.service-error {
+	min-width: 0;
+	padding-left: 20px;
 	font-size: 12px;
 	line-height: 1.5;
-	white-space: pre-wrap;
-	word-break: break-all;
+	color: var(--ink-3);
+	overflow-wrap: anywhere;
 }
 
-.service-meta {
+.service-meta .mono {
 	font-size: 11.5px;
-	color: var(--ink-4);
-	line-height: 1.5;
+	color: var(--ink-2);
 }
 
 .service-error {
 	font-size: 12.5px;
-	line-height: 1.5;
 	color: #8a1c21;
 }
 
@@ -2796,44 +2823,34 @@ body.resizing * {
 	color: var(--warn);
 }
 
+.service-pending {
+	display: block;
+	width: 11px;
+	height: 11px;
+	border-radius: 50%;
+	border: 1.75px dashed var(--border);
+}
+
 .service-tabs {
 	display: flex;
-	gap: 16px;
+	gap: 14px;
 	margin-top: 2px;
+	padding-left: 20px;
 }
 
 .service-tabs button {
-	padding: 0 0 3px;
+	padding: 0 0 2px;
 	border: 0;
 	border-bottom: 1.5px solid transparent;
 	background: transparent;
-	color: var(--ink-4);
+	color: var(--ink-3);
 	font-size: 12px;
 	font-weight: 500;
 }
 
-.service-tabs button.on {
+.service-tabs button[aria-selected="true"] {
 	color: var(--ink);
 	border-bottom-color: var(--ink);
-}
-
-.service-url {
-	display: flex;
-	align-items: center;
-	gap: 2px;
-	min-width: 0;
-}
-
-.service-url a {
-	flex: 1;
-	min-width: 0;
-	color: var(--accent-text);
-	font-size: 12px;
-	text-decoration: none;
-}
-
-.service-url a:hover {
-	text-decoration: underline;
 }
 
 .service-output-toggle {
@@ -2841,6 +2858,7 @@ body.resizing * {
 	align-items: center;
 	gap: 5px;
 	align-self: flex-start;
+	margin-left: 20px;
 	padding: 0;
 	border: 0;
 	background: transparent;
@@ -2853,25 +2871,45 @@ body.resizing * {
 }
 
 .service-output {
-	max-height: 240px;
-	margin: 2px 0 0;
-	padding: 0;
+	max-height: 200px;
+	margin: 4px 0 0 20px;
+	padding: 10px 12px;
 	overflow: auto;
-	color: var(--ink-3);
-	font-family: var(--mono);
+	border-radius: 8px;
+	background: var(--tray);
+	color: var(--ink-2);
 	font-size: 11px;
-	line-height: 1.6;
+	line-height: 1.65;
 	white-space: pre-wrap;
 	word-break: break-all;
 }
 
 .services-note {
-	margin: 0;
-	padding-top: 12px;
-	border-top: 1px solid var(--line);
+	margin: auto 0 0;
+	padding-top: 14px;
 	font-size: 11.5px;
 	color: var(--ink-4);
 	text-align: center;
+}
+
+/* Nothing running: the last launch, one click away. */
+.launch-again {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	height: 32px;
+	margin-top: 8px;
+	padding: 0 14px 0 12px;
+	border: 0;
+	border-radius: 8px;
+	background: var(--soft);
+	color: var(--accent-text);
+	font-size: 12.5px;
+	font-weight: 550;
+}
+
+.launch-again:hover {
+	filter: brightness(0.96);
 }
 
 .session-row .service-dot {
@@ -8260,10 +8298,31 @@ body.resizing * {
 .panel-tab[aria-current="true"]::after {
 	content: "";
 	position: absolute;
-	inset: auto 8px -1px 8px;
-	height: 2px;
-	border-radius: 2px;
-	background: var(--accent);
+	inset: auto 8px -1px 10px;
+	height: 1.5px;
+	border-radius: 1px;
+	background: var(--ink);
+}
+
+.panel-tab[aria-current="true"] .panel-tab-name {
+	font-weight: 550;
+}
+
+.panel-tab-name .mono {
+	font-size: 12px;
+}
+
+/* How the Services tab's services are doing, at a glance. */
+.panel-tab-dot {
+	flex: none;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--add);
+}
+
+.panel-tab-dot.bad {
+	background: var(--del);
 }
 
 .panel-tab-name {
@@ -8631,19 +8690,10 @@ body.resizing * {
  */
 
 .panel-tab-badge {
-	margin-left: 2px;
-	padding: 0 6px;
-	border-radius: 8px;
-	background: var(--soft);
-	color: var(--accent-text);
-	font-size: 11px;
-	line-height: 16px;
-	font-variant-numeric: tabular-nums;
-}
-
-.panel-tab[aria-current="false"] .panel-tab-badge {
-	background: var(--tab);
 	color: var(--ink-3);
+	font-size: 11px;
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
 }
 
 .sc-body {
@@ -9300,80 +9350,105 @@ body.resizing-rows * {
 	display: none;
 }
 
-/* The Launch button: a split button in a Code session's header. The menu and its confirmation are flat: one edge, no shadows or boxes inside. */
+/* The Launch button: one flat pill in a Code session's header that says how the app is doing. The same shape in every state, so nothing beside it moves. */
 .launch {
 	position: relative;
 	flex: none;
 }
 
 .launch-split {
+	--launch-bg: var(--soft);
+	--launch-fg: var(--accent-text);
 	display: flex;
-	align-items: stretch;
+	gap: 1px;
 	height: 30px;
-	border: 1px solid var(--edge);
-	border-radius: 8px;
-	background: #fff;
+}
+
+.launch-split.running {
+	--launch-bg: #e7f3eb;
+	--launch-fg: var(--add);
+}
+
+.launch-split.failed {
+	--launch-bg: #fcedee;
+	--launch-fg: var(--del);
 }
 
 .launch-split[aria-disabled] {
-	opacity: 0.5;
+	opacity: 0.45;
+}
+
+.launch-main,
+.launch-caret {
+	border: 0;
+	background: var(--launch-bg);
+	color: var(--launch-fg);
+	transition: filter 120ms ease;
 }
 
 .launch-main {
 	display: flex;
 	align-items: center;
 	gap: 7px;
-	padding: 0 10px 0 9px;
-	border: 0;
-	border-radius: 7px 0 0 7px;
-	background: transparent;
-	color: var(--accent-text);
+	padding: 0 11px 0 10px;
+	border-radius: 8px 0 0 8px;
 	font-size: 12.5px;
-	font-weight: 600;
+	font-weight: 550;
 	white-space: nowrap;
-}
-
-.launch-main:hover:not(:disabled),
-.launch-caret:hover:not(:disabled) {
-	background: var(--soft);
-}
-
-.launch-main:disabled {
-	color: var(--muted);
-}
-
-.launch-split.running .launch-main {
-	color: var(--add);
-}
-
-.launch-split.failed .launch-main {
-	color: var(--del);
 }
 
 .launch-caret {
 	display: grid;
 	place-items: center;
-	width: 28px;
-	border: 0;
-	border-left: 1px solid var(--edge);
-	border-radius: 0 7px 7px 0;
-	background: transparent;
-	color: var(--muted);
+	width: 26px;
+	padding: 0;
+	border-radius: 0 8px 8px 0;
+}
+
+.launch-main:hover:not(:disabled),
+.launch-caret:hover:not(:disabled),
+.launch-caret[aria-expanded="true"] {
+	filter: brightness(0.95);
+}
+
+.launch-note {
+	font-weight: 450;
+	opacity: 0.8;
+}
+
+.launch-note.mono {
+	font-size: 11.5px;
 }
 
 .launch-dot {
+	flex: none;
 	width: 7px;
 	height: 7px;
 	border-radius: 50%;
 	background: currentColor;
 }
 
+/* A running app breathes, slowly; nothing else in the header moves. */
+.launch-split.running .launch-dot {
+	animation: launch-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes launch-breathe {
+	0%,
+	100% {
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--add) 18%, transparent);
+	}
+	50% {
+		box-shadow: 0 0 0 5px color-mix(in srgb, var(--add) 5%, transparent);
+	}
+}
+
 .launch-spin {
 	flex: none;
-	width: 12px;
-	height: 12px;
+	width: 11px;
+	height: 11px;
 	border-radius: 50%;
-	border: 2px solid var(--border);
+	border: 1.75px solid color-mix(in srgb, var(--accent) 25%, transparent);
 	border-top-color: var(--accent);
 	animation: launch-spin 0.8s linear infinite;
 }
@@ -9384,37 +9459,47 @@ body.resizing-rows * {
 	}
 }
 
+@media (prefers-reduced-motion: reduce) {
+	.launch-split.running .launch-dot {
+		animation: none;
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--add) 18%, transparent);
+	}
+}
+
+/* The menu floats; inside it, one line per task with its command under it, and no boxes. */
 .launch-menu {
 	position: absolute;
 	top: 38px;
 	right: 0;
 	z-index: 40;
-	width: 340px;
+	width: 320px;
 	max-height: 60vh;
 	overflow-y: auto;
-	padding: 6px 0;
+	padding: 6px;
 	border-radius: 12px;
 	background: #fff;
-	box-shadow: 0 0 0 1px var(--edge);
-}
-
-.launch-menu-file {
-	padding: 4px 16px 6px;
-	font-size: 11px;
-	color: var(--ink-4);
+	box-shadow:
+		0 0 0 1px var(--edge),
+		0 14px 36px -10px rgba(23, 30, 51, 0.22);
 }
 
 .launch-item {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: 3px;
+	display: grid;
+	grid-template-columns: 16px minmax(0, 1fr) auto;
+	column-gap: 10px;
+	align-items: baseline;
 	width: 100%;
-	padding: 9px 16px;
+	padding: 8px 10px;
 	border: 0;
+	border-radius: 8px;
 	background: transparent;
 	text-align: left;
 	color: var(--ink);
+}
+
+.launch-item > svg {
+	align-self: center;
+	color: var(--muted);
 }
 
 .launch-item:hover:not(:disabled),
@@ -9422,14 +9507,8 @@ body.resizing-rows * {
 	background: var(--tray);
 }
 
-.launch-item:disabled .launch-item-name {
-	color: var(--ink-4);
-}
-
-.launch-item-head {
-	display: flex;
-	align-items: center;
-	gap: 8px;
+.launch-item:hover:not(:disabled) > svg {
+	color: var(--accent);
 }
 
 .launch-item-name {
@@ -9437,8 +9516,12 @@ body.resizing-rows * {
 	font-weight: 600;
 }
 
+.launch-item:disabled .launch-item-name {
+	color: var(--ink-4);
+}
+
 .launch-item-note {
-	font-size: 11px;
+	font-size: 11.5px;
 	color: var(--muted);
 }
 
@@ -9448,20 +9531,15 @@ body.resizing-rows * {
 	color: var(--add);
 }
 
-.launch-item-cmd {
+.launch-item-cmd,
+.launch-item-error {
+	grid-column: 2 / 4;
 	font-size: 11.5px;
-	color: var(--ink-2);
-	word-break: break-all;
-}
-
-.launch-item-dep {
-	font-size: 11.5px;
-	color: var(--ink-4);
+	line-height: 1.45;
+	color: var(--muted);
 }
 
 .launch-item-error {
-	font-size: 11.5px;
-	line-height: 1.45;
 	color: var(--warn);
 }
 
@@ -9469,16 +9547,14 @@ body.resizing-rows * {
 	display: flex;
 	align-items: center;
 	gap: 2px;
-	margin-top: 6px;
-	padding: 6px 8px 0;
+	margin-top: 4px;
+	padding: 6px 2px 0;
 	border-top: 1px solid var(--line);
 }
 
-.launch-menu-hidden {
+.launch-menu-foot .icon-btn {
 	margin-left: auto;
-	padding-right: 8px;
-	font-size: 11px;
-	color: var(--ink-4);
+	border-radius: 8px;
 }
 
 .launch-link {
@@ -9499,8 +9575,8 @@ body.resizing-rows * {
 .launch-state {
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
-	padding: 6px 16px 8px;
+	gap: 4px;
+	padding: 8px 10px 6px;
 }
 
 .launch-state-title {
@@ -9521,88 +9597,134 @@ body.resizing-rows * {
 }
 
 .launch-state-code {
+	font-size: 11.5px;
 	color: #8a1c21;
 	word-break: break-word;
 }
 
 .launch-links {
 	display: flex;
-	margin-left: -8px;
+	margin: 4px 0 0 -8px;
 }
 
+/* The confirmation: what will run, as numbered steps in the order they run. */
 .modal.launch-confirm {
-	width: 540px;
-	gap: 22px;
-	padding: 26px;
+	width: 500px;
+	gap: 20px;
+	padding: 24px;
 	border-radius: 16px;
-	box-shadow: 0 0 0 1px var(--edge);
+	box-shadow:
+		0 0 0 1px var(--edge),
+		0 24px 60px -18px rgba(23, 30, 51, 0.35);
 }
 
 .launch-confirm-head {
 	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: 4px 10px;
-}
-
-.launch-confirm-sub {
-	flex-basis: 100%;
-	margin: 0;
-	font-size: 12.5px;
-	color: var(--ink-3);
+	flex-direction: column;
+	gap: 4px;
 }
 
 .launch-confirm-head h2 {
-	flex: 1;
 	margin: 0;
 	font-size: 17px;
 	font-weight: 600;
+	letter-spacing: -0.015em;
 }
 
-.launch-confirm-head span {
-	font-size: 11.5px;
-	color: var(--ink-4);
-}
-
-.launch-section {
-	display: flex;
-	flex-direction: column;
-	gap: 10px;
-}
-
-.launch-section-title {
-	font-size: 11px;
-	font-weight: 600;
-	letter-spacing: 0.05em;
-	text-transform: uppercase;
-	color: var(--ink-4);
-}
-
-.launch-kv {
-	display: grid;
-	grid-template-columns: 110px minmax(0, 1fr);
-	gap: 8px 12px;
+.launch-confirm-sub {
 	margin: 0;
 	font-size: 12.5px;
-	align-items: baseline;
-}
-
-.launch-kv dt {
 	color: var(--ink-3);
 }
 
-.launch-kv dd {
+.launch-steps {
+	display: flex;
+	flex-direction: column;
 	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.launch-step {
+	display: grid;
+	grid-template-columns: 22px minmax(0, 1fr);
+	column-gap: 12px;
+}
+
+.launch-step-rail {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+.launch-step-no {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	background: var(--chrome);
+	color: var(--secondary);
+	font-size: 11.5px;
+	font-weight: 600;
+}
+
+.launch-step-no.done {
+	background: #e7f3eb;
+	color: var(--add);
+}
+
+.launch-step-line {
+	flex: 1;
+	width: 1px;
+	margin: 4px 0;
+	background: var(--line);
+}
+
+.launch-step-body {
 	min-width: 0;
-	word-break: break-all;
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	padding-top: 1px;
 }
 
-.launch-kv dd.mono {
+.launch-step:not(:last-child) .launch-step-body {
+	padding-bottom: 18px;
+}
+
+.launch-step-body b {
+	font-weight: 600;
+}
+
+.launch-step-what {
 	font-size: 12px;
+	color: var(--ink-2);
 }
 
-.launch-kv dd.strong {
+.launch-step-meta {
+	font-size: 12px;
+	line-height: 1.5;
+	color: var(--ink-3);
+	overflow-wrap: anywhere;
+}
+
+.launch-step-what .mono,
+.launch-step-meta .mono {
+	font-size: 11.5px;
+}
+
+.launch-cmd {
+	display: block;
+	padding: 8px 11px;
+	border-radius: 8px;
+	background: var(--tray);
+	color: var(--ink);
+	font-size: 12.5px;
 	font-weight: 500;
+	white-space: pre-wrap;
+	word-break: break-all;
 }
 
 .launch-none {
@@ -9612,7 +9734,7 @@ body.resizing-rows * {
 .launch-warn,
 .launch-ok {
 	margin: 0;
-	font-size: 12.5px;
+	font-size: 12px;
 	line-height: 1.5;
 	color: var(--warn);
 }
@@ -9625,14 +9747,18 @@ body.resizing-rows * {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding-top: 18px;
-	border-top: 1px solid var(--line);
+	padding-top: 4px;
 }
 
 .launch-confirm-foot > span {
 	flex: 1;
 	font-size: 11.5px;
 	color: var(--ink-4);
+}
+
+.launch-key {
+	font-size: 11px;
+	opacity: 0.7;
 }
 
 .toast-body {

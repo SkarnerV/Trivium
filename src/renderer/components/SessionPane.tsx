@@ -344,13 +344,16 @@ function useWorkingDocument(view: SessionView, app: AppId): void {
 	}, [view.path, working]);
 }
 
-/** Says the session has services running, and opens the panel on them. */
-function ServicesButton({ view }: { view: SessionView }) {
+/**
+ * Says the session has services running, and opens the panel on them. Not while the Launch button shows a launched
+ * app running: it counts the rest itself.
+ */
+function ServicesButton({ view, launch }: { view: SessionView; launch: boolean }) {
 	const services = useServices(view.path);
 	const infra = useSessionInfra(view.path);
 	const showing = useStore((s) => !s.changesHidden[view.path] && s.panelTab[view.path] === "services");
 	const count = services.length + infra.length;
-	if (!count) return null;
+	if (!count || (launch && services.some((service) => service.launch))) return null;
 	const ports = services.flatMap((service) => service.ports.map((port) => `:${port}`));
 	return (
 		<button
@@ -426,7 +429,7 @@ export function SessionPane({ view, split }: { view: SessionView; split?: PaneSp
 						</div>
 					)}
 					<SubagentsMenu runs={view.runs} running={view.running} />
-					<ServicesButton view={view} />
+					<ServicesButton view={view} launch={agents} />
 					{agents && <LaunchButton view={view} />}
 					{/* In Code the summary cards say what changed and open it in the panel; the other apps toggle theirs. */}
 					{app === "code" ? (

@@ -390,8 +390,14 @@ export const ServerIcon = (p: IconProps) => (
 );
 export const PlayIcon = ({ size = 12 }: { size?: number }) => (
 	<svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">
-		<path d="M4.5 2.8v10.4L13 8z" fill="currentColor" />
+		<path d="M4.5 3.3v9.4c0 .7.8 1.1 1.3.7l7.2-4.7c.5-.3.5-1.1 0-1.4L5.8 2.6c-.5-.4-1.3 0-1.3.7z" fill="currentColor" />
 	</svg>
+);
+export const ReloadIcon = (p: IconProps) => (
+	<Svg {...p}>
+		<path d="M20 12a8 8 0 1 1-2.34-5.66" />
+		<path d="M20 4v4h-4" />
+	</Svg>
 );
 export const DatabaseIcon = (p: IconProps) => (
 	<Svg {...p}>

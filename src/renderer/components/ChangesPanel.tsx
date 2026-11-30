@@ -1,6 +1,6 @@
 import { type ReactNode, useRef, useState } from "react";
 import type { SessionView } from "../../shared/protocol.ts";
-import { BranchIcon, CloseIcon, CodeIcon, EyeIcon, FolderIcon, MoreIcon, PenIcon, ServerIcon } from "../icons.tsx";
+import { CloseIcon, CodeIcon, MoreIcon } from "../icons.tsx";
 import { liveChanges, type PanelView, panelViews, shownView } from "../panels.ts";
 import { closePanelView, closePreview, selectPreview, setState, useStore } from "../store.ts";
 import { ContextMenu } from "./ContextMenu.tsx";
@@ -8,26 +8,24 @@ import { FilesBody } from "./FilesPanel.tsx";
 import { hasSource, PreviewBody, previewMenu } from "./PreviewPanel.tsx";
 import { Resizer } from "./Resizer.tsx";
 import { ReviewBody } from "./ReviewPanel.tsx";
-import { ServicesBody } from "./ServicesPanel.tsx";
+import { ServicesBody, useServicesTone } from "./ServicesPanel.tsx";
 import { changedCount, pathKey, SourceControlBody } from "./SourceControl.tsx";
 import { transition } from "../transition.ts";
 import { t } from "../i18n.tsx";
 
-const VIEW_ICONS: Record<PanelView, (size: number) => ReactNode> = {
-	git: (size) => <BranchIcon size={size} />,
-	files: (size) => <FolderIcon size={size} />,
-	preview: (size) => <EyeIcon size={size} />,
-	services: (size) => <ServerIcon size={size} />,
-	review: (size) => <PenIcon size={size} />,
-};
-
 const VIEW_NAMES: Record<PanelView, string> = { git: "Source Control", files: "Files", preview: "Preview", services: "Services", review: "Review" };
 
-/** One tab in the panel's head, closed by its own button or a middle click, as a browser's are. One with no `onClose` stays. */
-function PanelTab({ name, icon, title, badge, current, onSelect, onClose }: {
+/**
+ * One tab in the panel's head: a name, and only what it has to say beside it, a count or a dot for how its services
+ * are doing. Closed by its own button or a middle click, as a browser's are. One with no `onClose` stays.
+ */
+function PanelTab({ name, mono, title, badge, mark, current, onSelect, onClose }: {
 	name: string;
-	icon: ReactNode;
+	/** A file's name, in the code font. */
+	mono?: boolean;
 	title?: string;
+	/** A dot after the name. */
+	mark?: ReactNode;
 	/** A count beside the name, such as Source Control's changed files. */
 	badge?: number;
 	current: boolean;
@@ -46,9 +44,9 @@ function PanelTab({ name, icon, title, badge, current, onSelect, onClose }: {
 			}}
 		>
 			<button type="button" role="tab" aria-selected={current} className="panel-tab-name" onClick={onSelect}>
-				{icon}
-				<span className="ellipsis">{name}</span>
+				<span className={`ellipsis${mono ? " mono" : ""}`}>{name}</span>
 				{badge ? <span className="panel-tab-badge">{badge}</span> : null}
+				{mark}
 			</button>
 			{onClose && (
 				<button type="button" className="panel-tab-close" aria-label={t("Close {name}", { name })} title={t("Close")} onClick={onClose}>
@@ -67,6 +65,7 @@ function PanelTab({ name, icon, title, badge, current, onSelect, onClose }: {
  */
 export function ChangesPanel({ view }: { view: SessionView }) {
 	const git = useStore((s) => s.git[view.path]);
+	const servicesTone = useServicesTone(view.path);
 	const picked = useStore((s) => s.panelTab[view.path]);
 	const tabs = useStore((s) => s.panelTabs[view.path]);
 	const previews = useStore((s) => s.previews[view.path]);
@@ -97,7 +96,7 @@ export function ChangesPanel({ view }: { view: SessionView }) {
 										key={open.id}
 										name={open.name}
 										title={open.rel}
-										icon={VIEW_ICONS.preview(13)}
+										mono
 										current={tab === "preview" && open.id === file?.id}
 										onSelect={() => pick("preview", () => selectPreview(view.path, open.id))}
 										onClose={() => closePreview(view.path, open.id)}
@@ -107,8 +106,12 @@ export function ChangesPanel({ view }: { view: SessionView }) {
 									<PanelTab
 										key={name}
 										name={t(VIEW_NAMES[name])}
-										icon={VIEW_ICONS[name](13)}
 										badge={name === "git" ? changedCount(git) : undefined}
+										mark={
+											name === "services" && servicesTone ? (
+												<span className={`panel-tab-dot ${servicesTone}`} role="img" aria-label={t(servicesTone === "bad" ? "Something stopped" : "Running")} />
+											) : undefined
+										}
 										current={tab === name}
 										onSelect={() => pick(name)}
 										onClose={name === "review" ? undefined : () => closePanelView(view.path, name)}

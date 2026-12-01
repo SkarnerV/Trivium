@@ -1597,8 +1597,6 @@ export default {
 	"Project folder": "プロジェクトフォルダー",
 	"Restart {name}?": "{name} を再起動しますか？",
 	"Restart": "再起動",
-	"Asked for in the chat in {session}.": "{session} のチャットで依頼されました。",
-	"Asked for in the chat in {session}. It stops the running {name} first.": "{session} のチャットで依頼されました。実行中の {name} を先に停止します。",
 	"this session": "このセッション",
 	"All services in the files": "ファイル内のすべてのサービス",
 	"Already running": "実行中",

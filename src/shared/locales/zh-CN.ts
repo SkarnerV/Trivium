@@ -1597,8 +1597,6 @@ export default {
 	"Project folder": "项目文件夹",
 	"Restart {name}?": "重新启动 {name}？",
 	"Restart": "重新启动",
-	"Asked for in the chat in {session}.": "在 {session} 的聊天中请求。",
-	"Asked for in the chat in {session}. It stops the running {name} first.": "在 {session} 的聊天中请求。会先停止正在运行的 {name}。",
 	"this session": "此会话",
 	"All services in the files": "文件中的所有服务",
 	"Already running": "已在运行",

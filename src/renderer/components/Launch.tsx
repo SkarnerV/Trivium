@@ -204,17 +204,13 @@ export function LaunchButton({ view }: { view: SessionView }) {
  */
 export function LaunchConfirm() {
 	const plan = useStore((s) => s.launchPlan);
-	const title = useStore((s) => s.sessions.find((session) => session.path === s.launchPlan?.sessionPath)?.title) || t("this session");
 	const confirm = useRef<HTMLButtonElement>(null);
 	useEffect(() => confirm.current?.focus(), [plan]);
 	if (!plan) return null;
 	const infra = plan.infra;
 	const mono = (text: string) => <span className="mono">{text}</span>;
 	const list = (items: string[]) => items.map((item, index) => <span key={item}>{index ? ", " : ""}{mono(item)}</span>);
-	let sub: string | undefined;
-	if (plan.requested && plan.restart) sub = t("Asked for in the chat in {session}. It stops the running {name} first.", { session: title, name: plan.label });
-	else if (plan.requested) sub = t("Asked for in the chat in {session}.", { session: title });
-	else if (infra) sub = t("Two steps, in order.");
+	const sub = infra ? t("Two steps, in order.") : undefined;
 	return (
 		<div
 			className="scrim top"

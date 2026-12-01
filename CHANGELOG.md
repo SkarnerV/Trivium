@@ -2,6 +2,12 @@
 
 All notable changes to Trivium are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **The agent launches your app without asking you to click Launch.** The `launch` tool's start and restart run at once, and only the permission mode decides whether you're asked first, as it does for a command: Always ask and Accept edits ask (with Allow for this session per task), Approve for me and Bypass permissions don't. Launches from the Launch button still show their plan to confirm.
+
 ## [0.16.0] - 2026-11-30
 
 ### Added

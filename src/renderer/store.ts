@@ -347,15 +347,6 @@ function handleEvent(event: HostEvent): void {
 		case "launch":
 			setState({ launch: event.state });
 			break;
-		case "launchPlan": {
-			// The agent asked to launch: its plan takes the place of one the user had open, which is cancelled.
-			const open = getState().launchPlan;
-			if (event.plan) {
-				if (open && open.id !== event.plan.id) void trivium.cancelLaunch(open.id).catch(() => {});
-				setState({ launchPlan: event.plan });
-			} else if (open && open.id === event.closed) setState({ launchPlan: undefined });
-			break;
-		}
 		case "proxy":
 			setState({ proxy: event.status });
 			break;

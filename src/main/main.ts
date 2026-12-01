@@ -150,10 +150,6 @@ const launcher: LaunchManager = new LaunchManager({
 	triviumDir,
 	emit: (state) => send({ type: "launch", state }),
 	notice: (message, copy) => send({ type: "notice", notice: { id: randomUUID(), message, level: copy ? "warning" : "error", copy } }),
-	showPlan: (plan, closed) => {
-		if (plan && window && !window.isDestroyed() && !window.isFocused()) window.flashFrame(true);
-		send({ type: "launchPlan", plan, closed });
-	},
 });
 
 /** A preview at most 320×240, twice the size it shows at. JPEG keeps it small; PNG keeps transparency. */
@@ -602,7 +598,7 @@ function registerIpc(): void {
 	handle("trivium:gitStatus", (path: string) => host.gitStatus(path));
 	handle("trivium:services", () => services.list());
 	handle("trivium:stopService", (id: string) => services.stop(id));
-	// The Launch button's calls: only the window's own page makes them, and every launch is confirmed there first.
+	// The Launch button's calls: only the window's own page makes them, and every launch from it is confirmed there first.
 	handle("trivium:launchTasks", (path: string) => launcher.list(String(path)));
 	handle("trivium:prepareLaunch", (path: string, label: string) => launcher.prepare(String(path), String(label)));
 	handle("trivium:startLaunch", (id: string) => launcher.start(String(id)));

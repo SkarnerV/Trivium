@@ -92,6 +92,12 @@ test("each mode asks about exactly what its hint says", () => {
 		["bypass", "bash", { command: "sudo rm -rf /tmp/x && git push" }, "allow"],
 		["bypass", "write", { path: outside }, "allow"],
 		["ask", "memory_write", { text: "x" }, "allow"],
+		["ask", "launch", { action: "start", task: "API" }, "ask"],
+		["edits", "launch", { action: "restart", task: "API" }, "ask"],
+		["ask", "launch", { action: "stop", task: "API" }, "allow"],
+		["ask", "launch", { action: "status" }, "allow"],
+		["auto", "launch", { action: "start", task: "API" }, "allow"],
+		["bypass", "launch", { action: "restart", task: "API" }, "allow"],
 	];
 	for (const [mode, tool, input, expected] of table) assert.equal(action(mode, tool, input), expected, `${mode} ${tool} ${JSON.stringify(input)}`);
 });
@@ -108,6 +114,11 @@ test("Allow for this session approves the command's words, edits, or the folder 
 	approved.outside.add(join(homedir(), "elsewhere"));
 	assert.equal(decide("ask", "write", { path: outside }, cwd, approved).action, "allow");
 	assert.equal(decide("ask", "read", { path: "~/other/x" }, cwd, approved).action, "ask");
+	const launch = decide("ask", "launch", { action: "start", task: "API" }, cwd, approved);
+	assert.deepEqual(launch.action === "ask" && launch.remember, { kind: "command", prefix: "launch API" });
+	approved.commands.add("launch API");
+	assert.equal(decide("ask", "launch", { action: "restart", task: "API" }, cwd, approved).action, "allow");
+	assert.equal(decide("ask", "launch", { action: "start", task: "Web" }, cwd, approved).action, "ask");
 });
 
 /** Runs the gate's tool_call handler with dialogs answered from a list. */

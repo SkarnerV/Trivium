@@ -9,8 +9,8 @@ import type { AppExit, ServiceTracker } from "./services.ts";
 
 /**
  * The Launch button: starts an app from a Code project's .vscode/tasks.json, after the Docker Compose infrastructure
- * it depends on is healthy. The user starts it from the window, or the agent asks to in the chat; either way the user
- * confirms every launch in the window, and nothing runs without that.
+ * it depends on is healthy. A launch from the window shows its plan and runs once the user confirms it; the agent's
+ * launch tool runs it directly, behind the permission gate like any other tool call.
  */
 
 const TASKS_FILE = join(".vscode", "tasks.json");
@@ -70,9 +70,6 @@ interface Pending {
 	cancelled: boolean;
 }
 
-/** How the user answered a launch the agent asked for. */
-type Answer = { started: true } | { started: false; error?: string };
-
 /** How long the agent's launch waits for the app to come up, past its infrastructure, before it reports back. */
 const OUTCOME_MS = 5 * 60_000;
 /** How long a started app is watched for an early exit before the agent hears it is running. */
@@ -86,9 +83,6 @@ export class LaunchManager {
 	private readonly emitState: (state: LaunchState) => void;
 	private readonly notice: (message: string, copy?: string) => void;
 	private plans = new Map<string, Plan>();
-	/** Plans the agent asked for, waiting on the user's answer. */
-	private asks = new Map<string, (answer: Answer) => void>();
-	private readonly showPlan: (plan: LaunchPlan | undefined, closed?: string) => void;
 	/** Launches under way, by session and label. */
 	private pending = new Map<string, Pending>();
 	private apps = new Map<string, AppLaunchInfo>();
@@ -103,8 +97,6 @@ export class LaunchManager {
 		triviumDir: string;
 		emit: (state: LaunchState) => void;
 		notice: (message: string, copy?: string) => void;
-		/** Shows a plan the agent asked for, or closes one that is no longer asked. */
-		showPlan?: (plan: LaunchPlan | undefined, closed?: string) => void;
 	}) {
 		this.host = options.host;
 		this.services = options.services;
@@ -112,7 +104,6 @@ export class LaunchManager {
 		this.triviumDir = options.triviumDir;
 		this.emitState = options.emit;
 		this.notice = options.notice;
-		this.showPlan = options.showPlan ?? (() => {});
 	}
 
 	state(): LaunchState {
@@ -236,31 +227,14 @@ export class LaunchManager {
 
 	cancel(id: string): void {
 		this.plans.delete(id);
-		this.answer(id, { started: false });
-	}
-
-	private answer(id: string, answer: Answer): void {
-		const resolve = this.asks.get(id);
-		this.asks.delete(id);
-		resolve?.(answer);
 	}
 
 	/**
-	 * Runs a confirmed plan once. Resolves as soon as it has started, so the window stays free while images pull and
+	 * Runs a prepared plan once. Resolves as soon as it has started, so the window stays free while images pull and
 	 * healthchecks run; refuses when the same app is already starting or running in the session, or when a Compose
-	 * file or env file changed while the confirmation was open.
+	 * file or env file changed since the plan was made.
 	 */
 	async start(id: string): Promise<void> {
-		try {
-			await this.begin(id);
-			this.answer(id, { started: true });
-		} catch (error) {
-			this.answer(id, { started: false, error: error instanceof Error ? error.message : String(error) });
-			throw error;
-		}
-	}
-
-	private async begin(id: string): Promise<void> {
 		const entry = this.plans.get(id);
 		this.plans.delete(id);
 		if (!entry || entry.expires < Date.now()) throw new Error("This launch is out of date. Run Launch again.");
@@ -280,7 +254,7 @@ export class LaunchManager {
 				const now = await digest(file).catch(() => undefined);
 				if (now !== hash) throw new Error(`Not launched: ${relative(entry.workspace, file).split(sep).join("/")} changed while the confirmation was open. Run Launch again.`);
 			}
-			// A restart stops the running app only now that the user said yes to starting it again.
+			// A restart stops the running app only now that the new one is cleared to start.
 			if (old) await this.services.stop(old);
 		} catch (error) {
 			this.pending.delete(key);
@@ -371,12 +345,7 @@ export class LaunchManager {
 		this.deleted.add(path);
 		for (const [key, pending] of this.pending) if (key.startsWith(`${path}\0`)) pending.cancelled = true;
 		for (const key of [...this.apps.keys()]) if (key.startsWith(`${path}\0`)) this.apps.delete(key);
-		for (const [id, plan] of this.plans) {
-			if (plan.plan.sessionPath !== path) continue;
-			this.plans.delete(id);
-			this.showPlan(undefined, id);
-			this.answer(id, { started: false, error: "This session is being deleted." });
-		}
+		for (const [id, plan] of this.plans) if (plan.plan.sessionPath === path) this.plans.delete(id);
 		for (const info of this.infra.list()) {
 			if (!info.holders.includes(path)) continue;
 			try {
@@ -402,10 +371,6 @@ export class LaunchManager {
 	shutdown(): void {
 		this.shuttingDown = true;
 		for (const pending of this.pending.values()) pending.cancelled = true;
-		for (const id of [...this.asks.keys()]) {
-			this.showPlan(undefined, id);
-			this.answer(id, { started: false, error: "Trivium is quitting." });
-		}
 		this.plans.clear();
 		this.emit();
 	}
@@ -424,49 +389,25 @@ export class LaunchManager {
 		return failed.map((record) => record.label);
 	}
 
-	// The agent's side: it asks in the chat, and the user confirms in the window as for the Launch button.
+	// The agent's side: its launch tool, which the permission gate has already let through.
 
 	/**
-	 * The agent asked to start a task, or to restart it when it is running. Shows the confirmation, waits for the
-	 * user, then for the app to come up, and resolves with what happened, in words for the agent.
+	 * The agent asked to start a task, or to restart it when it is running. Starts it at once, waits for the app to
+	 * come up, and resolves with what happened, in words for the agent.
 	 */
 	async request(path: string, label: string, options: { restart?: boolean; signal?: AbortSignal } = {}): Promise<string> {
 		const key = `${path}\0${label}`;
 		const running = this.services.launched(path, label);
 		if (running && !options.restart) return `${label} is already running. Ask with restart to start it again.\n\n${this.describe(path, label)}`;
 		if (this.pending.has(key)) return `${label} is already starting. Its progress shows in the Services panel.`;
+		if (options.signal?.aborted) throw new Error("The request was stopped before anything was launched.");
 		const plan = await this.prepare(path, label);
-		plan.requested = true;
 		plan.restart = !!running;
-		const answer = await new Promise<Answer>((resolve) => {
-			const done = (value: Answer) => {
-				clearTimeout(timer);
-				options.signal?.removeEventListener("abort", abort);
-				resolve(value);
-			};
-			const close = (value: Answer) => {
-				this.plans.delete(plan.id);
-				this.asks.delete(plan.id);
-				this.showPlan(undefined, plan.id);
-				done(value);
-			};
-			const abort = () => close({ started: false, error: "The request was stopped before the user answered." });
-			const timer = setTimeout(() => close({ started: false, error: "The user didn't answer, so nothing was launched." }), PLAN_MS);
-			this.asks.set(plan.id, done);
-			options.signal?.addEventListener("abort", abort, { once: true });
-			if (options.signal?.aborted) abort();
-			else this.showPlan(plan);
-		});
-		if (!answer.started) {
-			if (answer.error) throw new Error(answer.error);
-			return plan.restart
-				? `The user chose not to restart ${label}. It is still running as before; don't restart it another way unless they ask.`
-				: `The user chose not to launch ${label}. Nothing was started; don't start it another way unless they ask.`;
-		}
+		await this.start(plan.id);
 		return this.outcome(path, label, options.signal);
 	}
 
-	/** Waits for a confirmed launch to settle, and says how it went. */
+	/** Waits for a started launch to settle, and says how it went. */
 	private async outcome(path: string, label: string, signal?: AbortSignal): Promise<string> {
 		const key = `${path}\0${label}`;
 		const until = Date.now() + OUTCOME_MS;

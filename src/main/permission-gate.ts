@@ -127,6 +127,19 @@ function decideSubagent(mode: PermissionModeId, input: Record<string, unknown>, 
 }
 
 /**
+ * The launch tool's start and restart run a shell task from tasks.json, so they are a command to every mode: asked
+ * about where commands are, and "Allow for this session" covers that task. Stop and status change nothing it made.
+ */
+function decideLaunch(mode: PermissionModeId, input: Record<string, unknown>, approved: Approvals): Decision {
+	if (input.action !== "start" && input.action !== "restart") return { action: "allow" };
+	if (mode === "auto" || mode === "bypass") return { action: "allow" };
+	const name = typeof input.task === "string" ? input.task.trim() : "";
+	const prefix = `launch ${name}`;
+	if (approved.commands.has(prefix)) return { action: "allow" };
+	return { action: "ask", title: t(input.action === "restart" ? "Restart {name}?" : "Launch {name}?", { name }), remember: { kind: "command", prefix } };
+}
+
+/**
  * The gate's answer for one tool call, before anyone is asked. `settled` is false when other calls of the same reply
  * are still to run, which can rewrite a script this call names.
  */
@@ -139,6 +152,7 @@ export function decide(mode: PermissionModeId, toolName: string, input: Record<s
 		return { action: "ask", title: t("Run this command?\n\n{command}", { command }), remember: { kind: "command", prefix: commandPrefix(command) } };
 	}
 	if (toolName === "subagent") return decideSubagent(mode, input, cwd, approved, settled);
+	if (toolName === "launch") return decideLaunch(mode, input, approved);
 	if (!FILE_TOOLS.has(toolName)) return allow;
 	const path = targetPath(input, cwd);
 	if (isEnvFile(path)) return { action: "deny", reason: ENV_REASON };

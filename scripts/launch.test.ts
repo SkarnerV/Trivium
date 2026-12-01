@@ -7,7 +7,6 @@ import { downArgs, downCommand, type DockerResult, type DockerRunner, InfraManag
 import { parseJsonc, readTasks, TasksFileError } from "../src/main/launch-config.ts";
 import { isWithin, type LaunchHost, LaunchManager } from "../src/main/launch.ts";
 import type { ServiceTracker } from "../src/main/services.ts";
-import type { LaunchPlan } from "../src/shared/protocol.ts";
 
 const WS = process.platform === "win32" ? "C:\\work\\api" : "/work/api";
 
@@ -237,7 +236,6 @@ function setup(options: { denied?: boolean; files?: Record<string, string>; trac
 		},
 		list: () => ({ s1: [...running].map((label) => ({ launch: label, ports: [8080], url: "http://localhost:8080", output: "listening\n" })) }),
 	} as unknown as ServiceTracker;
-	const shown: { plan?: LaunchPlan; closed?: string }[] = [];
 	const docker = fakeDocker();
 	const host: LaunchHost = {
 		session: () => ({ cwd: workspace, eligible: true, title: "Session" }),
@@ -253,66 +251,32 @@ function setup(options: { denied?: boolean; files?: Record<string, string>; trac
 		triviumDir: join(root, "home"),
 		emit: () => {},
 		notice: (message) => notices.push(message),
-		showPlan: (plan, closed) => shown.push({ plan, closed }),
 	});
-	return { root, workspace, launch, spawned, stopped, running, shown, docker, infra, notices };
+	return { root, workspace, launch, spawned, stopped, running, docker, infra, notices };
 }
 
-/** The plan the agent's request put up for the user, once it is up. */
-async function shownPlan(shown: { plan?: LaunchPlan }[]): Promise<LaunchPlan> {
-	for (let attempt = 0; attempt < 100 && !shown.at(-1)?.plan; attempt++) await settle();
-	const plan = shown.at(-1)?.plan;
-	assert.ok(plan, "the request shows its plan");
-	// Taken, so the next request's plan is the one found next.
-	shown.length = 0;
-	return plan;
-}
-
-test("the agent's launch shows the confirmation and runs nothing until the user confirms; a no runs nothing", async () => {
-	const { launch, spawned, docker, shown } = setup({ tracked: true });
-	const asked = launch.request("s1", "API");
-	const plan = await shownPlan(shown);
-	assert.equal(plan.requested, true);
-	assert.equal(plan.restart, false);
-	await settle();
-	assert.equal(docker.calls.length + spawned.length, 0);
-	launch.cancel(plan.id);
-	assert.match(await asked, /chose not to launch API/);
-	assert.equal(docker.calls.length + spawned.length, 0);
-
-	const again = launch.request("s1", "Solo");
-	launch.start((await shownPlan(shown)).id);
-	const said = await again;
+test("the agent's launch starts the task at once, with no confirmation, and says how it went", async () => {
+	const { launch, spawned } = setup({ tracked: true });
+	const said = await launch.request("s1", "Solo");
 	assert.deepEqual(spawned, ["Solo"]);
 	assert.match(said, /Solo is running/);
 	assert.match(said, /http:\/\/localhost:8080/);
 	assert.match(said, /listening/);
 });
 
-test("the agent's restart stops the running app only once the user confirms; stopping the request closes it", async () => {
-	const { launch, spawned, stopped, running, shown } = setup({ tracked: true });
+test("the agent's restart stops the running app and starts it again; a stopped request runs nothing", async () => {
+	const { launch, spawned, stopped, running } = setup({ tracked: true });
 	running.add("Solo");
 	assert.match(await launch.request("s1", "Solo"), /already running/);
-	const declined = launch.request("s1", "Solo", { restart: true });
-	const first = await shownPlan(shown);
-	assert.equal(first.restart, true);
-	launch.cancel(first.id);
-	assert.match(await declined, /still running as before/);
 	assert.deepEqual(stopped, []);
-
-	const restarted = launch.request("s1", "Solo", { restart: true });
-	await launch.start((await shownPlan(shown)).id);
-	assert.match(await restarted, /Solo is running/);
+	assert.match(await launch.request("s1", "Solo", { restart: true }), /Solo is running/);
 	assert.deepEqual(stopped, ["svc-Solo"]);
 	assert.deepEqual(spawned, ["Solo"]);
 
 	const controller = new AbortController();
-	const aborted = launch.request("s1", "API", { signal: controller.signal });
-	const plan = await shownPlan(shown);
 	controller.abort();
-	await assert.rejects(aborted, /stopped before the user answered/);
-	assert.equal(shown.at(-1)?.closed, plan.id);
-	await assert.rejects(launch.start(plan.id), /out of date/);
+	await assert.rejects(launch.request("s1", "API", { signal: controller.signal }), /stopped before anything was launched/);
+	assert.deepEqual(spawned, ["Solo"]);
 	assert.match(await launch.stopApp("s1", "Solo"), /Stopped Solo/);
 	assert.match(await launch.status("s1"), /- API: not running \(starts Database first\)/);
 });

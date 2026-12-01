@@ -10,15 +10,14 @@ export interface LaunchToolHost {
 
 const parameters = Type.Object({
 	action: Type.Union([Type.Literal("start"), Type.Literal("restart"), Type.Literal("stop"), Type.Literal("status")], {
-		description: "start or restart a task (the user confirms it in the window first), stop its app, or list the tasks and what is running.",
+		description: "start or restart a task, stop its app, or list the tasks and what is running.",
 	}),
 	task: Type.Optional(Type.String({ description: "The task's label in .vscode/tasks.json. Needed for start, restart and stop." })),
 });
 
 /**
- * The agent's way to the Launch button: when the user asks in the chat to start, restart or stop their app, it does
- * so with the same tasks and the same confirmation as the button. Starting always waits for the user to confirm in
- * the window; the agent can't get around that.
+ * The agent's way to the Launch button: it starts, restarts or stops the app with the same tasks as the button,
+ * without the button's confirmation. Whether the user is asked first is the permission gate's call, as for a command.
  */
 export function launchTool(host: () => LaunchToolHost | undefined, sessionPath: () => string) {
 	return (pi: ExtensionAPI) => {
@@ -27,11 +26,11 @@ export function launchTool(host: () => LaunchToolHost | undefined, sessionPath: 
 			label: "Launch",
 			description:
 				"Starts, restarts or stops the user's app the way the Launch button does: a shell task from .vscode/tasks.json, after the docker-compose task it depends on is healthy. " +
-				"Use it when the user asks to start, run, restart or stop their app, or to check whether it is running. " +
-				"Start and restart show the user a confirmation in the window and wait for their answer; nothing runs until they confirm. " +
+				"Use it whenever the app needs to run: when the user asks, or to check a change works. Don't ask the user to press Launch; start it yourself. " +
+				"Start and restart run at once, unless the permission mode asks the user first. " +
 				"Returns how it went: running with its address and latest output, or the exit code and the last output when it failed. " +
 				"Stop ends the app only; its Docker services keep running for the next launch.",
-			promptSnippet: "launch: start, restart or stop the user's app from .vscode/tasks.json, after they confirm",
+			promptSnippet: "launch: start, restart or stop the user's app from .vscode/tasks.json",
 			parameters,
 			executionMode: "sequential",
 			async execute(_id, params, signal) {

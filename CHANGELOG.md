@@ -2,10 +2,17 @@
 
 All notable changes to Trivium are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.17.0] - 2026-12-01
+
+### Added
+
+- **Side panel tabs work like a browser's.** The current tab joins the page below, each tab has an icon, and tabs share the width, shrinking to their icon in a narrow panel. Drag a tab to reorder it, close it with its button, a middle click or `Delete`, and right-click for Close others and Close tabs to the right. Each session keeps its tab order and recently closed tabs until Trivium restarts, and `Ctrl` `Shift` `T` reopens the last one.
+- **A New tab page.** In Code, the side panel's + opens a New tab page: its search box finds any file in the project by name or takes a local address such as `localhost:5173` to preview, with Source Control, Files, Services, the pages running services serve and recently closed tabs below. What you pick takes its place. `Ctrl` `T` and `Ctrl` `P` open it or go to its search.
 
 ### Changed
 
+- **Launch is one pill.** The Launch button keeps its shape in every state: the task to launch, starting, running on its port with a count of anything else running, or how it ended. It stands in for the Services button while a launched app runs, and its menu lists each task with its command underneath. The confirmation shows what will run as numbered steps, one line each, with the command set apart.
+- **The Services tab** lists launched apps apart from what commands left running, one row each with its actions at the end, and offers the last launch again when nothing runs.
 - **The agent launches your app without asking you to click Launch.** The `launch` tool's start and restart run at once, and only the permission mode decides whether you're asked first, as it does for a command: Always ask and Accept edits ask (with Allow for this session per task), Approve for me and Bypass permissions don't. Launches from the Launch button still show their plan to confirm.
 
 ## [0.16.0] - 2026-11-30

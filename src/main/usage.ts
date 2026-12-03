@@ -1,7 +1,7 @@
 import { mkdir, readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import type { SessionSummary, SessionUsage, UsageBucket, UsageReport } from "../shared/protocol.ts";
-import { dayOf } from "../shared/usage.ts";
+import { dayOf, writingMs } from "../shared/usage.ts";
 
 /**
  * Counts tokens and cost from pi's session files, where pi saves the usage of each assistant reply. A session's
@@ -9,7 +9,7 @@ import { dayOf } from "../shared/usage.ts";
  * up to is kept in a cache file and counted again only when one of its files changes.
  */
 
-const CACHE_VERSION = 2;
+const CACHE_VERSION = 3;
 /** Session files read at once. */
 const CONCURRENT = 8;
 
@@ -89,8 +89,8 @@ export function countReplies(text: string, into: Map<string, UsageBucket>): void
 			bucket.firstTokenMs += firstToken;
 			bucket.firstTokens += 1;
 		}
-		const streaming = duration - (firstToken ?? 0);
-		if (output && streaming > 0) {
+		const streaming = writingMs(duration, firstToken);
+		if (output && streaming !== undefined) {
 			bucket.streamMs += streaming;
 			bucket.streamed += output;
 		}

@@ -6,6 +6,7 @@ import { BranchIcon, CheckIcon, Chevron, CloseIcon, CopyIcon, ExternalIcon, File
 import { attempt, closePane, editMessage, focusPane, followDocument, forkFrom, openPreview, openSubagent, refreshGit, setState, showPanelView, trivium, useStore } from "../store.ts";
 import { PreviewOpener, PreviewSession } from "../preview.ts";
 import { getLocale, t } from "../../shared/i18n.ts";
+import { writingMs } from "../../shared/usage.ts";
 import { AskCard } from "./AskCard.tsx";
 import { panelKind, panelOpen, workingDocument } from "../panels.ts";
 import { Composer } from "./Composer.tsx";
@@ -209,8 +210,8 @@ function ReplyStats({ run }: { run: Run }) {
 	if (!reply) return null;
 	const end = reply.durationMs === undefined ? run.endedAt : reply.at + reply.durationMs;
 	const took = end !== undefined && run.startedAt !== undefined ? Math.max(end - run.startedAt, reply.durationMs ?? 0) : reply.durationMs;
-	const writing = reply.durationMs === undefined ? 0 : reply.durationMs - (reply.firstTokenMs ?? 0);
-	const speed = reply.output && writing > 0 ? (reply.output * 1000) / writing : undefined;
+	const writing = writingMs(reply.durationMs, reply.firstTokenMs);
+	const speed = reply.output && writing !== undefined ? (reply.output * 1000) / writing : undefined;
 	const when = new Date(end ?? reply.at);
 	const today = when.toDateString() === new Date().toDateString();
 	const clock = when.toLocaleTimeString(getLocale(), { hour: "numeric", minute: "2-digit" });

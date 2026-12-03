@@ -63,14 +63,25 @@ test("timed replies add up time to first token and output speed", () => {
 	const text = [
 		reply(NOON, { input: 10, output: 300 }, "opus", "anthropic", { durationMs: 7000, firstTokenMs: 1000 }),
 		reply(NOON, { input: 10, output: 100 }, "opus", "anthropic", { durationMs: 2000 }),
-		reply(NOON, { input: 10, output: 50 }, "opus", "anthropic", { durationMs: 500, firstTokenMs: 900 }),
+		reply(NOON, { input: 10, output: 50 }, "opus", "anthropic", { durationMs: 1500, firstTokenMs: 1900 }),
 		reply(NOON, { input: 10, output: 50 }),
 	].join("\n");
 	const [counted] = buckets(text);
 	// A first token later than the reply ended is not believed; the reply counts as untimed to the first token.
-	assert.deepEqual([counted.firstTokenMs, counted.firstTokens, counted.streamMs, counted.streamed], [1000, 1, 8500, 450]);
+	assert.deepEqual([counted.firstTokenMs, counted.firstTokens, counted.streamMs, counted.streamed], [1000, 1, 9500, 450]);
 	assert.equal(firstTokenOf(counted), 1000);
-	assert.equal(Math.round(speedOf(counted)!), 53);
+	assert.equal(Math.round(speedOf(counted)!), 47);
+});
+
+test("a reply that arrived in one burst after its first token doesn't count toward speed", () => {
+	const text = [
+		reply(NOON, { input: 10, output: 120 }, "gpt", "openai", { durationMs: 7443, firstTokenMs: 7313 }),
+		reply(NOON, { input: 10, output: 30 }, "gpt", "openai", { durationMs: 400 }),
+		reply(NOON, { input: 10, output: 117 }, "gpt", "openai", { durationMs: 6285, firstTokenMs: 4212 }),
+	].join("\n");
+	const [counted] = buckets(text);
+	assert.deepEqual([counted.firstTokens, counted.streamMs, counted.streamed], [2, 2073, 117]);
+	assert.equal(Math.round(speedOf(counted)!), 56);
 	assert.equal(speedOf(buckets(reply(NOON, { input: 1, output: 1 }))[0]), undefined);
 });
 

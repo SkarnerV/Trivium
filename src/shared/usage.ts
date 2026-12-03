@@ -79,6 +79,19 @@ export function cacheShare(tally: Tally): number | undefined {
 /** The average milliseconds to the first token, or undefined when no reply was timed. */
 export const firstTokenOf = (tally: Tally): number | undefined => (tally.firstTokens ? tally.firstTokenMs / tally.firstTokens : undefined);
 
+/**
+ * Some providers work out most of a reply before its first token and then send it in one burst, so a reply that
+ * streamed for less than this shows how it arrived, not how fast it was written (120 tokens in 130 ms reads 923 tk/s).
+ */
+const MIN_WRITING_MS = 1000;
+
+/** How long a reply streamed after its first token, or undefined when that was too short to tell its speed from. */
+export function writingMs(durationMs: number | undefined, firstTokenMs: number | undefined): number | undefined {
+	if (durationMs === undefined) return undefined;
+	const writing = durationMs - (firstTokenMs !== undefined && firstTokenMs <= durationMs ? firstTokenMs : 0);
+	return writing >= MIN_WRITING_MS ? writing : undefined;
+}
+
 /** Output tokens a second while writing, or undefined when no reply was timed. */
 export const speedOf = (tally: Tally): number | undefined => (tally.streamMs ? (tally.streamed * 1000) / tally.streamMs : undefined);
 

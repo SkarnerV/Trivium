@@ -322,6 +322,19 @@ export const BackIcon = (p: IconProps) => (
 		<path d="m15 18-6-6 6-6" />
 	</Svg>
 );
+export const ForwardIcon = (p: IconProps) => (
+	<Svg size={14} width={2.2} {...p}>
+		<path d="m9 18 6-6-6-6" />
+	</Svg>
+);
+export const BrowserIcon = (p: IconProps) => (
+	<Svg {...p}>
+		<rect x="3" y="4" width="18" height="16" rx="2" />
+		<path d="M3 9h18" />
+		<path d="M7 6.5h.01" />
+		<path d="M10 6.5h.01" />
+	</Svg>
+);
 export const ReturnIcon = (p: IconProps) => (
 	<Svg width={2} size={14} {...p}>
 		<path d="m9 14-4-4 4-4" />

@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useState } from "react";
 import type { SessionView } from "../../shared/protocol.ts";
-import { BranchIcon, EyeIcon, FileIcon, FolderIcon, GlobeIcon, PenIcon, PlusIcon, SearchIcon, ServerIcon, TerminalIcon } from "../icons.tsx";
+import { BranchIcon, BrowserIcon, EyeIcon, FileIcon, FolderIcon, GlobeIcon, PenIcon, PlusIcon, SearchIcon, ServerIcon, TerminalIcon } from "../icons.tsx";
 import { type ClosedTab, localAddress, matchFiles, type PanelView, panelViews } from "../panels.ts";
 import { keyCombo, keyName } from "../platform.ts";
 import { openFromNewTab, trivium, useStore } from "../store.ts";
@@ -8,20 +8,30 @@ import { serviceCount, serviceName, useServices } from "./ServicesPanel.tsx";
 import { changedCount } from "./SourceControl.tsx";
 import { t } from "../i18n.tsx";
 
-const VIEW_NAMES: Record<PanelView, string> = { git: "Source Control", files: "Files", preview: "Preview", services: "Services", terminal: "Terminal", review: "Review", newtab: "New tab" };
+const VIEW_NAMES: Record<PanelView, string> = {
+	git: "Source Control",
+	files: "Files",
+	preview: "Preview",
+	services: "Services",
+	terminal: "Terminal",
+	browser: "Browser",
+	review: "Review",
+	newtab: "New tab",
+};
 
 function viewIcon(name: PanelView, size: number): ReactNode {
 	if (name === "git") return <BranchIcon size={size} />;
 	if (name === "files") return <FolderIcon size={size} />;
 	if (name === "services") return <ServerIcon size={size} />;
 	if (name === "terminal") return <TerminalIcon size={size} />;
+	if (name === "browser") return <BrowserIcon size={size} />;
 	if (name === "review") return <PenIcon size={size} />;
 	if (name === "preview") return <EyeIcon size={size} />;
 	return <PlusIcon size={size} />;
 }
 
 /** The views a New tab offers. */
-const VIEWS: PanelView[] = ["git", "files", "services", "terminal"];
+const VIEWS: PanelView[] = ["git", "files", "services", "terminal", "browser"];
 
 /** Most recently closed tabs it lists. */
 const CLOSED_SHOWN = 5;
@@ -35,6 +45,7 @@ const shortAddress = (url: string) => url.replace(/^https?:\/\//i, "").replace(/
 /** Where a closed file was, from the project's folder when it is in it. */
 function whereClosed(tab: ClosedTab, cwd: string): string {
 	if (tab.kind === "view") return t("View");
+	if (tab.kind === "browser") return t("Browser");
 	if (tab.web) return t("Preview");
 	const path = tab.path.replace(/\\/g, "/");
 	const root = cwd.replace(/\\/g, "/").replace(/\/$/, "");
@@ -42,8 +53,20 @@ function whereClosed(tab: ClosedTab, cwd: string): string {
 	return dirOf(rel);
 }
 
-/** What the search lists: a local page to preview, or project files. */
-type Result = { kind: "web"; url: string } | { kind: "file"; rel: string; at: number };
+/** What the search lists: a local page to preview, a page to open in the Browser, or project files. */
+type Result = { kind: "web"; url: string } | { kind: "browser"; url: string } | { kind: "file"; rel: string; at: number };
+
+/** A web address typed in full, such as https://example.com or www.example.com, to open in the Browser. */
+function webAddress(text: string): string | undefined {
+	if (/\s/.test(text)) return undefined;
+	const typed = /^www\./i.test(text) ? `https://${text}` : text;
+	if (!/^https?:\/\/[^/]+\.[^/]+/i.test(typed)) return undefined;
+	try {
+		return new URL(typed).href;
+	} catch {
+		return undefined;
+	}
+}
 
 /**
  * The panel's New tab, as a browser's: one search box that goes to any file in the project or to a local page, the
@@ -56,6 +79,7 @@ export function NewTabBody({ view }: { view: SessionView }) {
 	const open = useStore((s) => s.panelTabs[path]);
 	const closed = useStore((s) => s.panelClosed[path]);
 	const services = useServices(path);
+	const pages = useStore((s) => s.browserTabs.filter((tab) => tab.session === path).length);
 	const views = panelViews(view, open);
 	const [query, setQuery] = useState("");
 	const [picked, setPicked] = useState(0);
@@ -74,12 +98,24 @@ export function NewTabBody({ view }: { view: SessionView }) {
 
 	const text = query.trim();
 	const address = localAddress(text);
-	const results: Result[] = address ? [{ kind: "web", url: address }] : matchFiles(files ?? [], text).map((match) => ({ kind: "file", ...match }));
+	const web = address ? undefined : webAddress(text);
+	const results: Result[] = address
+		? [
+				{ kind: "web", url: address },
+				{ kind: "browser", url: address },
+			]
+		: web
+			? [{ kind: "browser", url: web }]
+			: matchFiles(files ?? [], text).map((match) => ({ kind: "file", ...match }));
 	const current = Math.min(picked, Math.max(results.length - 1, 0));
 	const go = (result: Result) =>
 		void openFromNewTab(
 			path,
-			result.kind === "web" ? { kind: "file", path: result.url, name: new URL(result.url).host, web: true } : { kind: "file", path: result.rel, name: baseOf(result.rel), web: false },
+			result.kind === "web"
+				? { kind: "file", path: result.url, name: new URL(result.url).host, web: true }
+				: result.kind === "browser"
+					? { kind: "browser", url: result.url, name: new URL(result.url).host }
+					: { kind: "file", path: result.rel, name: baseOf(result.rel), web: false },
 		);
 
 	const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -100,6 +136,7 @@ export function NewTabBody({ view }: { view: SessionView }) {
 		files: t("Every file in the project"),
 		services: services.length ? t("{services} running", { services: serviceCount(services.length) }) : t("Nothing running"),
 		terminal: t("A shell in the project folder"),
+		browser: pages === 0 ? t("Pages you and the agent can use") : t(pages === 1 ? "1 page open" : "{n} pages open", { n: pages }),
 	};
 	const recent = (closed ?? []).slice(-CLOSED_SHOWN).reverse();
 
@@ -133,15 +170,20 @@ export function NewTabBody({ view }: { view: SessionView }) {
 							type="button"
 							role="option"
 							aria-selected={index === current}
-							key={result.kind === "web" ? result.url : result.rel}
+							key={result.kind === "file" ? result.rel : `${result.kind}:${result.url}`}
 							className={`newtab-item${index === current ? " picked" : ""}`}
 							onMouseMove={() => index !== current && setPicked(index)}
 							onClick={() => go(result)}
 						>
 							{result.kind === "web" ? (
 								<>
-									<GlobeIcon size={14} />
+									<EyeIcon size={14} />
 									<span className="newtab-name">{t("Preview {address}", { address: shortAddress(result.url) })}</span>
+								</>
+							) : result.kind === "browser" ? (
+								<>
+									<GlobeIcon size={14} />
+									<span className="newtab-name">{t("Open {address} in Browser", { address: shortAddress(result.url) })}</span>
 								</>
 							) : (
 								<>
@@ -168,7 +210,18 @@ export function NewTabBody({ view }: { view: SessionView }) {
 						<h3 className="newtab-head">{t("Views")}</h3>
 						<div className="newtab-views">
 							{VIEWS.map((name) => (
-								<button key={name} type="button" className="newtab-view" onClick={() => void openFromNewTab(path, { kind: "view", view: name })}>
+								<button
+									key={name}
+									type="button"
+									className="newtab-view"
+									onClick={() =>
+										void openFromNewTab(
+											path,
+											// A Browser with no page opens a new one, ready for an address.
+											name === "browser" && !pages ? { kind: "browser", url: "about:blank", name: "" } : { kind: "view", view: name },
+										)
+									}
+								>
 									<span className="newtab-view-top">
 										{viewIcon(name, 16)}
 										{views.includes(name) && <span className="newtab-open">{t("Open")}</span>}
@@ -205,8 +258,13 @@ export function NewTabBody({ view }: { view: SessionView }) {
 						<section>
 							<h3 className="newtab-head">{t("Recently closed")}</h3>
 							{recent.map((tab) => (
-								<button key={tab.kind === "view" ? tab.view : tab.path} type="button" className="newtab-item" onClick={() => void openFromNewTab(path, tab)}>
-									{tab.kind === "view" ? viewIcon(tab.view, 14) : tab.web ? <GlobeIcon size={14} /> : <FileIcon size={14} />}
+								<button
+									key={tab.kind === "view" ? tab.view : tab.kind === "browser" ? `browser:${tab.url}` : tab.path}
+									type="button"
+									className="newtab-item"
+									onClick={() => void openFromNewTab(path, tab)}
+								>
+									{tab.kind === "view" ? viewIcon(tab.view, 14) : tab.kind === "browser" || tab.web ? <GlobeIcon size={14} /> : <FileIcon size={14} />}
 									<span className={`newtab-name${tab.kind === "file" ? " mono" : ""}`}>{tab.kind === "view" ? t(VIEW_NAMES[tab.view]) : tab.name}</span>
 									<span className="newtab-where">{whereClosed(tab, view.cwd)}</span>
 									<span className="newtab-hint">{t("Reopen")}</span>

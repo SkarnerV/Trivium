@@ -6,6 +6,7 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ### Added
 
+- **Browser in Code's side panel, and a `browser` tool that drives it.** Web pages open in panel tabs you and the agent share, with back, forward, reload, an address bar and sign-ins kept between sessions in storage of their own. For end-to-end tests and UI checks the agent uses these pages instead of a browser of its own: it reads a page as a list of elements to act on, clicks, types, presses keys, chooses options, scrolls, waits, takes screenshots, reads the console and network, runs JavaScript and lays the page out at a phone's size, with real input. You watch it work in the panel, and it keeps working while you look elsewhere. Other sites and page scripts are asked about where commands are; a command that would open a browser outside Trivium is asked about except in Bypass permissions.
 - **Terminal in Code's side panel.** A shell of your own in the session's project folder or worktree: PowerShell on Windows (PowerShell 7 when it's installed), your login shell on macOS. Open it from the New tab or with `Ctrl` `` ` ``, which also goes back to the message box. It keeps running and keeps its screen while you switch tabs or sessions, hide the panel or reload the window, and ends when its tab is closed, its session is deleted or Trivium quits. Copy and paste work as in Windows Terminal, and the shell keeps its own `Ctrl` keys. Right-click to copy, add the selection to the message as a code block, clear or restart.
 
 ## [0.17.0] - 2026-12-01

@@ -28,9 +28,10 @@ export function panelOpen(app: AppId, view: SessionView, hidden: boolean | undef
 /**
  * What the tabbed panel can show: Source Control (the repository's changes, commits and history, or outside one this
  * session's edits), the project's files, files open to read, what commands left running, a shell for the user's own
- * commands, a document's edits to accept or reject, or the New tab page that opens the others.
+ * commands, web pages in a browser the user and the agent share, a document's edits to accept or reject, or the New tab
+ * page that opens the others.
  */
-export type PanelView = "git" | "files" | "preview" | "services" | "terminal" | "review" | "newtab";
+export type PanelView = "git" | "files" | "preview" | "services" | "terminal" | "browser" | "review" | "newtab";
 
 /**
  * The views in a session's tabbed panel. Code's are the ones open as tabs, in the order they were opened, or Source
@@ -41,15 +42,40 @@ export function panelViews(view: Pick<SessionView, "app" | "changes">, open: Pan
 	return open?.length ? open : ["git", "files"];
 }
 
-/** A closed panel tab, enough to open it again: a view, or a file by its path (a web page by its address). */
-export type ClosedTab = { kind: "view"; view: PanelView } | { kind: "file"; path: string; name: string; web: boolean };
+/**
+ * A closed panel tab, enough to open it again: a view, a file by its path (a previewed web page by its address), or a
+ * Browser tab's page by its address.
+ */
+export type ClosedTab =
+	| { kind: "view"; view: PanelView }
+	| { kind: "file"; path: string; name: string; web: boolean }
+	| { kind: "browser"; url: string; name: string };
 
 /**
  * The keys of a session's panel tabs before the user's order: each view by its name, except Preview, which is a tab
- * per file while it has files.
+ * per file while it has files, and Browser, a tab per page while it has pages.
  */
-export function panelKeys(views: PanelView[], files: string[]): string[] {
-	return views.flatMap((name) => (name === "preview" && files.length ? files.map(fileTabKey) : [name]));
+export function panelKeys(views: PanelView[], files: string[], pages: string[] = []): string[] {
+	return views.flatMap((name) =>
+		name === "preview" && files.length ? files.map(fileTabKey) : name === "browser" && pages.length ? pages.map(browserTabKey) : [name],
+	);
+}
+
+/** A Browser page's tab key, by its id. */
+export function browserTabKey(id: string): string {
+	return `browser:${id}`;
+}
+
+/** A page's name on its tab: its title, else its host, else "New page". */
+export function pageName(page: { title: string; url: string }): string {
+	if (page.title.trim()) return page.title.trim();
+	try {
+		const url = new URL(page.url);
+		if (url.protocol === "http:" || url.protocol === "https:") return url.host;
+	} catch {
+		// Not an address yet.
+	}
+	return "";
 }
 
 /** The keys with one tab in another's place, as the New tab becomes what it opens; just without it when the other is there already. */
@@ -136,7 +162,12 @@ export function withClosed(closed: ClosedTab[] | undefined, tab: ClosedTab): Clo
 
 /** Forgets a closed tab, as opening it again does. */
 export function withoutClosed(closed: ClosedTab[] | undefined, tab: ClosedTab): ClosedTab[] {
-	const same = (other: ClosedTab) => (other.kind === "view" && tab.kind === "view" ? other.view === tab.view : other.kind === "file" && tab.kind === "file" && other.path === tab.path);
+	const same = (other: ClosedTab) =>
+		other.kind === "view" && tab.kind === "view"
+			? other.view === tab.view
+			: other.kind === "file" && tab.kind === "file"
+				? other.path === tab.path
+				: other.kind === "browser" && tab.kind === "browser" && other.url === tab.url;
 	return (closed ?? []).filter((other) => !same(other));
 }
 

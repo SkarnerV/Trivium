@@ -39,7 +39,7 @@
 
 | | 模式 | 适用场景 | 默认配置 |
 |---|---|---|---|
-| <img src="https://img.shields.io/badge/-%20-2B5CE6?style=flat-square" alt=""> | **代码** | 修复和构建软件 | `read` `bash` `edit` `write`，以及包含源代码管理、文件、预览、服务和终端的标签页侧边面板 |
+| <img src="https://img.shields.io/badge/-%20-2B5CE6?style=flat-square" alt=""> | **代码** | 修复和构建软件 | `read` `bash` `edit` `write`，`browser`，以及包含源代码管理、文件、预览、服务、终端和浏览器的标签页侧边面板 |
 | <img src="https://img.shields.io/badge/-%20-0B7A6E?style=flat-square" alt=""> | **研究** | 阅读资料、撰写笔记 | 不使用 shell；`read` `write` `grep` `find` `ls` 以及任何 `web_*` 工具；要求为每个论点注明出处 |
 | <img src="https://img.shields.io/badge/-%20-A65A08?style=flat-square" alt=""> | **写作** | 项目中的文档 | 编辑类工具；要求保留你的文风，并以小而可审阅的步骤修改 |
 
@@ -97,6 +97,7 @@
 - **预览。** 以标签页打开项目文件：HTML 页面在沙盒框架中显示，带有自己的样式和图片（在你允许之前脚本关闭，网络被阻止），还支持 Markdown（含 Mermaid 和 PlantUML 图表，PlantUML 需要在本机安装）、CSV 表格、带行号的文本和图片。文件在磁盘上变化时会自动重新加载，也可在访达或文件资源管理器中显示。可以从步骤上的眼睛图标或回复中的文件路径打开。回复中的图表也可以在这里打开，或在应用上方放大查看：滚轮缩放，拖动移动，并可下载为 SVG 或 PNG。
 - **服务。** 开发服务器、监视进程、数据库，以及命令留下的任何其他进程，例如 `npm run dev &`。运行超过 10 分钟仍未结束的命令也会自动转入这里的后台继续运行（由**设置 → 代码 → 扩展**中的 `long-commands` 扩展控制），并在结束时向会话汇报。每个服务都会显示其命令、进程、监听的端口和最新输出，并提供**停止**按钮，停止它以及它启动的所有进程。可以在预览或浏览器中打开它的地址。标题栏和侧边栏中的绿点表示某个会话有服务在运行。会话被卸载时服务继续运行，会话被删除或 Trivium 退出时服务会停止（退出前会询问）。如果 Trivium 崩溃，下次启动时它们会再次显示。
 - **终端。** 在会话的项目文件夹或工作树中打开一个属于你自己的 Shell：Windows 上是 PowerShell（已安装 PowerShell 7 时使用它），macOS 上是你的登录 Shell。可从新标签页打开，或按 `Ctrl` `` ` ``，再按一次回到消息框。切换标签页或会话、隐藏面板或重新加载窗口时它会继续运行；关闭它的标签页、删除会话或退出 Trivium 时结束。`⌘C` 复制选中内容，`⌘V` 粘贴（Windows 上未选中内容时 `Ctrl+C` 会中断命令）；Shell 保留自己的 `Ctrl` 快捷键，例如 `Ctrl+R` 和 `Ctrl+K`。右键可以复制、**添加到消息**（把选中内容作为代码块放进消息框）、清除或重启。
+- **浏览器。** 面板标签页中的网页，由你和 Agent 共用。输入地址，或从新标签页打开；每个页面都有后退、前进、重新加载和地址栏，登录状态在会话之间保留，存储与 Trivium 自身分开（右键标签页可以清除浏览数据、在你自己的浏览器中打开页面或打开开发者工具）。Agent 的 `browser` 工具驱动这些页面来做端到端测试和界面检查，而不是自己另开浏览器：它打开页面并把页面读成可操作元素的列表，点击、输入、按键、选择选项、滚动、等待、截图（模型能读图时）、读取控制台和网络请求、运行 JavaScript，以及按手机尺寸排版页面，输入方式与你的操作无从区分。它打开的页面会显示在面板中，边框和指针标记它正在做什么；你查看别的标签页或会话时它也会继续工作。本机页面直接打开；其他网站或在页面中运行脚本，按命令的规则询问。会在 Trivium 之外打开浏览器的命令（如带界面的 Playwright 运行）也会询问，「跳过权限检查」模式除外；无界面的测试套件照常运行。
 
 ### 笔记与修订
 
@@ -208,7 +209,7 @@ npm start
 ```mermaid
 flowchart LR
   subgraph Window["Renderer (React)"]
-    UI["Sidebar · Transcript · Composer<br/>Source Control · Files · Preview · Services · Terminal<br/>Memory · Settings"]
+    UI["Sidebar · Transcript · Composer<br/>Source Control · Files · Preview · Services · Terminal · Browser<br/>Memory · Settings"]
   end
   subgraph Main["Main process (Node)"]
     Host["Session host<br/>one AgentSession per open session"]

@@ -31,7 +31,7 @@ import type {
 	TriviumSettings,
 	TrustChoice,
 } from "../shared/protocol.ts";
-import { APP_IDS } from "../shared/protocol.ts";
+import { APP_IDS, BROWSER_PARTITION } from "../shared/protocol.ts";
 import { resolveLocale, setLocale, t } from "../shared/i18n.ts";
 import { triviumDir, profileInfo } from "./apps.ts";
 import { AttachmentStore } from "./attachments.ts";
@@ -64,6 +64,8 @@ import { ProxyService } from "./proxy.ts";
 import { READER_SCHEME, ReaderStore } from "./reader.ts";
 import { ServiceTracker } from "./services.ts";
 import { TerminalManager } from "./terminals.ts";
+import { BrowserManager } from "./browser.ts";
+import { runBrowserAction } from "./browser-tool.ts";
 import { InfraManager } from "./compose.ts";
 import { LaunchManager } from "./launch.ts";
 import { SettingsStore } from "./settings.ts";
@@ -127,6 +129,7 @@ const terminals = new TerminalManager({
 		if (window && !window.isDestroyed()) window.webContents.send("trivium:terminal", event);
 	},
 });
+const browser = new BrowserManager({ emit: send, host: () => (window && !window.isDestroyed() ? window.webContents : undefined) });
 const services = new ServiceTracker({ file: join(triviumDir, "services.json"), emit: (list) => send({ type: "services", services: list }) });
 const host: SessionHost = new SessionHost({
 	emit,
@@ -140,7 +143,9 @@ const host: SessionHost = new SessionHost({
 	onDeleted: (path): void => {
 		launcher.sessionGone(path);
 		terminals.kill(path);
+		browser.closeSession(path);
 	},
+	browser: () => browser,
 	launchTool: {
 		request: (path, label, options) => launcher.request(path, label, options),
 		stopApp: (path, label) => launcher.stopApp(path, label),
@@ -614,6 +619,14 @@ function registerIpc(): void {
 	handle("trivium:terminalWrite", (session: string, data: string) => terminals.write(String(session), String(data)));
 	handle("trivium:terminalResize", (session: string, cols: number, rows: number) => terminals.resize(String(session), Number(cols), Number(rows)));
 	handle("trivium:terminalKill", (session: string) => terminals.kill(String(session)));
+	// The Browser tabs' calls. A page is only taken from a webview of the window's own, on the browser's storage.
+	handle("trivium:browserTabs", () => browser.list());
+	handle("trivium:browserOpen", (session: string, url?: string) => browser.open(String(session), url ? String(url) : undefined));
+	handle("trivium:browserAttach", (id: string, webContentsId: number) => browser.attach(String(id), Number(webContentsId), window!.webContents));
+	handle("trivium:browserGo", (id: string, url: string) => browser.go(String(id), String(url)));
+	handle("trivium:browserCommand", (id: string, command: "back" | "forward" | "reload" | "stop" | "devtools" | "external") => browser.command(String(id), command));
+	handle("trivium:browserClose", (id: string) => browser.close(String(id)));
+	handle("trivium:browserClearData", () => browser.clearData());
 	// The Launch button's calls: only the window's own page makes them, and every launch from it is confirmed there first.
 	handle("trivium:launchTasks", (path: string) => launcher.list(String(path)));
 	handle("trivium:prepareLaunch", (path: string, label: string) => launcher.prepare(String(path), String(label)));
@@ -736,9 +749,25 @@ function createWindow(): void {
 			contextIsolation: true,
 			sandbox: true,
 			nodeIntegration: false,
+			// For Code's Browser tabs; will-attach-webview below decides what a webview may be.
+			webviewTag: true,
 		},
 	});
 	setAppIcon("code");
+	// A webview is a Browser tab's page: on the browser's own storage, with no preload, no Node and the sandbox, showing
+	// a web page. Anything else the window's page asks for is refused.
+	window.webContents.on("will-attach-webview", (event, preferences, params) => {
+		delete preferences.preload;
+		preferences.nodeIntegration = false;
+		preferences.nodeIntegrationInSubFrames = false;
+		preferences.contextIsolation = true;
+		preferences.sandbox = true;
+		preferences.webSecurity = true;
+		preferences.allowRunningInsecureContent = false;
+		preferences.backgroundThrottling = false;
+		preferences.partition = BROWSER_PARTITION;
+		if (params.partition !== BROWSER_PARTITION || !/^(https?:|about:blank$)/i.test(params.src)) event.preventDefault();
+	});
 	window.webContents.setWindowOpenHandler(({ url }) => {
 		if (/^https?:/.test(url)) void shell.openExternal(url);
 		return { action: "deny" };
@@ -781,6 +810,8 @@ function createWindow(): void {
 		});
 	}
 	if (process.env.TRIVIUM_DEV) reloadOnRebuild(window);
+	// Development aid: scripts that drive the app through the main process's inspector reach the browser tool here.
+	if (process.env.TRIVIUM_DEV) Object.assign(globalThis, { triviumMain: { browser, runBrowserAction, window: () => window } });
 	void window.loadURL(page);
 	window.on("closed", () => {
 		window = undefined;
@@ -829,6 +860,7 @@ app.whenReady().then(async () => {
 	// After the host: the proxy answers with the host's models.
 	void proxy.init().catch((error: unknown) => console.error("Could not start the API proxy:", error));
 	protocol.handle(READER_SCHEME, (request) => reader.respond(request));
+	browser.session();
 	registerIpc();
 	createWindow();
 	void updater.start().catch((error: unknown) => console.error("Could not start the update check:", error));

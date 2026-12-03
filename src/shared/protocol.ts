@@ -552,8 +552,33 @@ export type HostEvent =
 	| { type: "reader_changed"; id: string }
 	| { type: "services"; services: Record<string, ServiceInfo[]> }
 	| { type: "launch"; state: LaunchState }
+	/** Every page open in a Browser tab, whenever one opens, closes or changes. */
+	| { type: "browser"; tabs: BrowserTab[] }
+	/** The agent opened a page: shows it in its session's panel. */
+	| { type: "browser_show"; session: string; id: string }
+	/** Where the agent just clicked in a page, in its CSS pixels, to mark it. */
+	| { type: "browser_pointer"; id: string; x: number; y: number }
 	| { type: "update"; update: UpdateStatus }
 	| { type: "proxy"; status: ProxyStatus };
+
+/** The storage every Browser tab shares, kept apart from Trivium's own. Its sign-ins last across restarts. */
+export const BROWSER_PARTITION = "persist:trivium-browser";
+
+/** A page in a Code session's Browser tab, for the user and the agent's browser tool alike. */
+export interface BrowserTab {
+	id: string;
+	/** The session it belongs to. */
+	session: string;
+	url: string;
+	title: string;
+	loading: boolean;
+	canGoBack: boolean;
+	canGoForward: boolean;
+	/** The agent is using it right now. */
+	agent: boolean;
+	/** Why the page didn't load, such as ERR_CONNECTION_REFUSED, until another loads. */
+	error?: string;
+}
 
 /** A session's terminal as a window opening it finds it. */
 export interface TerminalSnapshot {
@@ -1276,6 +1301,18 @@ export interface TriviumApi {
 	terminalKill(session: string): Promise<void>;
 	/** Terminals' output and exits, on a channel of their own so typing stays quick. */
 	onTerminal(listener: (event: TerminalEvent) => void): () => void;
+	/** Every page open in a Browser tab. */
+	browserTabs(): Promise<BrowserTab[]>;
+	/** Opens a page in a new Browser tab of a session; about:blank when no address is given. */
+	browserOpen(session: string, url?: string): Promise<BrowserTab>;
+	/** Hands main the page a Browser tab's webview shows, once it is ready, so it can load and drive it. */
+	browserAttach(id: string, webContentsId: number): Promise<void>;
+	/** Loads an address typed in a Browser tab. */
+	browserGo(id: string, url: string): Promise<void>;
+	browserCommand(id: string, command: "back" | "forward" | "reload" | "stop" | "devtools" | "external"): Promise<void>;
+	browserClose(id: string): Promise<void>;
+	/** Signs out of every site and forgets what the Browser tabs stored. */
+	browserClearData(): Promise<void>;
 	/** The app tasks a Code session's .vscode/tasks.json offers to launch. */
 	launchTasks(path: string): Promise<LaunchTaskList>;
 	/** Reads and checks a task for launching; resolves with what it will run, to confirm. */

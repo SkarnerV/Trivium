@@ -4,6 +4,7 @@ import type { ExtensionAPI, ExtensionContext, ToolCallEventResult } from "@earen
 import type { PermissionModeId } from "../shared/permissions.ts";
 import { t } from "../shared/i18n.ts";
 import { isInside } from "./reader.ts";
+import { browserUrl, isLocalUrl, opensBrowser } from "./browser-input.ts";
 import { embeddedCommands } from "./subagent-commands.ts";
 
 /**
@@ -140,6 +141,32 @@ function decideLaunch(mode: PermissionModeId, input: Record<string, unknown>, ap
 }
 
 /**
+ * The browser tool's pages on this computer open at once. Another site, and JavaScript the agent runs in a page, are
+ * asked about where commands are; "Allow for this session" covers that site, or scripts.
+ */
+function decideBrowser(mode: PermissionModeId, input: Record<string, unknown>, approved: Approvals): Decision {
+	if (mode === "auto" || mode === "bypass") return { action: "allow" };
+	if (input.action === "evaluate") {
+		const prefix = "browser evaluate";
+		if (approved.commands.has(prefix)) return { action: "allow" };
+		const expression = typeof input.expression === "string" ? input.expression : "";
+		return { action: "ask", title: t("Run this script in the page?\n\n{expression}", { expression }), remember: { kind: "command", prefix } };
+	}
+	if ((input.action !== "open" && input.action !== "navigate") || typeof input.url !== "string") return { action: "allow" };
+	let url: string;
+	try {
+		url = browserUrl(input.url);
+	} catch {
+		// The tool says what's wrong with it.
+		return { action: "allow" };
+	}
+	if (url === "about:blank" || isLocalUrl(url)) return { action: "allow" };
+	const prefix = `browser ${new URL(url).host}`;
+	if (approved.commands.has(prefix)) return { action: "allow" };
+	return { action: "ask", title: t("Open this page in the browser?\n\n{url}", { url }), remember: { kind: "command", prefix } };
+}
+
+/**
  * The gate's answer for one tool call, before anyone is asked. `settled` is false when other calls of the same reply
  * are still to run, which can rewrite a script this call names.
  */
@@ -148,11 +175,20 @@ export function decide(mode: PermissionModeId, toolName: string, input: Record<s
 	if (SHELL_TOOLS.has(toolName)) {
 		const command = typeof input.command === "string" ? input.command : "";
 		if (namesEnvFile(command)) return { action: "deny", reason: ENV_REASON };
+		// A browser window of the agent's own, in every mode that asks anything: the browser tool is the way to a page.
+		if (mode !== "bypass" && opensBrowser(command) && !approved.commands.has(commandPrefix(command))) {
+			return {
+				action: "ask",
+				title: t("Open a browser outside Trivium?\n\n{command}\n\nThe agent can use the Browser tab in the side panel instead.", { command }),
+				remember: { kind: "command", prefix: commandPrefix(command) },
+			};
+		}
 		if (!asksAbout(mode, command, approved)) return allow;
 		return { action: "ask", title: t("Run this command?\n\n{command}", { command }), remember: { kind: "command", prefix: commandPrefix(command) } };
 	}
 	if (toolName === "subagent") return decideSubagent(mode, input, cwd, approved, settled);
 	if (toolName === "launch") return decideLaunch(mode, input, approved);
+	if (toolName === "browser") return decideBrowser(mode, input, approved);
 	if (!FILE_TOOLS.has(toolName)) return allow;
 	const path = targetPath(input, cwd);
 	if (isEnvFile(path)) return { action: "deny", reason: ENV_REASON };

@@ -1,8 +1,9 @@
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import type { ReaderFile, SessionView } from "../../shared/protocol.ts";
-import { BranchIcon, ChartIcon, CloseIcon, CodeIcon, EyeIcon, FileIcon, FolderIcon, GlobeIcon, ImageIcon, MoreIcon, PenIcon, PlusIcon, ReloadIcon, ServerIcon, TerminalIcon, UndoIcon } from "../icons.tsx";
-import { fileTabKey, liveChanges, orderTabs, type PanelView, panelViews, shownView } from "../panels.ts";
+import { BranchIcon, BrowserIcon, ChartIcon, CloseIcon, CodeIcon, EyeIcon, FileIcon, FolderIcon, GlobeIcon, ImageIcon, MoreIcon, PenIcon, PlusIcon, ReloadIcon, ServerIcon, TerminalIcon, UndoIcon } from "../icons.tsx";
+import { browserTabKey, fileTabKey, liveChanges, orderTabs, pageName, type PanelView, panelViews, shownView } from "../panels.ts";
 import { openNewTab, pickPreview, reopenPanelTab, selectPreview, setState, useStore } from "../store.ts";
+import { BrowserBody, browserMenu } from "./BrowserPanel.tsx";
 import { ContextMenu, type MenuEntry } from "./ContextMenu.tsx";
 import { FilesBody } from "./FilesPanel.tsx";
 import { NewTabBody } from "./NewTabPage.tsx";
@@ -16,7 +17,16 @@ import { restartTerminal, TerminalBody } from "./TerminalPanel.tsx";
 import { transition } from "../transition.ts";
 import { t } from "../i18n.tsx";
 
-const VIEW_NAMES: Record<PanelView, string> = { git: "Source Control", files: "Files", preview: "Preview", services: "Services", terminal: "Terminal", review: "Review", newtab: "New tab" };
+const VIEW_NAMES: Record<PanelView, string> = {
+	git: "Source Control",
+	files: "Files",
+	preview: "Preview",
+	services: "Services",
+	terminal: "Terminal",
+	browser: "Browser",
+	review: "Review",
+	newtab: "New tab",
+};
 
 const VIEW_ICONS: Record<PanelView, () => ReactNode> = {
 	git: () => <BranchIcon size={14} />,
@@ -24,6 +34,7 @@ const VIEW_ICONS: Record<PanelView, () => ReactNode> = {
 	preview: () => <EyeIcon size={14} />,
 	services: () => <ServerIcon size={14} />,
 	terminal: () => <TerminalIcon size={14} />,
+	browser: () => <BrowserIcon size={14} />,
 	review: () => <PenIcon size={14} />,
 	newtab: () => <PlusIcon size={14} />,
 };
@@ -55,6 +66,10 @@ export function ChangesPanel({ view }: { view: SessionView }) {
 	const order = useStore((s) => s.panelOrder[view.path]);
 	const lastClosed = useStore((s) => s.panelClosed[view.path]?.at(-1));
 	const previews = useStore((s) => s.previews[view.path]);
+	const allPages = useStore((s) => s.browserTabs);
+	const activePage = useStore((s) => s.browserActive[view.path]);
+	const pages = useMemo(() => allPages.filter((page) => page.session === view.path), [allPages, view.path]);
+	const page = pages.find((each) => each.id === activePage) ?? pages.at(-1);
 	const views = panelViews(view, open);
 	const tab = shownView(views, picked);
 	const files = previews?.files ?? [];
@@ -73,7 +88,19 @@ export function ChangesPanel({ view }: { view: SessionView }) {
 
 	const tabs = orderTabs(
 		views.flatMap((name): TabSpec[] =>
-			name === "preview" && files.length
+			name === "browser" && pages.length
+				? pages.map((each) => ({
+						key: browserTabKey(each.id),
+						name: pageName(each) || t("New page"),
+						title: each.url === "about:blank" ? undefined : each.url,
+						icon: each.loading ? <span className="panel-tab-spinner" aria-hidden="true" /> : <GlobeIcon size={14} />,
+						mark: each.agent ? <span className="panel-tab-dot agent" role="img" aria-label={t("The agent is using this page")} /> : undefined,
+						current: tab === "browser" && each.id === page?.id,
+						select: () => pick("browser", () => setState((s) => ({ browserActive: { ...s.browserActive, [view.path]: each.id } }))),
+						closable: true,
+						menu: browserMenu(each),
+					}))
+				: name === "preview" && files.length
 				? files.map((each) => ({
 						key: fileTabKey(each.path),
 						name: each.name,
@@ -120,7 +147,7 @@ export function ChangesPanel({ view }: { view: SessionView }) {
 	return (
 		<aside className="changes" aria-label={t(VIEW_NAMES[tab])}>
 			<Resizer target="panel" />
-			<div className={`panel-head${tab === "preview" ? " is-flush" : ""}`}>
+			<div className={`panel-head${tab === "preview" || tab === "browser" ? " is-flush" : ""}`}>
 				<PanelTabs path={view.path} tabs={tabs} newTab={view.app === "code" ? () => openNewTab(view.path) : newTab} />
 				<div className="panel-tools">
 					{tab === "preview" && file && hasSource(file) && (
@@ -179,6 +206,8 @@ export function ChangesPanel({ view }: { view: SessionView }) {
 				<ServicesBody view={view} />
 			) : tab === "terminal" ? (
 				<TerminalBody view={view} />
+			) : tab === "browser" ? (
+				<BrowserBody view={view} />
 			) : tab === "files" ? (
 				<FilesBody key={view.path} view={view} git={git} />
 			) : tab === "review" ? (

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import type {
 	AppId,
 	AttachmentInfo,
+	BrowserTab,
 	Draft,
 	TriviumApi,
 	TriviumSettings,
@@ -27,7 +28,7 @@ import type {
 } from "../shared/protocol.ts";
 import { type Locale, resolveLocale, setLocale, t } from "../shared/i18n.ts";
 import type { PermissionModeId } from "../shared/permissions.ts";
-import { type ClosedTab, fileTabKey, orderTabs, panelKeys, type PanelView, panelViews, replaceTab, shownView, withClosed, withoutClosed } from "./panels.ts";
+import { browserTabKey, type ClosedTab, fileTabKey, orderTabs, panelKeys, type PanelView, panelViews, replaceTab, shownView, withClosed, withoutClosed } from "./panels.ts";
 import type { DrawnDiagram } from "./preview.ts";
 import type { SubagentTarget } from "./components/Subagents.tsx";
 import { type Split, placeInSplit, showInSplit, visibleSessions, withoutSessions } from "./split.ts";
@@ -83,6 +84,10 @@ export interface State {
 	subagentShown: Record<string, SubagentTarget>;
 	/** The files open in each session's Preview panel, oldest first, and the one showing. */
 	previews: Record<string, { files: ReaderFile[]; active?: string }>;
+	/** Every page open in a Browser tab, in every session, oldest first, as main keeps them. */
+	browserTabs: BrowserTab[];
+	/** The page each session's Browser shows, by its id. */
+	browserActive: Record<string, string>;
 	/** The document each Write session's panel last went to on its own, so returning to the session leaves what the user chose. */
 	followed: Record<string, string>;
 	/** The repository each Code session works in, by session path; null when it is in none. */
@@ -182,6 +187,8 @@ let state: State = {
 	panelBack: {},
 	subagentShown: {},
 	previews: {},
+	browserTabs: [],
+	browserActive: {},
 	followed: {},
 	git: {},
 	services: {},
@@ -227,6 +234,12 @@ function reportVisible(): void {
 	if (key === visibleKey) return;
 	visibleKey = key;
 	void trivium.setVisible(paths).catch(console.error);
+}
+
+/** Calls `listener` after every change to the state, until the returned call; for what lives outside React. */
+export function subscribe(listener: () => void): () => void {
+	listeners.add(listener);
+	return () => listeners.delete(listener);
 }
 
 export function useStore<T>(select: (state: State) => T): T {
@@ -343,6 +356,15 @@ function handleEvent(event: HostEvent): void {
 			break;
 		case "services":
 			setState({ services: event.services });
+			break;
+		case "browser":
+			setBrowserTabs(event.tabs);
+			break;
+		case "browser_show":
+			showBrowserPage(event.session, event.id);
+			break;
+		case "browser_pointer":
+			browserHooks.pointer?.(event.id, event.x, event.y);
 			break;
 		case "launch":
 			setState({ launch: event.state });
@@ -660,13 +682,17 @@ export function closePreview(path: string, id: string): void {
 export function closePanelTabs(path: string, keys: string[]): void {
 	for (const key of keys) {
 		const file = getState().previews[path]?.files.find((open) => fileTabKey(open.path) === key);
+		const page = getState().browserTabs.find((open) => browserTabKey(open.id) === key);
 		let closed: ClosedTab | undefined;
-		if (file) {
+		if (page) {
+			if (page.url !== "about:blank") closed = { kind: "browser", url: page.url, name: page.title || page.url };
+			closeBrowserPage(path, page.id);
+		} else if (file) {
 			if (file.kind !== "diagram") closed = { kind: "file", path: file.path, name: file.name, web: file.kind === "web" };
 			closePreview(path, file.id);
 		} else if (key === "newtab") {
 			closeNewTab(path);
-		} else if (!key.startsWith("file:")) {
+		} else if (!key.startsWith("file:") && !key.startsWith("browser:")) {
 			closed = { kind: "view", view: key as PanelView };
 			closePanelView(path, key as PanelView);
 			// Closing the Terminal tab ends its shell, as closing a terminal's tab does anywhere.
@@ -678,7 +704,11 @@ export function closePanelTabs(path: string, keys: string[]): void {
 
 /** The keys of a session's panel tabs, in the order they show. */
 function shownKeys(s: State, path: string): string[] {
-	const keys = panelKeys(openViews(s, path), (s.previews[path]?.files ?? []).map((file) => file.path));
+	const keys = panelKeys(
+		openViews(s, path),
+		(s.previews[path]?.files ?? []).map((file) => file.path),
+		pagesOf(s, path).map((page) => page.id),
+	);
 	return orderTabs(
 		keys.map((key) => ({ key })),
 		s.panelOrder[path],
@@ -702,6 +732,55 @@ export function openNewTab(path: string): void {
 
 /** What the Terminal tab registers, so the store can end a shell without loading the terminal itself. */
 export const terminalHooks: { close?: (path: string) => void } = {};
+
+/** What the Browser tab registers: marking where the agent clicked in a page. */
+export const browserHooks: { pointer?: (id: string, x: number, y: number) => void } = {};
+
+/** A session's Browser pages, oldest first. */
+export function pagesOf(s: State, path: string): BrowserTab[] {
+	return s.browserTabs.filter((tab) => tab.session === path);
+}
+
+/** Takes main's list of pages. A session whose page closed shows the one beside it. */
+function setBrowserTabs(tabs: BrowserTab[]): void {
+	setState((s) => {
+		const browserActive = { ...s.browserActive };
+		for (const [path, id] of Object.entries(browserActive)) {
+			if (tabs.some((tab) => tab.id === id)) continue;
+			const before = pagesOf(s, path);
+			const index = before.findIndex((tab) => tab.id === id);
+			const left = tabs.filter((tab) => tab.session === path);
+			const next = left[Math.min(Math.max(index, 0), left.length - 1)];
+			if (next) browserActive[path] = next.id;
+			else delete browserActive[path];
+		}
+		return { browserTabs: tabs, browserActive };
+	});
+}
+
+/** Shows a page in its session's panel, opening the Browser view and the panel when they are closed. */
+export function showBrowserPage(path: string, id: string): void {
+	transition("tab", () => {
+		setState((s) => ({ browserActive: { ...s.browserActive, [path]: id } }));
+		showPanelView(path, "browser");
+	});
+}
+
+/** Opens a page in a new Browser tab of a session and shows it; about:blank waits for an address. */
+export async function openBrowserPage(path: string, url?: string): Promise<BrowserTab | undefined> {
+	const opened = await attempt(() => trivium.browserOpen(path, url && url !== "about:blank" ? url : undefined));
+	if (!opened) return undefined;
+	setState((s) => ({ browserTabs: s.browserTabs.some((tab) => tab.id === opened.id) ? s.browserTabs : [...s.browserTabs, opened] }));
+	showBrowserPage(path, opened.id);
+	return opened;
+}
+
+/** Closes a page; the one beside it shows next. Closing the last one closes the Browser view. */
+export function closeBrowserPage(path: string, id: string): void {
+	void trivium.browserClose(id).catch(() => {});
+	setBrowserTabs(getState().browserTabs.filter((tab) => tab.id !== id));
+	if (!pagesOf(getState(), path).length) closePanelView(path, "browser");
+}
 
 /** Closes the New tab, going back to the tab it was opened from while that is still open. It isn't remembered as closed. */
 function closeNewTab(path: string): void {
@@ -728,6 +807,10 @@ export async function openFromNewTab(path: string, tab: ClosedTab): Promise<void
 	if (tab.kind === "view") {
 		showPanelView(path, tab.view);
 		[key, view] = [tab.view, tab.view];
+	} else if (tab.kind === "browser") {
+		const opened = await openBrowserPage(path, tab.url);
+		if (!opened) return;
+		[key, view] = [browserTabKey(opened.id), "browser"];
 	} else if (tab.web) {
 		openWebPreview(path, tab.path);
 		[key, view] = [fileTabKey(tab.path), "preview"];
@@ -758,6 +841,7 @@ export function reopenPanelTab(path: string): void {
 	if (!last) return;
 	setState((s) => ({ panelClosed: { ...s.panelClosed, [path]: (s.panelClosed[path] ?? []).slice(0, -1) } }));
 	if (last.kind === "view") showPanelView(path, last.view);
+	else if (last.kind === "browser") void openBrowserPage(path, last.url);
 	else if (last.web) openWebPreview(path, last.path);
 	else void openPreview(path, last.path);
 }
@@ -1333,6 +1417,9 @@ export async function init(): Promise<void> {
 	if (settings) showSettings(settings);
 	const services = await attempt(() => trivium.services());
 	if (services) setState({ services });
+	// Pages open before the window reloaded load again where they were.
+	const pages = await attempt(() => trivium.browserTabs());
+	if (pages) setBrowserTabs(pages);
 	const launch = await attempt(() => trivium.launchState());
 	if (launch) setState({ launch });
 	// A failed install from the last restart is reported before this page could hear of it.

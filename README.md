@@ -41,7 +41,7 @@ skill and provider works here.
 
 | | Mode | Built for | Default setup |
 |---|---|---|---|
-| <img src="https://img.shields.io/badge/-%20-2B5CE6?style=flat-square" alt=""> | **Code** | Fixing and building software | `read` `bash` `edit` `write`, plus a tabbed panel with Source Control, Files, Preview, Services and Terminal |
+| <img src="https://img.shields.io/badge/-%20-2B5CE6?style=flat-square" alt=""> | **Code** | Fixing and building software | `read` `bash` `edit` `write`, plus `browser` and a tabbed panel with Source Control, Files, Preview, Services, Terminal and Browser |
 | <img src="https://img.shields.io/badge/-%20-0B7A6E?style=flat-square" alt=""> | **Research** | Reading sources and writing notes | No shell; `read` `write` `grep` `find` `ls` and any `web_*` tools; told to cite every claim |
 | <img src="https://img.shields.io/badge/-%20-A65A08?style=flat-square" alt=""> | **Write** | Documents in your project | Edit tools; told to keep your voice and make small, reviewable edits |
 
@@ -101,6 +101,7 @@ Code mode's side panel holds its views as tabs—like browser tabs—opened from
 - **Preview.** Open project files as tabs: HTML pages in a sandboxed frame with their own styles and images (scripts off until you ask, network blocked), Markdown with Mermaid and PlantUML diagrams (PlantUML needs a local install), CSV tables, text with line numbers, and images. Files reload when they change on disk and can be revealed in Finder or File Explorer. Open one from a step's eye icon or a file path in a reply. Diagrams in replies open here too, or large over the app: the wheel zooms, dragging moves them, and they download as SVG or PNG.
 - **Services.** Dev servers, watchers, databases and any other process a command leaves running, such as `npm run dev &`. Commands still running after 10 minutes also move to the background here (controlled by the `long-commands` extension in **Settings → Code → Extensions**) and report back to the session when they end. Each shows its command, processes, the port it listens on and its latest output, with **Stop**, which ends it and everything it started. Open its address in Preview or the browser. A green dot in the header and the sidebar says a session has some running. Services keep running when a session is unloaded, and stop when the session is deleted or Trivium quits, which asks first. If Trivium crashes, they show again at the next start.
 - **Terminal.** A shell of your own in the session's project folder or worktree: PowerShell on Windows (PowerShell 7 when it's installed), your login shell on macOS. Open it from the New tab or with `Ctrl` `` ` ``, which also takes you back to the message box. It keeps running while you switch tabs or sessions, hide the panel or reload the window, and ends when you close its tab, delete the session or quit. `⌘C` copies a selection and `⌘V` pastes (on Windows, `Ctrl+C` interrupts when nothing is selected); the shell keeps its own `Ctrl` keys, such as `Ctrl+R` and `Ctrl+K`. Right-click to copy, **Add to message** (the selection, as a code block in the message box), clear or restart.
+- **Browser.** Web pages in tabs of the panel, which you and the agent share. Type an address, or open one from the New tab; each page has back, forward, reload and an address bar, and keeps its sign-ins between sessions in storage apart from Trivium's own (right-click a tab to clear it, open the page in your own browser or open its developer tools). The agent's `browser` tool drives these pages for end-to-end tests and UI checks instead of starting a browser of its own: it opens and reads pages as a list of elements it can act on, clicks, types, presses keys, chooses options, scrolls, waits, takes screenshots (for models that read images), reads the console and network, runs JavaScript and lays the page out at a phone's size, with input a page can't tell from yours. A page it opens shows in the panel, a ring and a pointer show what it is doing, and it keeps working while you look at another tab or session. Pages on this computer open at once; another site, or a script in the page, is asked about where commands are. A command that would open a browser outside Trivium, such as a headed Playwright run, is asked about too, except in Bypass permissions; headless test suites run as before.
 
 ### Notes and tracked changes
 
@@ -225,7 +226,7 @@ On Windows, `⌘` is `Ctrl` and `⌥` is `Alt`.
 ```mermaid
 flowchart LR
   subgraph Window["Renderer (React)"]
-    UI["Sidebar · Transcript · Composer<br/>Source Control · Files · Preview · Services · Terminal<br/>Memory · Settings"]
+    UI["Sidebar · Transcript · Composer<br/>Source Control · Files · Preview · Services · Terminal · Browser<br/>Memory · Settings"]
   end
   subgraph Main["Main process (Node)"]
     Host["Session host<br/>one AgentSession per open session"]

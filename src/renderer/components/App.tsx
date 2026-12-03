@@ -3,12 +3,13 @@ import { appIconFilename } from "../../shared/branding.ts";
 import type { AppId, Notice } from "../../shared/protocol.ts";
 import { APP_IDS } from "../../shared/protocol.ts";
 import { AlertIcon, Chevron, CloseIcon, InfoIcon, MaximizeIcon, MinusIcon, RestoreIcon, TriviumIcon, WarnIcon } from "../icons.tsx";
-import { attempt, closeSettings, openNewSession, openNewTab, dismissNotice, getState, holdNotice, notify, openSettings, reopenPanelTab, setState, switchApp, toggleSplit, trivium, useStore } from "../store.ts";
+import { attempt, closeSettings, openNewSession, openNewTab, dismissNotice, getState, holdNotice, notify, openSettings, reopenPanelTab, setState, showPanelView, switchApp, toggleSplit, trivium, useStore } from "../store.ts";
 import { NEUTRAL, sectionTheme, themeVars } from "../theme.ts";
 import { panelFor, panelOpen } from "../panels.ts";
 import { commandKey, IS_WINDOWS } from "../platform.ts";
 import { t } from "../i18n.tsx";
 import { ChangesPanel } from "./ChangesPanel.tsx";
+import { focusTerminal } from "./TerminalPanel.tsx";
 import { EmptyPanel } from "./EmptyPanel.tsx";
 import { ImageLightbox } from "./ImageTile.tsx";
 import { NotePanel } from "./NotePanel.tsx";
@@ -135,11 +136,34 @@ function goToNewTab(path: string): void {
 	} else openNewTab(path);
 }
 
+/**
+ * Ctrl+` goes to the session's terminal, on macOS too, where ⌘` cycles windows; it, opens its tab if it isn't the one
+ * showing. From the terminal, it goes back to the message box.
+ */
+function toggleTerminal(path: string): void {
+	const pane = document.activeElement?.closest(".terminal");
+	if (pane) {
+		document.querySelector<HTMLTextAreaElement>(".composer textarea")?.focus();
+		return;
+	}
+	const state = getState();
+	const showing = state.panelTab[path] === "terminal" && !state.changesHidden[path];
+	showPanelView(path, "terminal");
+	if (showing) focusTerminal(path);
+}
+
 function useShortcuts() {
 	useEffect(() => {
 		const onKey = (event: KeyboardEvent) => {
-			if (!commandKey(event) || event.altKey) return;
 			const state = getState();
+			if (event.code === "Backquote" && event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+				const path = state.page === "main" && !state.overlay ? panelSession(state, ["code"]) : undefined;
+				if (!path) return;
+				event.preventDefault();
+				toggleTerminal(path);
+				return;
+			}
+			if (!commandKey(event) || event.altKey) return;
 			if (event.key === ",") {
 				event.preventDefault();
 				if (state.page === "settings") closeSettings();

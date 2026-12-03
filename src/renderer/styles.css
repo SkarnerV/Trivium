@@ -2657,6 +2657,41 @@ body.resizing * {
 	overflow: auto;
 }
 
+/* Code's Terminal tab: the shell fills the tab, on the page's white, with no frame of its own. */
+.terminal {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	padding: 10px 14px;
+	background: #fff;
+}
+
+.terminal-frame {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+}
+
+.terminal-host {
+	position: absolute;
+	inset: 0;
+}
+
+.terminal-host .xterm,
+.terminal-host .xterm-viewport {
+	background: #fff !important;
+}
+
+.terminal-host .xterm-viewport::-webkit-scrollbar {
+	width: 8px;
+}
+
+.terminal-host .xterm-viewport::-webkit-scrollbar-thumb {
+	border-radius: 4px;
+	background: var(--line);
+}
+
 .services-heading {
 	flex: none;
 	display: flex;
@@ -8581,8 +8616,14 @@ body.resizing * {
 
 .newtab-views {
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 8px;
+}
+
+@container (min-width: 620px) {
+	.newtab-views {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
 }
 
 .newtab-view {

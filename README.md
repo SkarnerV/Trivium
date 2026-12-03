@@ -41,7 +41,7 @@ skill and provider works here.
 
 | | Mode | Built for | Default setup |
 |---|---|---|---|
-| <img src="https://img.shields.io/badge/-%20-2B5CE6?style=flat-square" alt=""> | **Code** | Fixing and building software | `read` `bash` `edit` `write`, plus a tabbed panel with Source Control, Files, Preview and Services |
+| <img src="https://img.shields.io/badge/-%20-2B5CE6?style=flat-square" alt=""> | **Code** | Fixing and building software | `read` `bash` `edit` `write`, plus a tabbed panel with Source Control, Files, Preview, Services and Terminal |
 | <img src="https://img.shields.io/badge/-%20-0B7A6E?style=flat-square" alt=""> | **Research** | Reading sources and writing notes | No shell; `read` `write` `grep` `find` `ls` and any `web_*` tools; told to cite every claim |
 | <img src="https://img.shields.io/badge/-%20-A65A08?style=flat-square" alt=""> | **Write** | Documents in your project | Edit tools; told to keep your voice and make small, reviewable edits |
 
@@ -100,6 +100,7 @@ Code mode's side panel holds its views as tabs—like browser tabs—opened from
 - **Files.** Browse the whole project as a tree with git status indicators, a name filter and git-ignored folders on request. Mention a file in the message box with `@`, open it in VS Code, or click it to read the full file—or its diff when modified—below the tree in the same tab.
 - **Preview.** Open project files as tabs: HTML pages in a sandboxed frame with their own styles and images (scripts off until you ask, network blocked), Markdown with Mermaid and PlantUML diagrams (PlantUML needs a local install), CSV tables, text with line numbers, and images. Files reload when they change on disk and can be revealed in Finder or File Explorer. Open one from a step's eye icon or a file path in a reply. Diagrams in replies open here too, or large over the app: the wheel zooms, dragging moves them, and they download as SVG or PNG.
 - **Services.** Dev servers, watchers, databases and any other process a command leaves running, such as `npm run dev &`. Commands still running after 10 minutes also move to the background here (controlled by the `long-commands` extension in **Settings → Code → Extensions**) and report back to the session when they end. Each shows its command, processes, the port it listens on and its latest output, with **Stop**, which ends it and everything it started. Open its address in Preview or the browser. A green dot in the header and the sidebar says a session has some running. Services keep running when a session is unloaded, and stop when the session is deleted or Trivium quits, which asks first. If Trivium crashes, they show again at the next start.
+- **Terminal.** A shell of your own in the session's project folder or worktree: PowerShell on Windows (PowerShell 7 when it's installed), your login shell on macOS. Open it from the New tab or with `Ctrl` `` ` ``, which also takes you back to the message box. It keeps running while you switch tabs or sessions, hide the panel or reload the window, and ends when you close its tab, delete the session or quit. `⌘C` copies a selection and `⌘V` pastes (on Windows, `Ctrl+C` interrupts when nothing is selected); the shell keeps its own `Ctrl` keys, such as `Ctrl+R` and `Ctrl+K`. Right-click to copy, **Add to message** (the selection, as a code block in the message box), clear or restart.
 
 ### Notes and tracked changes
 
@@ -212,6 +213,7 @@ windows before restarting so the old taskbar group can exit.
 | `⌘\` | Fold or unfold the sidebar |
 | `⌘⇧\` | Open or close split view |
 | `⌘,` | Settings |
+| `Ctrl` `` ` `` | Open the terminal, or go back from it to the message box |
 | `↵` / `⌥↵` | Send (queues while a run is going) / steer the run |
 | `/` | Commands, with suggestions; `tab` completes |
 | `esc` | Stop the run, dismiss a question, close a dialog |
@@ -223,7 +225,7 @@ On Windows, `⌘` is `Ctrl` and `⌥` is `Alt`.
 ```mermaid
 flowchart LR
   subgraph Window["Renderer (React)"]
-    UI["Sidebar · Transcript · Composer<br/>Source Control · Files · Preview · Services<br/>Memory · Settings"]
+    UI["Sidebar · Transcript · Composer<br/>Source Control · Files · Preview · Services · Terminal<br/>Memory · Settings"]
   end
   subgraph Main["Main process (Node)"]
     Host["Session host<br/>one AgentSession per open session"]
@@ -344,6 +346,7 @@ with `t("English text")`, and `npm test` checks that every text has a translatio
 - [x] Connectors page for MCP servers
 - [x] Code: Source Control tab (stage, commit with AI drafting, push/pull, conflicts, commit graph), Files tree, Preview and Services
 - [x] Track changes made through `bash` with git snapshots, and move long-running commands to Services
+- [x] Code: a terminal in the side panel
 - [x] Orchestrator work mode with subagent session drawer, separate windows and managed worktrees
 - [x] Local OpenAI and Anthropic API proxy
 - [x] Split view; edit, fork and copy messages; chats without a project; archived, pinned projects and sessions

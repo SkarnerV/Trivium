@@ -555,6 +555,25 @@ export type HostEvent =
 	| { type: "update"; update: UpdateStatus }
 	| { type: "proxy"; status: ProxyStatus };
 
+/** A session's terminal as a window opening it finds it. */
+export interface TerminalSnapshot {
+	id: string;
+	/** The shell's name, such as pwsh or zsh. */
+	shell: string;
+	cwd: string;
+	/** Its latest output. */
+	text: string;
+	/** Characters written since it started, up to the end of `text`; output events start from here. */
+	end: number;
+	/** Its shell's exit code, once it has exited. */
+	exit?: number;
+}
+
+/** Output from a terminal, starting `at` characters in, or its shell exiting. */
+export type TerminalEvent =
+	| { type: "data"; id: string; session: string; at: number; data: string }
+	| { type: "exit"; id: string; session: string; code: number };
+
 /** A Trivium release on GitHub newer than the one running. */
 export interface ReleaseInfo {
 	version: string;
@@ -1245,6 +1264,18 @@ export interface TriviumApi {
 	services(): Promise<Record<string, ServiceInfo[]>>;
 	/** Ends a service and everything it started; fails if some of it is still running after. */
 	stopService(id: string): Promise<void>;
+	/**
+	 * A Code session's terminal, started in `cwd` when it has none, or when its shell has exited and `restart` is set.
+	 * Its latest output comes with it, to draw before what `onTerminal` sends next.
+	 */
+	terminalOpen(session: string, cwd: string, cols: number, rows: number, restart?: boolean): Promise<TerminalSnapshot>;
+	/** Types into a session's terminal. */
+	terminalWrite(session: string, data: string): Promise<void>;
+	terminalResize(session: string, cols: number, rows: number): Promise<void>;
+	/** Ends a session's terminal and whatever runs in it. */
+	terminalKill(session: string): Promise<void>;
+	/** Terminals' output and exits, on a channel of their own so typing stays quick. */
+	onTerminal(listener: (event: TerminalEvent) => void): () => void;
 	/** The app tasks a Code session's .vscode/tasks.json offers to launch. */
 	launchTasks(path: string): Promise<LaunchTaskList>;
 	/** Reads and checks a task for launching; resolves with what it will run, to confirm. */

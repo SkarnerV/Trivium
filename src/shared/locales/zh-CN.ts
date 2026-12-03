@@ -1650,4 +1650,10 @@ export default {
 	"Open": "已打开",
 	"Recently closed": "最近关闭",
 	"Reopen": "重新打开",
+	"Terminal": "终端",
+	"Restart terminal": "重启终端",
+	"A shell in the project folder": "在项目文件夹中打开的 Shell",
+	"Process exited with code {code}. Press Enter to start a new shell.": "进程已退出，退出码 {code}。按 Enter 启动新的 Shell。",
+	"Add to message": "添加到消息",
+	"Clear": "清除",
 } satisfies Record<string, string>;

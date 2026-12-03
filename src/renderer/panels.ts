@@ -27,10 +27,10 @@ export function panelOpen(app: AppId, view: SessionView, hidden: boolean | undef
 
 /**
  * What the tabbed panel can show: Source Control (the repository's changes, commits and history, or outside one this
- * session's edits), the project's files, files open to read, what commands left running, a document's edits to
- * accept or reject, or the New tab page that opens the others.
+ * session's edits), the project's files, files open to read, what commands left running, a shell for the user's own
+ * commands, a document's edits to accept or reject, or the New tab page that opens the others.
  */
-export type PanelView = "git" | "files" | "preview" | "services" | "review" | "newtab";
+export type PanelView = "git" | "files" | "preview" | "services" | "terminal" | "review" | "newtab";
 
 /**
  * The views in a session's tabbed panel. Code's are the ones open as tabs, in the order they were opened, or Source
@@ -154,4 +154,17 @@ export function workingDocument(runs: Run[], noneOpen: boolean): string | undefi
 	const edited = steps.findLast((step) => step.tool === "edit" || step.tool === "write");
 	if (edited || !noneOpen) return edited?.target;
 	return steps.findLast((step) => step.tool === "read" && /\.(md|markdown|mdx|txt)$/i.test(step.target))?.target;
+}
+
+/**
+ * Whether a key pressed in the terminal goes to the app rather than the shell. Ctrl+` leaves the terminal everywhere.
+ * On macOS the app's shortcuts use ⌘, which shells don't; elsewhere they use Ctrl, which shells do, so only the ones
+ * no shell needs go to the app: Ctrl+1–3, Ctrl+, and Ctrl+Shift combinations other than copy and paste.
+ */
+export function terminalAppKey(event: { key: string; code: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }, mac: boolean): boolean {
+	if (event.code === "Backquote" && event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey) return true;
+	if (mac) return event.metaKey;
+	if (!event.ctrlKey || event.altKey || event.metaKey) return false;
+	if (event.key === "," || /^[1-3]$/.test(event.key)) return true;
+	return event.shiftKey && !/^[cv]$/i.test(event.key);
 }

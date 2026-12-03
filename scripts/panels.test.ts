@@ -13,6 +13,7 @@ import {
 	panelViews,
 	replaceTab,
 	shownView,
+	terminalAppKey,
 	withClosed,
 	withoutClosed,
 	workingDocument,
@@ -148,4 +149,31 @@ test("a closed tab opened again is forgotten", () => {
 	const closed = withClosed(withClosed(undefined, { kind: "view", view: "files" }), { kind: "file", path: "/p/a.ts", name: "a.ts", web: false });
 	assert.deepEqual(withoutClosed(closed, { kind: "file", path: "/p/a.ts", name: "", web: false }), [{ kind: "view", view: "files" }]);
 	assert.deepEqual(withoutClosed(closed, { kind: "view", view: "git" }), closed);
+});
+
+test("in the terminal, Ctrl keys go to the shell except the app's few that no shell needs", () => {
+	const key = (key: string, mods: Partial<{ ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }> = {}, code = `Key${key.toUpperCase()}`) => ({
+		key,
+		code,
+		ctrlKey: false,
+		metaKey: false,
+		shiftKey: false,
+		altKey: false,
+		...mods,
+	});
+	// Windows and Linux: the shell keeps Ctrl+C, K, P, N, T, R, L and plain keys.
+	for (const letter of ["c", "k", "p", "n", "t", "r", "l"]) assert.equal(terminalAppKey(key(letter, { ctrlKey: true }), false), false, letter);
+	assert.equal(terminalAppKey(key("a"), false), false);
+	// The app keeps switching modes, Settings, leaving the terminal and Ctrl+Shift shortcuts other than copy and paste.
+	assert.equal(terminalAppKey(key("1", { ctrlKey: true }, "Digit1"), false), true);
+	assert.equal(terminalAppKey(key(",", { ctrlKey: true }, "Comma"), false), true);
+	assert.equal(terminalAppKey(key("`", { ctrlKey: true }, "Backquote"), false), true);
+	assert.equal(terminalAppKey(key("T", { ctrlKey: true, shiftKey: true }), false), true);
+	assert.equal(terminalAppKey(key("C", { ctrlKey: true, shiftKey: true }), false), false);
+	assert.equal(terminalAppKey(key("V", { ctrlKey: true, shiftKey: true }), false), false);
+	// macOS: every ⌘ shortcut is the app's, and Ctrl is the shell's.
+	assert.equal(terminalAppKey(key("k", { metaKey: true }), true), true);
+	assert.equal(terminalAppKey(key("c", { ctrlKey: true }), true), false);
+	// Ctrl+` leaves the terminal on macOS too, where ⌘` cycles windows.
+	assert.equal(terminalAppKey(key("`", { ctrlKey: true }, "Backquote"), true), true);
 });

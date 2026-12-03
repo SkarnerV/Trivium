@@ -15,7 +15,8 @@ export const bundles = {
 		target: "node22",
 		external: ["@earendil-works/*"],
 	},
-	// The pi SDK resolves its own package assets at runtime, so it stays external.
+	// The pi SDK resolves its own package assets at runtime, so it stays external, as does node-pty, which loads its
+	// native binaries from its own package folder.
 	main: {
 		entryPoints: [`${root}src/main/main.ts`],
 		outfile: `${dist}main.mjs`,
@@ -23,7 +24,7 @@ export const bundles = {
 		platform: "node",
 		format: "esm",
 		target: "node22",
-		external: ["electron", "@earendil-works/*"],
+		external: ["electron", "@earendil-works/*", "node-pty"],
 		sourcemap: !production,
 	},
 	preload: {
@@ -61,6 +62,8 @@ export const statics = [
 	"src/assets/trivium-icon.ico",
 	"src/assets/trivium-icon-research.ico",
 	"src/assets/trivium-icon-write.ico",
+	// The Terminal tab's stylesheet, linked from index.html.
+	"node_modules/@xterm/xterm/css/xterm.css",
 ].map((path) => ({ from: `${root}${path}`, to: `${dist}${path.split("/").pop()}` }));
 
 export const copyStatic = (file) => copyFile(file.from, file.to);

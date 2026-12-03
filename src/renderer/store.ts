@@ -669,6 +669,8 @@ export function closePanelTabs(path: string, keys: string[]): void {
 		} else if (!key.startsWith("file:")) {
 			closed = { kind: "view", view: key as PanelView };
 			closePanelView(path, key as PanelView);
+			// Closing the Terminal tab ends its shell, as closing a terminal's tab does anywhere.
+			if (key === "terminal") terminalHooks.close?.(path);
 		}
 		if (closed) setState((s) => ({ panelClosed: { ...s.panelClosed, [path]: withClosed(s.panelClosed[path], closed) } }));
 	}
@@ -697,6 +699,9 @@ export function openNewTab(path: string): void {
 	}
 	transition("tab", () => showPanelView(path, "newtab"));
 }
+
+/** What the Terminal tab registers, so the store can end a shell without loading the terminal itself. */
+export const terminalHooks: { close?: (path: string) => void } = {};
 
 /** Closes the New tab, going back to the tab it was opened from while that is still open. It isn't remembered as closed. */
 function closeNewTab(path: string): void {

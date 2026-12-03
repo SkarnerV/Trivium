@@ -5,6 +5,8 @@ directories:
 # Extensions load TypeScript and start helper processes from their package directories.
 # Keep those packages on the real filesystem, including their runtime assets.
 asar: false
+# node-pty ships N-API binaries for each platform, which work in Electron as they are; rebuilding would need a compiler.
+npmRebuild: false
 files:
   - dist/main.mjs
   # Loaded by path into subagent children, so it is a file of its own rather than part of main.mjs.
@@ -14,10 +16,14 @@ files:
   - dist/chunks/**
   - dist/index.html
   - dist/styles.css
+  - dist/xterm.css
   - dist/trivium-icon*.png
   - dist/trivium-icon*.ico
   - package.json
   - LICENSE
+  # node-pty's sources and debug symbols; only lib/ and prebuilds/ are needed at runtime.
+  - "!node_modules/node-pty/{src,deps,third_party,scripts}/**"
+  - "!node_modules/node-pty/**/*.pdb"
 mac:
   category: public.app-category.developer-tools
   icon: src/assets/trivium-icon.png

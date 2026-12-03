@@ -1650,4 +1650,10 @@ export default {
 	"Open": "開いています",
 	"Recently closed": "最近閉じたタブ",
 	"Reopen": "開き直す",
+	"Terminal": "ターミナル",
+	"Restart terminal": "ターミナルを再起動",
+	"A shell in the project folder": "プロジェクトフォルダーのシェル",
+	"Process exited with code {code}. Press Enter to start a new shell.": "プロセスがコード {code} で終了しました。Enter で新しいシェルを開始します。",
+	"Add to message": "メッセージに追加",
+	"Clear": "クリア",
 } satisfies Record<string, string>;

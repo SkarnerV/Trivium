@@ -39,7 +39,7 @@
 
 | | 模式 | 适用场景 | 默认配置 |
 |---|---|---|---|
-| <img src="https://img.shields.io/badge/-%20-2B5CE6?style=flat-square" alt=""> | **代码** | 修复和构建软件 | `read` `bash` `edit` `write`，以及包含源代码管理、文件、预览和服务的标签页侧边面板 |
+| <img src="https://img.shields.io/badge/-%20-2B5CE6?style=flat-square" alt=""> | **代码** | 修复和构建软件 | `read` `bash` `edit` `write`，以及包含源代码管理、文件、预览、服务和终端的标签页侧边面板 |
 | <img src="https://img.shields.io/badge/-%20-0B7A6E?style=flat-square" alt=""> | **研究** | 阅读资料、撰写笔记 | 不使用 shell；`read` `write` `grep` `find` `ls` 以及任何 `web_*` 工具；要求为每个论点注明出处 |
 | <img src="https://img.shields.io/badge/-%20-A65A08?style=flat-square" alt=""> | **写作** | 项目中的文档 | 编辑类工具；要求保留你的文风，并以小而可审阅的步骤修改 |
 
@@ -96,6 +96,7 @@
 - **文件。** 以文件树浏览整个项目，带有 git 状态标记、名称筛选，并可按需显示 git 忽略的文件夹。用 `@` 在消息框中提及文件、在 VS Code 中打开，或点击以在同一标签页的文件树下方阅读完整文件（已修改时可查看差异）。
 - **预览。** 以标签页打开项目文件：HTML 页面在沙盒框架中显示，带有自己的样式和图片（在你允许之前脚本关闭，网络被阻止），还支持 Markdown（含 Mermaid 和 PlantUML 图表，PlantUML 需要在本机安装）、CSV 表格、带行号的文本和图片。文件在磁盘上变化时会自动重新加载，也可在访达或文件资源管理器中显示。可以从步骤上的眼睛图标或回复中的文件路径打开。回复中的图表也可以在这里打开，或在应用上方放大查看：滚轮缩放，拖动移动，并可下载为 SVG 或 PNG。
 - **服务。** 开发服务器、监视进程、数据库，以及命令留下的任何其他进程，例如 `npm run dev &`。运行超过 10 分钟仍未结束的命令也会自动转入这里的后台继续运行（由**设置 → 代码 → 扩展**中的 `long-commands` 扩展控制），并在结束时向会话汇报。每个服务都会显示其命令、进程、监听的端口和最新输出，并提供**停止**按钮，停止它以及它启动的所有进程。可以在预览或浏览器中打开它的地址。标题栏和侧边栏中的绿点表示某个会话有服务在运行。会话被卸载时服务继续运行，会话被删除或 Trivium 退出时服务会停止（退出前会询问）。如果 Trivium 崩溃，下次启动时它们会再次显示。
+- **终端。** 在会话的项目文件夹或工作树中打开一个属于你自己的 Shell：Windows 上是 PowerShell（已安装 PowerShell 7 时使用它），macOS 上是你的登录 Shell。可从新标签页打开，或按 `Ctrl` `` ` ``，再按一次回到消息框。切换标签页或会话、隐藏面板或重新加载窗口时它会继续运行；关闭它的标签页、删除会话或退出 Trivium 时结束。`⌘C` 复制选中内容，`⌘V` 粘贴（Windows 上未选中内容时 `Ctrl+C` 会中断命令）；Shell 保留自己的 `Ctrl` 快捷键，例如 `Ctrl+R` 和 `Ctrl+K`。右键可以复制、**添加到消息**（把选中内容作为代码块放进消息框）、清除或重启。
 
 ### 笔记与修订
 
@@ -195,6 +196,7 @@ npm start
 | `⌘\` | 折叠或展开侧边栏 |
 | `⌘⇧\` | 打开或关闭分屏 |
 | `⌘,` | 设置 |
+| `Ctrl` `` ` `` | 打开终端，或从终端回到消息框 |
 | `↵` / `⌥↵` | 发送（运行进行中时排队）/ 引导当前运行 |
 | `/` | 命令及建议；`tab` 补全 |
 | `esc` | 停止运行、忽略问题、关闭对话框 |
@@ -206,7 +208,7 @@ npm start
 ```mermaid
 flowchart LR
   subgraph Window["Renderer (React)"]
-    UI["Sidebar · Transcript · Composer<br/>Source Control · Files · Preview · Services<br/>Memory · Settings"]
+    UI["Sidebar · Transcript · Composer<br/>Source Control · Files · Preview · Services · Terminal<br/>Memory · Settings"]
   end
   subgraph Main["Main process (Node)"]
     Host["Session host<br/>one AgentSession per open session"]

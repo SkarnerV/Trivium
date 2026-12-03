@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useState } from "react";
 import type { SessionView } from "../../shared/protocol.ts";
-import { BranchIcon, EyeIcon, FileIcon, FolderIcon, GlobeIcon, PenIcon, PlusIcon, SearchIcon, ServerIcon } from "../icons.tsx";
+import { BranchIcon, EyeIcon, FileIcon, FolderIcon, GlobeIcon, PenIcon, PlusIcon, SearchIcon, ServerIcon, TerminalIcon } from "../icons.tsx";
 import { type ClosedTab, localAddress, matchFiles, type PanelView, panelViews } from "../panels.ts";
 import { keyCombo, keyName } from "../platform.ts";
 import { openFromNewTab, trivium, useStore } from "../store.ts";
@@ -8,19 +8,20 @@ import { serviceCount, serviceName, useServices } from "./ServicesPanel.tsx";
 import { changedCount } from "./SourceControl.tsx";
 import { t } from "../i18n.tsx";
 
-const VIEW_NAMES: Record<PanelView, string> = { git: "Source Control", files: "Files", preview: "Preview", services: "Services", review: "Review", newtab: "New tab" };
+const VIEW_NAMES: Record<PanelView, string> = { git: "Source Control", files: "Files", preview: "Preview", services: "Services", terminal: "Terminal", review: "Review", newtab: "New tab" };
 
 function viewIcon(name: PanelView, size: number): ReactNode {
 	if (name === "git") return <BranchIcon size={size} />;
 	if (name === "files") return <FolderIcon size={size} />;
 	if (name === "services") return <ServerIcon size={size} />;
+	if (name === "terminal") return <TerminalIcon size={size} />;
 	if (name === "review") return <PenIcon size={size} />;
 	if (name === "preview") return <EyeIcon size={size} />;
 	return <PlusIcon size={size} />;
 }
 
 /** The views a New tab offers. */
-const VIEWS: PanelView[] = ["git", "files", "services"];
+const VIEWS: PanelView[] = ["git", "files", "services", "terminal"];
 
 /** Most recently closed tabs it lists. */
 const CLOSED_SHOWN = 5;
@@ -98,6 +99,7 @@ export function NewTabBody({ view }: { view: SessionView }) {
 		git: changes === 0 ? t("No changes") : t(changes === 1 ? "1 change" : "{n} changes", { n: changes }),
 		files: t("Every file in the project"),
 		services: services.length ? t("{services} running", { services: serviceCount(services.length) }) : t("Nothing running"),
+		terminal: t("A shell in the project folder"),
 	};
 	const recent = (closed ?? []).slice(-CLOSED_SHOWN).reverse();
 

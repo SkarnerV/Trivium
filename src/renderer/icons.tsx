@@ -388,6 +388,13 @@ export const ServerIcon = (p: IconProps) => (
 		<path d="M7 16.5h.01" />
 	</Svg>
 );
+export const TerminalIcon = (p: IconProps) => (
+	<Svg {...p}>
+		<rect x="3" y="4" width="18" height="16" rx="2" />
+		<path d="m7 9 3 3-3 3" />
+		<path d="M13 15h4" />
+	</Svg>
+);
 export const PlayIcon = ({ size = 12 }: { size?: number }) => (
 	<svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">
 		<path d="M4.5 3.3v9.4c0 .7.8 1.1 1.3.7l7.2-4.7c.5-.3.5-1.1 0-1.4L5.8 2.6c-.5-.4-1.3 0-1.3.7z" fill="currentColor" />

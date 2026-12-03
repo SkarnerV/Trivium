@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
-import type { TriviumApi, HostEvent } from "../shared/protocol.ts";
+import type { TriviumApi, HostEvent, TerminalEvent } from "../shared/protocol.ts";
 
 const call =
 	(channel: string) =>
@@ -60,6 +60,10 @@ const api: TriviumApi = {
 	openInEditor: call("openInEditor") as TriviumApi["openInEditor"],
 	services: call("services") as TriviumApi["services"],
 	stopService: call("stopService") as TriviumApi["stopService"],
+	terminalOpen: call("terminalOpen") as TriviumApi["terminalOpen"],
+	terminalWrite: call("terminalWrite") as TriviumApi["terminalWrite"],
+	terminalResize: call("terminalResize") as TriviumApi["terminalResize"],
+	terminalKill: call("terminalKill") as TriviumApi["terminalKill"],
 	launchTasks: call("launchTasks") as TriviumApi["launchTasks"],
 	prepareLaunch: call("prepareLaunch") as TriviumApi["prepareLaunch"],
 	startLaunch: call("startLaunch") as TriviumApi["startLaunch"],
@@ -155,6 +159,11 @@ const api: TriviumApi = {
 		const wrapped = (_event: unknown, payload: HostEvent) => listener(payload);
 		ipcRenderer.on("trivium:event", wrapped);
 		return () => ipcRenderer.removeListener("trivium:event", wrapped);
+	},
+	onTerminal(listener) {
+		const wrapped = (_event: unknown, payload: TerminalEvent) => listener(payload);
+		ipcRenderer.on("trivium:terminal", wrapped);
+		return () => ipcRenderer.removeListener("trivium:terminal", wrapped);
 	},
 	onWindowMaximized(listener) {
 		const wrapped = (_event: unknown, maximized: boolean) => listener(maximized);

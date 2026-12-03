@@ -1,6 +1,6 @@
 import { type ReactNode, useRef, useState } from "react";
 import type { ReaderFile, SessionView } from "../../shared/protocol.ts";
-import { BranchIcon, ChartIcon, CloseIcon, CodeIcon, EyeIcon, FileIcon, FolderIcon, GlobeIcon, ImageIcon, MoreIcon, PenIcon, PlusIcon, ServerIcon, UndoIcon } from "../icons.tsx";
+import { BranchIcon, ChartIcon, CloseIcon, CodeIcon, EyeIcon, FileIcon, FolderIcon, GlobeIcon, ImageIcon, MoreIcon, PenIcon, PlusIcon, ReloadIcon, ServerIcon, TerminalIcon, UndoIcon } from "../icons.tsx";
 import { fileTabKey, liveChanges, orderTabs, type PanelView, panelViews, shownView } from "../panels.ts";
 import { openNewTab, pickPreview, reopenPanelTab, selectPreview, setState, useStore } from "../store.ts";
 import { ContextMenu, type MenuEntry } from "./ContextMenu.tsx";
@@ -12,16 +12,18 @@ import { Resizer } from "./Resizer.tsx";
 import { ReviewBody } from "./ReviewPanel.tsx";
 import { ServicesBody, useServicesTone } from "./ServicesPanel.tsx";
 import { changedCount, pathKey, SourceControlBody } from "./SourceControl.tsx";
+import { restartTerminal, TerminalBody } from "./TerminalPanel.tsx";
 import { transition } from "../transition.ts";
 import { t } from "../i18n.tsx";
 
-const VIEW_NAMES: Record<PanelView, string> = { git: "Source Control", files: "Files", preview: "Preview", services: "Services", review: "Review", newtab: "New tab" };
+const VIEW_NAMES: Record<PanelView, string> = { git: "Source Control", files: "Files", preview: "Preview", services: "Services", terminal: "Terminal", review: "Review", newtab: "New tab" };
 
 const VIEW_ICONS: Record<PanelView, () => ReactNode> = {
 	git: () => <BranchIcon size={14} />,
 	files: () => <FolderIcon size={14} />,
 	preview: () => <EyeIcon size={14} />,
 	services: () => <ServerIcon size={14} />,
+	terminal: () => <TerminalIcon size={14} />,
 	review: () => <PenIcon size={14} />,
 	newtab: () => <PlusIcon size={14} />,
 };
@@ -133,6 +135,17 @@ export function ChangesPanel({ view }: { view: SessionView }) {
 							<CodeIcon size={15} />
 						</button>
 					)}
+					{tab === "terminal" && (
+						<button
+							type="button"
+							className="icon-btn"
+							aria-label={t("Restart terminal")}
+							title={t("Restart terminal")}
+							onClick={() => restartTerminal(view.path, view.cwd)}
+						>
+							<ReloadIcon size={14} />
+						</button>
+					)}
 					{tab === "preview" && (
 						<button
 							type="button"
@@ -164,6 +177,8 @@ export function ChangesPanel({ view }: { view: SessionView }) {
 				<NewTabBody key={view.path} view={view} />
 			) : tab === "services" ? (
 				<ServicesBody view={view} />
+			) : tab === "terminal" ? (
+				<TerminalBody view={view} />
 			) : tab === "files" ? (
 				<FilesBody key={view.path} view={view} git={git} />
 			) : tab === "review" ? (

@@ -63,6 +63,7 @@ import { renderPlantUml } from "./plantuml.ts";
 import { ProxyService } from "./proxy.ts";
 import { READER_SCHEME, ReaderStore } from "./reader.ts";
 import { ServiceTracker } from "./services.ts";
+import { TerminalManager } from "./terminals.ts";
 import { InfraManager } from "./compose.ts";
 import { LaunchManager } from "./launch.ts";
 import { SettingsStore } from "./settings.ts";
@@ -121,6 +122,11 @@ function emit(event: HostEvent): void {
 }
 
 const broker = new DialogBroker(emit);
+const terminals = new TerminalManager({
+	send: (event) => {
+		if (window && !window.isDestroyed()) window.webContents.send("trivium:terminal", event);
+	},
+});
 const services = new ServiceTracker({ file: join(triviumDir, "services.json"), emit: (list) => send({ type: "services", services: list }) });
 const host: SessionHost = new SessionHost({
 	emit,
@@ -131,7 +137,10 @@ const host: SessionHost = new SessionHost({
 	thumbnail,
 	services,
 	onDeleting: (path): Promise<void> => launcher.sessionDeleted(path),
-	onDeleted: (path): void => launcher.sessionGone(path),
+	onDeleted: (path): void => {
+		launcher.sessionGone(path);
+		terminals.kill(path);
+	},
 	launchTool: {
 		request: (path, label, options) => launcher.request(path, label, options),
 		stopApp: (path, label) => launcher.stopApp(path, label),
@@ -598,6 +607,13 @@ function registerIpc(): void {
 	handle("trivium:gitStatus", (path: string) => host.gitStatus(path));
 	handle("trivium:services", () => services.list());
 	handle("trivium:stopService", (id: string) => services.stop(id));
+	// The Terminal tab's calls: only the window's own page makes them.
+	handle("trivium:terminalOpen", (session: string, cwd: string, cols: number, rows: number, restart?: boolean) =>
+		terminals.open(String(session), String(cwd), Number(cols), Number(rows), Boolean(restart)),
+	);
+	handle("trivium:terminalWrite", (session: string, data: string) => terminals.write(String(session), String(data)));
+	handle("trivium:terminalResize", (session: string, cols: number, rows: number) => terminals.resize(String(session), Number(cols), Number(rows)));
+	handle("trivium:terminalKill", (session: string) => terminals.kill(String(session)));
 	// The Launch button's calls: only the window's own page makes them, and every launch from it is confirmed there first.
 	handle("trivium:launchTasks", (path: string) => launcher.list(String(path)));
 	handle("trivium:prepareLaunch", (path: string, label: string) => launcher.prepare(String(path), String(label)));
@@ -906,6 +922,7 @@ app.on("will-quit", () => {
 	updater.dispose();
 	// Whatever is left, such as a service that started while the question was open.
 	services.dispose();
+	terminals.dispose();
 	reader.dispose();
 	proxy.dispose();
 });

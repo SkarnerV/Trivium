@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, win32 } from "node:path";
 import test from "node:test";
 import type { IPty, IPtyForkOptions } from "node-pty";
 import { TerminalBuffer, TerminalManager, terminalEnv, terminalShell } from "../src/main/terminals.ts";
@@ -10,12 +10,12 @@ import type { TerminalEvent } from "../src/shared/protocol.ts";
 
 test("Windows opens PowerShell 7 when it is on PATH, and Windows PowerShell otherwise", () => {
 	const env = { PATH: "C:\\bin;C:\\Program Files\\PowerShell\\7", SystemRoot: "C:\\Windows" };
-	const pwsh = terminalShell("win32", env, (path) => path === join("C:\\Program Files\\PowerShell\\7", "pwsh.exe"));
+	const pwsh = terminalShell("win32", env, (path) => path === win32.join("C:\\Program Files\\PowerShell\\7", "pwsh.exe"));
 	assert.equal(pwsh.name, "pwsh");
 	assert.deepEqual(pwsh.args, ["-NoLogo"]);
 	const powershell = terminalShell("win32", env, (path) => path.endsWith("powershell.exe"));
 	assert.equal(powershell.name, "powershell");
-	assert.equal(powershell.file, join("C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe"));
+	assert.equal(powershell.file, win32.join("C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe"));
 });
 
 test("macOS and Linux open the user's shell as a login shell", () => {

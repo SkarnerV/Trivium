@@ -1,6 +1,6 @@
 import { accessSync, chmodSync, constants as fsConstants, existsSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
-import { delimiter, dirname, join } from "node:path";
+import { delimiter, dirname, join, win32 } from "node:path";
 import type { IPty, IPtyForkOptions } from "node-pty";
 import type { TerminalEvent, TerminalSnapshot } from "../shared/protocol.ts";
 
@@ -19,10 +19,10 @@ export interface TerminalShell {
 }
 
 /** Looks for a program on PATH, as a shell would. */
-function onPath(name: string, env: NodeJS.ProcessEnv, exists: (path: string) => boolean): string | undefined {
-	const path = env.PATH ?? env.Path ?? "";
-	for (const dir of path.split(delimiter)) {
-		if (dir && exists(join(dir, name))) return join(dir, name);
+function onPath(name: string, env: NodeJS.ProcessEnv, exists: (path: string) => boolean, path = { delimiter, join }): string | undefined {
+	const dirs = env.PATH ?? env.Path ?? "";
+	for (const dir of dirs.split(path.delimiter)) {
+		if (dir && exists(path.join(dir, name))) return path.join(dir, name);
 	}
 	return undefined;
 }
@@ -34,10 +34,10 @@ function onPath(name: string, env: NodeJS.ProcessEnv, exists: (path: string) => 
  */
 export function terminalShell(platform: NodeJS.Platform, env: NodeJS.ProcessEnv, exists: (path: string) => boolean = existsSync): TerminalShell {
 	if (platform === "win32") {
-		const pwsh = onPath("pwsh.exe", env, exists);
+		const pwsh = onPath("pwsh.exe", env, exists, win32);
 		if (pwsh) return { file: pwsh, args: ["-NoLogo"], name: "pwsh" };
 		const root = env.SystemRoot ?? env.windir ?? "C:\\Windows";
-		const powershell = join(root, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+		const powershell = win32.join(root, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
 		return { file: exists(powershell) ? powershell : "powershell.exe", args: ["-NoLogo"], name: "powershell" };
 	}
 	const file = env.SHELL || (platform === "darwin" ? "/bin/zsh" : "/bin/bash");

@@ -1,9 +1,9 @@
-import { registerRequiredChildExtensions } from "pi-subagents/required-child-extensions";
-import type { AppId } from "../shared/protocol.ts";
+import {registerRequiredChildExtensions} from 'pi-subagents/required-child-extensions';
+import type {AppId} from '../shared/protocol.ts';
 
 /** The standalone permission gate children load, built beside main.mjs (scripts/bundles.mjs) and packaged with it. */
-export const CHILD_GATE_FILE = "child-permissions.mjs";
-export const CHILD_GATE_ID = "trivium-permissions";
+export const CHILD_GATE_FILE = 'child-permissions.mjs';
+export const CHILD_GATE_ID = 'trivium-permissions';
 
 /**
  * Binds a session's extensions, with Trivium's permission gate required in every native pi child a Code session
@@ -18,24 +18,27 @@ export const CHILD_GATE_ID = "trivium-permissions";
  * nothing is left registered or listed as live. Returns what releases the registration when the session goes.
  */
 export async function bindWithChildGate(options: {
-	app: AppId;
-	sessionId: string;
-	gatePath: string;
-	bind: () => Promise<void>;
-	undo: () => void;
-	register?: typeof registerRequiredChildExtensions;
+  app: AppId;
+  sessionId: string;
+  gatePath: string;
+  bind: () => Promise<void>;
+  undo: () => void;
+  register?: typeof registerRequiredChildExtensions;
 }): Promise<() => void> {
-	const register = options.register ?? registerRequiredChildExtensions;
-	let registration: { dispose(): void } | undefined;
-	try {
-		if (options.app === "code") {
-			registration = register({ sessionId: options.sessionId, extensions: [{ id: CHILD_GATE_ID, path: options.gatePath }] });
-		}
-		await options.bind();
-	} catch (error) {
-		registration?.dispose();
-		options.undo();
-		throw error;
-	}
-	return () => registration?.dispose();
+  const register = options.register ?? registerRequiredChildExtensions;
+  let registration: {dispose(): void} | undefined;
+  try {
+    if (options.app === 'code') {
+      registration = register({
+        sessionId: options.sessionId,
+        extensions: [{id: CHILD_GATE_ID, path: options.gatePath}],
+      });
+    }
+    await options.bind();
+  } catch (error) {
+    registration?.dispose();
+    options.undo();
+    throw error;
+  }
+  return () => registration?.dispose();
 }

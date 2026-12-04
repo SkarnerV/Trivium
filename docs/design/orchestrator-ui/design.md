@@ -16,7 +16,7 @@ Decided after review. Where a section or a mockup says otherwise, this list wins
 4. **"Now", not "Next".** §6.4 item 5 is replaced: the Agents tab shows a **Now** line stating what the main
    agent is actually doing, read from the run's current step with the same logic as the thread's live line
    (`Now: applying api's patch`, `Now: running npm test`, `Now: waiting for 3 agents`, `Now: writing the
-   answer`), and under it the main agent's latest note in one line. It never predicts a later step. The
+answer`), and under it the main agent's latest note in one line. It never predicts a later step. The
    mockups' "Next:" line is not built.
 5. **Agents tab is added, not selected.** On the first multi-child fan-out the tab is added with its live dot.
    It is never switched to automatically (answers open question 1).
@@ -75,18 +75,18 @@ Legend used throughout:
 
 ## 2. Information architecture
 
-| The user asks | Where they look first | In depth |
-|---|---|---|
-| Is this session in Orchestrator? | Composer mode picker (tinted label) [1] | Settings → Code [1b] |
-| What was the task split into, and why? | Thread: the main agent's announcement, then the fan-out block in its **plan** state [2] | Agents tab → **Plan** [7] |
-| Who is working on what right now? | Thread: live fan-out rows [3, 4] | Agents tab rows → child detail [7, 9] |
-| Who is waiting, blocked, done or failed? | Row mark + word, head counts, segment bar [3, 4] | Agents tab, child detail |
-| What did each one change? | Step meta `+182 −40` [6], writer row meta | Child detail → **Changes** + DiffView [9] |
-| Will two changes collide? | Overlap note in the fan-out block [2, 6] | Agents tab [8], child detail file tag [9] |
-| Was a patch applied? Did tests pass? | Agents tab → **After the agents** [8] | The main agent's own steps in the thread |
-| What is it costing? | Head time; Agents tab footer [7, 8] | Child detail usage [9] |
-| What happens next? | Agents tab → **Next** line [7] | The main agent's prose |
-| Does anything need me? | Question card in thread; header button; sidebar [10, 14, 15] | The card itself |
+| The user asks                            | Where they look first                                                                   | In depth                                  |
+| ---------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Is this session in Orchestrator?         | Composer mode picker (tinted label) [1]                                                 | Settings → Code [1b]                      |
+| What was the task split into, and why?   | Thread: the main agent's announcement, then the fan-out block in its **plan** state [2] | Agents tab → **Plan** [7]                 |
+| Who is working on what right now?        | Thread: live fan-out rows [3, 4]                                                        | Agents tab rows → child detail [7, 9]     |
+| Who is waiting, blocked, done or failed? | Row mark + word, head counts, segment bar [3, 4]                                        | Agents tab, child detail                  |
+| What did each one change?                | Step meta `+182 −40` [6], writer row meta                                               | Child detail → **Changes** + DiffView [9] |
+| Will two changes collide?                | Overlap note in the fan-out block [2, 6]                                                | Agents tab [8], child detail file tag [9] |
+| Was a patch applied? Did tests pass?     | Agents tab → **After the agents** [8]                                                   | The main agent's own steps in the thread  |
+| What is it costing?                      | Head time; Agents tab footer [7, 8]                                                     | Child detail usage [9]                    |
+| What happens next?                       | Agents tab → **Next** line [7]                                                          | The main agent's prose                    |
+| Does anything need me?                   | Question card in thread; header button; sidebar [10, 14, 15]                            | The card itself                           |
 
 Surfaces, and nothing else:
 
@@ -120,9 +120,9 @@ no worktrees).
 
 Copy:
 
-| | Label | Description |
-|---|---|---|
-| default | **Default** | Works on the task itself, and uses subagents when it decides to. |
+|              | Label            | Description                                                                                                                   |
+| ------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| default      | **Default**      | Works on the task itself, and uses subagents when it decides to.                                                              |
 | orchestrator | **Orchestrator** | Splits large tasks across subagents: scouts first, one writer unless parts touch separate files, then applies and tests here. |
 
 Menu header (`.dd-group`): `Work mode`.
@@ -201,15 +201,15 @@ Head: `{Phase} · {count summary}` + time. Examples:
 
 Phase word, from lane modes, else agent names:
 
-| Lanes / agents | Phase |
-|---|---|
+| Lanes / agents                   | Phase        |
+| -------------------------------- | ------------ |
 | any `mutation`, or writer agents | Implementing |
-| all `review`, or `reviewer` | Reviewing |
-| all `scout`, or `scout` | Scouting |
-| `gate` | Checking |
-| `researcher` | Researching |
-| `oracle` | Consulting |
-| other or mixed readers | Delegating |
+| all `review`, or `reviewer`      | Reviewing    |
+| all `scout`, or `scout`          | Scouting     |
+| `gate`                           | Checking     |
+| `researcher`                     | Researching  |
+| `oracle`                         | Consulting   |
+| other or mixed readers           | Delegating   |
 
 Rows (plan state): hollow mark, `AgentTag`, key (`.subagent-label`), role glyph, and in the activity column the
 lane's `claims` in mono (`src/api/session.ts, src/routes.ts, +1 more`) or, without claims, the first line of the
@@ -227,13 +227,13 @@ Notes under the rows (`.fanout-note`: 12px, leading icon, white on the tray back
   `api and web both plan to change src/routes.ts. The main agent applies their patches one at a time.`
 - One writer because the folder isn't clean (§8.6).
 
-| Element | Data |
-|---|---|
-| Phase | `M: preflight.lanes[].mode`, else `P: SubagentChild.agent` |
-| Key | `M: lane.key` / `P: SubagentChild.label` (workflowKey) |
-| Files | `M: lane.claims` |
-| Role, worktree | `M: lane.mode`; `N: SubagentChild.role`, `N: SubagentChild.worktree` from launch args |
-| Planned overlap | `N:` computed in the renderer from `claims` |
+| Element         | Data                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------- |
+| Phase           | `M: preflight.lanes[].mode`, else `P: SubagentChild.agent`                            |
+| Key             | `M: lane.key` / `P: SubagentChild.label` (workflowKey)                                |
+| Files           | `M: lane.claims`                                                                      |
+| Role, worktree  | `M: lane.mode`; `N: SubagentChild.role`, `N: SubagentChild.worktree` from launch args |
+| Planned overlap | `N:` computed in the renderer from `claims`                                           |
 
 ---
 
@@ -266,18 +266,18 @@ mono to `--sans` (12px) so prose and CJK read well; tool names inside it stay mo
 
 Marks (`.subagent-mark`, 12px box, `aria-hidden`):
 
-| State | Mark | Activity text (exact) | Meta |
-|---|---|---|---|
-| pending | hollow ring | `Starting`, or `Queued · starts when a slot frees` when the extension reports it waiting on concurrency | – |
-| running | accent dot + ring (as `.step.running .mark`) | `{tool} {target}`; workflow children: `{tool}` only (§11); before any tool `Starting`; between tools `Thinking` | `{n} tools · {time}` |
-| waiting on main agent | amber pause | `Waiting on the main agent` + ` · {question first line}` when known | time |
-| denied (still running) | accent dot, activity amber with a shield | `Denied {command} · left for the main agent` | tools · time |
-| done, reader | check, `--add` | `Done · {first line of output}` | time |
-| done, writer | check | `Done · {first line of output}` | `+120 −14` (`.plus`/`.minus`) once the manifest has it, else time |
-| done, writer, no changes | check | `Done · no changes` | time |
-| failed | ×, `--del` | `Failed · {first line of error}` | time |
-| timed out | ×, `--del` | `Timed out after {time}` | – |
-| stopped | small square, `--ink-4` | `Stopped`, or `Stopped · usage limit` (amber) | time |
+| State                    | Mark                                         | Activity text (exact)                                                                                           | Meta                                                              |
+| ------------------------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| pending                  | hollow ring                                  | `Starting`, or `Queued · starts when a slot frees` when the extension reports it waiting on concurrency         | –                                                                 |
+| running                  | accent dot + ring (as `.step.running .mark`) | `{tool} {target}`; workflow children: `{tool}` only (§11); before any tool `Starting`; between tools `Thinking` | `{n} tools · {time}`                                              |
+| waiting on main agent    | amber pause                                  | `Waiting on the main agent` + ` · {question first line}` when known                                             | time                                                              |
+| denied (still running)   | accent dot, activity amber with a shield     | `Denied {command} · left for the main agent`                                                                    | tools · time                                                      |
+| done, reader             | check, `--add`                               | `Done · {first line of output}`                                                                                 | time                                                              |
+| done, writer             | check                                        | `Done · {first line of output}`                                                                                 | `+120 −14` (`.plus`/`.minus`) once the manifest has it, else time |
+| done, writer, no changes | check                                        | `Done · no changes`                                                                                             | time                                                              |
+| failed                   | ×, `--del`                                   | `Failed · {first line of error}`                                                                                | time                                                              |
+| timed out                | ×, `--del`                                   | `Timed out after {time}`                                                                                        | –                                                                 |
+| stopped                  | small square, `--ink-4`                      | `Stopped`, or `Stopped · usage limit` (amber)                                                                   | time                                                              |
 
 Finished rows rest (`.finished`: agent tag `quiet`, activity at 0.85 opacity), as today.
 Rows keep launch order. Nothing reorders while running.
@@ -335,12 +335,12 @@ fold without opening anything. Out of v1 because the Agents tab covers it.
 
 **An `agents` view in Code's tabbed side panel**, opened by a header button.
 
-| Option | Verdict |
-|---|---|
-| **Agents tab** (chosen) | The panel is already tabbed and resizable; `ServicesPanel` is the precedent ("things running for this session"); it has room for a child's detail and the DiffView already lives there; it costs the conversation no height. |
+| Option                          | Verdict                                                                                                                                                                                                                                             |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Agents tab** (chosen)         | The panel is already tabbed and resizable; `ServicesPanel` is the precedent ("things running for this session"); it has room for a child's detail and the DiffView already lives there; it costs the conversation no height.                        |
 | Pinned strip above the composer | Competes with the tray (queued/steering), the command menu and the question card for the same space; with 8 children it either grows into the conversation or hides what matters; at 360px it shows one line, which the header button already says. |
-| Summary cards | Hidden by default, 272px, meant for one-line facts that open a panel view. A fine entry point later (an **Agents** card, v1.1), not the overview. |
-| Floating dock / overlay | New visual language; covers the work; poor for screen readers. |
+| Summary cards                   | Hidden by default, 272px, meant for one-line facts that open a panel view. A fine entry point later (an **Agents** card, v1.1), not the overview.                                                                                                   |
+| Floating dock / overlay         | New visual language; covers the work; poor for screen readers.                                                                                                                                                                                      |
 
 When the panel is closed, the header button (6.1) is the persistent signal; it never scrolls away.
 
@@ -350,12 +350,12 @@ When the panel is closed, the header button (6.1) is the persistent signal; it n
 (`--accent-text`). Shows while the current task has children running, waiting or queued, and after it finishes
 with a failure, kept worktree or overlap until the user opens the tab once.
 
-| State | Content | Title |
-|---|---|---|
-| running | live dot + fork icon + `3 agents` | `3 agents working. Show them in the panel.` |
-| a child waits on the main agent | amber dot + fork icon + `1 waiting` | `1 agent is waiting on the main agent.` |
-| needs you (question card open) | amber dot + `Needs you` on `--warn-bg` | `The main agent is asking you something.` |
-| finished with a problem | warn icon + `1 failed` / `Worktree kept` | as text |
+| State                           | Content                                  | Title                                       |
+| ------------------------------- | ---------------------------------------- | ------------------------------------------- |
+| running                         | live dot + fork icon + `3 agents`        | `3 agents working. Show them in the panel.` |
+| a child waits on the main agent | amber dot + fork icon + `1 waiting`      | `1 agent is waiting on the main agent.`     |
+| needs you (question card open)  | amber dot + `Needs you` on `--warn-bg`   | `The main agent is asking you something.`   |
+| finished with a problem         | warn icon + `1 failed` / `Worktree kept` | as text                                     |
 
 `aria-pressed` while the panel shows Agents. Click: `showPanelView(view.path, "agents")`. In "Needs you" the click
 scrolls to the question card instead of opening the panel.
@@ -400,10 +400,10 @@ launch and result (today a background child is `done` at launch, wrong for this 
    - patches applied, no checks yet: `Next: checks in the project folder.`
    - reviewers running: `Next: the main agent reads the reviews and decides what to change.`
    - between fan-outs, run still going: `The main agent is working on it.`
-   Left out in Default mode (no fixed protocol to read it from) and once the run is done.
+     Left out in Default mode (no fixed protocol to read it from) and once the run is done.
 6. **Footer** `.agents-foot` (11px mono, `--ink-4`): `4 agents · 184k tokens · $0.74 · 6m 10s · agent time 9m 40s`.
    Agent time adds up the children's durations; title attribute: `Agents work at the same time, so their time adds
-   up to more than the task took.` Dollars only when reported (`M: details.totalCost`); with a subscription login,
+up to more than the task took.` Dollars only when reported (`M: details.totalCost`); with a subscription login,
    `Plan`, as Settings → Usage does.
 
 ### 6.5 Finished state [8, 13]
@@ -456,17 +456,17 @@ Esc stops the run, and the user can tell the main agent to stop one child.
 
 ### 7.1 Data per section
 
-| Element | Data |
-|---|---|
-| agent, key, task, status, steps, tools, tokens, duration, model, context, output, error | `P: SubagentChild.*` |
-| role | `M: lane.mode`; `N: SubagentChild.role` |
-| branch | `M: ParallelHandoffPatch.branch`; `N: SubagentChild.worktree.branch` |
-| `+/−`, file count, changed | `M: patch.insertions / deletions / filesChanged / changed` |
-| file list with per-file `+/−`, diff | `N:` main process reads `patch.path` (multi-file unified diff), splits per file into the `DiffLine[]` shape the Changes diff uses; IPC `readPatch(path)` |
-| patch error | `M: patch.error` |
-| in/out tokens | `M: AgentProgress.inputTokens / outputTokens` |
-| cost | `M: details.totalCost` (run); per child needs verification |
-| step end times | `M: recentTools[].endMs`; `N: SubagentChild.steps[].endMs` |
+| Element                                                                                 | Data                                                                                                                                                     |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| agent, key, task, status, steps, tools, tokens, duration, model, context, output, error | `P: SubagentChild.*`                                                                                                                                     |
+| role                                                                                    | `M: lane.mode`; `N: SubagentChild.role`                                                                                                                  |
+| branch                                                                                  | `M: ParallelHandoffPatch.branch`; `N: SubagentChild.worktree.branch`                                                                                     |
+| `+/−`, file count, changed                                                              | `M: patch.insertions / deletions / filesChanged / changed`                                                                                               |
+| file list with per-file `+/−`, diff                                                     | `N:` main process reads `patch.path` (multi-file unified diff), splits per file into the `DiffLine[]` shape the Changes diff uses; IPC `readPatch(path)` |
+| patch error                                                                             | `M: patch.error`                                                                                                                                         |
+| in/out tokens                                                                           | `M: AgentProgress.inputTokens / outputTokens`                                                                                                            |
+| cost                                                                                    | `M: details.totalCost` (run); per child needs verification                                                                                               |
+| step end times                                                                          | `M: recentTools[].endMs`; `N: SubagentChild.steps[].endMs`                                                                                               |
 
 The manifest is a file: `M: details.parallelHandoff.path` (+ `childCount`, `changedPatches`, `cleanupState`). The
 main process reads it (read-only) when the step ends and on `subagent-notify`, adds `N: Subagent.handoff` to the
@@ -487,7 +487,7 @@ Computed in the renderer from the file lists of writers in the **same fan-out** 
 patches). Same sentence in every place:
 
 - Fan-out block after it finishes, and the step note: `api and web both changed src/routes.ts. Applied one at a
-  time, the second may not apply cleanly.` + `Show both`.
+time, the second may not apply cleanly.` + `Show both`.
 - Agents tab → After the agents.
 - Child detail: per-file tag `Also changed by web`.
 
@@ -502,23 +502,27 @@ applied.` (info style). Before the run, from `claims`: §4.2.
 All v1 unless marked.
 
 ### 8.1 Child failed [4]
+
 - Row: × mark, `Failed · {error first line}`. Head `· 1 failed`. Step meta `1 failed` (exists).
 - Detail: `Error` section (exists), plus `Failed after {time} at {tool}` with `M: progress.failedTool`.
 - The main agent decides what to do; its next prose says so. No buttons.
 - Data: `P: status === "error"`, `P: error`.
 
 ### 8.2 Timed out (no mockup: same row as 8.1, different words)
+
 - Row: `Timed out after 30m`. Detail callout: `It ran out of time. What it wrote so far is below.` when
   `M: outputPartial`.
 - Data: `M: SingleResult.timedOut`, `details.timedOut`, `outputPartial`; `N: SubagentChild.timedOut`.
 
 ### 8.3 Denied a risky action [10]
+
 A child can't show a question card. When the gate would ask (rm -r, sudo, git push, outside the project) it
 blocks the call; the main agent does that step where the user can answer.
+
 - Row stays running; activity `Denied rm -r dist · left for the main agent` in amber with a shield, for 10s, then
   normal activity resumes and a small shield stays after the key until the fan-out ends.
 - Detail callout: `Trivium blocked "rm -r dist" because subagents can't ask you. The main agent will do it if it's
-  needed, and ask you then.`
+needed, and ask you then.`
 - When the main agent then hits the gate, the usual question card appears, the header button turns to
   `Needs you`, and §9 applies.
 - Data: `N: SubagentChild.denied[] { tool, target, reason }` from the child's blocked tool results. The gate's
@@ -526,6 +530,7 @@ blocks the call; the main agent does that step where the user can answer.
   (`permission-gate.ts`). **Needs verification**: whether Trivium's gate is loaded in child sessions at all (§11.8).
 
 ### 8.4 Waiting on the main agent (`contact_supervisor`) [3, 7, 16]
+
 - Row: amber pause mark, `Waiting on the main agent · {question first line}`. Head `· 1 waiting on the main agent`.
   Header button `1 waiting`.
 - Detail callout: `It asked the main agent: "{question}"`, and once answered, `Answered: "{reply}"` as a step in
@@ -539,11 +544,13 @@ blocks the call; the main agent does that step where the user can answer.
   `M: workflowChildren.children[].state === "paused"`.
 
 ### 8.5 Patch failed to capture [13]
+
 - Row: check mark, activity `Done · changes not captured` in amber.
 - Agents tab → Patches: `Patch couldn't be captured: {patch.error}`; the kept-worktree callout follows.
 - Data: `M: patch.error`.
 
 ### 8.6 Uncommitted changes: one writer, or the fan-out refused [11]
+
 - **The agent chose one writer** (it saw uncommitted changes): the block shows the single writer with the note
   `One writer, in the project folder: there are uncommitted changes, and separate worktrees need a clean folder.`
   Shown when a fan-out has one writer, not in a worktree, while `P: git status` shows changes (the host already
@@ -552,28 +559,31 @@ blocks the call; the main agent does that step where the user can answer.
   "isolation is never dropped automatically"): the step ends in error before any child runs. The block shows its
   plan rows at 55% opacity with `Not started` and an amber (not red: nothing broke) note:
   `Not started: the project folder has uncommitted changes, and separate worktrees need a clean folder. The main
-  agent will use one writer or ask you.` (No mockup; same note style as [11].)
+agent will use one writer or ask you.` (No mockup; same note style as [11].)
   Data: `P: Step.status === "error"` with no child run + the error text. **Needs verification**: the exact error
   shape for a dirty-source rejection.
 - No "Commit" or "Stash" button. The host never writes to git and the agent never commits or stashes on its own.
 
 ### 8.7 Worktree kept after the run [13]
+
 - Agents tab, warn callout: `1 worktree was kept: {reason}.` + path (mono, ellipsis) + `Copy path` +
   `Ask the agent to clean it up` (draft: `Clean up the kept worktree at {path} if it's no longer needed.`).
 - Header button `Worktree kept` until the tab is opened once.
 - Data: `M: cleanup.state === "partial"`, `cleanup.tasks[] { path, branch, preserved, reason, errors }`.
 
 ### 8.8 Usage limit mid fan-out [12]
+
 - **Provider limit**: children fail with the provider's message. Rows `Stopped · usage limit` (amber, square
   mark); head `· 2 stopped`. Block note, reusing `LimitNotice` wording and link:
   `Your {provider} usage limit ran out at 14:02. 2 agents stopped; the one that finished kept its work. It resets
-  at 17:00.` + `Check usage`. The main run's own limit footer shows as today if it hit it too.
+at 17:00.` + `Check usage`. The main run's own limit footer shows as today if it hit it too.
   Data: `P: Run.limit`; per child `N:` run the child's error through `limits.ts`'s matcher.
 - **Subagent budget** (pi-subagents' own token/cost budget; no mockup): `The subagent budget of {n} tokens ran out.
-  Agents that hadn't finished were stopped.` Data: `M: details.usageBudget.exhausted`, `.reason`; workflow
+Agents that hadn't finished were stopped.` Data: `M: details.usageBudget.exhausted`, `.reason`; workflow
   `terminalOutcome.reason === "budget_exhausted"`.
 
 ### 8.9 Needs attention / stalled (v1.1, no mockup)
+
 - Row activity adds ` · no activity for 4m` in amber; detail callout `It hasn't done anything for 4 minutes.`
 - Data: `M: AgentProgress.activityState === "needs_attention"`, `lastActivityAt`.
 
@@ -582,6 +592,7 @@ blocks the call; the main agent does that step where the user can answer.
 ## 9. Attention when the user is elsewhere (v1) [14, 15]
 
 ### 9.1 Sidebar row (`Sidebar.tsx`, `SessionRow`)
+
 - Running with children: `.running-meta` becomes `[live-dot] [fork]3 · 4:12`; the count is children running or
   waiting now. `aria-label="3 agents working"` on the count.
   Data: `N: SessionSummary.agents?: { running: number; waiting: number }` from the main process, which already
@@ -592,10 +603,12 @@ blocks the call; the main agent does that step where the user can answer.
 - Waiting on the main agent: no change in the sidebar; the main agent is handling it.
 
 ### 9.2 Mode switcher
+
 `.busy-dot` on another mode's button (exists) turns amber when a session in that mode needs the user; its
 `aria-label` adds `· a session needs you`. No count.
 
 ### 9.3 Notifications
+
 Existing: a background session's question card notifies. Add (v1.1) one notification when a writer fan-out
 finishes in a session that isn't shown: `{title}: 3 agents finished. The main agent is applying their changes.`
 Never per child.
@@ -622,31 +635,55 @@ details.totalCost`.
 ```ts
 interface SubagentChild {
   // existing ...
-  role?: "writer" | "reader";
-  worktree?: { branch?: string; path?: string };
-  patch?: { changed: boolean; files: number; insertions: number; deletions: number; path: string; error?: string };
-  waiting?: { question?: string };          // current tool is contact_supervisor
-  denied?: { tool: string; target: string; reason: string }[];
+  role?: 'writer' | 'reader';
+  worktree?: {branch?: string; path?: string};
+  patch?: {
+    changed: boolean;
+    files: number;
+    insertions: number;
+    deletions: number;
+    path: string;
+    error?: string;
+  };
+  waiting?: {question?: string}; // current tool is contact_supervisor
+  denied?: {tool: string; target: string; reason: string}[];
   timedOut?: boolean;
   stopped?: boolean;
-  inputTokens?: number; outputTokens?: number;
-  steps: { tool: string; target: string; endMs?: number }[];
+  inputTokens?: number;
+  outputTokens?: number;
+  steps: {tool: string; target: string; endMs?: number}[];
   background?: boolean;
   runId?: string;
 }
 interface Subagent {
   // existing ...
   workflow?: boolean;
-  plan?: { key: string; mode?: "mutation" | "review" | "scout" | "gate"; claims?: string[]; decision?: string }[];
-  handoff?: { path: string; changedPatches: number; cleanup: "complete" | "partial";
-              kept: { path: string; branch: string; reason?: string }[] };
-  usage?: { tokens: number; costUsd?: number };
-  budgetExhausted?: "tokens" | "costUsd";
+  plan?: {
+    key: string;
+    mode?: 'mutation' | 'review' | 'scout' | 'gate';
+    claims?: string[];
+    decision?: string;
+  }[];
+  handoff?: {
+    path: string;
+    changedPatches: number;
+    cleanup: 'complete' | 'partial';
+    kept: {path: string; branch: string; reason?: string}[];
+  };
+  usage?: {tokens: number; costUsd?: number};
+  budgetExhausted?: 'tokens' | 'costUsd';
   asyncId?: string;
 }
-interface SubagentNotice { runId?: string }                 // pairs with Subagent.asyncId
-interface SessionSummary { agents?: { running: number; waiting: number }; needsYou?: boolean }
-interface SessionView { workMode: "default" | "orchestrator" }
+interface SubagentNotice {
+  runId?: string;
+} // pairs with Subagent.asyncId
+interface SessionSummary {
+  agents?: {running: number; waiting: number};
+  needsYou?: boolean;
+}
+interface SessionView {
+  workMode: 'default' | 'orchestrator';
+}
 ```
 
 Found while reading the code and the extension, against the brief:
@@ -733,10 +770,12 @@ picker → header button + sidebar → Agents tab without child detail → child
 answers "who is doing what" and "what changed"; the tab adds persistence and depth.
 
 ### v1.1
+
 Receipt line under the folded run; Agents summary card; `Earlier tasks`; watchdog "no activity"; one notification
 per finished writer fan-out; icon-only pickers in narrow composers.
 
 ### Later
+
 Per-child Stop/Steer; nested fan-out rows; read-only `git apply --check --reverse` for applied state; showing
 `recentOutput`; per-child cost.
 

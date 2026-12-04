@@ -16,11 +16,11 @@ Mockups: [Trivium Preview and Branch](https://claude.ai/artifact/N5YYbs5z4xmfBWJ
 
 The Code panel shows one of three views, picked from a small menu:
 
-| View | What it shows | Today |
-|---|---|---|
-| **Changes** | This session's edits, with Keep and Revert | The "This session" tab |
-| **Git** | The repository's staged, unstaged and untracked files | The "Git" tab |
-| **Preview** | Files opened for reading | New |
+| View        | What it shows                                         | Today                  |
+| ----------- | ----------------------------------------------------- | ---------------------- |
+| **Changes** | This session's edits, with Keep and Revert            | The "This session" tab |
+| **Git**     | The repository's staged, unstaged and untracked files | The "Git" tab          |
+| **Preview** | Files opened for reading                              | New                    |
 
 The segmented "This session · Git" control goes away. In its place is a views button in the panel header that opens a **Show in panel** menu: a rounded card listing Changes (N files), Git (N files) and Preview (N open), with a check on the current one. `codeTab` in [panels.ts](../src/renderer/panels.ts) becomes `"session" | "git" | "preview"`, and the pick is remembered per session as it is today.
 
@@ -56,16 +56,16 @@ Opening a file switches the panel to Preview and selects its tab.
 
 Main picks the kind from the extension and a sniff of the first bytes.
 
-| Kind | Shown as |
-|---|---|
-| `html` `htm` `svg` | The page, in an isolated frame (see Security). `</>` shows the source with line numbers. |
-| `md` `markdown` `mdx` | The existing `Markdown` component in the serif reading face. `</>` shows the source. |
-| `png` `jpg` `gif` `webp` `avif` | The image on a checkerboard background, with its size and dimensions underneath. |
-| `pdf` | Chromium's PDF viewer in the frame. This needs checking in Electron 45; if it doesn't work there, the fallback is page images from `pi-docparser`. |
-| `csv` `tsv` | A table, showing at most about 2,000 rows, with "N rows · N columns" underneath. |
-| `json` | Pretty-printed text. |
-| Code, logs and other text | Monospace with line numbers. Lines matching `FAIL` or `✕` in logs are shown in red. There's no syntax highlighting yet. |
-| Binary, unknown, or too large | "Can't preview this file", with its size and modified time and an "Open with default app" link. |
+| Kind                            | Shown as                                                                                                                                           |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `html` `htm` `svg`              | The page, in an isolated frame (see Security). `</>` shows the source with line numbers.                                                           |
+| `md` `markdown` `mdx`           | The existing `Markdown` component in the serif reading face. `</>` shows the source.                                                               |
+| `png` `jpg` `gif` `webp` `avif` | The image on a checkerboard background, with its size and dimensions underneath.                                                                   |
+| `pdf`                           | Chromium's PDF viewer in the frame. This needs checking in Electron 45; if it doesn't work there, the fallback is page images from `pi-docparser`. |
+| `csv` `tsv`                     | A table, showing at most about 2,000 rows, with "N rows · N columns" underneath.                                                                   |
+| `json`                          | Pretty-printed text.                                                                                                                               |
+| Code, logs and other text       | Monospace with line numbers. Lines matching `FAIL` or `✕` in logs are shown in red. There's no syntax highlighting yet.                            |
+| Binary, unknown, or too large   | "Can't preview this file", with its size and modified time and an "Open with default app" link.                                                    |
 
 Text files over about 2 MB show only their first lines, with a note saying so.
 

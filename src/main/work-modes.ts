@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
-import { rename, writeFile } from "node:fs/promises";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { AppId } from "../shared/protocol.ts";
-import { isWorkMode, type WorkModeId } from "../shared/work-modes.ts";
+import {readFileSync} from 'node:fs';
+import {rename, writeFile} from 'node:fs/promises';
+import type {ExtensionAPI} from '@earendil-works/pi-coding-agent';
+import type {AppId} from '../shared/protocol.ts';
+import {isWorkMode, type WorkModeId} from '../shared/work-modes.ts';
 
 /**
  * Compact standing instructions; parameter names follow pi-subagents 0.82.1's execution schema.
@@ -32,75 +32,94 @@ Risky commands (rm -r, sudo, git push, writing outside the project) belong to th
 A child that reports done has only said so. Run the project's checks in the main folder yourself, and in your final answer name the command you ran and its exit code, or say plainly that the work is unverified and why. A command that moved to background has not ended and is never a pass.`;
 
 export function workModePrompt(systemPrompt: string, mode: WorkModeId): string {
-	return mode === "orchestrator" ? `${systemPrompt}\n\n${ORCHESTRATOR_PROMPT}` : systemPrompt;
+  return mode === 'orchestrator'
+    ? `${systemPrompt}\n\n${ORCHESTRATOR_PROMPT}`
+    : systemPrompt;
 }
 
 /** Read at the run boundary so changing modes does not require recreating a pi session. */
 export function workModeExtension(mode: () => WorkModeId) {
-	return (pi: ExtensionAPI) => {
-		pi.on("before_agent_start", (event) => mode() === "orchestrator" ? { systemPrompt: workModePrompt(event.systemPrompt, "orchestrator") } : undefined);
-	};
+  return (pi: ExtensionAPI) => {
+    pi.on('before_agent_start', event =>
+      mode() === 'orchestrator'
+        ? {systemPrompt: workModePrompt(event.systemPrompt, 'orchestrator')}
+        : undefined,
+    );
+  };
 }
 
 /** A small independent index beside session-apps.json; old sessions always start in Default. */
 export class WorkModeIndex {
-	private modes: Record<string, WorkModeId> = {};
-	private saving = Promise.resolve();
-	private file: string;
+  private modes: Record<string, WorkModeId> = {};
+  private saving = Promise.resolve();
+  private file: string;
 
-	constructor(file: string) {
-		this.file = file;
-		try {
-			const saved: unknown = JSON.parse(readFileSync(file, "utf8"));
-			if (saved && typeof saved === "object" && !Array.isArray(saved)) {
-				for (const [id, mode] of Object.entries(saved)) if (isWorkMode(mode)) this.modes[id] = mode;
-			}
-		} catch { /* Missing or damaged preferences never change a session's behavior. */ }
-	}
+  constructor(file: string) {
+    this.file = file;
+    try {
+      const saved: unknown = JSON.parse(readFileSync(file, 'utf8'));
+      if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+        for (const [id, mode] of Object.entries(saved))
+          if (isWorkMode(mode)) this.modes[id] = mode;
+      }
+    } catch {
+      /* Missing or damaged preferences never change a session's behavior. */
+    }
+  }
 
-	get(id: string): WorkModeId { return this.modes[id] ?? "default"; }
+  get(id: string): WorkModeId {
+    return this.modes[id] ?? 'default';
+  }
 
-	set(id: string, mode: WorkModeId): Promise<void> {
-		this.modes[id] = mode;
-		return this.save();
-	}
+  set(id: string, mode: WorkModeId): Promise<void> {
+    this.modes[id] = mode;
+    return this.save();
+  }
 
-	delete(id: string): Promise<void> {
-		delete this.modes[id];
-		return this.save();
-	}
+  delete(id: string): Promise<void> {
+    delete this.modes[id];
+    return this.save();
+  }
 
-	/**
-	 * A new session takes Settings → Code's default. Only Code sessions in a project have a mode: a chat has no
-	 * repository to split work over, and Research and Write never change behavior.
-	 */
-	async created(id: string, app: AppId, inProject: boolean, setting: unknown): Promise<void> {
-		if (app === "code" && inProject && isWorkMode(setting)) await this.set(id, setting);
-	}
+  /**
+   * A new session takes Settings → Code's default. Only Code sessions in a project have a mode: a chat has no
+   * repository to split work over, and Research and Write never change behavior.
+   */
+  async created(
+    id: string,
+    app: AppId,
+    inProject: boolean,
+    setting: unknown,
+  ): Promise<void> {
+    if (app === 'code' && inProject && isWorkMode(setting))
+      await this.set(id, setting);
+  }
 
-	/** A fork works as the session it came from. */
-	forked(from: string, to: string): Promise<void> {
-		return this.set(to, this.get(from));
-	}
+  /** A fork works as the session it came from. */
+  forked(from: string, to: string): Promise<void> {
+    return this.set(to, this.get(from));
+  }
 
-	/**
-	 * A session unloaded before its first message has no file yet, and opening it again makes a new session id. The
-	 * host keeps its mode with the rest of what it needs to start it again, and hands it back to reopened().
-	 */
-	unsaved(id: string, app: AppId): WorkModeId | undefined {
-		return app === "code" ? this.get(id) : undefined;
-	}
+  /**
+   * A session unloaded before its first message has no file yet, and opening it again makes a new session id. The
+   * host keeps its mode with the rest of what it needs to start it again, and hands it back to reopened().
+   */
+  unsaved(id: string, app: AppId): WorkModeId | undefined {
+    return app === 'code' ? this.get(id) : undefined;
+  }
 
-	async reopened(id: string, mode: WorkModeId | undefined): Promise<void> {
-		if (mode) await this.set(id, mode);
-	}
+  async reopened(id: string, mode: WorkModeId | undefined): Promise<void> {
+    if (mode) await this.set(id, mode);
+  }
 
-	private save(): Promise<void> {
-		const text = JSON.stringify(this.modes, null, 2);
-		this.saving = this.saving.catch(() => {}).then(async () => {
-			await writeFile(`${this.file}.tmp`, text, { mode: 0o600 });
-			await rename(`${this.file}.tmp`, this.file);
-		});
-		return this.saving;
-	}
+  private save(): Promise<void> {
+    const text = JSON.stringify(this.modes, null, 2);
+    this.saving = this.saving
+      .catch(() => {})
+      .then(async () => {
+        await writeFile(`${this.file}.tmp`, text, {mode: 0o600});
+        await rename(`${this.file}.tmp`, this.file);
+      });
+    return this.saving;
+  }
 }

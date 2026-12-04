@@ -37,11 +37,11 @@
 
 ### 三个模式，一个窗口
 
-| | 模式 | 适用场景 | 默认配置 |
-|---|---|---|---|
-| <img src="https://img.shields.io/badge/-%20-2B5CE6?style=flat-square" alt=""> | **代码** | 修复和构建软件 | `read` `bash` `edit` `write`，`browser`，以及包含源代码管理、文件、预览、服务、终端和浏览器的标签页侧边面板 |
-| <img src="https://img.shields.io/badge/-%20-0B7A6E?style=flat-square" alt=""> | **研究** | 阅读资料、撰写笔记 | 不使用 shell；`read` `write` `grep` `find` `ls` 以及任何 `web_*` 工具；要求为每个论点注明出处 |
-| <img src="https://img.shields.io/badge/-%20-A65A08?style=flat-square" alt=""> | **写作** | 项目中的文档 | 编辑类工具；要求保留你的文风，并以小而可审阅的步骤修改 |
+|                                                                               | 模式     | 适用场景           | 默认配置                                                                                                    |
+| ----------------------------------------------------------------------------- | -------- | ------------------ | ----------------------------------------------------------------------------------------------------------- |
+| <img src="https://img.shields.io/badge/-%20-2B5CE6?style=flat-square" alt=""> | **代码** | 修复和构建软件     | `read` `bash` `edit` `write`，`browser`，以及包含源代码管理、文件、预览、服务、终端和浏览器的标签页侧边面板 |
+| <img src="https://img.shields.io/badge/-%20-0B7A6E?style=flat-square" alt=""> | **研究** | 阅读资料、撰写笔记 | 不使用 shell；`read` `write` `grep` `find` `ls` 以及任何 `web_*` 工具；要求为每个论点注明出处               |
+| <img src="https://img.shields.io/badge/-%20-A65A08?style=flat-square" alt=""> | **写作** | 项目中的文档       | 编辑类工具；要求保留你的文风，并以小而可审阅的步骤修改                                                      |
 
 用 `⌘1` `⌘2` `⌘3` 切换。会话会在后台继续运行；切换器上的圆点会告诉你哪个模式仍在忙碌。
 
@@ -175,11 +175,12 @@ HTTP，请只在可信网络中开启，并要求使用 Key，否则网络中的
 git clone https://github.com/SkarnerV/Trivium.git
 cd Trivium
 npm install --ignore-scripts
+npm run setup:dev
 node node_modules/electron/install.js
 npm start
 ```
 
-`npm install --ignore-scripts` 会跳过依赖的安装脚本；第二条命令会下载固定版本的 Electron 运行时。
+`npm install --ignore-scripts` 会跳过依赖的安装脚本；Electron 安装命令会下载固定版本的 Electron 运行时。
 
 在 Windows 上，`npm start` 会在 `dist/runtime/` 下创建并缓存一个私有的 `Trivium.exe` 运行时，带有 Trivium 的可执行文件图标和产品名称。
 它不会修改 `node_modules` 中的 Electron。请使用 `npm start` 而不是 `electron .`，以避免显示 Electron 默认的可执行文件和任务栏图标。
@@ -189,18 +190,18 @@ npm start
 
 ### 键盘快捷键
 
-| 按键 | 操作 |
-|---|---|
-| `⌘1` `⌘2` `⌘3` | 切换到代码、研究、写作 |
-| `⌘N` | 新会话 |
-| `⌘K` | 在所有模式中搜索会话 |
-| `⌘\` | 折叠或展开侧边栏 |
-| `⌘⇧\` | 打开或关闭分屏 |
-| `⌘,` | 设置 |
-| `Ctrl` `` ` `` | 打开终端，或从终端回到消息框 |
-| `↵` / `⌥↵` | 发送（运行进行中时排队）/ 引导当前运行 |
-| `/` | 命令及建议；`tab` 补全 |
-| `esc` | 停止运行、忽略问题、关闭对话框 |
+| 按键           | 操作                                   |
+| -------------- | -------------------------------------- |
+| `⌘1` `⌘2` `⌘3` | 切换到代码、研究、写作                 |
+| `⌘N`           | 新会话                                 |
+| `⌘K`           | 在所有模式中搜索会话                   |
+| `⌘\`           | 折叠或展开侧边栏                       |
+| `⌘⇧\`          | 打开或关闭分屏                         |
+| `⌘,`           | 设置                                   |
+| `Ctrl` `` ` `` | 打开终端，或从终端回到消息框           |
+| `↵` / `⌥↵`     | 发送（运行进行中时排队）/ 引导当前运行 |
+| `/`            | 命令及建议；`tab` 补全                 |
+| `esc`          | 停止运行、忽略问题、关闭对话框         |
 
 在 Windows 上，`⌘` 对应 `Ctrl`，`⌥` 对应 `Alt`。
 
@@ -236,18 +237,18 @@ flowchart LR
 - **每个模式都是一个 Agent 配置：** 一份工具白名单、一段追加到系统提示的内容，以及扩展和技能文件夹，在会话加载时生效。
 - **你的数据留在 pi 存放它的地方。** 会话位于 `~/.pi/agent/sessions`，登录信息位于 `~/.pi/agent/auth.json`。Trivium 只在 `~/.trivium` 中添加自己的偏好设置。
 
-| 路径 | 内容 |
-|---|---|
-| `~/.pi/agent/` | pi 的设置、登录信息、模型和会话，与 pi CLI 共用 |
-| `~/.trivium/apps/<app>/extensions/` | 仅为该模式加载的扩展 |
-| `~/.trivium/apps/<app>/skills/` | 仅为该模式加载的技能，可覆盖同名的 pi 技能 |
-| `~/.trivium/settings.json` | 语言、文字大小、对话宽度、闲置卸载、通知、按模式的模型以及扩展和技能开关 |
-| `~/.trivium/session-apps.json` | 每个会话所属的模式；来自其他地方的会话显示在代码模式下 |
-| `~/.trivium/changes/` | Agent 更改之前的文件内容，直到你还原或提交；以及每个会话为其项目保存的快照，保留到会话被删除 |
-| `~/.trivium/chats/` | 以“无项目”启动的会话的工作文件夹 |
-| `~/.trivium/proxy.json` | 本地 API 代理配置、模型别名和 SHA-256 密钥摘要 |
-| `~/.trivium/usage-cache.json` | 每个会话的用量合计，只有在其文件变化时才重新统计 |
-| `~/.pi/agent/memory/`、`.pi/memory/MEMORY.md` | 由 `@pify/memory` 保存的全局记忆和项目记忆 |
+| 路径                                          | 内容                                                                                         |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `~/.pi/agent/`                                | pi 的设置、登录信息、模型和会话，与 pi CLI 共用                                              |
+| `~/.trivium/apps/<app>/extensions/`           | 仅为该模式加载的扩展                                                                         |
+| `~/.trivium/apps/<app>/skills/`               | 仅为该模式加载的技能，可覆盖同名的 pi 技能                                                   |
+| `~/.trivium/settings.json`                    | 语言、文字大小、对话宽度、闲置卸载、通知、按模式的模型以及扩展和技能开关                     |
+| `~/.trivium/session-apps.json`                | 每个会话所属的模式；来自其他地方的会话显示在代码模式下                                       |
+| `~/.trivium/changes/`                         | Agent 更改之前的文件内容，直到你还原或提交；以及每个会话为其项目保存的快照，保留到会话被删除 |
+| `~/.trivium/chats/`                           | 以“无项目”启动的会话的工作文件夹                                                             |
+| `~/.trivium/proxy.json`                       | 本地 API 代理配置、模型别名和 SHA-256 密钥摘要                                               |
+| `~/.trivium/usage-cache.json`                 | 每个会话的用量合计，只有在其文件变化时才重新统计                                             |
+| `~/.pi/agent/memory/`、`.pi/memory/MEMORY.md` | 由 `@pify/memory` 保存的全局记忆和项目记忆                                                   |
 
 ## 扩展
 
@@ -256,14 +257,17 @@ flowchart LR
 
 ```ts
 // ~/.trivium/apps/research/extensions/cite-check.ts
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type {ExtensionAPI} from '@earendil-works/pi-coding-agent';
 
 export default function (pi: ExtensionAPI) {
-  pi.registerCommand("cite", {
-    description: "Check the citations in the last answer",
+  pi.registerCommand('cite', {
+    description: 'Check the citations in the last answer',
     handler: async (_args, ctx) => {
-      const ok = await ctx.ui.confirm("Check citations", "Fetch every cited URL?");
-      if (ok) ctx.ui.notify("Checking citations…");
+      const ok = await ctx.ui.confirm(
+        'Check citations',
+        'Fetch every cited URL?',
+      );
+      if (ok) ctx.ui.notify('Checking citations…');
     },
   });
 }

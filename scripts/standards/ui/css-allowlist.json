@@ -1,0 +1,13 @@
+{
+  "files": [
+    "src/renderer/styles/app.css",
+    "src/renderer/styles/generated/tokens.css",
+    "src/renderer/styles/legacy.css",
+    "src/renderer/styles/platform/app-region.css",
+    "src/renderer/styles/platform/content.css",
+    "src/renderer/styles/platform/motion.css",
+    "src/renderer/styles/platform/scrollbar.css",
+    "src/renderer/styles/platform/xterm.css",
+    "src/renderer/styles/tailwind.css"
+  ]
+}

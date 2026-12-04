@@ -1,0 +1,14 @@
+/*
+ * The renderer's one stylesheet (built to dist/styles.css).
+ * Layer order: later layers win. legacy.css is frozen; new UI is Tailwind.
+ */
+@layer theme, base, legacy, components, utilities;
+
+@import '@xterm/xterm/css/xterm.css' layer(legacy);
+@import './legacy.css' layer(legacy);
+@import './platform/app-region.css' layer(components);
+@import './platform/scrollbar.css' layer(components);
+@import './platform/xterm.css' layer(components);
+@import './platform/motion.css' layer(components);
+@import './platform/content.css' layer(components);
+@import './tailwind.css';

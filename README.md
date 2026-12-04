@@ -39,11 +39,11 @@ skill and provider works here.
 
 ### Three modes, one window
 
-| | Mode | Built for | Default setup |
-|---|---|---|---|
-| <img src="https://img.shields.io/badge/-%20-2B5CE6?style=flat-square" alt=""> | **Code** | Fixing and building software | `read` `bash` `edit` `write`, plus `browser` and a tabbed panel with Source Control, Files, Preview, Services, Terminal and Browser |
-| <img src="https://img.shields.io/badge/-%20-0B7A6E?style=flat-square" alt=""> | **Research** | Reading sources and writing notes | No shell; `read` `write` `grep` `find` `ls` and any `web_*` tools; told to cite every claim |
-| <img src="https://img.shields.io/badge/-%20-A65A08?style=flat-square" alt=""> | **Write** | Documents in your project | Edit tools; told to keep your voice and make small, reviewable edits |
+|                                                                               | Mode         | Built for                         | Default setup                                                                                                                       |
+| ----------------------------------------------------------------------------- | ------------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="https://img.shields.io/badge/-%20-2B5CE6?style=flat-square" alt=""> | **Code**     | Fixing and building software      | `read` `bash` `edit` `write`, plus `browser` and a tabbed panel with Source Control, Files, Preview, Services, Terminal and Browser |
+| <img src="https://img.shields.io/badge/-%20-0B7A6E?style=flat-square" alt=""> | **Research** | Reading sources and writing notes | No shell; `read` `write` `grep` `find` `ls` and any `web_*` tools; told to cite every claim                                         |
+| <img src="https://img.shields.io/badge/-%20-A65A08?style=flat-square" alt=""> | **Write**    | Documents in your project         | Edit tools; told to keep your voice and make small, reviewable edits                                                                |
 
 Switch with `⌘1` `⌘2` `⌘3`. Sessions keep running in the background; a dot on the switcher tells
 you which mode is still busy.
@@ -188,11 +188,12 @@ Building from source requires Node.js 22.19 or newer.
 git clone https://github.com/SkarnerV/Trivium.git
 cd Trivium
 npm install --ignore-scripts
+npm run setup:dev
 node node_modules/electron/install.js
 npm start
 ```
 
-`npm install --ignore-scripts` skips dependency install scripts; the second command downloads the
+`npm install --ignore-scripts` skips dependency install scripts; the Electron install command downloads the
 pinned Electron runtime.
 
 On Windows, `npm start` creates and caches a private `Trivium.exe` runtime under
@@ -206,18 +207,18 @@ windows before restarting so the old taskbar group can exit.
 
 ### Keyboard shortcuts
 
-| Keys | Action |
-|---|---|
-| `⌘1` `⌘2` `⌘3` | Switch to Code, Research, Write |
-| `⌘N` | New session |
-| `⌘K` | Search sessions in every mode |
-| `⌘\` | Fold or unfold the sidebar |
-| `⌘⇧\` | Open or close split view |
-| `⌘,` | Settings |
+| Keys           | Action                                                   |
+| -------------- | -------------------------------------------------------- |
+| `⌘1` `⌘2` `⌘3` | Switch to Code, Research, Write                          |
+| `⌘N`           | New session                                              |
+| `⌘K`           | Search sessions in every mode                            |
+| `⌘\`           | Fold or unfold the sidebar                               |
+| `⌘⇧\`          | Open or close split view                                 |
+| `⌘,`           | Settings                                                 |
 | `Ctrl` `` ` `` | Open the terminal, or go back from it to the message box |
-| `↵` / `⌥↵` | Send (queues while a run is going) / steer the run |
-| `/` | Commands, with suggestions; `tab` completes |
-| `esc` | Stop the run, dismiss a question, close a dialog |
+| `↵` / `⌥↵`     | Send (queues while a run is going) / steer the run       |
+| `/`            | Commands, with suggestions; `tab` completes              |
+| `esc`          | Stop the run, dismiss a question, close a dialog         |
 
 On Windows, `⌘` is `Ctrl` and `⌥` is `Alt`.
 
@@ -253,18 +254,18 @@ flowchart LR
 - **Each mode is an agent profile:** a tool allowlist, an addition to the system prompt, and extension and skill folders, applied when a session loads.
 - **Your data stays where pi keeps it.** Sessions live in `~/.pi/agent/sessions` and logins in `~/.pi/agent/auth.json`. Trivium adds only its own preferences in `~/.trivium`.
 
-| Path | What it holds |
-|---|---|
-| `~/.pi/agent/` | pi's settings, logins, models and sessions, shared with the pi CLI |
-| `~/.trivium/apps/<app>/extensions/` | Extensions loaded only for that mode |
-| `~/.trivium/apps/<app>/skills/` | Skills loaded only for that mode, overriding pi's skill of the same name |
-| `~/.trivium/settings.json` | Language, text size, conversation width, idle unloading, notifications, per-mode models and extension/skill switches |
-| `~/.trivium/session-apps.json` | Which mode each session belongs to; sessions from elsewhere show under Code |
-| `~/.trivium/changes/` | File contents from before the agent's changes, until you revert or commit them, and each session's snapshot of its project, kept until the session is deleted |
-| `~/.trivium/chats/` | The working folder for sessions started with No project |
-| `~/.trivium/proxy.json` | Local API proxy configuration, model aliases and SHA-256 key digests |
-| `~/.trivium/usage-cache.json` | Each session's usage totals, counted again only when its file changes |
-| `~/.pi/agent/memory/`, `.pi/memory/MEMORY.md` | Global and per-project memory, kept by `@pify/memory` |
+| Path                                          | What it holds                                                                                                                                                 |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `~/.pi/agent/`                                | pi's settings, logins, models and sessions, shared with the pi CLI                                                                                            |
+| `~/.trivium/apps/<app>/extensions/`           | Extensions loaded only for that mode                                                                                                                          |
+| `~/.trivium/apps/<app>/skills/`               | Skills loaded only for that mode, overriding pi's skill of the same name                                                                                      |
+| `~/.trivium/settings.json`                    | Language, text size, conversation width, idle unloading, notifications, per-mode models and extension/skill switches                                          |
+| `~/.trivium/session-apps.json`                | Which mode each session belongs to; sessions from elsewhere show under Code                                                                                   |
+| `~/.trivium/changes/`                         | File contents from before the agent's changes, until you revert or commit them, and each session's snapshot of its project, kept until the session is deleted |
+| `~/.trivium/chats/`                           | The working folder for sessions started with No project                                                                                                       |
+| `~/.trivium/proxy.json`                       | Local API proxy configuration, model aliases and SHA-256 key digests                                                                                          |
+| `~/.trivium/usage-cache.json`                 | Each session's usage totals, counted again only when its file changes                                                                                         |
+| `~/.pi/agent/memory/`, `.pi/memory/MEMORY.md` | Global and per-project memory, kept by `@pify/memory`                                                                                                         |
 
 ## Extensions
 
@@ -273,14 +274,17 @@ works in Trivium. To load one in a single mode, put it in that mode's folder:
 
 ```ts
 // ~/.trivium/apps/research/extensions/cite-check.ts
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type {ExtensionAPI} from '@earendil-works/pi-coding-agent';
 
 export default function (pi: ExtensionAPI) {
-  pi.registerCommand("cite", {
-    description: "Check the citations in the last answer",
+  pi.registerCommand('cite', {
+    description: 'Check the citations in the last answer',
     handler: async (_args, ctx) => {
-      const ok = await ctx.ui.confirm("Check citations", "Fetch every cited URL?");
-      if (ok) ctx.ui.notify("Checking citations…");
+      const ok = await ctx.ui.confirm(
+        'Check citations',
+        'Fetch every cited URL?',
+      );
+      if (ok) ctx.ui.notify('Checking citations…');
     },
   });
 }

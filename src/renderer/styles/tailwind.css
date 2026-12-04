@@ -1,0 +1,16 @@
+/*
+ * Tailwind CSS v4 entry. Day 1 deliberately has no Preflight: legacy.css
+ * renders exactly as it did before Tailwind arrived.
+ *
+ * Scanning is explicit (source(none) + @source); the three candidates below
+ * collide with legacy class names and are never generated.
+ */
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@import './generated/tokens.css';
+
+@source '../**/*.{ts,tsx}';
+@source not inline('{hidden,ring,sr-only}');
+
+/* Theming is [data-theme] driven; dark: is not used (and is lint-banned). */
+@custom-variant dark (&:where([data-color-scheme='dark'], [data-color-scheme='dark'] *));

@@ -1,0 +1,121 @@
+{
+  "$description": "Every foreground/background pairing the UI relies on, checked in every theme context (WCAG 2.2 AA: text >= 4.5, large-text >= 3, ui >= 3). Role names are semantic.tokens.json theme roles or semantic.tokens.json global names.",
+  "thresholds": {"text": 4.5, "large-text": 3, "ui": 3},
+  "decorative": {
+    "edge": "Hairline around the card and the composer. Never the only cue for a component's boundary (WCAG 1.4.11 exception for non-essential decoration).",
+    "line": "Separators inside the card. Pure decoration; content order and spacing carry the structure."
+  },
+  "pairs": [
+    {
+      "fg": "muted",
+      "bg": "chrome",
+      "kind": "text",
+      "use": "Secondary labels on the window chrome"
+    },
+    {
+      "fg": "muted",
+      "bg": "tray",
+      "kind": "text",
+      "use": "Secondary labels in trays and side panels"
+    },
+    {
+      "fg": "muted",
+      "bg": "surface",
+      "kind": "text",
+      "use": "Secondary labels on the card"
+    },
+    {
+      "fg": "muted",
+      "bg": "tab",
+      "kind": "text",
+      "use": "Inactive switcher labels"
+    },
+    {"fg": "secondary", "bg": "chrome", "kind": "text", "use": "Sidebar rows"},
+    {
+      "fg": "secondary",
+      "bg": "surface",
+      "kind": "text",
+      "use": "Body copy on the card"
+    },
+    {
+      "fg": "accent-text",
+      "bg": "soft",
+      "kind": "text",
+      "use": "Selected rows, user bubbles, inline code"
+    },
+    {
+      "fg": "accent-text",
+      "bg": "surface",
+      "kind": "text",
+      "use": "Links and accented labels on the card"
+    },
+    {
+      "fg": "surface",
+      "bg": "accent",
+      "kind": "text",
+      "use": "Primary button label"
+    },
+    {
+      "fg": "ink",
+      "bg": "chrome",
+      "kind": "text",
+      "use": "Titles on the window chrome"
+    },
+    {
+      "fg": "ink",
+      "bg": "surface",
+      "kind": "text",
+      "use": "Primary text on the card"
+    },
+    {
+      "fg": "ink-2",
+      "bg": "surface",
+      "kind": "text",
+      "use": "Secondary ink on the card"
+    },
+    {
+      "fg": "ink-3",
+      "bg": "tray",
+      "kind": "text",
+      "use": "Tertiary ink in trays"
+    },
+    {
+      "fg": "ink-4",
+      "bg": "surface",
+      "kind": "text",
+      "use": "Placeholders and hints"
+    },
+    {
+      "fg": "add",
+      "bg": "surface",
+      "kind": "text",
+      "use": "Added lines and counts"
+    },
+    {
+      "fg": "del",
+      "bg": "surface",
+      "kind": "text",
+      "use": "Deleted lines and counts"
+    },
+    {"fg": "warn", "bg": "warn-bg", "kind": "text", "use": "Warning banners"},
+    {
+      "fg": "accent",
+      "bg": "surface",
+      "kind": "ui",
+      "use": "Icons, focus outlines, selection indicators"
+    },
+    {
+      "fg": "accent",
+      "bg": "ring-track",
+      "kind": "ui",
+      "use": "Progress ring arc on its track"
+    },
+    {
+      "fg": "border",
+      "bg": "surface",
+      "kind": "ui",
+      "use": "Input and control boundaries"
+    },
+    {"fg": "dot", "bg": "surface", "kind": "ui", "use": "Status dots"}
+  ]
+}

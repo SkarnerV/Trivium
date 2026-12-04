@@ -1,137 +1,128 @@
-import type { AppId } from "../shared/protocol.ts";
+/**
+ * @fileoverview The app's colour themes. Values come from the W3C DTCG tokens
+ * in design/tokens through the generated design-tokens table; this module
+ * keeps the shape the renderer has always used.
+ */
+
+import {
+  ACCENT_RING_ALPHA,
+  MEMORY_ACCENTS,
+  SECTION_ACCENTS,
+  THEME_TOKENS,
+} from '../shared/design-tokens.generated.ts';
+import type {
+  AccentTokens,
+  ThemeTokens,
+} from '../shared/design-tokens.generated.ts';
+import type {AppId} from '../shared/protocol.ts';
 
 export interface AppTheme {
-	name: string;
-	/** Window chrome around the white card. */
-	chrome: string;
-	/** Switcher track, rail button and progress track. */
-	tab: string;
-	border: string;
-	muted: string;
-	secondary: string;
-	accent: string;
-	/** Text on light accent backgrounds. */
-	accentText: string;
-	/** Light accent fill: user bubbles, selected rows, inline code. */
-	soft: string;
-	/** Hairline around the card and the composer. */
-	edge: string;
-	/** Separators inside the card. */
-	line: string;
-	/** Tray and side panel background. */
-	tray: string;
-	ringTrack: string;
-	dot: string;
+  name: string;
+  /** Window chrome around the white card. */
+  chrome: string;
+  /** Switcher track, rail button and progress track. */
+  tab: string;
+  border: string;
+  muted: string;
+  secondary: string;
+  accent: string;
+  /** Text on light accent backgrounds. */
+  accentText: string;
+  /** Light accent fill: user bubbles, selected rows, inline code. */
+  soft: string;
+  /** Hairline around the card and the composer. */
+  edge: string;
+  /** Separators inside the card. */
+  line: string;
+  /** Tray and side panel background. */
+  tray: string;
+  ringTrack: string;
+  dot: string;
+}
+
+/** An accent that replaces the neutral theme's own. */
+export interface AccentColors {
+  accent: string;
+  accentText: string;
+}
+
+function toAppTheme(tokens: ThemeTokens): AppTheme {
+  return {
+    name: tokens.label,
+    chrome: tokens.chrome,
+    tab: tokens.tab,
+    border: tokens.border,
+    muted: tokens.muted,
+    secondary: tokens.secondary,
+    accent: tokens.accent,
+    accentText: tokens.accentText,
+    soft: tokens.soft,
+    edge: tokens.edge,
+    line: tokens.line,
+    tray: tokens.tray,
+    ringTrack: tokens.ringTrack,
+    dot: tokens.dot,
+  };
+}
+
+function toAccent(tokens: AccentTokens): AccentColors {
+  return {accent: tokens.accent, accentText: tokens.accentText};
 }
 
 export const THEMES: Record<AppId, AppTheme> = {
-	code: {
-		name: "Code",
-		chrome: "#EDF0F5",
-		tab: "#E0E5EE",
-		border: "#D3DAE6",
-		muted: "#556178",
-		secondary: "#2C3444",
-		accent: "#2B5CE6",
-		accentText: "#1E46B8",
-		soft: "#EAF0FD",
-		edge: "#DCE2EC",
-		line: "#E7EBF2",
-		tray: "#F6F8FB",
-		ringTrack: "#E2E7EF",
-		dot: "#6E95FF",
-	},
-	research: {
-		name: "Research",
-		chrome: "#EAF4F1",
-		tab: "#DBEBE7",
-		border: "#CFE3DE",
-		muted: "#4A6A64",
-		secondary: "#2D403C",
-		accent: "#0B7A6E",
-		accentText: "#075E55",
-		soft: "#E4F2EF",
-		edge: "#D3E6E1",
-		line: "#E2EFEC",
-		tray: "#F4FAF8",
-		ringTrack: "#DCEDE9",
-		dot: "#4FB3A6",
-	},
-	write: {
-		name: "Write",
-		chrome: "#F6F0E6",
-		tab: "#ECE2D2",
-		border: "#E2D5C1",
-		muted: "#735F48",
-		secondary: "#43382B",
-		accent: "#A65A08",
-		accentText: "#844705",
-		soft: "#FAF0E3",
-		edge: "#E6DACA",
-		line: "#F0E7DA",
-		tray: "#FBF7F1",
-		ringTrack: "#ECE2D2",
-		dot: "#D9964A",
-	},
+  code: toAppTheme(THEME_TOKENS.code),
+  research: toAppTheme(THEME_TOKENS.research),
+  write: toAppTheme(THEME_TOKENS.write),
 };
 
 /** For pages that are not about one mode. */
-export const NEUTRAL: AppTheme = {
-	name: "Settings",
-	chrome: "#F1F1F3",
-	tab: "#E6E6EA",
-	border: "#DCDCE1",
-	muted: "#5E616B",
-	secondary: "#34363D",
-	accent: "#16171B",
-	accentText: "#16171B",
-	soft: "#F2F2F5",
-	edge: "#E4E4E9",
-	line: "#F0F0F3",
-	tray: "#F7F7F9",
-	ringTrack: "#E6E6EA",
-	dot: "#8B8D97",
-};
+export const NEUTRAL: AppTheme = toAppTheme(THEME_TOKENS.neutral);
 
-/** Each Settings page that isn't about one mode has its own color, on the neutral theme. */
-export const SECTION_COLORS: Record<string, { accent: string; accentText: string }> = {
-	general: { accent: "#2563EB", accentText: "#1D4ED8" },
-	models: { accent: "#0891B2", accentText: "#0E7490" },
-	connectors: { accent: "#65A30D", accentText: "#4D7C0F" },
-	proxy: { accent: "#0D9488", accentText: "#0F766E" },
-	usage: { accent: "#7C3AED", accentText: "#6D28D9" },
-	shortcuts: { accent: "#EA580C", accentText: "#C2410C" },
-	about: { accent: "#475569", accentText: "#334155" },
+/**
+ * Each Settings page that isn't about one mode has its own color, on the
+ * neutral theme.
+ */
+export const SECTION_COLORS: Record<string, AccentColors> = {
+  general: toAccent(SECTION_ACCENTS.general),
+  models: toAccent(SECTION_ACCENTS.models),
+  connectors: toAccent(SECTION_ACCENTS.connectors),
+  proxy: toAccent(SECTION_ACCENTS.proxy),
+  usage: toAccent(SECTION_ACCENTS.usage),
+  shortcuts: toAccent(SECTION_ACCENTS.shortcuts),
+  about: toAccent(SECTION_ACCENTS.about),
 };
 
 /** Each Memory page has its own color too. */
-export const MEMORY_COLORS: Record<"global" | "project" | "daily" | "deleted", { accent: string; accentText: string }> = {
-	global: { accent: "#DB2777", accentText: "#BE185D" },
-	project: { accent: "#16A34A", accentText: "#15803D" },
-	daily: { accent: "#D97706", accentText: "#B45309" },
-	deleted: { accent: "#DC2626", accentText: "#B91C1C" },
+export const MEMORY_COLORS: Record<
+  'global' | 'project' | 'daily' | 'deleted',
+  AccentColors
+> = {
+  global: toAccent(MEMORY_ACCENTS.global),
+  project: toAccent(MEMORY_ACCENTS.project),
+  daily: toAccent(MEMORY_ACCENTS.daily),
+  deleted: toAccent(MEMORY_ACCENTS.deleted),
 };
 
 export function sectionTheme(section: string): AppTheme {
-	return { ...NEUTRAL, ...SECTION_COLORS[section] };
+  return {...NEUTRAL, ...SECTION_COLORS[section]};
 }
 
 export function themeVars(app: AppId | AppTheme): Record<string, string> {
-	const theme = typeof app === "string" ? THEMES[app] : app;
-	return {
-		"--chrome": theme.chrome,
-		"--tab": theme.tab,
-		"--border": theme.border,
-		"--muted": theme.muted,
-		"--secondary": theme.secondary,
-		"--accent": theme.accent,
-		"--accent-text": theme.accentText,
-		"--accent-ring": `${theme.accent}2E`,
-		"--soft": theme.soft,
-		"--edge": theme.edge,
-		"--line": theme.line,
-		"--tray": theme.tray,
-		"--ring-track": theme.ringTrack,
-		"--dot": theme.dot,
-	};
+  const theme = typeof app === 'string' ? THEMES[app] : app;
+  return {
+    '--chrome': theme.chrome,
+    '--tab': theme.tab,
+    '--border': theme.border,
+    '--muted': theme.muted,
+    '--secondary': theme.secondary,
+    '--accent': theme.accent,
+    '--accent-text': theme.accentText,
+    '--accent-ring': `${theme.accent}${ACCENT_RING_ALPHA}`,
+    '--soft': theme.soft,
+    '--edge': theme.edge,
+    '--line': theme.line,
+    '--tray': theme.tray,
+    '--ring-track': theme.ringTrack,
+    '--dot': theme.dot,
+  };
 }

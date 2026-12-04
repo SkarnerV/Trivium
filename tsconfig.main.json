@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "//": "Electron main process: Node. DOM types are on only because browser-snapshot.ts and browser-input.ts hold page scripts that are serialised into web pages; renderer modules stay off-limits (trivium-ts/module-boundaries).",
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"]
+  },
+  "include": ["src/main/**/*.ts"]
+}

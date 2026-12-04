@@ -1,0 +1,422 @@
+{
+  "$description": "Semantic roles. Themes, accent overrides on the neutral theme, and theme-independent colours.",
+  "theme": {
+    "$description": "One complete set of roles per mode. Each becomes a [data-theme] block, a legacy --<role> variable and a THEME_TOKENS entry.",
+    "code": {
+      "$extensions": {
+        "com.trivium": {
+          "label": "Code"
+        }
+      },
+      "chrome": {
+        "$type": "color",
+        "$value": "{color.code.chrome}"
+      },
+      "tab": {
+        "$type": "color",
+        "$value": "{color.code.tab}"
+      },
+      "border": {
+        "$type": "color",
+        "$value": "{color.code.border}"
+      },
+      "muted": {
+        "$type": "color",
+        "$value": "{color.code.muted}"
+      },
+      "secondary": {
+        "$type": "color",
+        "$value": "{color.code.secondary}"
+      },
+      "accent": {
+        "$type": "color",
+        "$value": "{color.code.accent}"
+      },
+      "accent-text": {
+        "$type": "color",
+        "$value": "{color.code.accent-text}"
+      },
+      "soft": {
+        "$type": "color",
+        "$value": "{color.code.soft}"
+      },
+      "edge": {
+        "$type": "color",
+        "$value": "{color.code.edge}"
+      },
+      "line": {
+        "$type": "color",
+        "$value": "{color.code.line}"
+      },
+      "tray": {
+        "$type": "color",
+        "$value": "{color.code.tray}"
+      },
+      "ring-track": {
+        "$type": "color",
+        "$value": "{color.code.ring-track}"
+      },
+      "dot": {
+        "$type": "color",
+        "$value": "{color.code.dot}"
+      }
+    },
+    "research": {
+      "$extensions": {
+        "com.trivium": {
+          "label": "Research"
+        }
+      },
+      "chrome": {
+        "$type": "color",
+        "$value": "{color.research.chrome}"
+      },
+      "tab": {
+        "$type": "color",
+        "$value": "{color.research.tab}"
+      },
+      "border": {
+        "$type": "color",
+        "$value": "{color.research.border}"
+      },
+      "muted": {
+        "$type": "color",
+        "$value": "{color.research.muted}"
+      },
+      "secondary": {
+        "$type": "color",
+        "$value": "{color.research.secondary}"
+      },
+      "accent": {
+        "$type": "color",
+        "$value": "{color.research.accent}"
+      },
+      "accent-text": {
+        "$type": "color",
+        "$value": "{color.research.accent-text}"
+      },
+      "soft": {
+        "$type": "color",
+        "$value": "{color.research.soft}"
+      },
+      "edge": {
+        "$type": "color",
+        "$value": "{color.research.edge}"
+      },
+      "line": {
+        "$type": "color",
+        "$value": "{color.research.line}"
+      },
+      "tray": {
+        "$type": "color",
+        "$value": "{color.research.tray}"
+      },
+      "ring-track": {
+        "$type": "color",
+        "$value": "{color.research.ring-track}"
+      },
+      "dot": {
+        "$type": "color",
+        "$value": "{color.research.dot}"
+      }
+    },
+    "write": {
+      "$extensions": {
+        "com.trivium": {
+          "label": "Write"
+        }
+      },
+      "chrome": {
+        "$type": "color",
+        "$value": "{color.write.chrome}"
+      },
+      "tab": {
+        "$type": "color",
+        "$value": "{color.write.tab}"
+      },
+      "border": {
+        "$type": "color",
+        "$value": "{color.write.border}"
+      },
+      "muted": {
+        "$type": "color",
+        "$value": "{color.write.muted}"
+      },
+      "secondary": {
+        "$type": "color",
+        "$value": "{color.write.secondary}"
+      },
+      "accent": {
+        "$type": "color",
+        "$value": "{color.write.accent}"
+      },
+      "accent-text": {
+        "$type": "color",
+        "$value": "{color.write.accent-text}"
+      },
+      "soft": {
+        "$type": "color",
+        "$value": "{color.write.soft}"
+      },
+      "edge": {
+        "$type": "color",
+        "$value": "{color.write.edge}"
+      },
+      "line": {
+        "$type": "color",
+        "$value": "{color.write.line}"
+      },
+      "tray": {
+        "$type": "color",
+        "$value": "{color.write.tray}"
+      },
+      "ring-track": {
+        "$type": "color",
+        "$value": "{color.write.ring-track}"
+      },
+      "dot": {
+        "$type": "color",
+        "$value": "{color.write.dot}"
+      }
+    },
+    "neutral": {
+      "$extensions": {
+        "com.trivium": {
+          "label": "Settings"
+        }
+      },
+      "chrome": {
+        "$type": "color",
+        "$value": "{color.neutral.chrome}"
+      },
+      "tab": {
+        "$type": "color",
+        "$value": "{color.neutral.tab}"
+      },
+      "border": {
+        "$type": "color",
+        "$value": "{color.neutral.border}"
+      },
+      "muted": {
+        "$type": "color",
+        "$value": "{color.neutral.muted}"
+      },
+      "secondary": {
+        "$type": "color",
+        "$value": "{color.neutral.secondary}"
+      },
+      "accent": {
+        "$type": "color",
+        "$value": "{color.neutral.accent}"
+      },
+      "accent-text": {
+        "$type": "color",
+        "$value": "{color.neutral.accent-text}"
+      },
+      "soft": {
+        "$type": "color",
+        "$value": "{color.neutral.soft}"
+      },
+      "edge": {
+        "$type": "color",
+        "$value": "{color.neutral.edge}"
+      },
+      "line": {
+        "$type": "color",
+        "$value": "{color.neutral.line}"
+      },
+      "tray": {
+        "$type": "color",
+        "$value": "{color.neutral.tray}"
+      },
+      "ring-track": {
+        "$type": "color",
+        "$value": "{color.neutral.ring-track}"
+      },
+      "dot": {
+        "$type": "color",
+        "$value": "{color.neutral.dot}"
+      }
+    }
+  },
+  "section": {
+    "$description": "Settings pages: the neutral theme with its own accent.",
+    "$extensions": {
+      "com.trivium": {
+        "base": "neutral"
+      }
+    },
+    "general": {
+      "accent": {
+        "$type": "color",
+        "$value": "{color.section.general.accent}"
+      },
+      "accent-text": {
+        "$type": "color",
+        "$value": "{color.section.general.accent-text}"
+      }
+    },
+    "models": {
+      "accent": {
+        "$type": "color",
+        "$value": "{color.section.models.accent}"
+      },
+      "accent-text": {
+        "$type": "color",
+        "$value": "{color.section.models.accent-text}"
+      }
+    },
+    "connectors": {
+      "accent": {
+        "$type": "color",
+        "$value": "{color.section.connectors.accent}"
+      },
+      "accent-text": {
+        "$type": "color",
+        "$value": "{color.section.connectors.accent-text}"
+      }
+    },
+    "proxy": {
+      "accent": {
+        "$type": "color",
+        "$value": "{color.section.proxy.accent}"
+      },
+      "accent-text": {
+        "$type": "color",
+        "$value": "{color.section.proxy.accent-text}"
+      }
+    },
+    "usage": {
+      "accent": {
+        "$type": "color",
+        "$value": "{color.section.usage.accent}"
+      },
+      "accent-text": {
+        "$type": "color",
+        "$value": "{color.section.usage.accent-text}"
+      }
+    },
+    "shortcuts": {
+      "accent": {
+        "$type": "color",
+        "$value": "{color.section.shortcuts.accent}"
+      },
+      "accent-text": {
+        "$type": "color",
+        "$value": "{color.section.shortcuts.accent-text}"
+      }
+    },
+    "about": {
+      "accent": {
+        "$type": "color",
+        "$value": "{color.section.about.accent}"
+      },
+      "accent-text": {
+        "$type": "color",
+        "$value": "{color.section.about.accent-text}"
+      }
+    }
+  },
+  "memory": {
+    "$description": "Memory pages: the neutral theme with its own accent.",
+    "$extensions": {
+      "com.trivium": {
+        "base": "neutral"
+      }
+    },
+    "global": {
+      "accent": {
+        "$type": "color",
+        "$value": "{color.memory.global.accent}"
+      },
+      "accent-text": {
+        "$type": "color",
+        "$value": "{color.memory.global.accent-text}"
+      }
+    },
+    "project": {
+      "accent": {
+        "$type": "color",
+        "$value": "{color.memory.project.accent}"
+      },
+      "accent-text": {
+        "$type": "color",
+        "$value": "{color.memory.project.accent-text}"
+      }
+    },
+    "daily": {
+      "accent": {
+        "$type": "color",
+        "$value": "{color.memory.daily.accent}"
+      },
+      "accent-text": {
+        "$type": "color",
+        "$value": "{color.memory.daily.accent-text}"
+      }
+    },
+    "deleted": {
+      "accent": {
+        "$type": "color",
+        "$value": "{color.memory.deleted.accent}"
+      },
+      "accent-text": {
+        "$type": "color",
+        "$value": "{color.memory.deleted.accent-text}"
+      }
+    }
+  },
+  "global": {
+    "$type": "color",
+    "$description": "Theme-independent colours, emitted on :root.",
+    "surface": {
+      "$value": "{color.white}"
+    },
+    "ink": {
+      "$value": "{color.ink.900}"
+    },
+    "ink-2": {
+      "$value": "{color.ink.700}"
+    },
+    "ink-3": {
+      "$value": "{color.ink.600}"
+    },
+    "ink-4": {
+      "$value": "{color.ink.500}"
+    },
+    "add": {
+      "$value": "{color.green.700}"
+    },
+    "del": {
+      "$value": "{color.red.700}"
+    },
+    "warn": {
+      "$value": "{color.amber.700}"
+    },
+    "warn-bg": {
+      "$value": "{color.amber.50}"
+    }
+  },
+  "family": {
+    "$type": "fontFamily",
+    "sans": {
+      "$value": "{font.sans}"
+    },
+    "mono": {
+      "$value": "{font.mono}"
+    },
+    "lang": {
+      "$description": "Geist has no CJK glyphs; each language names its own UI fonts.",
+      "zh-CN": {
+        "sans": {
+          "$value": "{font.sans-zh-cn}"
+        }
+      },
+      "ja": {
+        "sans": {
+          "$value": "{font.sans-ja}"
+        }
+      }
+    },
+    "$description": "UI font stacks. The lang group overrides --sans per document language."
+  }
+}

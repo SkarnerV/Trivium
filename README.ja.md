@@ -38,11 +38,11 @@ pi CLI でも開けますし、pi の拡張機能、スキル、プロバイダ�
 
 ### 3 つのモード、ひとつのウインドウ
 
-| | モード | 用途 | 初期設定 |
-|---|---|---|---|
-| <img src="https://img.shields.io/badge/-%20-2B5CE6?style=flat-square" alt=""> | **コード** | ソフトウェアを直す、作る | `read` `bash` `edit` `write` `browser` と、ソース管理・ファイル・プレビュー・サービス・ターミナル・ブラウザーのタブ付きパネル |
-| <img src="https://img.shields.io/badge/-%20-0B7A6E?style=flat-square" alt=""> | **リサーチ** | 資料を読み、ノートを書く | シェルなし。`read` `write` `grep` `find` `ls` と `web_*` ツール。すべての主張に出典を示すよう指示 |
-| <img src="https://img.shields.io/badge/-%20-A65A08?style=flat-square" alt=""> | **ライティング** | プロジェクト内の文書 | 編集ツール。あなたの文体を保ち、確認しやすい小さな編集をするよう指示 |
+|                                                                               | モード           | 用途                     | 初期設定                                                                                                                      |
+| ----------------------------------------------------------------------------- | ---------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| <img src="https://img.shields.io/badge/-%20-2B5CE6?style=flat-square" alt=""> | **コード**       | ソフトウェアを直す、作る | `read` `bash` `edit` `write` `browser` と、ソース管理・ファイル・プレビュー・サービス・ターミナル・ブラウザーのタブ付きパネル |
+| <img src="https://img.shields.io/badge/-%20-0B7A6E?style=flat-square" alt=""> | **リサーチ**     | 資料を読み、ノートを書く | シェルなし。`read` `write` `grep` `find` `ls` と `web_*` ツール。すべての主張に出典を示すよう指示                             |
+| <img src="https://img.shields.io/badge/-%20-A65A08?style=flat-square" alt=""> | **ライティング** | プロジェクト内の文書     | 編集ツール。あなたの文体を保ち、確認しやすい小さな編集をするよう指示                                                          |
 
 `⌘1` `⌘2` `⌘3` で切り替えます。セッションはバックグラウンドで動き続け、切り替えボタンの点でまだ作業中のモードがわかります。
 
@@ -186,11 +186,12 @@ Windows では ZIP をダウンロードしてアーカイブ全体を一度展�
 git clone https://github.com/SkarnerV/Trivium.git
 cd Trivium
 npm install --ignore-scripts
+npm run setup:dev
 node node_modules/electron/install.js
 npm start
 ```
 
-`npm install --ignore-scripts` は依存関係のインストールスクリプトを実行しません。2 つ目のコマンドで、バージョン固定の Electron ランタイムをダウンロードします。
+`npm install --ignore-scripts` は依存関係のインストールスクリプトを実行しません。Electron のインストールコマンドで、バージョン固定の Electron ランタイムをダウンロードします。
 
 Windows では、`npm start` が `dist/runtime/` に Trivium の実行ファイルアイコンと製品名を持つ専用の `Trivium.exe` ランタイムを作成してキャッシュします。
 `node_modules` 内の Electron には手を加えません。Electron の既定の実行ファイルアイコンやタスクバーアイコンを避けるため、`electron .` ではなく `npm start` を使ってください。
@@ -200,18 +201,18 @@ Trivium が以前作ったショートカットとタスクバーの識別子を
 
 ### キーボードショートカット
 
-| キー | 操作 |
-|---|---|
-| `⌘1` `⌘2` `⌘3` | コード、リサーチ、ライティングに切り替え |
-| `⌘N` | 新しいセッション |
-| `⌘K` | すべてのモードでセッションを検索 |
-| `⌘\` | サイドバーを折りたたむ／展開する |
-| `⌘⇧\` | 分割ビューを開く・閉じる |
-| `⌘,` | 設定 |
+| キー           | 操作                                                     |
+| -------------- | -------------------------------------------------------- |
+| `⌘1` `⌘2` `⌘3` | コード、リサーチ、ライティングに切り替え                 |
+| `⌘N`           | 新しいセッション                                         |
+| `⌘K`           | すべてのモードでセッションを検索                         |
+| `⌘\`           | サイドバーを折りたたむ／展開する                         |
+| `⌘⇧\`          | 分割ビューを開く・閉じる                                 |
+| `⌘,`           | 設定                                                     |
 | `Ctrl` `` ` `` | ターミナルを開く、またはターミナルからメッセージ欄に戻る |
-| `↵` / `⌥↵` | 送信（実行中は待機させる）／実行中の処理に指示を出す |
-| `/` | コマンドと候補。`tab` で補完 |
-| `esc` | 実行を停止、質問を閉じる、ダイアログを閉じる |
+| `↵` / `⌥↵`     | 送信（実行中は待機させる）／実行中の処理に指示を出す     |
+| `/`            | コマンドと候補。`tab` で補完                             |
+| `esc`          | 実行を停止、質問を閉じる、ダイアログを閉じる             |
 
 Windows では `⌘` は `Ctrl`、`⌥` は `Alt` です。
 
@@ -247,18 +248,18 @@ flowchart LR
 - **各モードはエージェントのプロファイル：** ツールの許可リスト、システムプロンプトへの追記、拡張機能とスキルのフォルダで、セッションを読み込むときに適用されます。
 - **データは pi が置く場所のまま。** セッションは `~/.pi/agent/sessions`、ログインは `~/.pi/agent/auth.json` にあります。Trivium は自分の設定を `~/.trivium` に追加するだけです。
 
-| パス | 中身 |
-|---|---|
-| `~/.pi/agent/` | pi の設定、ログイン、モデル、セッション。pi CLI と共有 |
-| `~/.trivium/apps/<app>/extensions/` | そのモードでだけ読み込む拡張機能 |
-| `~/.trivium/apps/<app>/skills/` | そのモードでだけ読み込むスキル（同名の pi スキルを上書き） |
-| `~/.trivium/settings.json` | 言語、文字サイズ、会話の幅、アイドル時のアンロード、通知、モードごとのモデルと拡張機能・スキルのスイッチ |
-| `~/.trivium/session-apps.json` | 各セッションが属するモード。ほかから来たセッションはコードに表示 |
-| `~/.trivium/changes/` | エージェントが変更する前のファイル内容。元に戻すか、コミットするまで保持。各セッションがプロジェクトについて保存するスナップショットも含み、セッションを削除するまで保持 |
-| `~/.trivium/chats/` | 「プロジェクトなし」で始めたセッションの作業フォルダ |
-| `~/.trivium/proxy.json` | ローカル API プロキシの設定、モデル別名、SHA-256 キーダイジェスト |
-| `~/.trivium/usage-cache.json` | 各セッションの使用量の合計。ファイルが変わったときだけ数え直す |
-| `~/.pi/agent/memory/`、`.pi/memory/MEMORY.md` | `@pify/memory` が保存するグローバルとプロジェクトごとのメモリ |
+| パス                                          | 中身                                                                                                                                                                     |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `~/.pi/agent/`                                | pi の設定、ログイン、モデル、セッション。pi CLI と共有                                                                                                                   |
+| `~/.trivium/apps/<app>/extensions/`           | そのモードでだけ読み込む拡張機能                                                                                                                                         |
+| `~/.trivium/apps/<app>/skills/`               | そのモードでだけ読み込むスキル（同名の pi スキルを上書き）                                                                                                               |
+| `~/.trivium/settings.json`                    | 言語、文字サイズ、会話の幅、アイドル時のアンロード、通知、モードごとのモデルと拡張機能・スキルのスイッチ                                                                 |
+| `~/.trivium/session-apps.json`                | 各セッションが属するモード。ほかから来たセッションはコードに表示                                                                                                         |
+| `~/.trivium/changes/`                         | エージェントが変更する前のファイル内容。元に戻すか、コミットするまで保持。各セッションがプロジェクトについて保存するスナップショットも含み、セッションを削除するまで保持 |
+| `~/.trivium/chats/`                           | 「プロジェクトなし」で始めたセッションの作業フォルダ                                                                                                                     |
+| `~/.trivium/proxy.json`                       | ローカル API プロキシの設定、モデル別名、SHA-256 キーダイジェスト                                                                                                        |
+| `~/.trivium/usage-cache.json`                 | 各セッションの使用量の合計。ファイルが変わったときだけ数え直す                                                                                                           |
+| `~/.pi/agent/memory/`、`.pi/memory/MEMORY.md` | `@pify/memory` が保存するグローバルとプロジェクトごとのメモリ                                                                                                            |
 
 ## 拡張機能
 
@@ -267,14 +268,17 @@ flowchart LR
 
 ```ts
 // ~/.trivium/apps/research/extensions/cite-check.ts
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type {ExtensionAPI} from '@earendil-works/pi-coding-agent';
 
 export default function (pi: ExtensionAPI) {
-  pi.registerCommand("cite", {
-    description: "Check the citations in the last answer",
+  pi.registerCommand('cite', {
+    description: 'Check the citations in the last answer',
     handler: async (_args, ctx) => {
-      const ok = await ctx.ui.confirm("Check citations", "Fetch every cited URL?");
-      if (ok) ctx.ui.notify("Checking citations…");
+      const ok = await ctx.ui.confirm(
+        'Check citations',
+        'Fetch every cited URL?',
+      );
+      if (ok) ctx.ui.notify('Checking citations…');
     },
   });
 }

@@ -1,0 +1,21 @@
+{
+  "$description": "CSS custom properties that code may set at runtime (styleVars / applyStyleVars) and that Tailwind classes may read as (--name). Anything else is a lint error. Add a variable here only for a value that is truly computed at runtime; static styling belongs in tokens.",
+  "vars": {
+    "--chrome": "Theme role, set by themeVars()",
+    "--tab": "Theme role, set by themeVars()",
+    "--border": "Theme role, set by themeVars()",
+    "--muted": "Theme role, set by themeVars()",
+    "--secondary": "Theme role, set by themeVars()",
+    "--accent": "Theme role, set by themeVars()",
+    "--accent-text": "Theme role, set by themeVars()",
+    "--accent-ring": "Theme role, set by themeVars()",
+    "--soft": "Theme role, set by themeVars()",
+    "--edge": "Theme role, set by themeVars()",
+    "--line": "Theme role, set by themeVars()",
+    "--tray": "Theme role, set by themeVars()",
+    "--ring-track": "Theme role, set by themeVars()",
+    "--dot": "Theme role, set by themeVars()",
+    "--progress": "A 0..1 fraction for progress bars and rings",
+    "--indent": "Nesting depth of a tree row, in levels"
+  }
+}

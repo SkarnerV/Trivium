@@ -1,0 +1,10 @@
+# Build output and dependencies.
+node_modules/
+dist/
+release/
+
+# Frozen Day-1 stylesheet: guarded structurally by scripts/standards/ui/css-freeze.mjs.
+src/renderer/styles/legacy.css
+
+# Husky's generated runtime.
+.husky/_/

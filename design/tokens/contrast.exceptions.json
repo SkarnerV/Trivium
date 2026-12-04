@@ -1,0 +1,110 @@
+{
+  "$description": "Day-1 WCAG 2.2 AA contrast debt measured by scripts/standards/ui/tokens.mjs. Shrink-only: the gate rejects any new id, a recorded ratio may not get worse, and an entry whose pair now passes must be deleted.",
+  "exceptions": [
+    {
+      "id": "code:border/surface:ui",
+      "ratio": 1.4,
+      "reason": "Day-1 debt: hairline control borders were drawn as decoration and sit below 3:1 on the card. Fix by darkening border (or a 3:1 boundary on inputs)."
+    },
+    {
+      "id": "code:dot/surface:ui",
+      "ratio": 2.83,
+      "reason": "Day-1 debt: status dots always sit beside a text label, but the dot alone is below 3:1. Fix by darkening dot."
+    },
+    {
+      "id": "memory-daily:accent-text/soft:text",
+      "ratio": 4.49,
+      "reason": "Day-1 debt: accent-text on soft misses 4.5:1 by less than 0.05. Fix by darkening this accent-text."
+    },
+    {
+      "id": "memory-daily:accent/ring-track:ui",
+      "ratio": 2.55,
+      "reason": "Day-1 debt: the accent arc on the ring track is below 3:1. Fix by darkening this accent."
+    },
+    {
+      "id": "memory-daily:surface/accent:text",
+      "ratio": 3.18,
+      "reason": "Day-1 debt: a white label on this page accent is below 4.5:1. Fix by darkening this accent."
+    },
+    {
+      "id": "memory-project:accent-text/soft:text",
+      "ratio": 4.48,
+      "reason": "Day-1 debt: accent-text on soft misses 4.5:1 by less than 0.05. Fix by darkening this accent-text."
+    },
+    {
+      "id": "memory-project:accent/ring-track:ui",
+      "ratio": 2.64,
+      "reason": "Day-1 debt: the accent arc on the ring track is below 3:1. Fix by darkening this accent."
+    },
+    {
+      "id": "memory-project:surface/accent:text",
+      "ratio": 3.29,
+      "reason": "Day-1 debt: a white label on this page accent is below 4.5:1. Fix by darkening this accent."
+    },
+    {
+      "id": "neutral:border/surface:ui",
+      "ratio": 1.36,
+      "reason": "Day-1 debt: hairline control borders were drawn as decoration and sit below 3:1 on the card. Fix by darkening border (or a 3:1 boundary on inputs)."
+    },
+    {
+      "id": "research:border/surface:ui",
+      "ratio": 1.33,
+      "reason": "Day-1 debt: hairline control borders were drawn as decoration and sit below 3:1 on the card. Fix by darkening border (or a 3:1 boundary on inputs)."
+    },
+    {
+      "id": "research:dot/surface:ui",
+      "ratio": 2.52,
+      "reason": "Day-1 debt: status dots always sit beside a text label, but the dot alone is below 3:1. Fix by darkening dot."
+    },
+    {
+      "id": "section-connectors:accent-text/soft:text",
+      "ratio": 4.46,
+      "reason": "Day-1 debt: accent-text on soft misses 4.5:1 by less than 0.05. Fix by darkening this accent-text."
+    },
+    {
+      "id": "section-connectors:accent/ring-track:ui",
+      "ratio": 2.48,
+      "reason": "Day-1 debt: the accent arc on the ring track is below 3:1. Fix by darkening this accent."
+    },
+    {
+      "id": "section-connectors:surface/accent:text",
+      "ratio": 3.08,
+      "reason": "Day-1 debt: a white label on this page accent is below 4.5:1. Fix by darkening this accent."
+    },
+    {
+      "id": "section-models:accent/ring-track:ui",
+      "ratio": 2.95,
+      "reason": "Day-1 debt: the accent arc on the ring track is below 3:1. Fix by darkening this accent."
+    },
+    {
+      "id": "section-models:surface/accent:text",
+      "ratio": 3.68,
+      "reason": "Day-1 debt: a white label on this page accent is below 4.5:1. Fix by darkening this accent."
+    },
+    {
+      "id": "section-proxy:surface/accent:text",
+      "ratio": 3.74,
+      "reason": "Day-1 debt: a white label on this page accent is below 4.5:1. Fix by darkening this accent."
+    },
+    {
+      "id": "section-shortcuts:accent/ring-track:ui",
+      "ratio": 2.85,
+      "reason": "Day-1 debt: the accent arc on the ring track is below 3:1. Fix by darkening this accent."
+    },
+    {
+      "id": "section-shortcuts:surface/accent:text",
+      "ratio": 3.55,
+      "reason": "Day-1 debt: a white label on this page accent is below 4.5:1. Fix by darkening this accent."
+    },
+    {
+      "id": "write:border/surface:ui",
+      "ratio": 1.44,
+      "reason": "Day-1 debt: hairline control borders were drawn as decoration and sit below 3:1 on the card. Fix by darkening border (or a 3:1 boundary on inputs)."
+    },
+    {
+      "id": "write:dot/surface:ui",
+      "ratio": 2.49,
+      "reason": "Day-1 debt: status dots always sit beside a text label, but the dot alone is below 3:1. Fix by darkening dot."
+    }
+  ]
+}

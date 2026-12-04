@@ -1,0 +1,5 @@
+/*
+ * Overrides for the third-party xterm.js terminal DOM.
+ * Allowed here only: selectors under .xterm.
+ * Day 1: the rules still live in legacy.css; move them here when touched.
+ */

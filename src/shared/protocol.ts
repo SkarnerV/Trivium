@@ -1,1475 +1,1669 @@
 // Types shared by the main process, the preload bridge and the renderer.
 
-import type { Language } from "./i18n.ts";
-import type { PermissionModeId } from "./permissions.ts";
+import type {DroppedFile} from './bridge.ts';
+import type {Language} from './i18n.ts';
+import type {PermissionModeId} from './permissions.ts';
 
-export type AppId = "code" | "research" | "write";
+export type {DroppedFile} from './bridge.ts';
 
-export const APP_IDS: readonly AppId[] = ["code", "research", "write"];
+export type AppId = 'code' | 'research' | 'write';
+
+export const APP_IDS: readonly AppId[] = ['code', 'research', 'write'];
 
 export interface SessionSummary {
-	agents?: { running: number; waiting: number };
-	needsYou?: boolean;
-	path: string;
-	id: string;
-	cwd: string;
-	title: string;
-	app: AppId;
-	modified: number;
-	messageCount: number;
-	running: boolean;
-	unread: boolean;
-	/** Started without a project, in Trivium's own chats folder. */
-	chat: boolean;
-	/** Out of the sidebar, in the Archived panel. */
-	archived: boolean;
+  agents?: {running: number; waiting: number};
+  needsYou?: boolean;
+  path: string;
+  id: string;
+  cwd: string;
+  title: string;
+  app: AppId;
+  modified: number;
+  messageCount: number;
+  running: boolean;
+  unread: boolean;
+  /** Started without a project, in Trivium's own chats folder. */
+  chat: boolean;
+  /** Out of the sidebar, in the Archived panel. */
+  archived: boolean;
 }
 
 export interface ModelOption {
-	key: string;
-	provider: string;
-	id: string;
-	name: string;
-	reasoning: boolean;
-	thinkingLevels: string[];
-	/** The model accepts images. */
-	images: boolean;
+  key: string;
+  provider: string;
+  id: string;
+  name: string;
+  reasoning: boolean;
+  thinkingLevels: string[];
+  /** The model accepts images. */
+  images: boolean;
 }
 
 /** An attachment waiting in the message box. Its content stays in the main process until sent. */
 export interface AttachmentInfo {
-	id: string;
-	name: string;
-	kind: "image" | "file";
-	size: number;
-	/** A data URL, for images. */
-	preview?: string;
-	/** Something worth knowing, such as "Resized to 1568×1045". */
-	note?: string;
+  id: string;
+  name: string;
+  kind: 'image' | 'file';
+  size: number;
+  /** A data URL, for images. */
+  preview?: string;
+  /** Something worth knowing, such as "Resized to 1568×1045". */
+  note?: string;
 }
 
 /** A project asking to load its own .pi settings and resources. */
 export interface TrustRequest {
-	id: string;
-	cwd: string;
-	/** What the project's .pi folder contains, such as "extensions" or "mcp.json". */
-	resources: string[];
+  id: string;
+  cwd: string;
+  /** What the project's .pi folder contains, such as "extensions" or "mcp.json". */
+  resources: string[];
 }
 
-export type TrustChoice = "trust" | "once" | "never";
+export type TrustChoice = 'trust' | 'once' | 'never';
 
-export type StepStatus = "running" | "done" | "error";
+export type StepStatus = 'running' | 'done' | 'error';
 
 /** An image in the transcript. `id` fetches the full image from the session; `thumb` is a small data URL preview. */
 export interface TranscriptImage {
-	id: string;
-	name: string;
-	mimeType: string;
-	thumb?: string;
+  id: string;
+  name: string;
+  mimeType: string;
+  thumb?: string;
 }
 
 export interface Step {
-	id: string;
-	tool: string;
-	target: string;
-	meta: string;
-	tone: "plain" | "add" | "error";
-	status: StepStatus;
-	startedAt?: number;
-	durationMs?: number;
-	/** Full thinking or commentary text, before the collapsed preview is shortened. */
-	content?: string;
-	/** Serialized tool arguments and available text output for the expanded step. */
-	input?: string;
-	output?: string;
-	/** Images the tool returned, such as a read of a PNG. */
-	images?: TranscriptImage[];
-	/** Last lines of live output, shown for a running bash step. */
-	tail?: string;
-	/** The child agents a subagent step started, and what each is doing or did. */
-	subagent?: Subagent;
-	/** The main agent's answer to a subagent's question: which request it names, and whether it got there. */
-	reply?: { request: string; message: string };
+  id: string;
+  tool: string;
+  target: string;
+  meta: string;
+  tone: 'plain' | 'add' | 'error';
+  status: StepStatus;
+  startedAt?: number;
+  durationMs?: number;
+  /** Full thinking or commentary text, before the collapsed preview is shortened. */
+  content?: string;
+  /** Serialized tool arguments and available text output for the expanded step. */
+  input?: string;
+  output?: string;
+  /** Images the tool returned, such as a read of a PNG. */
+  images?: TranscriptImage[];
+  /** Last lines of live output, shown for a running bash step. */
+  tail?: string;
+  /** The child agents a subagent step started, and what each is doing or did. */
+  subagent?: Subagent;
+  /** The main agent's answer to a subagent's question: which request it names, and whether it got there. */
+  reply?: {request: string; message: string};
 }
 
 /** One child agent started by the subagent tool. */
 export interface SubagentChild {
-	/** A background child that stopped running without its result reaching this session. */
-	unreported?: boolean;
-	/** Not started because its run waits for a slot: pi-subagents reports the whole workflow as queued. */
-	queued?: boolean;
-	/** The tool it was using when it failed, as pi-subagents reports it. */
-	failedTool?: string;
-	/** It timed out or stopped with only part of its output written. */
-	outputPartial?: boolean;
-	childId?: string;
-	/** A workflow child's own run, which its handoff manifest belongs to; or a detached child's. */
-	runId?: string;
-	/**
-	 * It asked the main agent something, so its call ended while it works on, in this process, until its completion
-	 * notice. Its status is then the host's: running while there is evidence of life.
-	 */
-	detached?: boolean;
-	role?: "mutation" | "review" | "scout" | "gate";
-	worktree?: boolean;
-	timedOut?: boolean;
-	waitingOn?: "main";
-	inputTokens?: number;
-	outputTokens?: number;
-	handoff?: ChildHandoff;
-	agent: string;
-	/** What it was asked to do. */
-	task: string;
-	/** The workflow's name for it, which tells apart children of the same agent, such as "tests". */
-	label?: string;
-	status: StepStatus | "pending" | "stopped";
-	/** The tool it is using now, such as { tool: "read", target: "src/auth.ts" }. */
-	current?: { tool: string; target: string };
-	/** Its latest tool calls, oldest first; `endMs` is when each one ended (epoch milliseconds), when reported. */
-	steps: { tool: string; target: string; endMs?: number; input?: string; output?: string; status?: StepStatus }[];
-	tools: number;
-	tokens?: number;
-	durationMs?: number;
-	model?: string;
-	context?: "fresh" | "fork";
-	/** Its answer, once it finishes. */
-	output?: string;
-	error?: string;
-	/**
-	 * The pi session file it writes, which holds its whole conversation: opened beside the thread or
-	 * in a window of its own. It may not exist until the child starts.
-	 */
-	sessionFile?: string;
+  /** A background child that stopped running without its result reaching this session. */
+  unreported?: boolean;
+  /** Not started because its run waits for a slot: pi-subagents reports the whole workflow as queued. */
+  queued?: boolean;
+  /** The tool it was using when it failed, as pi-subagents reports it. */
+  failedTool?: string;
+  /** It timed out or stopped with only part of its output written. */
+  outputPartial?: boolean;
+  childId?: string;
+  /** A workflow child's own run, which its handoff manifest belongs to; or a detached child's. */
+  runId?: string;
+  /**
+   * It asked the main agent something, so its call ended while it works on, in this process, until its completion
+   * notice. Its status is then the host's: running while there is evidence of life.
+   */
+  detached?: boolean;
+  role?: 'mutation' | 'review' | 'scout' | 'gate';
+  worktree?: boolean;
+  timedOut?: boolean;
+  waitingOn?: 'main';
+  inputTokens?: number;
+  outputTokens?: number;
+  handoff?: ChildHandoff;
+  agent: string;
+  /** What it was asked to do. */
+  task: string;
+  /** The workflow's name for it, which tells apart children of the same agent, such as "tests". */
+  label?: string;
+  status: StepStatus | 'pending' | 'stopped';
+  /** The tool it is using now, such as { tool: "read", target: "src/auth.ts" }. */
+  current?: {tool: string; target: string};
+  /** Its latest tool calls, oldest first; `endMs` is when each one ended (epoch milliseconds), when reported. */
+  steps: {
+    tool: string;
+    target: string;
+    endMs?: number;
+    input?: string;
+    output?: string;
+    status?: StepStatus;
+  }[];
+  tools: number;
+  tokens?: number;
+  durationMs?: number;
+  model?: string;
+  context?: 'fresh' | 'fork';
+  /** Its answer, once it finishes. */
+  output?: string;
+  error?: string;
+  /**
+   * The pi session file it writes, which holds its whole conversation: opened beside the thread or
+   * in a window of its own. It may not exist until the child starts.
+   */
+  sessionFile?: string;
 }
 
 /** What a background run is doing, from its status file; `gone` means there is no evidence it is still running. */
-export type BackgroundState = "running" | "done" | "error" | "stopped" | "gone";
+export type BackgroundState = 'running' | 'done' | 'error' | 'stopped' | 'gone';
 
 export interface Subagent {
-	asyncId?: string;
-	/** The extension's folder for a background run, where its status file is. */
-	asyncDir?: string;
-	/** Set by the host for a background launch: whether its run is still going, and how it ended. */
-	backgroundState?: BackgroundState;
-	preflight?: { lanes: SubagentLane[] };
-	phases?: string[];
-	handoffPath?: string;
-	keptWorktrees?: { path: string; branch: string; reason: string }[];
-	budgetExhausted?: boolean;
-	children: SubagentChild[];
-	/** Started in the background: the step ends at launch, and the result arrives later as its own run. */
-	background: boolean;
+  asyncId?: string;
+  /** The extension's folder for a background run, where its status file is. */
+  asyncDir?: string;
+  /** Set by the host for a background launch: whether its run is still going, and how it ended. */
+  backgroundState?: BackgroundState;
+  preflight?: {lanes: SubagentLane[]};
+  phases?: string[];
+  handoffPath?: string;
+  keptWorktrees?: {path: string; branch: string; reason: string}[];
+  budgetExhausted?: boolean;
+  children: SubagentChild[];
+  /** Started in the background: the step ends at launch, and the result arrives later as its own run. */
+  background: boolean;
 }
 
 export interface SubagentLane {
-	key: string;
-	mode?: "mutation" | "review" | "scout" | "gate";
-	claims?: string[];
-	decision?: string;
-	expectedOutput?: string;
-	independence?: string;
+  key: string;
+  mode?: 'mutation' | 'review' | 'scout' | 'gate';
+  claims?: string[];
+  decision?: string;
+  expectedOutput?: string;
+  independence?: string;
 }
 
 export interface ChildHandoff {
-	id: string;
-	path: string;
-	branch: string;
-	changed: boolean;
-	filesChanged: number;
-	insertions: number;
-	deletions: number;
-	error?: string;
-	files: string[];
+  id: string;
+  path: string;
+  branch: string;
+  changed: boolean;
+  filesChanged: number;
+  insertions: number;
+  deletions: number;
+  error?: string;
+  files: string[];
 }
 
 export interface ChildPatchFile extends GitDiff {
-	file: string;
+  file: string;
 }
 
 /** A background subagent's result or a background command's end, which starts a run of its own instead of a user message. */
 export interface SubagentNotice {
-	runId?: string;
-	runIds?: string[];
-	agent: string;
-	/** The command, when this is one rather than a subagent. */
-	command?: string;
-	/** "waiting" is a subagent's question to the main agent, which is the one to answer it. */
-	status: "completed" | "failed" | "paused" | "stopped" | "waiting";
-	/** Set for a question: the request a reply names, and the child that waits for it. */
-	request?: { id: string; runId: string; childIndex: number };
-	durationMs?: number;
-	/** The child's result, as pi-subagents previewed it. */
-	text: string;
-	/** The child's session file, when the notice names one. */
-	sessionFile?: string;
+  runId?: string;
+  runIds?: string[];
+  agent: string;
+  /** The command, when this is one rather than a subagent. */
+  command?: string;
+  /** "waiting" is a subagent's question to the main agent, which is the one to answer it. */
+  status: 'completed' | 'failed' | 'paused' | 'stopped' | 'waiting';
+  /** Set for a question: the request a reply names, and the child that waits for it. */
+  request?: {id: string; runId: string; childIndex: number};
+  durationMs?: number;
+  /** The child's result, as pi-subagents previewed it. */
+  text: string;
+  /** The child's session file, when the notice names one. */
+  sessionFile?: string;
 }
 
 /** A subagent's own conversation, read from its session file, and what the parent session last heard of it. */
 /** A subagent's window: whose session, which file, its title, the app it is styled as, and the parent's project and title. */
 export interface SubagentWindowInput {
-	parent: string;
-	file: string;
-	title: string;
-	app: AppId;
-	crumb?: string;
+  parent: string;
+  file: string;
+  title: string;
+  app: AppId;
+  crumb?: string;
 }
 
 export interface SubagentSession {
-	runs: Run[];
-	/** The file isn't there yet: the child hasn't started writing it. */
-	missing: boolean;
-	/** The child as the parent session last reported it, while that session is open. */
-	child?: SubagentChild;
-	/** It is working inside a workflow or a background run, so it can be stopped without stopping the turn. */
-	stoppable?: boolean;
-	/** Its thinking level, such as "high", when it thinks. */
-	thinking?: string;
-	/** How full its model's context was at its latest response, in percent. */
-	context?: number;
+  runs: Run[];
+  /** The file isn't there yet: the child hasn't started writing it. */
+  missing: boolean;
+  /** The child as the parent session last reported it, while that session is open. */
+  child?: SubagentChild;
+  /** It is working inside a workflow or a background run, so it can be stopped without stopping the turn. */
+  stoppable?: boolean;
+  /** Its thinking level, such as "high", when it thinks. */
+  thinking?: string;
+  /** How full its model's context was at its latest response, in percent. */
+  context?: number;
 }
 
 /** A provider's usage-limit, quota or balance error, explained. */
 export interface LimitNotice {
-	/** What happened and what to do, in plain words. */
-	message: string;
-	/** Where to check usage, top up or renew. */
-	link?: { label: string; url: string };
-	/** The provider's own words. */
-	detail: string;
+  /** What happened and what to do, in plain words. */
+  message: string;
+  /** Where to check usage, top up or renew. */
+  link?: {label: string; url: string};
+  /** The provider's own words. */
+  detail: string;
 }
 
 export interface Run {
-	id: string;
-	prompt: string;
-	/** Files and images sent with the prompt; an image carries what fetches and previews it. */
-	attachments?: { name: string; kind: "image" | "file"; id?: string; mimeType?: string; thumb?: string }[];
-	/** Set when a background subagent's result started the run; the prompt is then empty. */
-	notice?: SubagentNotice;
-	steps: Step[];
-	/** Assistant text after the last tool call: the run's answer. */
-	answer: string;
-	status: "running" | "done" | "aborted" | "error";
-	startedAt?: number;
-	endedAt?: number;
-	error?: string;
-	/** Set when `error` is a usage limit or an empty balance Trivium recognizes. */
-	limit?: LimitNotice;
-	/** The run's last finished reply: when its request was sent, how long it took, and the output tokens it wrote. */
-	reply?: ReplyTiming;
-	/** The conversation was compacted after this run: it stays on screen, but the agent sees only a summary of it and what came before. */
-	compacted?: boolean;
+  id: string;
+  prompt: string;
+  /** Files and images sent with the prompt; an image carries what fetches and previews it. */
+  attachments?: {
+    name: string;
+    kind: 'image' | 'file';
+    id?: string;
+    mimeType?: string;
+    thumb?: string;
+  }[];
+  /** Set when a background subagent's result started the run; the prompt is then empty. */
+  notice?: SubagentNotice;
+  steps: Step[];
+  /** Assistant text after the last tool call: the run's answer. */
+  answer: string;
+  status: 'running' | 'done' | 'aborted' | 'error';
+  startedAt?: number;
+  endedAt?: number;
+  error?: string;
+  /** Set when `error` is a usage limit or an empty balance Trivium recognizes. */
+  limit?: LimitNotice;
+  /** The run's last finished reply: when its request was sent, how long it took, and the output tokens it wrote. */
+  reply?: ReplyTiming;
+  /** The conversation was compacted after this run: it stays on screen, but the agent sees only a summary of it and what came before. */
+  compacted?: boolean;
 }
 
 export interface ReplyTiming {
-	at: number;
-	durationMs?: number;
-	/** Absent for replies Trivium didn't stream, such as those written before it timed first tokens. */
-	firstTokenMs?: number;
-	output: number;
+  at: number;
+  durationMs?: number;
+  /** Absent for replies Trivium didn't stream, such as those written before it timed first tokens. */
+  firstTokenMs?: number;
+  output: number;
 }
 
 export interface ContextInfo {
-	tokens: number | null;
-	window: number;
-	/** Estimated tokens for the system prompt and tool definitions. */
-	systemTokens: number;
-	/** Percent of the window at which automatic compaction starts, or null when disabled. */
-	compactAt: number | null;
+  tokens: number | null;
+  window: number;
+  /** Estimated tokens for the system prompt and tool definitions. */
+  systemTokens: number;
+  /** Percent of the window at which automatic compaction starts, or null when disabled. */
+  compactAt: number | null;
 }
 
 export interface QueueInfo {
-	steering: string[];
-	followUp: string[];
+  steering: string[];
+  followUp: string[];
 }
 
 export interface DiffLine {
-	kind: "hunk" | "add" | "del" | "ctx";
-	oldNo?: number;
-	newNo?: number;
-	text: string;
+  kind: 'hunk' | 'add' | 'del' | 'ctx';
+  oldNo?: number;
+  newNo?: number;
+  text: string;
 }
 
 export interface FileChange {
-	/** Absolute path. */
-	path: string;
-	/** Path relative to the session's project, or absolute when outside it. */
-	rel: string;
-	status: "added" | "modified" | "deleted";
-	adds: number;
-	dels: number;
-	lines: DiffLine[];
-	tooLarge: boolean;
-	/** Set for a file that is not text, which has no lines to show. */
-	binary?: boolean;
-	/** Changed while a subagent or a background command worked, so the changes may be the user's: reverting all leaves it alone. */
-	uncertain?: boolean;
+  /** Absolute path. */
+  path: string;
+  /** Path relative to the session's project, or absolute when outside it. */
+  rel: string;
+  status: 'added' | 'modified' | 'deleted';
+  adds: number;
+  dels: number;
+  lines: DiffLine[];
+  tooLarge: boolean;
+  /** Set for a file that is not text, which has no lines to show. */
+  binary?: boolean;
+  /** Changed while a subagent or a background command worked, so the changes may be the user's: reverting all leaves it alone. */
+  uncertain?: boolean;
 }
 
 /** Where a changed file sits in git: in the index, the working tree only, not tracked, or mid-merge. */
-export type GitArea = "staged" | "unstaged" | "untracked" | "conflicted";
+export type GitArea = 'staged' | 'unstaged' | 'untracked' | 'conflicted';
 
 export interface GitFile {
-	/** Path relative to the repository root, with forward slashes, as git prints it. */
-	rel: string;
-	/** Absolute path. */
-	path: string;
-	/** The old path of a staged rename or copy. */
-	from?: string;
-	area: GitArea;
-	status: "added" | "modified" | "deleted" | "renamed" | "copied" | "typechange" | "untracked" | "conflicted";
+  /** Path relative to the repository root, with forward slashes, as git prints it. */
+  rel: string;
+  /** Absolute path. */
+  path: string;
+  /** The old path of a staged rename or copy. */
+  from?: string;
+  area: GitArea;
+  status:
+    | 'added'
+    | 'modified'
+    | 'deleted'
+    | 'renamed'
+    | 'copied'
+    | 'typechange'
+    | 'untracked'
+    | 'conflicted';
 }
 
 /** The repository a Code session's folder is in. */
 export interface GitStatus {
-	root: string;
-	/** null when HEAD is detached. */
-	branch: string | null;
-	/** Short commit id, or null before the first commit. */
-	head: string | null;
-	upstream?: string;
-	ahead: number;
-	behind: number;
-	/** The newest commits not pushed to the upstream yet, newest first; at most a few of `ahead`. */
-	outgoing?: GitCommit[];
-	/** The newest commits on the upstream that this branch does not have, as of the last fetch. */
-	incoming?: GitCommit[];
-	/** When the remote was last fetched, so `behind` is only as fresh as this. Unset if it never was. */
-	fetchedAt?: number;
-	files: GitFile[];
-	/** More files changed than are listed. */
-	truncated: boolean;
+  root: string;
+  /** null when HEAD is detached. */
+  branch: string | null;
+  /** Short commit id, or null before the first commit. */
+  head: string | null;
+  upstream?: string;
+  ahead: number;
+  behind: number;
+  /** The newest commits not pushed to the upstream yet, newest first; at most a few of `ahead`. */
+  outgoing?: GitCommit[];
+  /** The newest commits on the upstream that this branch does not have, as of the last fetch. */
+  incoming?: GitCommit[];
+  /** When the remote was last fetched, so `behind` is only as fresh as this. Unset if it never was. */
+  fetchedAt?: number;
+  files: GitFile[];
+  /** More files changed than are listed. */
+  truncated: boolean;
 }
 
 export interface GitCommit {
-	/** Short commit id. */
-	id: string;
-	subject: string;
+  /** Short commit id. */
+  id: string;
+  subject: string;
 }
 
 /** What points at a commit: a branch, a remote's branch, a tag, or a detached HEAD. */
 export interface GitRef {
-	name: string;
-	kind: "head" | "branch" | "remote" | "tag";
-	/** The branch HEAD is on. */
-	current?: boolean;
+  name: string;
+  kind: 'head' | 'branch' | 'remote' | 'tag';
+  /** The branch HEAD is on. */
+  current?: boolean;
 }
 
 /** A commit in the History view's graph. */
 export interface GitHistoryCommit {
-	/** Full commit id. */
-	id: string;
-	/** Full ids; a merge has more than one, and the first commit none. */
-	parents: string[];
-	author: string;
-	/** When it was written, in milliseconds. */
-	time: number;
-	refs: GitRef[];
-	subject: string;
+  /** Full commit id. */
+  id: string;
+  /** Full ids; a merge has more than one, and the first commit none. */
+  parents: string[];
+  author: string;
+  /** When it was written, in milliseconds. */
+  time: number;
+  refs: GitRef[];
+  subject: string;
 }
 
 /** The newest commits of a repository, children before parents. */
 export interface GitHistory {
-	commits: GitHistoryCommit[];
-	/** There are older commits than the ones asked for. */
-	more: boolean;
+  commits: GitHistoryCommit[];
+  /** There are older commits than the ones asked for. */
+  more: boolean;
 }
 
 /** A file a commit changed, against its first parent. */
 export interface GitCommitFile {
-	/** Path relative to the repository root, with forward slashes, as git prints it. */
-	rel: string;
-	/** The old path of a rename or copy. */
-	from?: string;
-	status: GitFile["status"];
-	adds: number;
-	dels: number;
+  /** Path relative to the repository root, with forward slashes, as git prints it. */
+  rel: string;
+  /** The old path of a rename or copy. */
+  from?: string;
+  status: GitFile['status'];
+  adds: number;
+  dels: number;
 }
 
 export interface GitCommitDetail {
-	/** The message below its subject; empty when it has none. */
-	body: string;
-	files: GitCommitFile[];
-	/** It changed more files than are listed. */
-	truncated: boolean;
-	/** The Trivium session its message names in a trailer, which the body leaves out. */
-	session?: string;
+  /** The message below its subject; empty when it has none. */
+  body: string;
+  files: GitCommitFile[];
+  /** It changed more files than are listed. */
+  truncated: boolean;
+  /** The Trivium session its message names in a trailer, which the body leaves out. */
+  session?: string;
 }
 
 export interface GitDiff {
-	lines: DiffLine[];
-	adds: number;
-	dels: number;
-	tooLarge: boolean;
-	binary: boolean;
+  lines: DiffLine[];
+  adds: number;
+  dels: number;
+  tooLarge: boolean;
+  binary: boolean;
 }
 
 /** A file read for the Files tab: its text, or why there is none. */
 export interface ProjectFile {
-	text: string | null;
-	binary: boolean;
-	tooLarge: boolean;
+  text: string | null;
+  binary: boolean;
+  tooLarge: boolean;
 }
 
 /** The files of a session's project folder, by paths relative to it with forward slashes. */
 export interface ProjectTree {
-	files: string[];
-	/** What git ignores, such as node_modules, by top folder (ending in a slash) or file; empty unless asked for. */
-	ignored: string[];
-	/** There are more files than are listed. */
-	truncated: boolean;
-	/** Git listed them, leaving out what it ignores; otherwise a walk of the folder. */
-	git: boolean;
+  files: string[];
+  /** What git ignores, such as node_modules, by top folder (ending in a slash) or file; empty unless asked for. */
+  ignored: string[];
+  /** There are more files than are listed. */
+  truncated: boolean;
+  /** Git listed them, leaving out what it ignores; otherwise a walk of the folder. */
+  git: boolean;
 }
 
 /** A change to the repository the Source Control tab asks for. */
 export type GitAction =
-	| { kind: "stage"; files: Pick<GitFile, "rel" | "area">[] }
-	| { kind: "unstage"; files: Pick<GitFile, "rel" | "area">[] }
-	| { kind: "discard"; files: Pick<GitFile, "rel" | "area">[] }
-	| { kind: "commit"; message: string; all?: boolean; amend?: boolean; push?: boolean; linkSession?: boolean }
-	| { kind: "undoCommit" }
-	| { kind: "push" }
-	| { kind: "pull" }
-	| { kind: "fetch" }
-	| { kind: "init" };
+  | {kind: 'stage'; files: Pick<GitFile, 'rel' | 'area'>[]}
+  | {kind: 'unstage'; files: Pick<GitFile, 'rel' | 'area'>[]}
+  | {kind: 'discard'; files: Pick<GitFile, 'rel' | 'area'>[]}
+  | {
+      kind: 'commit';
+      message: string;
+      all?: boolean;
+      amend?: boolean;
+      push?: boolean;
+      linkSession?: boolean;
+    }
+  | {kind: 'undoCommit'}
+  | {kind: 'push'}
+  | {kind: 'pull'}
+  | {kind: 'fetch'}
+  | {kind: 'init'};
 
 /** How the Preview panel shows a file. "web" is a local service's page, by its address; "diagram" one drawn from the conversation. */
-export type ReaderKind = "html" | "markdown" | "image" | "pdf" | "table" | "text" | "binary" | "web" | "diagram";
+export type ReaderKind =
+  | 'html'
+  | 'markdown'
+  | 'image'
+  | 'pdf'
+  | 'table'
+  | 'text'
+  | 'binary'
+  | 'web'
+  | 'diagram';
 
 /** A file open in the Preview panel. */
 export interface ReaderFile {
-	/** Its token, which its trivium-file URLs carry. A new one is issued when scripts are turned on or off. */
-	id: string;
-	/** Absolute path, past any links. */
-	path: string;
-	/** Path relative to the session's project, or absolute when outside it. */
-	rel: string;
-	name: string;
-	kind: ReaderKind;
-	size: number;
-	mtime: number;
-	/** Where the panel loads HTML, images and PDFs from. */
-	url?: string;
-	/** The text of Markdown, tables and other text files. */
-	text?: string;
-	/** The text stops short of the end of the file. */
-	truncated?: boolean;
-	/** The page may run its scripts. */
-	scripts: boolean;
+  /** Its token, which its trivium-file URLs carry. A new one is issued when scripts are turned on or off. */
+  id: string;
+  /** Absolute path, past any links. */
+  path: string;
+  /** Path relative to the session's project, or absolute when outside it. */
+  rel: string;
+  name: string;
+  kind: ReaderKind;
+  size: number;
+  mtime: number;
+  /** Where the panel loads HTML, images and PDFs from. */
+  url?: string;
+  /** The text of Markdown, tables and other text files. */
+  text?: string;
+  /** The text stops short of the end of the file. */
+  truncated?: boolean;
+  /** The page may run its scripts. */
+  scripts: boolean;
 }
 
 /** A file as text with the agent's changes marked, for reviewing one change at a time. */
 export type ReviewSegment =
-	| { kind: "same"; text: string }
-	/** `del` is the original text, `ins` the agent's version. Either can be empty. */
-	| { kind: "change"; id: number; del: string; ins: string };
+  | {kind: 'same'; text: string}
+  /** `del` is the original text, `ins` the agent's version. Either can be empty. */
+  | {kind: 'change'; id: number; del: string; ins: string};
 
 export interface FileReview {
-	path: string;
-	rel: string;
-	segments: ReviewSegment[];
-	pending: number;
+  path: string;
+  rel: string;
+  segments: ReviewSegment[];
+  pending: number;
 }
 
 export interface SessionView {
-	workMode?: import("./work-modes.ts").WorkModeId;
-	path: string;
-	id: string;
-	cwd: string;
-	/** Started without a project, in Trivium's own chats folder. */
-	chat: boolean;
-	app: AppId;
-	title: string;
-	runs: Run[];
-	/** Counts on over everything the host sends about sessions, so what is older never replaces what is newer. */
-	rev: number;
-	running: boolean;
-	/** pi is summarizing the conversation, after /compact or when the context ran full. */
-	compacting: boolean;
-	model?: string;
-	thinkingLevel: string;
-	context?: ContextInfo;
-	queue: QueueInfo;
-	changes: FileChange[];
-	/** Set in Code, whose sessions run behind the permission gate. */
-	permissions?: PermissionSettings;
+  workMode?: import('./work-modes.ts').WorkModeId;
+  path: string;
+  id: string;
+  cwd: string;
+  /** Started without a project, in Trivium's own chats folder. */
+  chat: boolean;
+  app: AppId;
+  title: string;
+  runs: Run[];
+  /** Counts on over everything the host sends about sessions, so what is older never replaces what is newer. */
+  rev: number;
+  running: boolean;
+  /** pi is summarizing the conversation, after /compact or when the context ran full. */
+  compacting: boolean;
+  model?: string;
+  thinkingLevel: string;
+  context?: ContextInfo;
+  queue: QueueInfo;
+  changes: FileChange[];
+  /** Set in Code, whose sessions run behind the permission gate. */
+  permissions?: PermissionSettings;
 }
 
 /** The part of a session's view that changes as its runs come and go. */
-export type SessionStatus = Pick<SessionView, "path" | "rev" | "running" | "compacting" | "context" | "queue" | "title">;
+export type SessionStatus = Pick<
+  SessionView,
+  'path' | 'rev' | 'running' | 'compacting' | 'context' | 'queue' | 'title'
+>;
 
 /**
  * What became of a message: it started a run, it waits in pi's queue for the run that is going, or a command or an
  * extension dealt with it and no run follows. "stopped" before any of that, it is still the sender's.
  */
-export type SendOutcome = "started" | "queued" | "handled" | "stopped";
+export type SendOutcome = 'started' | 'queued' | 'handled' | 'stopped';
 
 export interface SendResult {
-	outcome: SendOutcome;
-	/** The session once the message was taken. Status events can reach the window after this reply does. */
-	status: SessionStatus;
+  outcome: SendOutcome;
+  /** The session once the message was taken. Status events can reach the window after this reply does. */
+  status: SessionStatus;
 }
 
 /**
  * What became of an edited message. When the conversation went back but the new message did not go out, it is
  * "returned" with the files and images it would have carried, and the error unless the user stopped it.
  */
-export type EditResult = SendResult | { outcome: "returned"; status: SessionStatus; draft: Draft; error?: string };
+export type EditResult =
+  | SendResult
+  | {outcome: 'returned'; status: SessionStatus; draft: Draft; error?: string};
 
 export type DialogRequest =
-	| { id: string; sessionPath: string; kind: "select"; title: string; options: string[] }
-	| { id: string; sessionPath: string; kind: "confirm"; title: string; message: string }
-	| { id: string; sessionPath: string; kind: "input"; title: string; placeholder?: string }
-	| { id: string; sessionPath: string; kind: "editor"; title: string; prefill?: string };
+  | {
+      id: string;
+      sessionPath: string;
+      kind: 'select';
+      title: string;
+      options: string[];
+    }
+  | {
+      id: string;
+      sessionPath: string;
+      kind: 'confirm';
+      title: string;
+      message: string;
+    }
+  | {
+      id: string;
+      sessionPath: string;
+      kind: 'input';
+      title: string;
+      placeholder?: string;
+    }
+  | {
+      id: string;
+      sessionPath: string;
+      kind: 'editor';
+      title: string;
+      prefill?: string;
+    };
 
-export type DialogAnswer = { cancelled: true } | { value: string } | { confirmed: boolean };
+export type DialogAnswer =
+  {cancelled: true} | {value: string} | {confirmed: boolean};
 
 export interface Notice {
-	id: string;
-	message: string;
-	level: "info" | "warning" | "error";
-	/** A command to copy, such as one that finishes a cleanup Trivium could not; the notice stays until dismissed. */
-	copy?: string;
+  id: string;
+  message: string;
+  level: 'info' | 'warning' | 'error';
+  /** A command to copy, such as one that finishes a cleanup Trivium could not; the notice stays until dismissed. */
+  copy?: string;
 }
 
 export type HostEvent =
-	| { type: "sessions"; sessions: SessionSummary[] }
-	| { type: "view"; view: SessionView }
-	| { type: "run"; path: string; rev: number; index: number; run: Run }
-	| ({ type: "status" } & SessionStatus)
-	| { type: "changes"; path: string; rev: number; changes: FileChange[] }
-	/** A message the window did not send itself that did not go out, for the session's message box. */
-	| { type: "returned"; path: string; draft: Draft }
-	| { type: "git"; path: string; git: GitStatus | null }
-	| { type: "dialog"; request: DialogRequest }
-	| { type: "dialog_closed"; id: string }
-	| { type: "notice"; notice: Notice }
-	| { type: "login"; event: LoginEvent }
-	| { type: "focus_session"; path: string }
-	| { type: "unloaded"; paths: string[] }
-	| { type: "trust"; request: TrustRequest }
-	| { type: "trust_closed"; id: string }
-	| { type: "reader_changed"; id: string }
-	| { type: "services"; services: Record<string, ServiceInfo[]> }
-	| { type: "launch"; state: LaunchState }
-	/** Every page open in a Browser tab, whenever one opens, closes or changes. */
-	| { type: "browser"; tabs: BrowserTab[] }
-	/** The agent opened a page: shows it in its session's panel. */
-	| { type: "browser_show"; session: string; id: string }
-	/** Where the agent just clicked in a page, in its CSS pixels, to mark it. */
-	| { type: "browser_pointer"; id: string; x: number; y: number }
-	| { type: "update"; update: UpdateStatus }
-	| { type: "proxy"; status: ProxyStatus };
+  | {type: 'sessions'; sessions: SessionSummary[]}
+  | {type: 'view'; view: SessionView}
+  | {type: 'run'; path: string; rev: number; index: number; run: Run}
+  | ({type: 'status'} & SessionStatus)
+  | {type: 'changes'; path: string; rev: number; changes: FileChange[]}
+  /** A message the window did not send itself that did not go out, for the session's message box. */
+  | {type: 'returned'; path: string; draft: Draft}
+  | {type: 'git'; path: string; git: GitStatus | null}
+  | {type: 'dialog'; request: DialogRequest}
+  | {type: 'dialog_closed'; id: string}
+  | {type: 'notice'; notice: Notice}
+  | {type: 'login'; event: LoginEvent}
+  | {type: 'focus_session'; path: string}
+  | {type: 'unloaded'; paths: string[]}
+  | {type: 'trust'; request: TrustRequest}
+  | {type: 'trust_closed'; id: string}
+  | {type: 'reader_changed'; id: string}
+  | {type: 'services'; services: Record<string, ServiceInfo[]>}
+  | {type: 'launch'; state: LaunchState}
+  /** Every page open in a Browser tab, whenever one opens, closes or changes. */
+  | {type: 'browser'; tabs: BrowserTab[]}
+  /** The agent opened a page: shows it in its session's panel. */
+  | {type: 'browser_show'; session: string; id: string}
+  /** Where the agent just clicked in a page, in its CSS pixels, to mark it. */
+  | {type: 'browser_pointer'; id: string; x: number; y: number}
+  | {type: 'update'; update: UpdateStatus}
+  | {type: 'proxy'; status: ProxyStatus};
 
 /** The storage every Browser tab shares, kept apart from Trivium's own. Its sign-ins last across restarts. */
-export const BROWSER_PARTITION = "persist:trivium-browser";
+export const BROWSER_PARTITION = 'persist:trivium-browser';
 
 /** A page in a Code session's Browser tab, for the user and the agent's browser tool alike. */
 export interface BrowserTab {
-	id: string;
-	/** The session it belongs to. */
-	session: string;
-	url: string;
-	title: string;
-	loading: boolean;
-	canGoBack: boolean;
-	canGoForward: boolean;
-	/** The agent is using it right now. */
-	agent: boolean;
-	/** Why the page didn't load, such as ERR_CONNECTION_REFUSED, until another loads. */
-	error?: string;
+  id: string;
+  /** The session it belongs to. */
+  session: string;
+  url: string;
+  title: string;
+  loading: boolean;
+  canGoBack: boolean;
+  canGoForward: boolean;
+  /** The agent is using it right now. */
+  agent: boolean;
+  /** Why the page didn't load, such as ERR_CONNECTION_REFUSED, until another loads. */
+  error?: string;
 }
 
 /** A session's terminal as a window opening it finds it. */
 export interface TerminalSnapshot {
-	id: string;
-	/** The shell's name, such as pwsh or zsh. */
-	shell: string;
-	cwd: string;
-	/** Its latest output. */
-	text: string;
-	/** Characters written since it started, up to the end of `text`; output events start from here. */
-	end: number;
-	/** Its shell's exit code, once it has exited. */
-	exit?: number;
+  id: string;
+  /** The shell's name, such as pwsh or zsh. */
+  shell: string;
+  cwd: string;
+  /** Its latest output. */
+  text: string;
+  /** Characters written since it started, up to the end of `text`; output events start from here. */
+  end: number;
+  /** Its shell's exit code, once it has exited. */
+  exit?: number;
 }
 
 /** Output from a terminal, starting `at` characters in, or its shell exiting. */
 export type TerminalEvent =
-	| { type: "data"; id: string; session: string; at: number; data: string }
-	| { type: "exit"; id: string; session: string; code: number };
+  | {type: 'data'; id: string; session: string; at: number; data: string}
+  | {type: 'exit'; id: string; session: string; code: number};
 
 /** A Trivium release on GitHub newer than the one running. */
 export interface ReleaseInfo {
-	version: string;
-	/** The release's page, with its notes and downloads. */
-	url: string;
-	notes: string;
-	publishedAt: string;
-	/** Trivium can download and install it itself; otherwise the release page opens. */
-	installable: boolean;
-	/** Why it can't, when it can't. */
-	reason?: string;
+  version: string;
+  /** The release's page, with its notes and downloads. */
+  url: string;
+  notes: string;
+  publishedAt: string;
+  /** Trivium can download and install it itself; otherwise the release page opens. */
+  installable: boolean;
+  /** Why it can't, when it can't. */
+  reason?: string;
 }
 
 /** Where updating Trivium stands. */
 export type UpdateStatus =
-	| { state: "idle" }
-	| { state: "checking" }
-	| { state: "current"; checkedAt: number }
-	| { state: "available"; release: ReleaseInfo }
-	| { state: "downloading"; release: ReleaseInfo; received: number; total: number }
-	/** Unpacking and putting the new version in place for the restart. */
-	| { state: "installing"; release: ReleaseInfo }
-	/** In place, waiting for a restart the user put off. */
-	| { state: "ready"; release: ReleaseInfo }
-	| { state: "error"; message: string; release?: ReleaseInfo };
+  | {state: 'idle'}
+  | {state: 'checking'}
+  | {state: 'current'; checkedAt: number}
+  | {state: 'available'; release: ReleaseInfo}
+  | {
+      state: 'downloading';
+      release: ReleaseInfo;
+      received: number;
+      total: number;
+    }
+  /** Unpacking and putting the new version in place for the restart. */
+  | {state: 'installing'; release: ReleaseInfo}
+  /** In place, waiting for a restart the user put off. */
+  | {state: 'ready'; release: ReleaseInfo}
+  | {state: 'error'; message: string; release?: ReleaseInfo};
 
 /** Processes an agent command left running, such as a dev server or a watcher, until they end or are stopped. */
 export interface ServiceInfo {
-	id: string;
-	/** The command the agent ran. */
-	command: string;
-	cwd: string;
-	startedAt: number;
-	/** Its processes still running: the ones the command started, and theirs. */
-	processes: { pid: number; name: string }[];
-	/** TCP ports it listens on. */
-	ports: number[];
-	/** Where it serves pages: an address it printed, or its first port. */
-	url?: string;
-	/** The last of what it printed, while its output still comes to Trivium. */
-	output: string;
-	/** A stop is under way. */
-	stopping: boolean;
-	/** The tasks.json label it was launched from, for an app the Launch button started. */
-	launch?: string;
+  id: string;
+  /** The command the agent ran. */
+  command: string;
+  cwd: string;
+  startedAt: number;
+  /** Its processes still running: the ones the command started, and theirs. */
+  processes: {pid: number; name: string}[];
+  /** TCP ports it listens on. */
+  ports: number[];
+  /** Where it serves pages: an address it printed, or its first port. */
+  url?: string;
+  /** The last of what it printed, while its output still comes to Trivium. */
+  output: string;
+  /** A stop is under way. */
+  stopping: boolean;
+  /** The tasks.json label it was launched from, for an app the Launch button started. */
+  launch?: string;
 }
 
 /** A Docker Compose project Launch brought up for an app. */
 export interface InfraInfo {
-	/** Trivium's own Compose project name. */
-	project: string;
-	/** The docker-compose task's label. */
-	label: string;
-	files: string[];
-	services?: string[];
-	profiles?: string[];
-	/** The sessions using it, by session path. */
-	holders: string[];
-	state: "starting" | "running" | "failed" | "unknown" | "stopping";
-	/** What the last `up` printed, at most a few thousand characters. */
-	output: string;
-	/** The containers' last log lines, after a failed `up`. */
-	logs: string;
-	error?: string;
-	startedAt: number;
-	/** The `down` that stops it, to run by hand when Trivium can't. */
-	downCommand: string;
+  /** Trivium's own Compose project name. */
+  project: string;
+  /** The docker-compose task's label. */
+  label: string;
+  files: string[];
+  services?: string[];
+  profiles?: string[];
+  /** The sessions using it, by session path. */
+  holders: string[];
+  state: 'starting' | 'running' | 'failed' | 'unknown' | 'stopping';
+  /** What the last `up` printed, at most a few thousand characters. */
+  output: string;
+  /** The containers' last log lines, after a failed `up`. */
+  logs: string;
+  error?: string;
+  startedAt: number;
+  /** The `down` that stops it, to run by hand when Trivium can't. */
+  downCommand: string;
 }
 
 /** An app task in .vscode/tasks.json, as the Launch menu lists it. */
 export interface LaunchTask {
-	label: string;
-	/** The command line it runs. */
-	command: string;
-	/** The docker-compose task it starts first. */
-	dependsOn?: string;
-	/** Its Compose files and services, in a few words. */
-	dependsDetail?: string;
-	/** Why it can't be launched. */
-	error?: string;
+  label: string;
+  /** The command line it runs. */
+  command: string;
+  /** The docker-compose task it starts first. */
+  dependsOn?: string;
+  /** Its Compose files and services, in a few words. */
+  dependsDetail?: string;
+  /** Why it can't be launched. */
+  error?: string;
 }
 
 export interface LaunchTaskList {
-	/** .vscode/tasks.json, relative to the project. */
-	file: string;
-	tasks: LaunchTask[];
-	/** Tasks that are neither: lint, test, build and the like. */
-	hidden: number;
-	/** The file is missing; `launchJson` says whether .vscode/launch.json is there instead. */
-	missing?: boolean;
-	launchJson?: boolean;
-	/** The file can't be read as written. */
-	error?: { message: string; line?: number; column?: number };
-	/** Launch is off for this project, and why. */
-	blocked?: string;
+  /** .vscode/tasks.json, relative to the project. */
+  file: string;
+  tasks: LaunchTask[];
+  /** Tasks that are neither: lint, test, build and the like. */
+  hidden: number;
+  /** The file is missing; `launchJson` says whether .vscode/launch.json is there instead. */
+  missing?: boolean;
+  launchJson?: boolean;
+  /** The file can't be read as written. */
+  error?: {message: string; line?: number; column?: number};
+  /** Launch is off for this project, and why. */
+  blocked?: string;
 }
 
 /** Everything a launch will run, for the user to confirm. Values of the environment are never in it. */
 export interface LaunchPlan {
-	id: string;
-	sessionPath: string;
-	label: string;
-	shell: string;
-	command: string;
-	cwd: string;
-	envNames: string[];
-	/** Stops the running app first: the agent asked for a restart. */
-	restart?: boolean;
-	infra?: {
-		label: string;
-		project: string;
-		files: string[];
-		envFile?: string;
-		services?: string[];
-		profiles?: string[];
-		build: boolean;
-		/** Other sessions holding it, by title. */
-		sharedWith: string[];
-		running: boolean;
-	};
+  id: string;
+  sessionPath: string;
+  label: string;
+  shell: string;
+  command: string;
+  cwd: string;
+  envNames: string[];
+  /** Stops the running app first: the agent asked for a restart. */
+  restart?: boolean;
+  infra?: {
+    label: string;
+    project: string;
+    files: string[];
+    envFile?: string;
+    services?: string[];
+    profiles?: string[];
+    build: boolean;
+    /** Other sessions holding it, by title. */
+    sharedWith: string[];
+    running: boolean;
+  };
 }
 
 /** An app the Launch button is starting, or one that ended in a way to tell. Running apps are services. */
 export interface AppLaunchInfo {
-	sessionPath: string;
-	label: string;
-	state: "waiting" | "starting" | "running" | "exited" | "not_started";
-	/** Its service, once it runs. */
-	serviceId?: string;
-	/** The infrastructure it waits for or needs. */
-	project?: string;
-	exitCode?: number | null;
-	/** The end of what it printed, after it exited. */
-	tail?: string;
-	reason?: string;
+  sessionPath: string;
+  label: string;
+  state: 'waiting' | 'starting' | 'running' | 'exited' | 'not_started';
+  /** Its service, once it runs. */
+  serviceId?: string;
+  /** The infrastructure it waits for or needs. */
+  project?: string;
+  exitCode?: number | null;
+  /** The end of what it printed, after it exited. */
+  tail?: string;
+  reason?: string;
 }
 
 export interface LaunchState {
-	infra: InfraInfo[];
-	apps: AppLaunchInfo[];
-	/** Trivium is quitting: nothing new starts. */
-	shuttingDown: boolean;
+  infra: InfraInfo[];
+  apps: AppLaunchInfo[];
+  /** Trivium is quitting: nothing new starts. */
+  shuttingDown: boolean;
 }
 
 /** What goes into a session's message box, unsent: such as an earlier message taken back to edit. */
 export interface Draft {
-	text: string;
-	attachments: AttachmentInfo[];
-	/** Goes after, or before, what is already in the message box, which keeps its text and attachments, instead of replacing it. */
-	place?: "after" | "before";
+  text: string;
+  attachments: AttachmentInfo[];
+  /** Goes after, or before, what is already in the message box, which keeps its text and attachments, instead of replacing it. */
+  place?: 'after' | 'before';
 }
 
 export interface NewSessionInput {
-	app: AppId;
-	/** The project folder. Left out, the session is a chat in Trivium's own folder. */
-	cwd?: string;
-	message?: string;
-	/** Work in a new worktree of the project's repository, on this new branch, instead of in the project folder. */
-	worktree?: { branch: string };
+  app: AppId;
+  /** The project folder. Left out, the session is a chat in Trivium's own folder. */
+  cwd?: string;
+  message?: string;
+  /** Work in a new worktree of the project's repository, on this new branch, instead of in the project folder. */
+  worktree?: {branch: string};
 }
 
 export interface AppProfileInfo {
-	id: AppId;
-	tools: string[];
-	extensionDir: string;
-	extensions: string[];
-	skillDir: string;
+  id: AppId;
+  tools: string[];
+  extensionDir: string;
+  extensions: string[];
+  skillDir: string;
 }
 
 export interface AppSettings {
-	workMode?: import("./work-modes.ts").WorkModeId;
-	/** Model for new sessions in this app, as provider/id. Unset uses pi's default. */
-	model?: string;
-	thinkingLevel?: string;
-	/** Resolved paths of extensions pi would load that this app leaves out. */
-	disabled: string[];
-	/** Extension files or folders added to this app from elsewhere. */
-	added: string[];
-	/** Packages Trivium ships for this app that the user removed, by npm name. */
-	removed: string[];
-	/** Skill files pi would load that this app leaves out. */
-	disabledSkills: string[];
+  workMode?: import('./work-modes.ts').WorkModeId;
+  /** Model for new sessions in this app, as provider/id. Unset uses pi's default. */
+  model?: string;
+  thinkingLevel?: string;
+  /** Resolved paths of extensions pi would load that this app leaves out. */
+  disabled: string[];
+  /** Extension files or folders added to this app from elsewhere. */
+  added: string[];
+  /** Packages Trivium ships for this app that the user removed, by npm name. */
+  removed: string[];
+  /** Skill files pi would load that this app leaves out. */
+  disabledSkills: string[];
 }
 
 export interface TriviumSettings {
-	/** The interface's language; "system" follows the operating system's. */
-	language: Language;
-	/** Window zoom factor, 1 = 100%. */
-	textSize: number;
-	/** The widest the conversation and message box grow, in pixels. 0 fills the pane. */
-	conversationWidth: number;
-	/** Minutes before an idle, unviewed session is unloaded. 0 keeps sessions loaded. */
-	idleMinutes: number;
-	notifyDone: boolean;
-	notifyWaiting: boolean;
-	/** Look for a new Trivium release on GitHub at startup and every few hours. */
-	checkUpdates: boolean;
-	apps: Record<AppId, AppSettings>;
-	/** Catalog models, as "provider/id", left out of the model picker: the provider doesn't serve them to this login. */
-	hiddenModels: string[];
-	/** Ids of the sessions in the Archived panel. */
-	archivedSessions: string[];
-	/** Code's permission mode. Unset until Trivium first starts with its own gate, which carries over the old policy. */
-	permissionMode?: PermissionModeId;
+  /** The interface's language; "system" follows the operating system's. */
+  language: Language;
+  /** Window zoom factor, 1 = 100%. */
+  textSize: number;
+  /** The widest the conversation and message box grow, in pixels. 0 fills the pane. */
+  conversationWidth: number;
+  /** Minutes before an idle, unviewed session is unloaded. 0 keeps sessions loaded. */
+  idleMinutes: number;
+  notifyDone: boolean;
+  notifyWaiting: boolean;
+  /** Look for a new Trivium release on GitHub at startup and every few hours. */
+  checkUpdates: boolean;
+  apps: Record<AppId, AppSettings>;
+  /** Catalog models, as "provider/id", left out of the model picker: the provider doesn't serve them to this login. */
+  hiddenModels: string[];
+  /** Ids of the sessions in the Archived panel. */
+  archivedSessions: string[];
+  /** Code's permission mode. Unset until Trivium first starts with its own gate, which carries over the old policy. */
+  permissionMode?: PermissionModeId;
 }
 
-export type ExtensionSource = "App" | "Added" | "Trivium" | "Global" | "Project" | "Package" | "Built-in" | "Dev";
+export type ExtensionSource =
+  | 'App'
+  | 'Added'
+  | 'Trivium'
+  | 'Global'
+  | 'Project'
+  | 'Package'
+  | 'Built-in'
+  | 'Dev';
 
 export interface ExtensionInfo {
-	/** Resolved path, the key used to turn it off. */
-	path: string;
-	name: string;
-	/** Path as shown: shortened, or a package or builtin name. */
-	display: string;
-	/** The package's own one-line description, when it comes from a package that has one. */
-	description?: string;
-	source: ExtensionSource;
-	on: boolean;
-	/** What it adds: tools, commands, event handlers. */
-	registers: string[];
-	error?: string;
-	/** The npm name of the package Trivium ships it in, which the user can remove from this app. */
-	builtIn?: string;
+  /** Resolved path, the key used to turn it off. */
+  path: string;
+  name: string;
+  /** Path as shown: shortened, or a package or builtin name. */
+  display: string;
+  /** The package's own one-line description, when it comes from a package that has one. */
+  description?: string;
+  source: ExtensionSource;
+  on: boolean;
+  /** What it adds: tools, commands, event handlers. */
+  registers: string[];
+  error?: string;
+  /** The npm name of the package Trivium ships it in, which the user can remove from this app. */
+  builtIn?: string;
 }
 
 /** Where a skill comes from. "App" is the mode's own folder, whose skills win over others of the same name. */
-export type SkillSource = "App" | "Trivium" | "Global" | "Project" | "Package";
+export type SkillSource = 'App' | 'Trivium' | 'Global' | 'Project' | 'Package';
 
 export interface SkillInfo {
-	name: string;
-	description: string;
-	/** Its SKILL.md, or the .md file it is; the key used to turn it off. */
-	path: string;
-	/** Path as shown, shortened. */
-	display: string;
-	source: SkillSource;
-	on: boolean;
-	/** Only runs as /skill:name; the agent isn't told about it. */
-	manual: boolean;
-	/** pi's complaints about it, such as a name that breaks the naming rules. It still loads. */
-	warnings: string[];
-	/** The skill of the same name it replaces in this mode, shortened. */
-	replaces?: string;
+  name: string;
+  description: string;
+  /** Its SKILL.md, or the .md file it is; the key used to turn it off. */
+  path: string;
+  /** Path as shown, shortened. */
+  display: string;
+  source: SkillSource;
+  on: boolean;
+  /** Only runs as /skill:name; the agent isn't told about it. */
+  manual: boolean;
+  /** pi's complaints about it, such as a name that breaks the naming rules. It still loads. */
+  warnings: string[];
+  /** The skill of the same name it replaces in this mode, shortened. */
+  replaces?: string;
 }
 
 /** A skill as the user writes it in Settings. */
 export interface SkillDraft {
-	name: string;
-	description: string;
-	/** The instructions below the frontmatter. */
-	body: string;
+  name: string;
+  description: string;
+  /** The instructions below the frontmatter. */
+  body: string;
 }
 
 /** A skill about to be added from a folder, file or archive. */
 export interface SkillImport {
-	name: string;
-	description: string;
-	/** This mode already has a skill with this name, which adding it would replace. */
-	exists: boolean;
+  name: string;
+  description: string;
+  /** This mode already has a skill with this name, which adding it would replace. */
+  exists: boolean;
 }
 
 /** The mode Trivium's permission gate runs Code in, shared by every Code session. */
 export interface PermissionSettings {
-	level: PermissionModeId;
+  level: PermissionModeId;
 }
 
 export interface AppDetails {
-	id: AppId;
-	extensionDir: string;
-	/** Project used to discover project-local extensions, skills and prompts. */
-	projectDir: string;
-	extensions: ExtensionInfo[];
-	tools: string[];
-	/** This mode's own skills folder. */
-	skillDir: string;
-	/** Every skill pi finds for this mode, on or off. Skills extensions add at session start aren't known here. */
-	skills: SkillInfo[];
-	prompts: number;
-	systemPrompt?: string;
-	running: number;
-	loaded: number;
-	/** pi packages installed for every app and the pi CLI, as their sources, such as "npm:pi-web-access". */
-	packages: string[];
-	/** Set in Code, whose sessions run behind the permission gate. */
-	permissions?: PermissionSettings;
+  id: AppId;
+  extensionDir: string;
+  /** Project used to discover project-local extensions, skills and prompts. */
+  projectDir: string;
+  extensions: ExtensionInfo[];
+  tools: string[];
+  /** This mode's own skills folder. */
+  skillDir: string;
+  /** Every skill pi finds for this mode, on or off. Skills extensions add at session start aren't known here. */
+  skills: SkillInfo[];
+  prompts: number;
+  systemPrompt?: string;
+  running: number;
+  loaded: number;
+  /** pi packages installed for every app and the pi CLI, as their sources, such as "npm:pi-web-access". */
+  packages: string[];
+  /** Set in Code, whose sessions run behind the permission gate. */
+  permissions?: PermissionSettings;
 }
 
 export interface ProviderInfo {
-	id: string;
-	name: string;
-	configured: boolean;
-	/** How it is configured, such as "Logged in" or "Key from ANTHROPIC_API_KEY". */
-	how: string;
-	/** Login methods the provider offers, with their labels. */
-	logins: { type: "api_key" | "oauth"; label: string }[];
-	canLogout: boolean;
-	models: number;
-	/** An endpoint the user added in models.json, edited as a custom provider rather than logged in to. */
-	custom?: boolean;
-	/** In pi's own catalog, so its models can be changed through models.json. */
-	preset?: boolean;
+  id: string;
+  name: string;
+  configured: boolean;
+  /** How it is configured, such as "Logged in" or "Key from ANTHROPIC_API_KEY". */
+  how: string;
+  /** Login methods the provider offers, with their labels. */
+  logins: {type: 'api_key' | 'oauth'; label: string}[];
+  canLogout: boolean;
+  models: number;
+  /** An endpoint the user added in models.json, edited as a custom provider rather than logged in to. */
+  custom?: boolean;
+  /** In pi's own catalog, so its models can be changed through models.json. */
+  preset?: boolean;
 }
 
 /** The APIs a custom provider can speak, as pi names them. */
-export type CustomApi = "openai-completions" | "openai-responses" | "anthropic-messages" | "google-generative-ai";
+export type CustomApi =
+  | 'openai-completions'
+  | 'openai-responses'
+  | 'anthropic-messages'
+  | 'google-generative-ai';
 
 export interface CustomModel {
-	id: string;
-	name?: string;
-	/** Tokens; pi assumes 128000 when unset. */
-	contextWindow?: number;
-	/** Most output tokens per response; pi assumes 16384 when unset. */
-	maxTokens?: number;
-	/** The model accepts images. */
-	images: boolean;
-	/** The model can think before it answers. */
-	reasoning: boolean;
+  id: string;
+  name?: string;
+  /** Tokens; pi assumes 128000 when unset. */
+  contextWindow?: number;
+  /** Most output tokens per response; pi assumes 16384 when unset. */
+  maxTokens?: number;
+  /** The model accepts images. */
+  images: boolean;
+  /** The model can think before it answers. */
+  reasoning: boolean;
 }
 
 /** An endpoint in pi's models.json, such as Ollama, LM Studio, vLLM or a proxy, with the models it serves. */
 export interface CustomProvider {
-	id: string;
-	name: string;
-	baseUrl: string;
-	api: CustomApi;
-	/** A key, $NAME for an environment variable or !command for a command's output. Empty when the endpoint needs none. */
-	apiKey: string;
-	models: CustomModel[];
+  id: string;
+  name: string;
+  baseUrl: string;
+  api: CustomApi;
+  /** A key, $NAME for an environment variable or !command for a command's output. Empty when the endpoint needs none. */
+  apiKey: string;
+  models: CustomModel[];
 }
 
 /** A key a client presents to the API proxy. Only its last characters are kept to show. */
 export interface ProxyKeyInfo {
-	id: string;
-	name: string;
-	/** The end of the key, such as "…x4Fq". */
-	hint: string;
-	enabled: boolean;
-	createdAt: number;
-	/** When a request last came with it; unset until one does. */
-	lastUsedAt?: number;
+  id: string;
+  name: string;
+  /** The end of the key, such as "…x4Fq". */
+  hint: string;
+  enabled: boolean;
+  createdAt: number;
+  /** When a request last came with it; unset until one does. */
+  lastUsedAt?: number;
 }
 
 /** Another name clients can ask for a model by, such as the one an app has built in. */
 export interface ProxyAlias {
-	alias: string;
-	/** The model it stands for, as provider/id. */
-	model: string;
+  alias: string;
+  /** The model it stands for, as provider/id. */
+  model: string;
 }
 
 /** How the API proxy listens. */
 export interface ProxyOptions {
-	port: number;
-	/** Answer OpenAI Chat Completions requests. */
-	openai: boolean;
-	/** Answer Anthropic Messages requests. */
-	anthropic: boolean;
-	/** Listen to other devices on the network too, rather than this computer only. */
-	lan: boolean;
-	/** Answer only requests that carry one of the proxy's keys. Off, any client that reaches it may call it. */
-	requireKey: boolean;
+  port: number;
+  /** Answer OpenAI Chat Completions requests. */
+  openai: boolean;
+  /** Answer Anthropic Messages requests. */
+  anthropic: boolean;
+  /** Listen to other devices on the network too, rather than this computer only. */
+  lan: boolean;
+  /** Answer only requests that carry one of the proxy's keys. Off, any client that reaches it may call it. */
+  requireKey: boolean;
 }
 
 /** What a key is added for: to require one of every request, or to start a proxy that requires one. */
-export type ProxyKeyPurpose = "require" | "start";
+export type ProxyKeyPurpose = 'require' | 'start';
 
 /** The API proxy: a local server through which other apps use the models set up in Trivium. */
 export interface ProxyStatus extends ProxyOptions {
-	/** Turned on, which also starts it with Trivium. */
-	enabled: boolean;
-	/** Listening now. Off while `enabled` when it couldn't start, with `error` saying why. */
-	running: boolean;
-	error?: string;
-	keys: ProxyKeyInfo[];
-	aliases: ProxyAlias[];
-	/** This computer's addresses on the network, likeliest first. Empty when it has none. */
-	addresses: string[];
-	/** How many models it offers by provider/id. */
-	models: number;
+  /** Turned on, which also starts it with Trivium. */
+  enabled: boolean;
+  /** Listening now. Off while `enabled` when it couldn't start, with `error` saying why. */
+  running: boolean;
+  error?: string;
+  keys: ProxyKeyInfo[];
+  aliases: ProxyAlias[];
+  /** This computer's addresses on the network, likeliest first. Empty when it has none. */
+  addresses: string[];
+  /** How many models it offers by provider/id. */
+  models: number;
 }
 
 /** How an MCP server's tools reach the agent, as pi names it in mcp.json. */
-export type McpExposure = "codemode" | "deferred" | "direct" | "hidden";
+export type McpExposure = 'codemode' | 'deferred' | 'direct' | 'hidden';
 
 /** What the Connectors page edits of an MCP server in pi's mcp.json. */
 export interface ConnectorInput {
-	name: string;
-	/** "stdio" runs a program; "http" reaches a URL over streamable HTTP. */
-	transport: "stdio" | "http";
-	command: string;
-	args: string[];
-	/** Values may be ${NAME} for an environment variable or !command for a command's output. */
-	env: Record<string, string>;
-	url: string;
-	headers: Record<string, string>;
-	/** What the server offers, in a sentence. The agent sees it. */
-	description: string;
+  name: string;
+  /** "stdio" runs a program; "http" reaches a URL over streamable HTTP. */
+  transport: 'stdio' | 'http';
+  command: string;
+  args: string[];
+  /** Values may be ${NAME} for an environment variable or !command for a command's output. */
+  env: Record<string, string>;
+  url: string;
+  headers: Record<string, string>;
+  /** What the server offers, in a sentence. The agent sees it. */
+  description: string;
 }
 
 /** An MCP server in pi's global mcp.json, with what Trivium learned the last time it connected. */
 export interface ConnectorInfo extends ConnectorInput {
-	enabled: boolean;
-	exposure: McpExposure;
-	/** Signs in through the browser: an HTTP server without an Authorization header or a pi login. */
-	oauth: boolean;
-	/** The last check's outcome; unset until Trivium has connected since it started. */
-	state?: "connected" | "needs-auth" | "failed" | "disabled";
-	/** The tools found at the last check, each with how it reaches the agent now. */
-	tools: { name: string; exposure: McpExposure }[];
-	resources: boolean;
-	error?: string;
+  enabled: boolean;
+  exposure: McpExposure;
+  /** Signs in through the browser: an HTTP server without an Authorization header or a pi login. */
+  oauth: boolean;
+  /** The last check's outcome; unset until Trivium has connected since it started. */
+  state?: 'connected' | 'needs-auth' | 'failed' | 'disabled';
+  /** The tools found at the last check, each with how it reaches the agent now. */
+  tools: {name: string; exposure: McpExposure}[];
+  resources: boolean;
+  error?: string;
 }
 
 export interface ConnectorsView {
-	/** pi's global mcp.json, which the pi CLI shares. */
-	path: string;
-	servers: ConnectorInfo[];
-	/** Entries pi skips, and why. */
-	errors: string[];
-	/** When the last check finished. */
-	checked?: number;
+  /** pi's global mcp.json, which the pi CLI shares. */
+  path: string;
+  servers: ConnectorInfo[];
+  /** Entries pi skips, and why. */
+  errors: string[];
+  /** When the last check finished. */
+  checked?: number;
 }
 
 /** A model from a built-in provider's catalog, as pi offers it now. */
 export interface PresetModel extends CustomModel {
-	/** models.json changes some of what Trivium shows of it. */
-	edited: boolean;
+  /** models.json changes some of what Trivium shows of it. */
+  edited: boolean;
 }
 
 /** The details of a catalog model Trivium can change through models.json. */
-export type PresetModelField = "name" | "contextWindow" | "maxTokens" | "images" | "reasoning";
+export type PresetModelField =
+  'name' | 'contextWindow' | 'maxTokens' | 'images' | 'reasoning';
 
 /** A built-in provider's models, which models.json can change and add to like a custom endpoint's. */
 export interface PresetProvider {
-	id: string;
-	name: string;
-	/** The base URL pi's catalog gives. */
-	defaultBaseUrl: string;
-	/** The base URL models.json puts in its place; empty when it keeps the catalog's. */
-	baseUrl: string;
-	/** The API its models speak, when Trivium can ask it for a model list. */
-	api?: CustomApi;
-	/** Catalog models, which can be changed but not removed. */
-	builtIn: PresetModel[];
-	/** IDs of catalog models turned off, which Trivium leaves out of its model picker. */
-	hidden: string[];
-	/** Models added in models.json. */
-	added: CustomModel[];
+  id: string;
+  name: string;
+  /** The base URL pi's catalog gives. */
+  defaultBaseUrl: string;
+  /** The base URL models.json puts in its place; empty when it keeps the catalog's. */
+  baseUrl: string;
+  /** The API its models speak, when Trivium can ask it for a model list. */
+  api?: CustomApi;
+  /** Catalog models, which can be changed but not removed. */
+  builtIn: PresetModel[];
+  /** IDs of catalog models turned off, which Trivium leaves out of its model picker. */
+  hidden: string[];
+  /** Models added in models.json. */
+  added: CustomModel[];
 }
 
 export interface PresetProviderChanges {
-	/** Empty to use the catalog's. */
-	baseUrl: string;
-	/**
-	 * Catalog models the user changed: the fields that changed, null to drop that change, and `reset` to drop
-	 * every change Trivium makes before applying them.
-	 */
-	edits: { id: string; reset?: boolean; fields: { [K in PresetModelField]?: CustomModel[K] | null } }[];
-	added: CustomModel[];
-	/** Catalog models to leave out of the model picker, kept in Trivium's settings: pi's catalog has no such switch. */
-	hidden: string[];
+  /** Empty to use the catalog's. */
+  baseUrl: string;
+  /**
+   * Catalog models the user changed: the fields that changed, null to drop that change, and `reset` to drop
+   * every change Trivium makes before applying them.
+   */
+  edits: {
+    id: string;
+    reset?: boolean;
+    fields: {[K in PresetModelField]?: CustomModel[K] | null};
+  }[];
+  added: CustomModel[];
+  /** Catalog models to leave out of the model picker, kept in Trivium's settings: pi's catalog has no such switch. */
+  hidden: string[];
 }
 
 export interface AppInfo {
-	version: string;
-	piVersion: string;
-	electron: string;
-	node: string;
-	agentDir: string;
-	sessionsDir: string;
-	triviumDir: string;
-	defaultModel?: string;
-	defaultThinkingLevel?: string;
+  version: string;
+  piVersion: string;
+  electron: string;
+  node: string;
+  agentDir: string;
+  sessionsDir: string;
+  triviumDir: string;
+  defaultModel?: string;
+  defaultThinkingLevel?: string;
 }
 
 /** pify memory's entry categories, written as `- [category] text`. */
-export const MEMORY_CATEGORIES = ["convention", "failure", "correction", "tool-quirk", "insight", "preference"] as const;
+export const MEMORY_CATEGORIES = [
+  'convention',
+  'failure',
+  'correction',
+  'tool-quirk',
+  'insight',
+  'preference',
+] as const;
 export type MemoryCategory = (typeof MEMORY_CATEGORIES)[number];
 
 /** A memory file: the global one, a project's, or one day's log. */
-export type MemoryTarget = { kind: "global" } | { kind: "project"; cwd: string } | { kind: "daily"; date: string };
+export type MemoryTarget =
+  | {kind: 'global'}
+  | {kind: 'project'; cwd: string}
+  | {kind: 'daily'; date: string};
 
 export interface MemoryEntry {
-	/** 0-based line in the file. */
-	line: number;
-	/** The line as it was read, without its line ending, so a change made on a stale page is refused. */
-	raw: string;
-	category?: MemoryCategory;
-	text: string;
-	/** HH:MM, for daily log entries. */
-	time?: string;
-	/** Within the part of the file that goes into each new session. */
-	loaded: boolean;
-	/** A failure or correction pify still recalls into new sessions, from a day that no longer loads. */
-	recalled?: boolean;
+  /** 0-based line in the file. */
+  line: number;
+  /** The line as it was read, without its line ending, so a change made on a stale page is refused. */
+  raw: string;
+  category?: MemoryCategory;
+  text: string;
+  /** HH:MM, for daily log entries. */
+  time?: string;
+  /** Within the part of the file that goes into each new session. */
+  loaded: boolean;
+  /** A failure or correction pify still recalls into new sessions, from a day that no longer loads. */
+  recalled?: boolean;
 }
 
 export interface MemoryFile {
-	path: string;
-	exists: boolean;
-	/** Characters pify counts against the limit: the file, trimmed. */
-	chars: number;
-	limit: number;
-	/** Whether this file goes into new sessions at all. Only today's and yesterday's logs do. */
-	loads: boolean;
-	entries: MemoryEntry[];
+  path: string;
+  exists: boolean;
+  /** Characters pify counts against the limit: the file, trimmed. */
+  chars: number;
+  limit: number;
+  /** Whether this file goes into new sessions at all. Only today's and yesterday's logs do. */
+  loads: boolean;
+  entries: MemoryEntry[];
 }
 
 export interface MemoryDay {
-	date: string;
-	file: MemoryFile;
+  date: string;
+  file: MemoryFile;
 }
 
 export interface MemoryWorkspace {
-	cwd: string;
-	name: string;
-	path: string;
-	entries: number;
-	/** The answer to "Load this project's memory?"; unset until asked. */
-	consent?: boolean;
-	git: "tracked" | "untracked" | "ignored" | "none";
+  cwd: string;
+  name: string;
+  path: string;
+  entries: number;
+  /** The answer to "Load this project's memory?"; unset until asked. */
+  consent?: boolean;
+  git: 'tracked' | 'untracked' | 'ignored' | 'none';
 }
 
 export interface MemoryOverview {
-	global: { path: string; entries: number };
-	workspaces: MemoryWorkspace[];
-	days: number;
-	deleted: number;
+  global: {path: string; entries: number};
+  workspaces: MemoryWorkspace[];
+  days: number;
+  deleted: number;
 }
 
 export interface MemoryDeletion {
-	id: string;
-	timestamp: number;
-	/** "replaced" is a whole-file snapshot, such as pify's /memory consolidate keeps. */
-	kind: "deleted" | "replaced";
-	items: { where: string; category?: MemoryCategory; text: string }[];
+  id: string;
+  timestamp: number;
+  /** "replaced" is a whole-file snapshot, such as pify's /memory consolidate keeps. */
+  kind: 'deleted' | 'replaced';
+  items: {where: string; category?: MemoryCategory; text: string}[];
 }
 
 /** An edit the store refused with a reason to show beside the field, such as a credential in the text. */
 export interface MemoryResult {
-	error?: string;
+  error?: string;
 }
 
 export type AuthPromptRequest =
-	| { id: string; type: "text" | "secret" | "manual_code"; message: string; placeholder?: string }
-	| { id: string; type: "select"; message: string; options: { id: string; label: string; description?: string }[] };
+  | {
+      id: string;
+      type: 'text' | 'secret' | 'manual_code';
+      message: string;
+      placeholder?: string;
+    }
+  | {
+      id: string;
+      type: 'select';
+      message: string;
+      options: {id: string; label: string; description?: string}[];
+    };
 
 export type LoginEvent =
-	| { type: "prompt"; prompt: AuthPromptRequest }
-	| { type: "info"; message: string; url?: string }
-	| { type: "device_code"; code: string; url: string }
-	| { type: "done"; ok: boolean; error?: string };
+  | {type: 'prompt'; prompt: AuthPromptRequest}
+  | {type: 'info'; message: string; url?: string}
+  | {type: 'device_code'; code: string; url: string}
+  | {type: 'done'; ok: boolean; error?: string};
 
 export interface SlashCommand {
-	name: string;
-	description?: string;
-	/** Shown after the name, such as "<instructions>". */
-	argumentHint?: string;
-	source: "trivium" | "extension" | "prompt" | "skill";
-	/** The command can suggest its arguments. */
-	completes: boolean;
+  name: string;
+  description?: string;
+  /** Shown after the name, such as "<instructions>". */
+  argumentHint?: string;
+  source: 'trivium' | 'extension' | 'prompt' | 'skill';
+  /** The command can suggest its arguments. */
+  completes: boolean;
 }
 
 export interface CompletionItem {
-	value: string;
-	label: string;
-	description?: string;
+  value: string;
+  label: string;
+  description?: string;
 }
 
 /** What one session's replies with one model on one day used, its subagents' replies included. */
 export interface UsageBucket {
-	/** Local date, as YYYY-MM-DD. */
-	day: string;
-	provider: string;
-	model: string;
-	responses: number;
-	input: number;
-	output: number;
-	cacheRead: number;
-	cacheWrite: number;
-	/** Dollars, from pi's price list when the reply came. */
-	cost: number;
-	/** Milliseconds to the first token, added up over the `firstTokens` replies Trivium timed. */
-	firstTokenMs: number;
-	firstTokens: number;
-	/**
-	 * Milliseconds spent writing `streamed` output tokens, over the replies pi timed: from the first token when it was
-	 * timed, else from when the request was sent.
-	 */
-	streamMs: number;
-	streamed: number;
+  /** Local date, as YYYY-MM-DD. */
+  day: string;
+  provider: string;
+  model: string;
+  responses: number;
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  /** Dollars, from pi's price list when the reply came. */
+  cost: number;
+  /** Milliseconds to the first token, added up over the `firstTokens` replies Trivium timed. */
+  firstTokenMs: number;
+  firstTokens: number;
+  /**
+   * Milliseconds spent writing `streamed` output tokens, over the replies pi timed: from the first token when it was
+   * timed, else from when the request was sent.
+   */
+  streamMs: number;
+  streamed: number;
 }
 
 export interface SessionUsage {
-	path: string;
-	title: string;
-	app: AppId;
-	cwd: string;
-	chat: boolean;
-	buckets: UsageBucket[];
+  path: string;
+  title: string;
+  app: AppId;
+  cwd: string;
+  chat: boolean;
+  buckets: UsageBucket[];
 }
 
 export interface UsageReport {
-	/** Sessions with at least one counted reply. */
-	sessions: SessionUsage[];
-	/** Providers logged in through a subscription, whose replies pi records at no cost. */
-	plans: string[];
-	/** Today's local date, as YYYY-MM-DD. */
-	today: string;
+  /** Sessions with at least one counted reply. */
+  sessions: SessionUsage[];
+  /** Providers logged in through a subscription, whose replies pi records at no cost. */
+  plans: string[];
+  /** Today's local date, as YYYY-MM-DD. */
+  today: string;
 }
 
 export interface TriviumApi {
-	setWorkMode(path: string, mode: import("./work-modes.ts").WorkModeId): Promise<void>;
-	setWindowIcon(app: AppId): Promise<void>;
-	setWindowChrome(color: string): Promise<void>;
-	windowMinimize(): Promise<void>;
-	/** Maximizes the window, or restores it when already maximized. Resolves to the resulting state. */
-	windowToggleMaximize(): Promise<boolean>;
-	windowClose(): Promise<void>;
-	windowIsMaximized(): Promise<boolean>;
-	onWindowMaximized(listener: (maximized: boolean) => void): () => void;
-	listSessions(): Promise<SessionSummary[]>;
-	listModels(): Promise<ModelOption[]>;
-	profiles(): Promise<AppProfileInfo[]>;
-	recentProjects(): Promise<string[]>;
-	pickFolder(): Promise<string | undefined>;
-	/** The branch a project folder's repository has checked out ("" when detached), or null when it is in none. */
-	projectBranch(cwd: string): Promise<string | null>;
-	openSession(path: string): Promise<SessionView>;
-	/** Says which sessions are on screen: one, or both halves of a split. */
-	setVisible(paths: string[]): Promise<void>;
-	newSession(input: NewSessionInput): Promise<SessionView>;
-	/** Sends a new version of a run's message, in place of it and the replies that followed. Undefined when an extension refused. */
-	editMessage(path: string, run: number, text: string): Promise<EditResult | undefined>;
-	/** Copies the conversation before one of a session's runs into a new session, with that run's message to edit. */
-	fork(path: string, run: number): Promise<{ view: SessionView; draft: Draft } | undefined>;
-	/** Moves session files to the Trash. Returns the paths that were deleted. */
-	deleteSessions(paths: string[]): Promise<string[]>;
-	/** Moves sessions to the Archived panel, or back to the sidebar. Returns the paths that moved. */
-	archiveSessions(paths: string[], archived: boolean): Promise<string[]>;
-	/**
-	 * Resolves once the message has an outcome, not when its run ends. Rejects when pi refused it, and the message and
-	 * its attachments are still the caller's, as they are when it was stopped.
-	 */
-	send(path: string, text: string, mode: "prompt" | "steer" | "followUp", attachments?: string[]): Promise<SendResult>;
-	/** Shows the file picker and prepares what was chosen. */
-	pickAttachments(): Promise<AttachmentInfo[]>;
-	attachPaths(paths: string[]): Promise<AttachmentInfo[]>;
-	attachImageData(name: string, mimeType: string, base64: string): Promise<AttachmentInfo>;
-	dropAttachments(ids: string[]): Promise<void>;
-	/** The file path behind a dropped File, or "" when it has none. Synchronous; runs in the preload. */
-	pathForFile(file: File): string;
-	answerTrust(id: string, choice: TrustChoice): Promise<void>;
-	abort(path: string): Promise<void>;
-	commands(path: string): Promise<SlashCommand[]>;
-	/** Argument suggestions for `/name prefix`, or an empty list. */
-	completeCommand(path: string, name: string, prefix: string): Promise<CompletionItem[]>;
-	setModel(path: string, modelKey: string, thinkingLevel: string): Promise<void>;
-	answerDialog(id: string, answer: DialogAnswer): Promise<void>;
-	/** Accepts changes; all files when `files` is omitted. */
-	keepChanges(path: string, files?: string[]): Promise<FileChange[]>;
-	/**
-	 * Restores files to their state before the agent touched them. With `files` omitted, all of them but the ones that
-	 * may hold the user's own edits (`uncertain`), which are reverted only when named.
-	 */
-	revertChanges(path: string, files?: string[]): Promise<FileChange[]>;
-	/** The branch and changed files of the repository a Code session works in, or null when it is in none. */
-	gitStatus(path: string): Promise<GitStatus | null>;
-	/** One changed file's diff, as the session's latest git status lists it. */
-	gitDiff(path: string, file: Pick<GitFile, "rel" | "area">): Promise<GitDiff>;
-	/** The newest `limit` commits of the repository a Code session works in, on every branch. */
-	gitHistory(path: string, limit: number): Promise<GitHistory>;
-	/** A commit's message and the files it changed. */
-	gitCommit(path: string, id: string): Promise<GitCommitDetail>;
-	/** What a commit changed in one file. */
-	gitCommitDiff(path: string, id: string, file: Pick<GitCommitFile, "rel" | "from">): Promise<GitDiff>;
-	/** Stages, commits, pushes and the rest, in the repository a Code session works in; resolves with its git status after. */
-	gitAction(path: string, action: GitAction): Promise<GitStatus | null>;
-	/** A commit message for what is staged, or for every change when nothing is, written by the session's model. */
-	gitDraftMessage(path: string): Promise<string>;
-	/** A file's text as a commit had it. */
-	gitFileAt(path: string, id: string, rel: string): Promise<ProjectFile>;
-	/** The files of a Code session's project folder; with `ignored`, also what git ignores. */
-	projectFiles(path: string, ignored: boolean): Promise<ProjectTree>;
-	/** The text of a file in a Code session's project folder, by its path relative to it. */
-	projectFile(path: string, rel: string): Promise<ProjectFile>;
-	openInEditor(file: string, line?: number): Promise<void>;
-	/** The services every session's commands left running, by session path. */
-	services(): Promise<Record<string, ServiceInfo[]>>;
-	/** Ends a service and everything it started; fails if some of it is still running after. */
-	stopService(id: string): Promise<void>;
-	/**
-	 * A Code session's terminal, started in `cwd` when it has none, or when its shell has exited and `restart` is set.
-	 * Its latest output comes with it, to draw before what `onTerminal` sends next.
-	 */
-	terminalOpen(session: string, cwd: string, cols: number, rows: number, restart?: boolean): Promise<TerminalSnapshot>;
-	/** Types into a session's terminal. */
-	terminalWrite(session: string, data: string): Promise<void>;
-	terminalResize(session: string, cols: number, rows: number): Promise<void>;
-	/** Ends a session's terminal and whatever runs in it. */
-	terminalKill(session: string): Promise<void>;
-	/** Terminals' output and exits, on a channel of their own so typing stays quick. */
-	onTerminal(listener: (event: TerminalEvent) => void): () => void;
-	/** Every page open in a Browser tab. */
-	browserTabs(): Promise<BrowserTab[]>;
-	/** Opens a page in a new Browser tab of a session; about:blank when no address is given. */
-	browserOpen(session: string, url?: string): Promise<BrowserTab>;
-	/** Hands main the page a Browser tab's webview shows, once it is ready, so it can load and drive it. */
-	browserAttach(id: string, webContentsId: number): Promise<void>;
-	/** Loads an address typed in a Browser tab. */
-	browserGo(id: string, url: string): Promise<void>;
-	browserCommand(id: string, command: "back" | "forward" | "reload" | "stop" | "devtools" | "external"): Promise<void>;
-	browserClose(id: string): Promise<void>;
-	/** Signs out of every site and forgets what the Browser tabs stored. */
-	browserClearData(): Promise<void>;
-	/** The app tasks a Code session's .vscode/tasks.json offers to launch. */
-	launchTasks(path: string): Promise<LaunchTaskList>;
-	/** Reads and checks a task for launching; resolves with what it will run, to confirm. */
-	prepareLaunch(path: string, label: string): Promise<LaunchPlan>;
-	/** Runs a confirmed plan, once. Resolves as soon as it has started; progress comes as launch events. */
-	startLaunch(id: string): Promise<void>;
-	/** Drops a plan that was not confirmed. */
-	cancelLaunch(id: string): Promise<void>;
-	launchState(): Promise<LaunchState>;
-	/** Stops a Compose project with `down`, keeping its named volumes. */
-	stopInfra(project: string): Promise<void>;
-	/** Checks a project against Docker again. */
-	checkInfra(project: string): Promise<void>;
-	/** Clears an app's exit or failure from the panel. */
-	dismissLaunch(path: string, label: string): Promise<void>;
-	/** Opens a web address in the system browser. */
-	openExternal(url: string): Promise<void>;
-	/** Opens a file with its default app. */
-	openFile(file: string): Promise<void>;
-	/** Current text of a file this session changed. */
-	readChangedFile(path: string, file: string): Promise<string>;
-	/** Opens a file in the Preview panel: one in the session's project, or one it changed. Relative paths are from the project. */
-	openReader(path: string, file: string): Promise<ReaderFile>;
-	/** Shows the file picker and opens what was chosen in the Preview panel; undefined when cancelled. */
-	pickReaderFile(path: string): Promise<ReaderFile | undefined>;
-	reloadReader(id: string): Promise<ReaderFile>;
-	/** Lets a page run its scripts, or stops it. The file comes back under a new id. */
-	setReaderScripts(id: string, on: boolean): Promise<ReaderFile>;
-	closeReader(id: string): Promise<void>;
-	/** Draws a PlantUML diagram as SVG text with the PlantUML installed on this computer. */
-	renderPlantUml(code: string): Promise<string>;
-	/** A transcript image at full size, as a data URL. */
-	imageData(path: string, id: string): Promise<string>;
-	/** Asks where to save a transcript image and writes it; false when cancelled. */
-	saveImage(path: string, id: string, name: string): Promise<boolean>;
-	/**
-	 * Asks where to save a drawn diagram and writes it: `data` is the SVG's text, or the PNG's bytes in base64.
-	 * The saved file's path, or undefined when cancelled.
-	 */
-	saveDiagram(name: string, format: "svg" | "png", data: string): Promise<string | undefined>;
-	reviewFile(path: string, file: string): Promise<FileReview>;
-	/** Accepts or rejects one change. `expect` is the change as shown, so a stale view is refused. */
-	resolveChange(
-		path: string,
-		file: string,
-		id: number,
-		action: "accept" | "reject",
-		expect: { del: string; ins: string },
-	): Promise<FileReview>;
-	getSettings(): Promise<TriviumSettings>;
-	updateSettings(patch: Partial<TriviumSettings>): Promise<TriviumSettings>;
-	appDetails(app: AppId): Promise<AppDetails>;
-	addExtension(app: AppId): Promise<AppDetails | undefined>;
-	/** Installs a pi package from npm, git or a URL for every app, then describes this app again. */
-	installPackage(app: AppId, source: string): Promise<AppDetails>;
-	/** Sets Code's permission mode from Settings, then describes this app again. */
-	setPermissionLevel(app: AppId, level: PermissionModeId): Promise<AppDetails>;
-	/** Sets Code's permission mode from the composer. Every Code session, running ones too, follows it from its next tool call. */
-	setSessionPermissions(level: PermissionModeId): Promise<PermissionSettings>;
-	reloadApp(app: AppId): Promise<string[]>;
-	/** Writes a new skill into this mode's folder, then describes this app again. */
-	createSkill(app: AppId, draft: SkillDraft): Promise<AppDetails>;
-	/** The text of one of this mode's skills. */
-	readSkill(app: AppId, path: string): Promise<string>;
-	/** Replaces the text of one of this mode's skills, then describes this app again. */
-	saveSkill(app: AppId, path: string, text: string): Promise<AppDetails>;
-	/** Asks for a skill to add: a .md file, or a .zip or .skill archive; a folder too on macOS. */
-	pickSkill(): Promise<string | undefined>;
-	/** What adding the skill at this path would add. */
-	inspectSkill(app: AppId, path: string): Promise<SkillImport>;
-	/** Copies a skill from a folder, file or archive into this mode's folder, then describes this app again. */
-	importSkill(app: AppId, path: string, replace: boolean): Promise<AppDetails>;
-	/** Copies a skill this mode can't edit, such as one a package ships, into its folder to edit there. */
-	customizeSkill(app: AppId, path: string): Promise<AppDetails>;
-	/** Shows one of this mode's skills in the system's file manager. */
-	revealSkill(app: AppId, path: string): Promise<void>;
-	/** Shows a file selected in its folder, in File Explorer or Finder. */
-	revealFile(file: string): Promise<void>;
-	/** Moves a skill in this mode's folder to the system Trash, then describes this app again. */
-	deleteSkill(app: AppId, path: string): Promise<AppDetails>;
-	/** Saves a session's conversation as Markdown, or its file as is, where the user picks. Resolves with the path. */
-	exportSession(path: string): Promise<string | undefined>;
-	copyText(text: string): Promise<void>;
-	/** Reads a subagent's session file, which must belong to the given parent session. */
-	subagentSession(parent: string, file: string): Promise<SubagentSession>;
-	/** Opens a subagent's session in a window of its own, or brings that window forward. */
-	openSubagentWindow(input: SubagentWindowInput): Promise<void>;
-	/** Stops one working subagent; the rest of its run goes on. */
-	stopSubagent(parent: string, file: string): Promise<void>;
-	/** Brings the main window forward on a session, from a subagent's window. */
-	showSession(path: string): Promise<void>;
-	providers(): Promise<ProviderInfo[]>;
-	login(providerId: string, type: "api_key" | "oauth"): Promise<void>;
-	answerLogin(id: string, value: string | undefined): Promise<void>;
-	logout(providerId: string): Promise<void>;
-	customProviders(): Promise<CustomProvider[]>;
-	/** Asks an endpoint which models it serves, with their limits and abilities where it says. */
-	fetchModels(endpoint: Pick<CustomProvider, "baseUrl" | "api" | "apiKey">): Promise<CustomModel[]>;
-	/** Writes a custom provider to models.json, replacing `previousId` when it was renamed. Resolves with them all. */
-	saveCustomProvider(provider: CustomProvider, previousId?: string): Promise<CustomProvider[]>;
-	removeCustomProvider(id: string): Promise<CustomProvider[]>;
-	presetProvider(id: string): Promise<PresetProvider>;
-	/** Asks a built-in provider which models it serves, with the credentials pi has for it. */
-	fetchPresetModels(id: string, baseUrl: string): Promise<CustomModel[]>;
-	savePresetProvider(id: string, changes: PresetProviderChanges): Promise<void>;
-	setDefaultModel(modelKey: string, thinkingLevel: string): Promise<void>;
-	/** MCP servers in pi's global mcp.json, with the last check's results. Connects to nothing. */
-	connectors(): Promise<ConnectorsView>;
-	/** Connects to every enabled server, as `pi mcp list` does, and lists their tools. */
-	checkConnectors(): Promise<ConnectorsView>;
-	/** Adds a server, or replaces `previousName`; settings the page doesn't edit are kept. */
-	saveConnector(input: ConnectorInput, previousName?: string): Promise<ConnectorsView>;
-	/** Adds the servers in pasted mcpServers JSON. `name` names a single entry pasted on its own. Resolves with the names added. */
-	importConnectors(json: string, name?: string): Promise<{ view: ConnectorsView; added: string[] }>;
-	removeConnector(name: string): Promise<ConnectorsView>;
-	setConnector(name: string, patch: { enabled?: boolean; exposure?: McpExposure }): Promise<ConnectorsView>;
-	/** Sets how one tool reaches the agent, apart from its server. */
-	setToolExposure(name: string, tool: string, exposure: McpExposure): Promise<ConnectorsView>;
-	/** Opens the server's sign-in page in the browser and waits until it is done, then checks again. */
-	signInConnector(name: string): Promise<ConnectorsView>;
-	signOutConnector(name: string): Promise<ConnectorsView>;
-	appInfo(): Promise<AppInfo>;
-	updateStatus(): Promise<UpdateStatus>;
-	/** Asks GitHub for the latest release now. Resolves with what it found. */
-	checkForUpdates(): Promise<UpdateStatus>;
-	/** Downloads the release found, puts it in place and restarts into it. */
-	installUpdate(): Promise<void>;
-	openPath(path: string): Promise<void>;
-	memoryOverview(): Promise<MemoryOverview>;
-	memoryFile(target: MemoryTarget): Promise<MemoryFile>;
-	/** Every daily log, newest first. */
-	memoryDays(): Promise<MemoryDay[]>;
-	memoryDeleted(): Promise<MemoryDeletion[]>;
-	memoryAdd(target: MemoryTarget, category: MemoryCategory | undefined, text: string): Promise<MemoryResult>;
-	memoryEdit(target: MemoryTarget, entry: Pick<MemoryEntry, "line" | "raw">, category: MemoryCategory | undefined, text: string): Promise<MemoryResult>;
-	/** Deletes an entry, keeping it in pify's recovery folder. Resolves with the recovery id. */
-	memoryDelete(target: MemoryTarget, entry: Pick<MemoryEntry, "line" | "raw">): Promise<string>;
-	memoryMoveToTop(target: MemoryTarget, entry: Pick<MemoryEntry, "line" | "raw">): Promise<void>;
-	memoryRestore(id: string): Promise<void>;
-	setMemoryConsent(cwd: string, allowed: boolean): Promise<void>;
-	/** Keeps a project's memory file out of git on this computer only, through .git/info/exclude. */
-	keepMemoryLocal(cwd: string): Promise<void>;
-	/** Tokens and cost from every session on this computer. */
-	usage(): Promise<UsageReport>;
-	proxyStatus(): Promise<ProxyStatus>;
-	/** Turns the API proxy on or off. On stays on across restarts. */
-	setProxyEnabled(on: boolean): Promise<ProxyStatus>;
-	/** Changes the options given and keeps the rest. A new port or reach restarts the proxy when it runs. */
-	saveProxyOptions(patch: Partial<ProxyOptions>): Promise<ProxyStatus>;
-	/**
-	 * Adds a key, or renames `id`. A new key takes `value`, or a generated one when empty; an existing key keeps
-	 * its value unless `value` replaces it. `key` is the full key, which is shown this once. `purpose` takes effect
-	 * together with the key.
-	 */
-	saveProxyKey(id: string | undefined, name: string, value: string, purpose?: ProxyKeyPurpose): Promise<{ status: ProxyStatus; key?: string }>;
-	setProxyKeyEnabled(id: string, enabled: boolean): Promise<ProxyStatus>;
-	removeProxyKey(id: string): Promise<ProxyStatus>;
-	saveProxyAliases(aliases: ProxyAlias[]): Promise<ProxyStatus>;
-	onEvent(listener: (event: HostEvent) => void): () => void;
+  setWorkMode(
+    path: string,
+    mode: import('./work-modes.ts').WorkModeId,
+  ): Promise<void>;
+  setWindowIcon(app: AppId): Promise<void>;
+  setWindowChrome(color: string): Promise<void>;
+  windowMinimize(): Promise<void>;
+  /** Maximizes the window, or restores it when already maximized. Resolves to the resulting state. */
+  windowToggleMaximize(): Promise<boolean>;
+  windowClose(): Promise<void>;
+  windowIsMaximized(): Promise<boolean>;
+  onWindowMaximized(listener: (maximized: boolean) => void): () => void;
+  listSessions(): Promise<SessionSummary[]>;
+  listModels(): Promise<ModelOption[]>;
+  profiles(): Promise<AppProfileInfo[]>;
+  recentProjects(): Promise<string[]>;
+  pickFolder(): Promise<string | undefined>;
+  /** The branch a project folder's repository has checked out ("" when detached), or null when it is in none. */
+  projectBranch(cwd: string): Promise<string | null>;
+  openSession(path: string): Promise<SessionView>;
+  /** Says which sessions are on screen: one, or both halves of a split. */
+  setVisible(paths: string[]): Promise<void>;
+  newSession(input: NewSessionInput): Promise<SessionView>;
+  /** Sends a new version of a run's message, in place of it and the replies that followed. Undefined when an extension refused. */
+  editMessage(
+    path: string,
+    run: number,
+    text: string,
+  ): Promise<EditResult | undefined>;
+  /** Copies the conversation before one of a session's runs into a new session, with that run's message to edit. */
+  fork(
+    path: string,
+    run: number,
+  ): Promise<{view: SessionView; draft: Draft} | undefined>;
+  /** Moves session files to the Trash. Returns the paths that were deleted. */
+  deleteSessions(paths: string[]): Promise<string[]>;
+  /** Moves sessions to the Archived panel, or back to the sidebar. Returns the paths that moved. */
+  archiveSessions(paths: string[], archived: boolean): Promise<string[]>;
+  /**
+   * Resolves once the message has an outcome, not when its run ends. Rejects when pi refused it, and the message and
+   * its attachments are still the caller's, as they are when it was stopped.
+   */
+  send(
+    path: string,
+    text: string,
+    mode: 'prompt' | 'steer' | 'followUp',
+    attachments?: string[],
+  ): Promise<SendResult>;
+  /** Shows the file picker and prepares what was chosen. */
+  pickAttachments(): Promise<AttachmentInfo[]>;
+  attachPaths(paths: string[]): Promise<AttachmentInfo[]>;
+  attachImageData(
+    name: string,
+    mimeType: string,
+    base64: string,
+  ): Promise<AttachmentInfo>;
+  dropAttachments(ids: string[]): Promise<void>;
+  /** The file path behind a dropped File, or "" when it has none. Synchronous; runs in the preload. */
+  pathForFile(file: DroppedFile): string;
+  answerTrust(id: string, choice: TrustChoice): Promise<void>;
+  abort(path: string): Promise<void>;
+  commands(path: string): Promise<SlashCommand[]>;
+  /** Argument suggestions for `/name prefix`, or an empty list. */
+  completeCommand(
+    path: string,
+    name: string,
+    prefix: string,
+  ): Promise<CompletionItem[]>;
+  setModel(
+    path: string,
+    modelKey: string,
+    thinkingLevel: string,
+  ): Promise<void>;
+  answerDialog(id: string, answer: DialogAnswer): Promise<void>;
+  /** Accepts changes; all files when `files` is omitted. */
+  keepChanges(path: string, files?: string[]): Promise<FileChange[]>;
+  /**
+   * Restores files to their state before the agent touched them. With `files` omitted, all of them but the ones that
+   * may hold the user's own edits (`uncertain`), which are reverted only when named.
+   */
+  revertChanges(path: string, files?: string[]): Promise<FileChange[]>;
+  /** The branch and changed files of the repository a Code session works in, or null when it is in none. */
+  gitStatus(path: string): Promise<GitStatus | null>;
+  /** One changed file's diff, as the session's latest git status lists it. */
+  gitDiff(path: string, file: Pick<GitFile, 'rel' | 'area'>): Promise<GitDiff>;
+  /** The newest `limit` commits of the repository a Code session works in, on every branch. */
+  gitHistory(path: string, limit: number): Promise<GitHistory>;
+  /** A commit's message and the files it changed. */
+  gitCommit(path: string, id: string): Promise<GitCommitDetail>;
+  /** What a commit changed in one file. */
+  gitCommitDiff(
+    path: string,
+    id: string,
+    file: Pick<GitCommitFile, 'rel' | 'from'>,
+  ): Promise<GitDiff>;
+  /** Stages, commits, pushes and the rest, in the repository a Code session works in; resolves with its git status after. */
+  gitAction(path: string, action: GitAction): Promise<GitStatus | null>;
+  /** A commit message for what is staged, or for every change when nothing is, written by the session's model. */
+  gitDraftMessage(path: string): Promise<string>;
+  /** A file's text as a commit had it. */
+  gitFileAt(path: string, id: string, rel: string): Promise<ProjectFile>;
+  /** The files of a Code session's project folder; with `ignored`, also what git ignores. */
+  projectFiles(path: string, ignored: boolean): Promise<ProjectTree>;
+  /** The text of a file in a Code session's project folder, by its path relative to it. */
+  projectFile(path: string, rel: string): Promise<ProjectFile>;
+  openInEditor(file: string, line?: number): Promise<void>;
+  /** The services every session's commands left running, by session path. */
+  services(): Promise<Record<string, ServiceInfo[]>>;
+  /** Ends a service and everything it started; fails if some of it is still running after. */
+  stopService(id: string): Promise<void>;
+  /**
+   * A Code session's terminal, started in `cwd` when it has none, or when its shell has exited and `restart` is set.
+   * Its latest output comes with it, to draw before what `onTerminal` sends next.
+   */
+  terminalOpen(
+    session: string,
+    cwd: string,
+    cols: number,
+    rows: number,
+    restart?: boolean,
+  ): Promise<TerminalSnapshot>;
+  /** Types into a session's terminal. */
+  terminalWrite(session: string, data: string): Promise<void>;
+  terminalResize(session: string, cols: number, rows: number): Promise<void>;
+  /** Ends a session's terminal and whatever runs in it. */
+  terminalKill(session: string): Promise<void>;
+  /** Terminals' output and exits, on a channel of their own so typing stays quick. */
+  onTerminal(listener: (event: TerminalEvent) => void): () => void;
+  /** Every page open in a Browser tab. */
+  browserTabs(): Promise<BrowserTab[]>;
+  /** Opens a page in a new Browser tab of a session; about:blank when no address is given. */
+  browserOpen(session: string, url?: string): Promise<BrowserTab>;
+  /** Hands main the page a Browser tab's webview shows, once it is ready, so it can load and drive it. */
+  browserAttach(id: string, webContentsId: number): Promise<void>;
+  /** Loads an address typed in a Browser tab. */
+  browserGo(id: string, url: string): Promise<void>;
+  browserCommand(
+    id: string,
+    command: 'back' | 'forward' | 'reload' | 'stop' | 'devtools' | 'external',
+  ): Promise<void>;
+  browserClose(id: string): Promise<void>;
+  /** Signs out of every site and forgets what the Browser tabs stored. */
+  browserClearData(): Promise<void>;
+  /** The app tasks a Code session's .vscode/tasks.json offers to launch. */
+  launchTasks(path: string): Promise<LaunchTaskList>;
+  /** Reads and checks a task for launching; resolves with what it will run, to confirm. */
+  prepareLaunch(path: string, label: string): Promise<LaunchPlan>;
+  /** Runs a confirmed plan, once. Resolves as soon as it has started; progress comes as launch events. */
+  startLaunch(id: string): Promise<void>;
+  /** Drops a plan that was not confirmed. */
+  cancelLaunch(id: string): Promise<void>;
+  launchState(): Promise<LaunchState>;
+  /** Stops a Compose project with `down`, keeping its named volumes. */
+  stopInfra(project: string): Promise<void>;
+  /** Checks a project against Docker again. */
+  checkInfra(project: string): Promise<void>;
+  /** Clears an app's exit or failure from the panel. */
+  dismissLaunch(path: string, label: string): Promise<void>;
+  /** Opens a web address in the system browser. */
+  openExternal(url: string): Promise<void>;
+  /** Opens a file with its default app. */
+  openFile(file: string): Promise<void>;
+  /** Current text of a file this session changed. */
+  readChangedFile(path: string, file: string): Promise<string>;
+  /** Opens a file in the Preview panel: one in the session's project, or one it changed. Relative paths are from the project. */
+  openReader(path: string, file: string): Promise<ReaderFile>;
+  /** Shows the file picker and opens what was chosen in the Preview panel; undefined when cancelled. */
+  pickReaderFile(path: string): Promise<ReaderFile | undefined>;
+  reloadReader(id: string): Promise<ReaderFile>;
+  /** Lets a page run its scripts, or stops it. The file comes back under a new id. */
+  setReaderScripts(id: string, on: boolean): Promise<ReaderFile>;
+  closeReader(id: string): Promise<void>;
+  /** Draws a PlantUML diagram as SVG text with the PlantUML installed on this computer. */
+  renderPlantUml(code: string): Promise<string>;
+  /** A transcript image at full size, as a data URL. */
+  imageData(path: string, id: string): Promise<string>;
+  /** Asks where to save a transcript image and writes it; false when cancelled. */
+  saveImage(path: string, id: string, name: string): Promise<boolean>;
+  /**
+   * Asks where to save a drawn diagram and writes it: `data` is the SVG's text, or the PNG's bytes in base64.
+   * The saved file's path, or undefined when cancelled.
+   */
+  saveDiagram(
+    name: string,
+    format: 'svg' | 'png',
+    data: string,
+  ): Promise<string | undefined>;
+  reviewFile(path: string, file: string): Promise<FileReview>;
+  /** Accepts or rejects one change. `expect` is the change as shown, so a stale view is refused. */
+  resolveChange(
+    path: string,
+    file: string,
+    id: number,
+    action: 'accept' | 'reject',
+    expect: {del: string; ins: string},
+  ): Promise<FileReview>;
+  getSettings(): Promise<TriviumSettings>;
+  updateSettings(patch: Partial<TriviumSettings>): Promise<TriviumSettings>;
+  appDetails(app: AppId): Promise<AppDetails>;
+  addExtension(app: AppId): Promise<AppDetails | undefined>;
+  /** Installs a pi package from npm, git or a URL for every app, then describes this app again. */
+  installPackage(app: AppId, source: string): Promise<AppDetails>;
+  /** Sets Code's permission mode from Settings, then describes this app again. */
+  setPermissionLevel(app: AppId, level: PermissionModeId): Promise<AppDetails>;
+  /** Sets Code's permission mode from the composer. Every Code session, running ones too, follows it from its next tool call. */
+  setSessionPermissions(level: PermissionModeId): Promise<PermissionSettings>;
+  reloadApp(app: AppId): Promise<string[]>;
+  /** Writes a new skill into this mode's folder, then describes this app again. */
+  createSkill(app: AppId, draft: SkillDraft): Promise<AppDetails>;
+  /** The text of one of this mode's skills. */
+  readSkill(app: AppId, path: string): Promise<string>;
+  /** Replaces the text of one of this mode's skills, then describes this app again. */
+  saveSkill(app: AppId, path: string, text: string): Promise<AppDetails>;
+  /** Asks for a skill to add: a .md file, or a .zip or .skill archive; a folder too on macOS. */
+  pickSkill(): Promise<string | undefined>;
+  /** What adding the skill at this path would add. */
+  inspectSkill(app: AppId, path: string): Promise<SkillImport>;
+  /** Copies a skill from a folder, file or archive into this mode's folder, then describes this app again. */
+  importSkill(app: AppId, path: string, replace: boolean): Promise<AppDetails>;
+  /** Copies a skill this mode can't edit, such as one a package ships, into its folder to edit there. */
+  customizeSkill(app: AppId, path: string): Promise<AppDetails>;
+  /** Shows one of this mode's skills in the system's file manager. */
+  revealSkill(app: AppId, path: string): Promise<void>;
+  /** Shows a file selected in its folder, in File Explorer or Finder. */
+  revealFile(file: string): Promise<void>;
+  /** Moves a skill in this mode's folder to the system Trash, then describes this app again. */
+  deleteSkill(app: AppId, path: string): Promise<AppDetails>;
+  /** Saves a session's conversation as Markdown, or its file as is, where the user picks. Resolves with the path. */
+  exportSession(path: string): Promise<string | undefined>;
+  copyText(text: string): Promise<void>;
+  /** Reads a subagent's session file, which must belong to the given parent session. */
+  subagentSession(parent: string, file: string): Promise<SubagentSession>;
+  /** Opens a subagent's session in a window of its own, or brings that window forward. */
+  openSubagentWindow(input: SubagentWindowInput): Promise<void>;
+  /** Stops one working subagent; the rest of its run goes on. */
+  stopSubagent(parent: string, file: string): Promise<void>;
+  /** Brings the main window forward on a session, from a subagent's window. */
+  showSession(path: string): Promise<void>;
+  providers(): Promise<ProviderInfo[]>;
+  login(providerId: string, type: 'api_key' | 'oauth'): Promise<void>;
+  answerLogin(id: string, value: string | undefined): Promise<void>;
+  logout(providerId: string): Promise<void>;
+  customProviders(): Promise<CustomProvider[]>;
+  /** Asks an endpoint which models it serves, with their limits and abilities where it says. */
+  fetchModels(
+    endpoint: Pick<CustomProvider, 'baseUrl' | 'api' | 'apiKey'>,
+  ): Promise<CustomModel[]>;
+  /** Writes a custom provider to models.json, replacing `previousId` when it was renamed. Resolves with them all. */
+  saveCustomProvider(
+    provider: CustomProvider,
+    previousId?: string,
+  ): Promise<CustomProvider[]>;
+  removeCustomProvider(id: string): Promise<CustomProvider[]>;
+  presetProvider(id: string): Promise<PresetProvider>;
+  /** Asks a built-in provider which models it serves, with the credentials pi has for it. */
+  fetchPresetModels(id: string, baseUrl: string): Promise<CustomModel[]>;
+  savePresetProvider(id: string, changes: PresetProviderChanges): Promise<void>;
+  setDefaultModel(modelKey: string, thinkingLevel: string): Promise<void>;
+  /** MCP servers in pi's global mcp.json, with the last check's results. Connects to nothing. */
+  connectors(): Promise<ConnectorsView>;
+  /** Connects to every enabled server, as `pi mcp list` does, and lists their tools. */
+  checkConnectors(): Promise<ConnectorsView>;
+  /** Adds a server, or replaces `previousName`; settings the page doesn't edit are kept. */
+  saveConnector(
+    input: ConnectorInput,
+    previousName?: string,
+  ): Promise<ConnectorsView>;
+  /** Adds the servers in pasted mcpServers JSON. `name` names a single entry pasted on its own. Resolves with the names added. */
+  importConnectors(
+    json: string,
+    name?: string,
+  ): Promise<{view: ConnectorsView; added: string[]}>;
+  removeConnector(name: string): Promise<ConnectorsView>;
+  setConnector(
+    name: string,
+    patch: {enabled?: boolean; exposure?: McpExposure},
+  ): Promise<ConnectorsView>;
+  /** Sets how one tool reaches the agent, apart from its server. */
+  setToolExposure(
+    name: string,
+    tool: string,
+    exposure: McpExposure,
+  ): Promise<ConnectorsView>;
+  /** Opens the server's sign-in page in the browser and waits until it is done, then checks again. */
+  signInConnector(name: string): Promise<ConnectorsView>;
+  signOutConnector(name: string): Promise<ConnectorsView>;
+  appInfo(): Promise<AppInfo>;
+  updateStatus(): Promise<UpdateStatus>;
+  /** Asks GitHub for the latest release now. Resolves with what it found. */
+  checkForUpdates(): Promise<UpdateStatus>;
+  /** Downloads the release found, puts it in place and restarts into it. */
+  installUpdate(): Promise<void>;
+  openPath(path: string): Promise<void>;
+  memoryOverview(): Promise<MemoryOverview>;
+  memoryFile(target: MemoryTarget): Promise<MemoryFile>;
+  /** Every daily log, newest first. */
+  memoryDays(): Promise<MemoryDay[]>;
+  memoryDeleted(): Promise<MemoryDeletion[]>;
+  memoryAdd(
+    target: MemoryTarget,
+    category: MemoryCategory | undefined,
+    text: string,
+  ): Promise<MemoryResult>;
+  memoryEdit(
+    target: MemoryTarget,
+    entry: Pick<MemoryEntry, 'line' | 'raw'>,
+    category: MemoryCategory | undefined,
+    text: string,
+  ): Promise<MemoryResult>;
+  /** Deletes an entry, keeping it in pify's recovery folder. Resolves with the recovery id. */
+  memoryDelete(
+    target: MemoryTarget,
+    entry: Pick<MemoryEntry, 'line' | 'raw'>,
+  ): Promise<string>;
+  memoryMoveToTop(
+    target: MemoryTarget,
+    entry: Pick<MemoryEntry, 'line' | 'raw'>,
+  ): Promise<void>;
+  memoryRestore(id: string): Promise<void>;
+  setMemoryConsent(cwd: string, allowed: boolean): Promise<void>;
+  /** Keeps a project's memory file out of git on this computer only, through .git/info/exclude. */
+  keepMemoryLocal(cwd: string): Promise<void>;
+  /** Tokens and cost from every session on this computer. */
+  usage(): Promise<UsageReport>;
+  proxyStatus(): Promise<ProxyStatus>;
+  /** Turns the API proxy on or off. On stays on across restarts. */
+  setProxyEnabled(on: boolean): Promise<ProxyStatus>;
+  /** Changes the options given and keeps the rest. A new port or reach restarts the proxy when it runs. */
+  saveProxyOptions(patch: Partial<ProxyOptions>): Promise<ProxyStatus>;
+  /**
+   * Adds a key, or renames `id`. A new key takes `value`, or a generated one when empty; an existing key keeps
+   * its value unless `value` replaces it. `key` is the full key, which is shown this once. `purpose` takes effect
+   * together with the key.
+   */
+  saveProxyKey(
+    id: string | undefined,
+    name: string,
+    value: string,
+    purpose?: ProxyKeyPurpose,
+  ): Promise<{status: ProxyStatus; key?: string}>;
+  setProxyKeyEnabled(id: string, enabled: boolean): Promise<ProxyStatus>;
+  removeProxyKey(id: string): Promise<ProxyStatus>;
+  saveProxyAliases(aliases: ProxyAlias[]): Promise<ProxyStatus>;
+  onEvent(listener: (event: HostEvent) => void): () => void;
 }

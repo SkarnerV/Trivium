@@ -16,14 +16,13 @@ files:
   - dist/chunks/**
   - dist/index.html
   - dist/styles.css
-  - dist/xterm.css
   - dist/trivium-icon*.png
   - dist/trivium-icon*.ico
   - package.json
   - LICENSE
   # node-pty's sources and debug symbols; only lib/ and prebuilds/ are needed at runtime.
-  - "!node_modules/node-pty/{src,deps,third_party,scripts}/**"
-  - "!node_modules/node-pty/**/*.pdb"
+  - '!node_modules/node-pty/{src,deps,third_party,scripts}/**'
+  - '!node_modules/node-pty/**/*.pdb'
 mac:
   category: public.app-category.developer-tools
   icon: src/assets/trivium-icon.png

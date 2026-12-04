@@ -1,0 +1,5 @@
+/*
+ * Scrollbar styling, which Tailwind cannot express.
+ * Allowed here only: ::-webkit-scrollbar* selectors, scrollbar-* properties.
+ * Day 1: the rules still live in legacy.css; move them here when touched.
+ */

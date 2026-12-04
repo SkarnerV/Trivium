@@ -1,0 +1,157 @@
+{
+  "extends": "stylelint-config-standard",
+  "plugins": ["stylelint-declaration-strict-value"],
+  "ignoreFiles": [
+    "src/renderer/styles/generated/tokens.css",
+    "src/renderer/styles/legacy.css"
+  ],
+  "rules": {
+    "at-rule-disallowed-list": ["apply"],
+    "color-no-hex": true,
+    "function-disallowed-list": ["rgb", "rgba", "hsl", "hsla"],
+    "declaration-no-important": true,
+    "scale-unlimited/declaration-strict-value": [
+      ["color", "background-color", "border-color", "z-index"],
+      {
+        "ignoreValues": ["transparent", "currentColor", "inherit", "auto"]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["src/renderer/styles/platform/app-region.css"],
+      "rules": {
+        "selector-disallowed-list": [
+          "/^(?!\\.app-region-(?:drag|no-drag)$).+$/",
+          {
+            "splitList": true,
+            "ignore": []
+          }
+        ],
+        "property-allowed-list": ["-webkit-app-region"],
+        "at-rule-allowed-list": []
+      }
+    },
+    {
+      "files": ["src/renderer/styles/platform/scrollbar.css"],
+      "rules": {
+        "selector-disallowed-list": [
+          "/^(?!(?:[\\w.#-]+)?::-webkit-scrollbar(?:-[\\w-]+)?(?:\\:[\\w-]+)?$).+$/",
+          {
+            "splitList": true,
+            "ignore": []
+          }
+        ],
+        "property-allowed-list": [
+          "scrollbar-width",
+          "scrollbar-color",
+          "width",
+          "height",
+          "background-color",
+          "border-radius"
+        ],
+        "at-rule-allowed-list": []
+      }
+    },
+    {
+      "files": ["src/renderer/styles/platform/xterm.css"],
+      "rules": {
+        "selector-disallowed-list": [
+          "/^(?!\\.xterm(?=[\\s.:\\[>#~-]|$)).+$/",
+          {
+            "splitList": true,
+            "ignore": []
+          }
+        ],
+        "property-allowed-list": [
+          "color",
+          "background-color",
+          "font-family",
+          "font-size",
+          "line-height",
+          "width",
+          "height",
+          "padding",
+          "overflow",
+          "opacity"
+        ],
+        "at-rule-allowed-list": []
+      }
+    },
+    {
+      "files": ["src/renderer/styles/platform/motion.css"],
+      "rules": {
+        "selector-disallowed-list": [
+          "/^(?!::view-transition-(?:old|new|group|image-pair)\\().+$/",
+          {
+            "splitList": true,
+            "ignore": ["keyframe-selectors"]
+          }
+        ],
+        "property-allowed-list": [
+          "animation",
+          "animation-duration",
+          "animation-name",
+          "animation-timing-function",
+          "transform",
+          "opacity",
+          "transition",
+          "transition-duration"
+        ],
+        "at-rule-allowed-list": ["keyframes", "media"],
+        "media-feature-name-allowed-list": ["prefers-reduced-motion"],
+        "media-feature-name-value-allowed-list": {
+          "prefers-reduced-motion": ["reduce", "no-preference"]
+        }
+      }
+    },
+    {
+      "files": ["src/renderer/styles/platform/content.css"],
+      "rules": {
+        "selector-disallowed-list": [
+          "/^(?!\\.content-prose(?=[\\s.:\\[>#~]|$)).+$/",
+          {
+            "splitList": true,
+            "ignore": []
+          }
+        ],
+        "property-allowed-list": [
+          "color",
+          "background-color",
+          "font-family",
+          "font-size",
+          "font-weight",
+          "line-height",
+          "margin",
+          "padding",
+          "white-space",
+          "overflow-wrap",
+          "text-decoration",
+          "list-style",
+          "border",
+          "border-color",
+          "border-radius"
+        ],
+        "at-rule-allowed-list": []
+      }
+    },
+    {
+      "files": [
+        "src/renderer/styles/app.css",
+        "src/renderer/styles/tailwind.css"
+      ],
+      "rules": {
+        "at-rule-no-unknown": [
+          true,
+          {
+            "ignoreAtRules": ["source", "custom-variant"]
+          }
+        ],
+        "at-rule-allowed-list": ["layer", "import", "source", "custom-variant"],
+        "selector-disallowed-list": ["/.+/"],
+        "property-allowed-list": [],
+        "import-notation": "string"
+      }
+    }
+  ]
+}

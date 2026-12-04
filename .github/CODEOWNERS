@@ -1,0 +1,12 @@
+/.github/ @SkarnerV
+/.husky/ @SkarnerV
+/tsconfig*.json @SkarnerV
+/eslint.config.mjs @SkarnerV
+/eslint-suppressions.json @SkarnerV
+/.prettierrc.json @SkarnerV
+/.prettierignore @SkarnerV
+/.stylelintrc.json @SkarnerV
+/design/tokens/ @SkarnerV
+/scripts/standards/ @SkarnerV
+/package.json @SkarnerV
+/package-lock.json @SkarnerV

@@ -14,5 +14,6 @@
   "endOfLine": "lf",
   "plugins": ["prettier-plugin-tailwindcss"],
   "tailwindStylesheet": "./src/renderer/styles/tailwind.css",
-  "tailwindFunctions": ["cva", "cx"]
+  "tailwindFunctions": ["cva", "cx"],
+  "tailwindPreserveWhitespace": true
 }

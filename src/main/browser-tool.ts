@@ -5,7 +5,12 @@ import type {
 import {Type} from 'typebox';
 import type {BrowserTab} from '../shared/protocol.ts';
 import type {BrowserManager} from './browser.ts';
-import {describeSnapshot} from './browser-snapshot.ts';
+import {matchesSite, type CredentialStore} from './credentials.ts';
+import {
+  describeSnapshot,
+  type PageSnapshot,
+  type SnapNode,
+} from './browser-snapshot.ts';
 
 /** How much of a page the tool shows after an action, and when asked for a snapshot. */
 const AFTER_ACTION = 12_000;
@@ -227,9 +232,45 @@ export async function runBrowserAction(
   browser: BrowserManager,
   session: string,
   params: Params,
-  options: {images: boolean; signal?: AbortSignal},
+  options: {
+    images: boolean;
+    signal?: AbortSignal;
+    credentials?: CredentialStore;
+  },
+): Promise<Content[]> {
+  const credentials = options.credentials;
+  if (!credentials) {
+    return runAction(browser, session, params, options);
+  }
+  // What a page shows, its console and network, and a script's result can all hold a value typed from a sign-in.
+  try {
+    const content = await runAction(browser, session, params, options);
+    return content.map(part =>
+      part.type === 'text'
+        ? {type: 'text', text: credentials.redact(part.text)}
+        : part,
+    );
+  } catch (error) {
+    throw new Error(
+      credentials.redact(
+        error instanceof Error ? error.message : String(error),
+      ),
+    );
+  }
+}
+
+async function runAction(
+  browser: BrowserManager,
+  session: string,
+  params: Params,
+  options: {
+    images: boolean;
+    signal?: AbortSignal;
+    credentials?: CredentialStore;
+  },
 ): Promise<Content[]> {
   const {action, signal} = {...params, signal: options.signal};
+  const credentials = options.credentials;
   if (action === 'tabs') {
     const tabs = browser.tabsOf(session);
     const current = browser.agentTab(session)?.id;
@@ -252,6 +293,7 @@ export async function runBrowserAction(
     try {
       return await withPage(
         browser,
+        credentials,
         opened.id,
         opened.error
           ? `Opened tab ${opened.id}, but the page didn't load: ${opened.error}`
@@ -309,6 +351,7 @@ export async function runBrowserAction(
         );
         return withPage(
           browser,
+          credentials,
           id,
           failed
             ? `Couldn't load ${params.url}: ${failed}`
@@ -321,6 +364,7 @@ export async function runBrowserAction(
         await browser.history(id, action, signal);
         return withPage(
           browser,
+          credentials,
           id,
           action === 'reload' ? 'Reloaded.' : `Went ${action}.`,
         );
@@ -359,7 +403,7 @@ export async function runBrowserAction(
           {double: params.double, button: params.button},
         );
         await browser.settle(id, signal);
-        return withPage(browser, id, `Clicked ${what}.`);
+        return withPage(browser, credentials, id, `Clicked ${what}.`);
       }
       case 'hover': {
         const what = await browser.hover(
@@ -367,28 +411,37 @@ export async function runBrowserAction(
           need(target(params), 'a ref, or x and y'),
         );
         await browser.settle(id, signal);
-        return withPage(browser, id, `Hovered over ${what}.`);
+        return withPage(browser, credentials, id, `Hovered over ${what}.`);
       }
       case 'type': {
         // Empty text empties the field.
         if (params.text === undefined)
           throw new Error('This action needs text.');
         const text = params.text;
-        await browser.type(id, need(params.ref, 'the ref of a field'), text, {
+        const ref = need(params.ref, 'the ref of a field');
+        const key = credentialKey(text);
+        if (key !== undefined) {
+          return typeCredential(browser, credentials, tab.url, id, ref, key, {
+            submit: Boolean(params.submit),
+            signal,
+          });
+        }
+        await browser.type(id, ref, text, {
           clear: params.clear !== false,
           submit: Boolean(params.submit),
         });
         await browser.settle(id, signal);
         return withPage(
           browser,
+          credentials,
           id,
-          `Typed into ${params.ref}${params.submit ? ' and pressed Enter' : ''}.`,
+          `Typed into ${ref}${params.submit ? ' and pressed Enter' : ''}.`,
         );
       }
       case 'press':
         await browser.press(id, need(params.key, 'a key'));
         await browser.settle(id, signal);
-        return withPage(browser, id, `Pressed ${params.key}.`);
+        return withPage(browser, credentials, id, `Pressed ${params.key}.`);
       case 'select': {
         const chosen = await browser.select(
           id,
@@ -398,6 +451,7 @@ export async function runBrowserAction(
         await browser.settle(id, signal);
         return withPage(
           browser,
+          credentials,
           id,
           `Chose ${chosen.map(value => `"${value}"`).join(', ') || 'nothing'} in ${params.ref}.`,
         );
@@ -410,7 +464,12 @@ export async function runBrowserAction(
         const dy =
           direction === 'up' ? -amount : direction === 'down' ? amount : 0;
         await browser.scroll(id, target(params), dx, dy);
-        return withPage(browser, id, `Scrolled ${direction} ${amount}px.`);
+        return withPage(
+          browser,
+          credentials,
+          id,
+          `Scrolled ${direction} ${amount}px.`,
+        );
       }
       case 'wait_for': {
         if (params.text === undefined && params.gone === undefined)
@@ -432,7 +491,7 @@ export async function runBrowserAction(
           throw new Error(
             `Waited ${seconds}s for ${wanted}, but it didn't happen.`,
           );
-        return withPage(browser, id, `Waited for ${wanted}.`);
+        return withPage(browser, credentials, id, `Waited for ${wanted}.`);
       }
       case 'evaluate':
         return [
@@ -462,6 +521,7 @@ export async function runBrowserAction(
         await browser.resize(id, size);
         return withPage(
           browser,
+          credentials,
           id,
           size
             ? `The page is laid out at ${size.width}×${size.height} now.`
@@ -482,9 +542,90 @@ function clip(text: string, limit: number): string {
     : text;
 }
 
+/** A saved sign-in's value, asked for as the whole text of a `type` action. */
+const CREDENTIAL = /^\{\{credential:([^{}]+)\}\}$/;
+
+/** The key a `type` action's text asks for, or undefined for text to type as it is. */
+export function credentialKey(text: string): string | undefined {
+  const key = CREDENTIAL.exec(text)?.[1]?.trim();
+  if (key !== undefined) {
+    return key;
+  }
+  if (text.includes('{{credential:')) {
+    throw new Error(
+      'A saved sign-in goes in on its own: give {{credential:KEY}} as the whole text.',
+    );
+  }
+  return undefined;
+}
+
+/** Types a saved sign-in's value, read again first so a change made elsewhere applies, and never shows it. */
+async function typeCredential(
+  browser: BrowserManager,
+  credentials: CredentialStore | undefined,
+  url: string,
+  id: string,
+  ref: string,
+  key: string,
+  options: {submit: boolean; signal?: AbortSignal},
+): Promise<Content[]> {
+  await credentials?.refresh();
+  const field = credentials
+    ?.fieldsFor(url)
+    .find(candidate => candidate.key === key);
+  const value = field && credentials?.value(field.variable);
+  if (!field || !value) {
+    throw new Error(
+      `The user saved no ${key} for this page. Ask them to sign in in the Browser tab, or to add it in Settings → Code.`,
+    );
+  }
+  await browser.typeSecret(id, ref, value, {
+    allowed: page => matchesSite(page, field.site),
+    secret: field.secret,
+    submit: options.submit,
+  });
+  await browser.settle(id, options.signal);
+  return withPage(
+    browser,
+    credentials,
+    id,
+    `Typed the saved ${key} into ${ref}${options.submit ? ' and pressed Enter' : ''}.`,
+  );
+}
+
+/**
+ * On a sign-in form of a site the user saved, names the keys it can fill and how; nowhere else, so pages that need no
+ * sign-in, which are most, cost nothing.
+ */
+function signInNote(
+  credentials: CredentialStore | undefined,
+  page: PageSnapshot,
+): string {
+  if (!credentials || !hasSignInField(page.tree)) {
+    return '';
+  }
+  const fields = credentials.fieldsFor(page.url);
+  if (fields.length === 0) {
+    return '';
+  }
+  const keys = fields
+    .map(field => (field.secret ? `${field.key} (secret)` : field.key))
+    .join(', ');
+  return `
+
+Saved sign-in: ${keys}. To fill a field, type {{credential:KEY}} as its whole text; you never see the value.`;
+}
+
+function hasSignInField(nodes: SnapNode[]): boolean {
+  return nodes.some(
+    node => node.signIn === true || hasSignInField(node.children ?? []),
+  );
+}
+
 /** What an action did, then the page as it is now. */
 async function withPage(
   browser: BrowserManager,
+  credentials: CredentialStore | undefined,
   id: string,
   said: string,
 ): Promise<Content[]> {
@@ -493,7 +634,7 @@ async function withPage(
     return [
       {
         type: 'text',
-        text: `${said}\n\n${describeSnapshot(page, AFTER_ACTION)}`,
+        text: `${said}\n\n${describeSnapshot(page, AFTER_ACTION)}${signInNote(credentials, page)}`,
       },
     ];
   } catch (error) {
@@ -513,6 +654,7 @@ async function withPage(
 export function browserTool(
   browser: () => BrowserManager | undefined,
   sessionPath: () => string,
+  credentials?: CredentialStore,
 ) {
   return (pi: ExtensionAPI) => {
     const tool: ToolDefinition<typeof parameters> = {
@@ -540,7 +682,7 @@ export function browserTool(
           manager,
           sessionPath(),
           params as Params,
-          {images, signal},
+          {images, signal, credentials},
         );
         return {content, details: undefined};
       },

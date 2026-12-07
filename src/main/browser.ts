@@ -679,6 +679,35 @@ export class BrowserManager {
     if (options.submit) await this.press(id, 'Enter');
   }
 
+  /**
+   * Types a saved sign-in's value into a field, checking first, against the page as it is now, that the page is one
+   * the sign-in is for and, for a secret, that the field hides what it holds.
+   */
+  async typeSecret(
+    id: string,
+    ref: string,
+    text: string,
+    options: {
+      allowed: (url: string) => boolean;
+      secret: boolean;
+      submit: boolean;
+    },
+  ): Promise<void> {
+    const tab = this.tab(id);
+    if (!options.allowed((await this.ready(tab)).getURL())) {
+      throw new Error("The page's address changed, so nothing was filled in.");
+    }
+    if (
+      options.secret &&
+      (await this.page<string>(tab, 'inputType', ref)) !== 'password'
+    ) {
+      throw new Error(
+        `A secret goes only into a password field, and ${ref} isn't one.`,
+      );
+    }
+    await this.type(id, ref, text, {clear: true, submit: options.submit});
+  }
+
   /** Presses a key or a combination such as Control+A, holding its modifiers down around it. */
   async press(id: string, combo: string): Promise<void> {
     const tab = this.tab(id);

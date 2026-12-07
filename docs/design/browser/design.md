@@ -71,6 +71,49 @@ it the same way while a dialog is open.
 - **New tab:** a Browser tile (a new page when none is open), and a typed address offers Preview (as before) and
   Browser. A full address such as `https://example.com` offers Browser only.
 
+## Saved sign-ins
+
+`src/main/credentials.ts` holds them; Settings → Code lists them (`CredentialsGroup.tsx`).
+
+- **A site is matched by domain or by regular expression.** `example.com` covers itself and its subdomains, on a dot
+  boundary; `localhost:5173` covers that host and port. A regular expression is tested against the whole address.
+  Either way the page must be https, or http on this computer.
+- **A site has any number of fields**, each a key (`username`, `tenant`, `otp_secret`), the name of the environment
+  variable holding its value, and whether it is secret. Settings saves the names, never a value. When several sites
+  match a page, regex sites come first, then domains, the longest first; each key is filled from the first site that
+  has a value for it.
+- **The values live in environment variables.** Trivium takes each one out of its own environment when it starts, or
+  when a site names it, so no shell, terminal or process it starts can print it. On Windows it also reads the user's
+  and the computer's saved variables again before each fill and when Settings opens, so a change made elsewhere
+  applies without a restart; the user's win over the computer's, as in Windows.
+- **An existing variable works as it is.** Name it and Settings shows its value. Because Trivium then hides it from
+  its terminals, and a change saved here reaches every program, Settings says so under a field whose variable already
+  held a value before a site named it. A variable stays hidden after its site is deleted, until Trivium restarts.
+- **Variables programs need can't hold a sign-in.** `PATH`, `HOME`, `USERPROFILE`, `USERNAME`, `TEMP` and the like
+  (`RESERVED` in `src/shared/credentials.ts`, in any case) would break every terminal once taken out of the
+  environment, or hide the user's own name in every path the agent reads. Settings refuses them, and the store
+  ignores them even if the settings file names one.
+- **Settings edits the user's variables only.** Saving writes a value to the user's environment through Windows
+  PowerShell, passing it on standard input, never as an argument. A system variable is set for every account on the
+  computer, so Settings shows it read-only and never writes a user variable over it. Elsewhere there is no one place
+  that saves variables, so Settings shows the values Trivium started with, read-only.
+- **The model never sees a value, and learns of sign-ins only when it needs one.** Most work needs no sign-in, so
+  the tool's definition says nothing about them. Only when a page of a saved site shows a sign-in field (a password,
+  an email, or an input marked for a username) does the tool add one line after the page, about 25 tokens, naming the
+  keys and the placeholder `{{credential:KEY}}`. Given as the whole text of a `type` action, main types the value.
+  Every text the tool returns, errors too, has every value Trivium has read replaced with `[credential]`.
+- **A value goes only to its own site.** The address is checked again just before typing, and a secret goes only into
+  a password field.
+- **Only the user says which site gets a value.** Trivium's settings file holds the sites, so the gate refuses the
+  agent's edits to it, and shell commands naming it that do more than read, in every mode. A page can't talk the agent
+  into adding a site of its own.
+- **The gate asks before the first value is typed** in Ask and Edits; "Allow for this session" covers the rest.
+
+What it doesn't stop: an agent with the shell can still read the user's saved environment from the registry or a
+shell profile, or change the settings file from a script that doesn't name it (the gate asks about commands in Ask
+mode, and Trivium reads the file only when it starts), and a screenshot shows whatever the page shows, a username
+included.
+
 ## Not in this version
 
 - Your own Playwright tests against this browser. It would take a remote-debugging port, which exposes Trivium.

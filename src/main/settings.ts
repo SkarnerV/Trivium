@@ -21,6 +21,7 @@ const DEFAULTS: TriviumSettings = {
   apps: {code: emptyApp(), research: emptyApp(), write: emptyApp()},
   hiddenModels: [],
   archivedSessions: [],
+  credentials: [],
 };
 
 /** The app's own preferences in ~/.trivium/settings.json. pi's settings stay in ~/.pi/agent. */

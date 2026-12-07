@@ -99,6 +99,12 @@ const api: TriviumApi = {
   resolveChange: call('resolveChange') as TriviumApi['resolveChange'],
   getSettings: call('getSettings') as TriviumApi['getSettings'],
   updateSettings: call('updateSettings') as TriviumApi['updateSettings'],
+  credentialVariables: call(
+    'credentialVariables',
+  ) as TriviumApi['credentialVariables'],
+  setCredentialValues: call(
+    'setCredentialValues',
+  ) as TriviumApi['setCredentialValues'],
   appDetails: call('appDetails') as TriviumApi['appDetails'],
   addExtension: call('addExtension') as TriviumApi['addExtension'],
   installPackage: call('installPackage') as TriviumApi['installPackage'],

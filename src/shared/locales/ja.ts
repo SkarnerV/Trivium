@@ -2170,4 +2170,66 @@ export default {
   '1 page open': '1 ページを開いています',
   '{n} pages open': '{n} ページを開いています',
   'Open {address} in Browser': '{address} を「ブラウザー」で開く',
+  'Let the agent fill in your saved sign-in for this page?':
+    'このページに保存したサインイン情報をエージェントに入力させますか？',
+  '{keys} · {n} not set': '{keys} · {n} 個が未設定',
+  '{keys} · all set': '{keys} · すべて設定済み',
+  'Delete the sign-in for {site}?': '{site} のサインインを削除しますか？',
+  'Its environment variables stay as they are.': '環境変数はそのまま残ります。',
+  'Delete site': 'サイトを削除',
+  'Browser sign-ins': 'ブラウザーのサインイン',
+  'The agent fills these into pages in the Browser tab that match the site. Trivium keeps each value in an environment variable and never shows it to the model.':
+    'エージェントは、「ブラウザー」タブでサイトに一致するページにこれらを入力します。Trivium は各値を環境変数に保持し、モデルには一切見せません。',
+  'Add site': 'サイトを追加',
+  'No sites yet. Add one to let the agent sign in for you.':
+    'サイトはまだありません。追加すると、エージェントが代わりにサインインできます。',
+  'Saving writes each value to your user environment variables. Trivium reads them again before it fills a page, so a change you make elsewhere applies without a restart.':
+    '保存すると、各値をユーザー環境変数に書き込みます。Trivium はページに入力する前に読み直すので、ほかの場所での変更も再起動なしで反映されます。',
+  "Trivium can't save environment variables on this system. Set them where your shell reads them, then restart Trivium.":
+    'このシステムでは Trivium は環境変数を保存できません。シェルが読み込む場所で設定してから、Trivium を再起動してください。',
+  '{name} is a system variable, set for everyone on this computer, so Trivium leaves it as it is.':
+    '{name} はこのコンピューターのすべてのユーザーに設定されたシステム変数なので、Trivium は変更しません。',
+  'Regex': '正規表現',
+  'Domain': 'ドメイン',
+  'Enter a host such as example.com, without https:// or a path.':
+    'example.com のようなホストを、https:// やパスを付けずに入力してください。',
+  "This isn't a regular expression yet.": 'まだ正しい正規表現ではありません。',
+  'Another site already uses this.': 'ほかのサイトがすでにこれを使っています。',
+  'Match pages by': 'ページの照合方法',
+  'Regular expression': '正規表現',
+  'Try an address': 'アドレスで試す',
+  "Can't try it yet": 'まだ試せません',
+  'Matches': '一致します',
+  "Doesn't match": '一致しません',
+  'Tested against the whole address. Only https pages, or http on this computer, ever get a value.':
+    'アドレス全体で照合します。値が入力されるのは https のページか、このコンピューター上の http のページだけです。',
+  'Covers the site and its subdomains, such as app.example.com. Add a port, as in localhost:5173, for that port only.':
+    'サイトとそのサブドメイン（app.example.com など）が対象です。localhost:5173 のようにポートを付けると、そのポートだけが対象になります。',
+  'Variable': '変数',
+  'Value': '値',
+  'Secret': 'シークレット',
+  'Add field': 'フィールドを追加',
+  'A secret goes only into a password field.':
+    'シークレットはパスワード欄にだけ入力されます。',
+  'A system variable is set for everyone on this computer. Change it in Windows settings.':
+    'システム変数はこのコンピューターのすべてのユーザーに設定されています。Windows の設定で変更してください。',
+  'this field': 'このフィールド',
+  'Use letters, digits and underscores, not starting with a digit.':
+    '英字、数字、アンダースコアを使い、数字で始めないでください。',
+  'Set for everyone on this computer':
+    'このコンピューターのすべてのユーザーに設定',
+  'Value of {name}, a system variable': '{name} の値（システム変数）',
+  'Value of {name}': '{name} の値',
+  'Hide value': '値を隠す',
+  'Show value': '値を表示',
+  '{key} is secret': '{key} はシークレット',
+  'Remove {key}': '{key} を削除',
+  '{key} is already a key of this site. Each key names one thing the agent can fill in.':
+    '{key} はすでにこのサイトのキーです。各キーは、エージェントが入力できる項目を 1 つずつ表します。',
+  "Programs need {name} to run, so it can't hold a sign-in. Name a variable of your own.":
+    '{name} はプログラムの実行に必要なため、サインイン情報には使えません。自分用の変数名を付けてください。',
+  "{name} already exists, so other programs may use it. Once saved, Trivium's terminals no longer see it, and a value changed here changes for them too.":
+    '{name} はすでに存在するため、ほかのプログラムが使っている可能性があります。保存すると Trivium のターミナルからは見えなくなり、ここで値を変更するとそれらのプログラムにも反映されます。',
+  "{name} already exists, so other programs may use it. Once saved, Trivium's terminals no longer see it.":
+    '{name} はすでに存在するため、ほかのプログラムが使っている可能性があります。保存すると Trivium のターミナルからは見えなくなります。',
 } satisfies Record<string, string>;

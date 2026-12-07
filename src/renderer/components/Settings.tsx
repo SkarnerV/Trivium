@@ -100,6 +100,7 @@ import {
 } from '../../shared/i18n.ts';
 import {AddExtensionDialog} from './AddExtensionDialog.tsx';
 import {ConnectorDialog} from './ConnectorDialog.tsx';
+import {CredentialsGroup} from './CredentialsGroup.tsx';
 import {CustomProviderDialog} from './CustomProviderDialog.tsx';
 import {Dropdown, type DropdownOption} from './Dropdown.tsx';
 import {LoginDialog} from './LoginDialog.tsx';
@@ -2137,6 +2138,8 @@ function AppPage({app}: {app: AppId}) {
           }}
         />
       )}
+
+      {app === 'code' && <CredentialsGroup Frame={Group} />}
 
       {app === 'code' && (
         <Group

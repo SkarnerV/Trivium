@@ -120,6 +120,7 @@ import {WorkModeIndex, workModeExtension} from './work-modes.ts';
 import {launchTool, type LaunchToolHost} from './launch-tool.ts';
 import {browserTool} from './browser-tool.ts';
 import type {BrowserManager} from './browser.ts';
+import type {CredentialStore} from './credentials.ts';
 import {writerLock, writerOf} from './writer-lock.ts';
 import {isWorkMode, type WorkModeId} from '../shared/work-modes.ts';
 import {packageName} from '../shared/packages.ts';
@@ -348,6 +349,7 @@ export class SessionHost {
   private onDeleted?: (path: string) => void;
   private launchTool?: LaunchToolHost;
   private browser?: () => BrowserManager;
+  private readonly credentials?: CredentialStore;
   /** Sessions being loaded, so that opening one twice loads it once. */
   private loading = new Map<string, Promise<Live>>();
   private deleting = new Set<string>();
@@ -405,9 +407,12 @@ export class SessionHost {
     launchTool?: LaunchToolHost;
     /** The Browser tabs, for the agent's browser tool in Code sessions. */
     browser?: () => BrowserManager;
+    /** The sign-ins the browser tool fills in, never showing their values. */
+    credentials?: CredentialStore;
   }) {
     this.launchTool = options.launchTool;
     this.browser = options.browser;
+    this.credentials = options.credentials;
     this.onDeleting = options.onDeleting;
     this.onDeleted = options.onDeleted;
     this.emit = options.emit;
@@ -2227,6 +2232,7 @@ export class SessionHost {
                 factory: browserTool(
                   () => this.browser?.(),
                   () => sessionPath,
+                  this.credentials,
                 ),
               },
             ]

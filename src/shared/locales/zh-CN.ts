@@ -2065,4 +2065,64 @@ export default {
   '1 page open': '打开了 1 个页面',
   '{n} pages open': '打开了 {n} 个页面',
   'Open {address} in Browser': '在“浏览器”中打开 {address}',
+  'Let the agent fill in your saved sign-in for this page?':
+    '让智能体在此页面填入你保存的登录信息吗？',
+  '{keys} · {n} not set': '{keys} · {n} 个未设置',
+  '{keys} · all set': '{keys} · 全部已设置',
+  'Delete the sign-in for {site}?': '删除 {site} 的登录信息吗？',
+  'Its environment variables stay as they are.': '它的环境变量会保持不变。',
+  'Delete site': '删除站点',
+  'Browser sign-ins': '浏览器登录',
+  'The agent fills these into pages in the Browser tab that match the site. Trivium keeps each value in an environment variable and never shows it to the model.':
+    '智能体会把这些填入“浏览器”标签页中与站点匹配的页面。Trivium 把每个值保存在环境变量中，从不向模型展示。',
+  'Add site': '添加站点',
+  'No sites yet. Add one to let the agent sign in for you.':
+    '还没有站点。添加一个，智能体就能替你登录。',
+  'Saving writes each value to your user environment variables. Trivium reads them again before it fills a page, so a change you make elsewhere applies without a restart.':
+    '保存会把每个值写入你的用户环境变量。Trivium 在填写页面前会重新读取，所以你在别处所做的更改无需重启即可生效。',
+  "Trivium can't save environment variables on this system. Set them where your shell reads them, then restart Trivium.":
+    'Trivium 无法在此系统上保存环境变量。请在 shell 读取的位置设置它们，然后重启 Trivium。',
+  '{name} is a system variable, set for everyone on this computer, so Trivium leaves it as it is.':
+    '{name} 是为这台电脑上所有用户设置的系统变量，所以 Trivium 不会更改它。',
+  'Regex': '正则',
+  'Domain': '域名',
+  'Enter a host such as example.com, without https:// or a path.':
+    '请输入 example.com 这样的主机名，不要带 https:// 或路径。',
+  "This isn't a regular expression yet.": '这还不是有效的正则表达式。',
+  'Another site already uses this.': '已有其他站点使用了它。',
+  'Match pages by': '页面匹配方式',
+  'Regular expression': '正则表达式',
+  'Try an address': '试一个地址',
+  "Can't try it yet": '暂时无法试',
+  'Matches': '匹配',
+  "Doesn't match": '不匹配',
+  'Tested against the whole address. Only https pages, or http on this computer, ever get a value.':
+    '用整个地址来匹配。只有 https 页面或本机上的 http 页面才会被填入值。',
+  'Covers the site and its subdomains, such as app.example.com. Add a port, as in localhost:5173, for that port only.':
+    '涵盖该站点及其子域名，如 app.example.com。加上端口（如 localhost:5173）则只涵盖该端口。',
+  'Variable': '变量',
+  'Value': '值',
+  'Secret': '机密',
+  'Add field': '添加字段',
+  'A secret goes only into a password field.': '机密只会填入密码框。',
+  'A system variable is set for everyone on this computer. Change it in Windows settings.':
+    '系统变量是为这台电脑上所有用户设置的。请在 Windows 设置中更改。',
+  'this field': '此字段',
+  'Use letters, digits and underscores, not starting with a digit.':
+    '请使用字母、数字和下划线，且不要以数字开头。',
+  'Set for everyone on this computer': '为这台电脑上的所有用户设置',
+  'Value of {name}, a system variable': '{name} 的值（系统变量）',
+  'Value of {name}': '{name} 的值',
+  'Hide value': '隐藏值',
+  'Show value': '显示值',
+  '{key} is secret': '{key} 为机密',
+  'Remove {key}': '移除 {key}',
+  '{key} is already a key of this site. Each key names one thing the agent can fill in.':
+    '{key} 已是此站点的键。每个键代表智能体可以填写的一项内容。',
+  "Programs need {name} to run, so it can't hold a sign-in. Name a variable of your own.":
+    '程序运行需要 {name}，所以它不能存放登录信息。请改用你自己的变量名。',
+  "{name} already exists, so other programs may use it. Once saved, Trivium's terminals no longer see it, and a value changed here changes for them too.":
+    '{name} 已经存在，其他程序可能在使用它。保存后，Trivium 的终端将看不到它，在这里更改的值也会影响那些程序。',
+  "{name} already exists, so other programs may use it. Once saved, Trivium's terminals no longer see it.":
+    '{name} 已经存在，其他程序可能在使用它。保存后，Trivium 的终端将看不到它。',
 } satisfies Record<string, string>;

@@ -22,6 +22,11 @@ export interface SnapNode {
   focused?: boolean;
   /** Why its content isn't shown, such as a frame from another origin. */
   note?: string;
+  /**
+   * An input a sign-in goes into: a password, an email, or one marked for a username. Never printed; it tells the
+   * browser tool when to mention the user's saved sign-ins.
+   */
+  signIn?: boolean;
   children?: SnapNode[];
 }
 
@@ -126,7 +131,7 @@ export function describeSnapshot(page: PageSnapshot, limit = 40_000): string {
 
 /**
  * The script installed in the page's isolated world. It defines `globalThis.__trivium` with what the tool calls:
- * snapshot, point, rect, focus, select and setValue. It must not use anything outside itself: it is sent as text.
+ * snapshot, point, rect, inputType, focus, select and setValue. It must not use anything outside itself: it is sent as text.
  */
 function install(start: number): void {
   const g = globalThis as unknown as {__trivium?: unknown};
@@ -393,6 +398,7 @@ function install(start: number): void {
     pressed?: boolean;
     focused?: boolean;
     note?: string;
+    signIn?: boolean;
     children?: Node[];
   };
 
@@ -431,6 +437,13 @@ function install(start: number): void {
         html.type === 'password'
           ? '•'.repeat(Math.min(html.value.length, 12))
           : html.value;
+      if (
+        html.type === 'password' ||
+        html.type === 'email' ||
+        /username|email/.test(html.autocomplete)
+      ) {
+        node.signIn = true;
+      }
     } else if (tag === 'TEXTAREA')
       node.value = collapse((el as HTMLTextAreaElement).value, 300);
     else if (tag === 'SELECT') {
@@ -652,6 +665,13 @@ function install(start: number): void {
       });
       const {x, y, width, height} = box(el);
       return {x: x + scrollX, y: y + scrollY, width, height};
+    },
+    /** An <input>'s type, such as password, or another element's tag name. */
+    inputType(ref: string): string {
+      const el = element(ref);
+      return el.tagName === 'INPUT'
+        ? (el.getAttribute('type') ?? 'text').toLowerCase()
+        : el.tagName.toLowerCase();
     },
     /** Puts the keyboard in a text field, selecting what it holds when `clear` is set so typing replaces it. */
     focus(ref: string, clear: boolean): unknown {

@@ -878,6 +878,42 @@ export interface TriviumSettings {
   archivedSessions: string[];
   /** Code's permission mode. Unset until Trivium first starts with its own gate, which carries over the old policy. */
   permissionMode?: PermissionModeId;
+  /** Sites the browser tool may sign in to, by the names of the environment variables that hold the values. */
+  credentials: CredentialSite[];
+}
+
+/** A site the browser tool may sign in to, and the environment variables holding what it fills in. Only names are saved. */
+export interface CredentialSite {
+  /**
+   * How `pattern` picks pages. domain: a host such as example.com, which covers its subdomains, or a host and port such
+   * as localhost:5173. regex: a regular expression tested against the page's whole address.
+   */
+  match: 'domain' | 'regex';
+  pattern: string;
+  fields: CredentialSiteField[];
+}
+
+/** One thing the agent can fill in on a site, by its key, such as username, password or tenant. */
+export interface CredentialSiteField {
+  key: string;
+  variable: string;
+  /** Typed only into a password field. */
+  secret: boolean;
+}
+
+/**
+ * Where a variable's value comes from: the user's environment variables, the computer's, which are set for every
+ * account and Trivium never changes, or only the environment Trivium started with.
+ */
+export type CredentialSource = 'user' | 'system' | 'launch';
+
+/** A sign-in variable as Settings shows it. Its value reaches only Trivium's own window, never the model. */
+export interface CredentialVariable {
+  name: string;
+  value?: string;
+  source?: CredentialSource;
+  /** Whether Trivium can save a value for it: it is no system variable, and Trivium can write this computer's user environment. */
+  editable: boolean;
 }
 
 export type ExtensionSource =
@@ -1520,6 +1556,12 @@ export interface TriviumApi {
   ): Promise<FileReview>;
   getSettings(): Promise<TriviumSettings>;
   updateSettings(patch: Partial<TriviumSettings>): Promise<TriviumSettings>;
+  /** The sign-in variables with these names, read again from the environment. */
+  credentialVariables(names: string[]): Promise<CredentialVariable[]>;
+  /** Saves these values to the user's environment variables, then reads them again. */
+  setCredentialValues(
+    values: Record<string, string>,
+  ): Promise<CredentialVariable[]>;
   appDetails(app: AppId): Promise<AppDetails>;
   addExtension(app: AppId): Promise<AppDetails | undefined>;
   /** Installs a pi package from npm, git or a URL for every app, then describes this app again. */

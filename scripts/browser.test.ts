@@ -16,6 +16,7 @@ import {
   type PageSnapshot,
 } from '../src/main/browser-snapshot.ts';
 import {runBrowserAction} from '../src/main/browser-tool.ts';
+import {CredentialStore} from '../src/main/credentials.ts';
 import type {BrowserManager} from '../src/main/browser.ts';
 import {decide, noApprovals} from '../src/main/permission-gate.ts';
 import {
@@ -274,6 +275,23 @@ function fakeBrowser(tabs: BrowserTab[] = []) {
       return '<button> "Buy"';
     },
     settle: async () => {},
+    typeSecret: (
+      id: string,
+      ref: string,
+      text: string,
+      options: {
+        allowed: (url: string) => boolean;
+        secret: boolean;
+        submit: boolean;
+      },
+    ) => {
+      const here = tabs.find(each => each.id === id)?.url ?? '';
+      calls.push(
+        `typeSecret ${id} ${ref} ${text} secret=${options.secret} submit=${options.submit} here=${options.allowed(here)} elsewhere=${options.allowed('https://example.com/')}`,
+      );
+      return Promise.resolve();
+    },
+    evaluate: () => Promise.resolve(JSON.stringify('correct horse')),
     consoleOf: () => [],
     close: (id: string) => calls.push(`close ${id}`),
   };
@@ -389,6 +407,112 @@ test('a screenshot goes to a model that reads images; another is told to read th
   );
 });
 
+/** The text of a tool result's first part. */
+function firstText(content: Awaited<ReturnType<typeof runBrowserAction>>) {
+  const [part] = content;
+  assert.ok(part?.type === 'text');
+  return part.text;
+}
+
+await test('the browser tool fills a saved sign-in only on its site and never shows its value', async () => {
+  const {browser, calls} = fakeBrowser([
+    {
+      id: 't1',
+      session: 's',
+      url: 'http://localhost:5173/login',
+      title: 'Shop',
+      loading: false,
+      canGoBack: false,
+      canGoForward: false,
+      agent: false,
+    },
+  ]);
+  const credentials = new CredentialStore({
+    SHOP_USER: 'ada@example.com',
+    SHOP_PASS: 'correct horse',
+  });
+  credentials.capture([
+    {
+      match: 'domain',
+      pattern: 'localhost:5173',
+      fields: [
+        {key: 'username', variable: 'SHOP_USER', secret: false},
+        {key: 'password', variable: 'SHOP_PASS', secret: true},
+      ],
+    },
+  ]);
+  const options = {images: false, credentials};
+
+  // A page of the site with no sign-in form says nothing about it.
+  const plain = await runBrowserAction(
+    browser,
+    's',
+    {action: 'click', ref: 'e1'},
+    options,
+  );
+  assert.doesNotMatch(firstText(plain), /Saved sign-in/);
+
+  // Its sign-in form names the keys only, and how to fill them.
+  // The fake hands back the same page each time.
+  const page = await browser.snapshot('t1');
+  page.tree.push({role: 'textbox', name: 'Password', ref: 'e2', signIn: true});
+  const form = await runBrowserAction(
+    browser,
+    's',
+    {action: 'click', ref: 'e1'},
+    options,
+  );
+  assert.match(
+    firstText(form),
+    /Saved sign-in: username, password \(secret\)\. To fill a field, type \{\{credential:KEY\}\} as its whole text; you never see the value\.$/,
+  );
+  assert.doesNotMatch(firstText(form), /correct horse|ada@example/);
+
+  const filled = await runBrowserAction(
+    browser,
+    's',
+    {action: 'type', ref: 'e2', text: '{{credential:password}}', submit: true},
+    options,
+  );
+  assert.match(
+    firstText(filled),
+    /^Typed the saved password into e2 and pressed Enter\./,
+  );
+  assert.ok(
+    calls.includes(
+      'typeSecret t1 e2 correct horse secret=true submit=true here=true elsewhere=false',
+    ),
+  );
+
+  // A script's result holding a value comes back without it.
+  const evaluated = await runBrowserAction(
+    browser,
+    's',
+    {action: 'evaluate', expression: 'document.forms[0].password.value'},
+    options,
+  );
+  assert.equal(firstText(evaluated), '"[credential]"');
+
+  await assert.rejects(
+    runBrowserAction(
+      browser,
+      's',
+      {action: 'type', ref: 'e2', text: '{{credential:password}}'},
+      {images: false},
+    ),
+    /saved no password for this page/,
+  );
+  await assert.rejects(
+    runBrowserAction(
+      browser,
+      's',
+      {action: 'type', ref: 'e2', text: 'me {{credential:password}}'},
+      options,
+    ),
+    /give \{\{credential:KEY\}\} as the whole text/,
+  );
+});
+
 test('the gate opens local pages at once and asks about other sites and page scripts where commands are asked about', () => {
   const ask = (
     mode: 'ask' | 'edits' | 'auto' | 'bypass',
@@ -398,6 +522,9 @@ test('the gate opens local pages at once and asks about other sites and page scr
     action: 'allow',
   });
   assert.deepEqual(ask('ask', {action: 'click', ref: 'e1'}), {action: 'allow'});
+  assert.deepEqual(ask('ask', {action: 'type', ref: 'e1', text: 'hi'}), {
+    action: 'allow',
+  });
   assert.deepEqual(
     ask('ask', {action: 'navigate', url: 'https://example.com/a'}),
     {
@@ -417,6 +544,26 @@ test('the gate opens local pages at once and asks about other sites and page scr
   assert.deepEqual(ask('bypass', {action: 'evaluate', expression: '1'}), {
     action: 'allow',
   });
+  assert.deepEqual(
+    ask('edits', {
+      action: 'type',
+      ref: 'e2',
+      text: '{{credential:password}}',
+    }),
+    {
+      action: 'ask',
+      title: 'Let the agent fill in your saved sign-in for this page?',
+      remember: {kind: 'command', prefix: 'browser credential'},
+    },
+  );
+  assert.deepEqual(
+    ask('auto', {
+      action: 'type',
+      ref: 'e2',
+      text: '{{credential:password}}',
+    }),
+    {action: 'allow'},
+  );
   const approved = noApprovals();
   approved.commands.add('browser example.com');
   assert.deepEqual(

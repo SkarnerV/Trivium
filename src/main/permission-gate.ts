@@ -10,6 +10,7 @@ import {t} from '../shared/i18n.ts';
 import {isInside} from './reader.ts';
 import {browserUrl, isLocalUrl, opensBrowser} from './browser-input.ts';
 import {embeddedCommands} from './subagent-commands.ts';
+import {triviumDir} from './apps.ts';
 
 /**
  * Trivium's permission gate for Code, with the rules PERMISSION_MODES describes and nothing else. It reads the mode
@@ -176,6 +177,29 @@ export const noApprovals = (): Approvals => ({
 const ENV_REASON =
   'Blocked: .env files are off limits. Ask the user for the values you need.';
 
+const SETTINGS_REASON =
+  "Blocked: Trivium's settings say which site gets each saved sign-in, so only the user changes them, in Settings.";
+
+/** Trivium's own settings file, which says where each saved sign-in may be typed. */
+export function isTriviumSettings(path: string, home = triviumDir): boolean {
+  const settings = resolve(home, 'settings.json');
+  return process.platform === 'win32'
+    ? resolve(path).toLowerCase() === settings.toLowerCase()
+    : resolve(path) === settings;
+}
+
+/** A command naming Trivium's settings file, which only one that only reads may. */
+export function changesTriviumSettings(
+  command: string,
+  home = triviumDir,
+): boolean {
+  const named = command
+    .toLowerCase()
+    .replaceAll('\\', '/')
+    .includes(`${basename(home).toLowerCase()}/settings.json`);
+  return named && !onlyReads(command);
+}
+
 /** Whether a mode asks about a shell command, whoever is to run it: the shell tool, or pi-subagents for a call's gate. */
 function asksAbout(
   mode: PermissionModeId,
@@ -200,6 +224,9 @@ function decideSubagent(
 ): Decision {
   const {commands, unknown} = embeddedCommands(input, cwd, settled);
   if (commands.some(namesEnvFile)) return {action: 'deny', reason: ENV_REASON};
+  if (commands.some(command => changesTriviumSettings(command))) {
+    return {action: 'deny', reason: SETTINGS_REASON};
+  }
   if (mode === 'bypass') return {action: 'allow'};
   const asking = [...new Set(commands)].filter(command =>
     asksAbout(mode, command, approved),
@@ -259,7 +286,8 @@ function decideLaunch(
 
 /**
  * The browser tool's pages on this computer open at once. Another site, and JavaScript the agent runs in a page, are
- * asked about where commands are; "Allow for this session" covers that site, or scripts.
+ * asked about where commands are, and so is filling in a saved sign-in; "Allow for this session" covers that site,
+ * scripts, or sign-ins.
  */
 function decideBrowser(
   mode: PermissionModeId,
@@ -275,6 +303,22 @@ function decideBrowser(
     return {
       action: 'ask',
       title: t('Run this script in the page?\n\n{expression}', {expression}),
+      remember: {kind: 'command', prefix},
+    };
+  }
+  if (
+    input.action === 'type' &&
+    typeof input.text === 'string' &&
+    input.text.includes('{{credential:')
+  ) {
+    // The tool fills a sign-in only on its own site; this asks before the agent uses one at all.
+    const prefix = 'browser credential';
+    if (approved.commands.has(prefix)) {
+      return {action: 'allow'};
+    }
+    return {
+      action: 'ask',
+      title: t('Let the agent fill in your saved sign-in for this page?'),
       remember: {kind: 'command', prefix},
     };
   }
@@ -316,6 +360,9 @@ export function decide(
   if (SHELL_TOOLS.has(toolName)) {
     const command = typeof input.command === 'string' ? input.command : '';
     if (namesEnvFile(command)) return {action: 'deny', reason: ENV_REASON};
+    if (changesTriviumSettings(command)) {
+      return {action: 'deny', reason: SETTINGS_REASON};
+    }
     // A browser window of the agent's own, in every mode that asks anything: the browser tool is the way to a page.
     if (
       mode !== 'bypass' &&
@@ -345,8 +392,13 @@ export function decide(
   if (!FILE_TOOLS.has(toolName)) return allow;
   const path = targetPath(input, cwd);
   if (isEnvFile(path)) return {action: 'deny', reason: ENV_REASON};
-  if (mode === 'bypass') return allow;
   const writes = WRITE_TOOLS.has(toolName);
+  if (writes && isTriviumSettings(path)) {
+    return {action: 'deny', reason: SETTINGS_REASON};
+  }
+  if (mode === 'bypass') {
+    return allow;
+  }
   if (!isInside(cwd, path)) {
     if (
       (mode === 'auto' && !writes) ||

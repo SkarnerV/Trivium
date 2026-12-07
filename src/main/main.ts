@@ -89,6 +89,7 @@ import {runBrowserAction} from './browser-tool.ts';
 import {InfraManager} from './compose.ts';
 import {LaunchManager} from './launch.ts';
 import {SettingsStore} from './settings.ts';
+import {CredentialStore, savedEnvironment} from './credentials.ts';
 import {Updater} from './updater.ts';
 import {UsageCounter} from './usage.ts';
 import {
@@ -120,6 +121,9 @@ protocol.registerSchemesAsPrivileged([
 
 mkdirSync(triviumDir, {recursive: true});
 const settings = new SettingsStore(join(triviumDir, 'settings.json'));
+// Before anything starts a process, so the sign-ins' variables don't reach one.
+const credentials = new CredentialStore(process.env, savedEnvironment());
+credentials.capture(settings.get().credentials);
 // Trivium used to ship pi-permission-system; its own gate starts in the mode closest to the policy that one ran.
 if (!settings.get().permissionMode)
   void settings.update({permissionMode: legacyPermissionMode(getAgentDir())});
@@ -196,6 +200,7 @@ const host: SessionHost = new SessionHost({
     browser.closeSession(path);
   },
   browser: () => browser,
+  credentials,
   launchTool: {
     request: (path, label, options) => launcher.request(path, label, options),
     stopApp: (path, label) => launcher.stopApp(path, label),
@@ -560,6 +565,9 @@ function registerIpc(): void {
   );
   handle('trivium:updateSettings', async (patch: Partial<TriviumSettings>) => {
     const next = await settings.update(patch);
+    if (patch.credentials) {
+      credentials.capture(next.credentials);
+    }
     if (patch.textSize) window?.webContents.setZoomFactor(next.textSize);
     if (patch.language) {
       applyLanguage();
@@ -567,6 +575,17 @@ function registerIpc(): void {
     }
     return next;
   });
+  handle('trivium:credentialVariables', async (names: string[]) => {
+    await credentials.refresh(names);
+    return credentials.variables(names);
+  });
+  handle(
+    'trivium:setCredentialValues',
+    async (values: Record<string, string>) => {
+      await credentials.set(values);
+      return credentials.variables(Object.keys(values));
+    },
+  );
   handle('trivium:appDetails', (id: AppId) => host.describeApp(id));
   handle('trivium:addExtension', async (id: AppId) => {
     const result = await dialog.showOpenDialog(window!, {

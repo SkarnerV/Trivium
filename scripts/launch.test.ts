@@ -555,10 +555,22 @@ test("the agent's restart stops the running app and starts it again; a stopped r
   );
 });
 
-const settle = () => new Promise(resolve => setTimeout(resolve, 20));
+/**
+ * Resolves once no launch is under way: `start` hands the app to a background run, which has now spawned it or
+ * given up. Waits on that state rather than a fixed delay, which a loaded machine can outlast.
+ */
+async function launchesDone(launch: LaunchManager, infra: InfraManager) {
+  const until = Date.now() + 10_000;
+  while (launch.count() > infra.count()) {
+    if (Date.now() > until) {
+      throw new Error('A launch was still under way after 10 seconds.');
+    }
+    await new Promise(resolve => setTimeout(resolve, 5));
+  }
+}
 
 test('a confirmed plan brings the database up, then spawns the app once; nothing runs before confirming', async () => {
-  const {launch, spawned, docker} = setup();
+  const {launch, spawned, docker, infra} = setup();
   const plan = await launch.prepare('s1', 'API');
   assert.deepEqual(plan.envNames, ['PGHOST']);
   assert.ok(
@@ -568,7 +580,7 @@ test('a confirmed plan brings the database up, then spawns the app once; nothing
   assert.equal(docker.calls.length, 0);
   assert.equal(spawned.length, 0);
   await launch.start(plan.id);
-  await settle();
+  await launchesDone(launch, infra);
   assert.deepEqual(spawned, ['API']);
   assert.ok(docker.calls.some(args => args.includes('up')));
   await assert.rejects(launch.start(plan.id), /out of date/);
@@ -596,7 +608,7 @@ test('trust denied, a cancelled confirmation, or a file that changed meanwhile s
     changed.launch.start(next.id),
     /changed while the confirmation was open/,
   );
-  await settle();
+  await launchesDone(changed.launch, changed.infra);
   assert.equal(changed.docker.calls.length + changed.spawned.length, 0);
 });
 
@@ -627,14 +639,14 @@ test('a Compose file reached through a link or junction out of the project is re
 });
 
 test('a second launch of the same app while it starts is refused; deleting the session cancels the spawn', async () => {
-  const {launch, spawned} = setup();
+  const {launch, spawned, infra} = setup();
   const first = await launch.prepare('s1', 'API');
   const second = await launch.prepare('s1', 'API');
   const started = launch.start(first.id);
   await assert.rejects(launch.start(second.id), /already starting/);
   await started;
   await launch.sessionDeleted('s1');
-  await settle();
+  await launchesDone(launch, infra);
   assert.deepEqual(spawned, []);
 });
 

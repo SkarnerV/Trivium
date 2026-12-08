@@ -476,6 +476,10 @@ export default {
   'Check automatically': '自动检查',
   'At startup and every few hours': '启动时及每隔几小时',
   'Check for updates automatically': '自动检查更新',
+  'Include beta versions': '包括测试版',
+  'Betas get new features first, and may have more bugs':
+    '测试版率先提供新功能，但可能有更多问题',
+  'Offer beta versions as updates': '将测试版也作为更新提供',
   'Source code': '源代码',
   'Issues and pull requests are welcome': '欢迎提交 Issue 和 Pull Request',
   'License': '许可证',

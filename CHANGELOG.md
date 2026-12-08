@@ -4,6 +4,14 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ## [Unreleased]
 
+### Added
+
+- **Opt in to beta versions.** Settings → About has an Include beta versions switch, off by default. With it on, the update check offers the newest release, a prerelease such as 0.19.0-beta.1 included, and a stable release once it comes after the beta you're running. With it off, only stable releases are offered, as before.
+
+### Fixed
+
+- **Reverting a command on Windows removes the folders it made.** The snapshot before a command is timed by the file system's clock, so folders the command created are no longer mistaken for older ones and left behind.
+
 ## [0.19.0-beta.1] - 2026-12-08
 
 ### Added

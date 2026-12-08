@@ -298,6 +298,7 @@ const updater = new Updater({
   fetch: (url, init) => net.fetch(url, init),
   emit: update => send({type: 'update', update}),
   enabled: () => settings.get().checkUpdates,
+  betas: () => settings.get().betaUpdates,
   confirmQuit: async () => stopConfirmed || !running() || confirmStop(),
   quit: () => app.quit(),
 });

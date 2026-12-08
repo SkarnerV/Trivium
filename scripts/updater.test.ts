@@ -140,6 +140,7 @@ function updater(
     fetch: async () => new Response(JSON.stringify(json), {status: 200}),
     emit: status => events.push(status),
     enabled: () => true,
+    betas: () => false,
     confirmQuit: async () => true,
     quit: () => {},
     ...overrides,
@@ -633,4 +634,61 @@ await test("a release's summary is the bold lead-ins of its notes, not its downl
   ].join('\n');
   assert.equal(headlines(notes), 'Side panel · Launch');
   assert.equal(headlines('Notes'), '');
+});
+
+await test('with betas on, the check offers the newest release, a prerelease too, and the feed fallback does the same', async () => {
+  const beta = {...published('0.20.0-beta.1'), prerelease: true};
+  const draft = {...published('0.21.0'), draft: true};
+  const list = [published('0.19.0'), draft, beta];
+  const requests: string[] = [];
+  const fetch: UpdaterOptions['fetch'] = url => {
+    requests.push(url);
+    return Promise.resolve(new Response(JSON.stringify(list)));
+  };
+
+  const on = await updater(null, {
+    version: '0.19.0',
+    betas: () => true,
+    fetch,
+  }).updater.check();
+  assert.equal(on.state === 'available' && on.release.version, '0.20.0-beta.1');
+  assert.deepEqual(requests, [
+    'https://api.github.com/repos/SkarnerV/Trivium/releases?per_page=30',
+  ]);
+
+  const stable = await updater(published('0.19.0'), {
+    version: '0.20.0-beta.1',
+    betas: () => true,
+    fetch: () =>
+      Promise.resolve(
+        new Response(JSON.stringify([published('0.20.0'), beta])),
+      ),
+  }).updater.check();
+  assert.equal(
+    stable.state === 'available' && stable.release.version,
+    '0.20.0',
+  );
+
+  assert.equal(
+    (await updater(beta, {version: '0.19.0'}).updater.check()).state,
+    'current',
+  );
+
+  const feed = rateLimited('v0.3.0-beta.1');
+  const fromFeed = await updater(null, {
+    betas: () => true,
+    fetch: feed.fetch,
+  }).updater.check();
+  assert.equal(
+    fromFeed.state === 'available' && fromFeed.release.version,
+    '0.3.0-beta.1',
+  );
+  assert.equal(
+    (
+      await updater(null, {
+        fetch: rateLimited('v0.3.0-beta.1').fetch,
+      }).updater.check()
+    ).state,
+    'error',
+  );
 });

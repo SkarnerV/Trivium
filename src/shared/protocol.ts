@@ -871,6 +871,8 @@ export interface TriviumSettings {
   notifyWaiting: boolean;
   /** Look for a new Trivium release on GitHub at startup and every few hours. */
   checkUpdates: boolean;
+  /** Offer prereleases, such as 0.19.0-beta.1, as updates too. */
+  betaUpdates: boolean;
   apps: Record<AppId, AppSettings>;
   /** Catalog models, as "provider/id", left out of the model picker: the provider doesn't serve them to this login. */
   hiddenModels: string[];

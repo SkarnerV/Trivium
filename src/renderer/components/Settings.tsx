@@ -2694,6 +2694,18 @@ function About() {
             />
           </Item>
         )}
+        {settings && (
+          <Item
+            label={t('Include beta versions')}
+            hint={t('Betas get new features first, and may have more bugs')}
+          >
+            <Switch
+              on={settings.betaUpdates}
+              label={t('Offer beta versions as updates')}
+              onChange={on => void updateSettings({betaUpdates: on})}
+            />
+          </Item>
+        )}
       </Group>
       <PreviousVersions Frame={Group} />
       <Group title={t('Project')}>

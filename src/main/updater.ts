@@ -102,21 +102,21 @@ function byVersion(a: string, b: string): number {
   return newerThan(b, a) ? 1 : 0;
 }
 
-/** The release tags in GitHub's Atom feed of releases, newest first, leaving out the prereleases it lists too. */
-function feedTags(feed: string): string[] {
+/** The release tags in GitHub's Atom feed of releases, newest first, leaving out the prereleases it lists too unless `betas`. */
+function feedTags(feed: string, betas = false): string[] {
   const tags = new Set<string>();
   for (const match of feed.matchAll(/\/releases\/tag\/(v[^"<]+)/g)) {
     const tag = match[1];
-    if (tag && !tag.includes('-')) {
+    if (tag && (betas || !tag.includes('-'))) {
       tags.add(tag);
     }
   }
   return [...tags].sort(byVersion);
 }
 
-/** The newest release tag in GitHub's Atom feed of releases, which lists prereleases too. */
-export function latestTag(feed: string): string | undefined {
-  return feedTags(feed)[0];
+/** The newest release tag in GitHub's Atom feed of releases, which lists prereleases too: those count only with `betas`. */
+export function latestTag(feed: string, betas = false): string | undefined {
+  return feedTags(feed, betas)[0];
 }
 
 /** The releases before `current` in GitHub's Atom feed of releases, newest first. */
@@ -126,15 +126,23 @@ export function previousTags(feed: string, current: string): string[] {
     .slice(0, PREVIOUS_RELEASES);
 }
 
-/** The release GitHub reports, when it is newer than `current`, with this platform's download. */
+/** The release GitHub reports, when it is newer than `current`, with this platform's download. A prerelease counts only with `betas`. */
 export function readRelease(
   json: GitHubRelease,
   current: string,
   platform: NodeJS.Platform,
   arch: string,
+  betas = false,
 ): FoundRelease | undefined {
-  const found = readPublished(json, platform, arch);
+  const found = readPublished(json, platform, arch, betas);
   return found && newerThan(found.release.version, current) ? found : undefined;
+}
+
+/** The newest release in GitHub's list of releases, prereleases included; drafts are left out. */
+export function newestListed(list: GitHubRelease[]): GitHubRelease {
+  const published = list.filter(json => json.tag_name && !json.draft);
+  published.sort((a, b) => byVersion(a.tag_name ?? '', b.tag_name ?? ''));
+  return published[0] ?? {};
 }
 
 /** The releases just before `current` in GitHub's list of releases, newest first. */
@@ -151,14 +159,15 @@ export function readPrevious(
     .slice(0, PREVIOUS_RELEASES);
 }
 
-/** A release that is published, neither a draft nor a prerelease, with this platform's download. */
+/** A release that is published, not a draft, and not a prerelease unless `betas`, with this platform's download. */
 function readPublished(
   json: GitHubRelease,
   platform: NodeJS.Platform,
   arch: string,
+  betas = false,
 ): FoundRelease | undefined {
   const tag = json.tag_name;
-  if (!tag || json.draft || json.prerelease) {
+  if (!tag || json.draft || (json.prerelease && !betas)) {
     return undefined;
   }
   const version = tag.replace(/^v/i, '');
@@ -320,6 +329,8 @@ export interface UpdaterOptions {
   emit: (status: UpdateStatus) => void;
   /** Whether the user wants the periodic check. */
   enabled: () => boolean;
+  /** Whether the user wants to be offered prereleases, such as 0.19.0-beta.1, too. */
+  betas: () => boolean;
   /** Asks to quit, as closing the window does; false when the user kept Trivium open. */
   confirmQuit: () => Promise<boolean>;
   quit: () => void;
@@ -393,11 +404,13 @@ export class Updater {
     const before = this.status;
     if (manual) this.set({state: 'checking'});
     try {
+      const betas = this.options.betas();
       const found = readRelease(
-        await this.latest(),
+        await this.latest(betas),
         this.options.version,
         this.options.platform,
         this.options.arch,
+        betas,
       );
       if (!found) {
         this.asset = undefined;
@@ -429,11 +442,14 @@ export class Updater {
 
   /**
    * The latest release from GitHub's API. The API allows 60 requests an hour for each address, which everyone
-   * behind the same proxy shares, so when it refuses the answer comes from the website instead.
+   * behind the same proxy shares, so when it refuses the answer comes from the website instead. GitHub's latest
+   * release is never a prerelease, so with `betas` the newest comes from its list of releases.
    */
-  private async latest(): Promise<GitHubRelease> {
+  private async latest(betas: boolean): Promise<GitHubRelease> {
     const response = await this.options.fetch(
-      `https://api.github.com/repos/${REPOSITORY}/releases/latest`,
+      betas
+        ? `https://api.github.com/repos/${REPOSITORY}/releases?per_page=30`
+        : `https://api.github.com/repos/${REPOSITORY}/releases/latest`,
       {
         headers: {
           Accept: 'application/vnd.github+json',
@@ -441,11 +457,15 @@ export class Updater {
         },
       },
     );
+    if (response.ok && betas) {
+      const list: unknown = await response.json();
+      return newestListed(Array.isArray(list) ? list.filter(isObject) : []);
+    }
     if (response.ok) return (await response.json()) as GitHubRelease;
     if (!rateLimited(response.status)) {
       throw refusal(response.status);
     }
-    const release = await this.latestFromWebsite();
+    const release = await this.latestFromWebsite(betas);
     if (!release) {
       throw refusal(response.status);
     }
@@ -547,14 +567,16 @@ export class Updater {
   }
 
   /** The same release from GitHub's website, which has no checksums: the download is checked by its size alone. */
-  private async latestFromWebsite(): Promise<GitHubRelease | undefined> {
+  private async latestFromWebsite(
+    betas: boolean,
+  ): Promise<GitHubRelease | undefined> {
     const {version, platform, arch} = this.options;
     const headers = {'User-Agent': `Trivium/${version}`};
     const feed = await this.options.fetch(
       `https://github.com/${REPOSITORY}/releases.atom`,
       {headers},
     );
-    const tag = feed.ok ? latestTag(await feed.text()) : undefined;
+    const tag = feed.ok ? latestTag(await feed.text(), betas) : undefined;
     if (!tag) return undefined;
     const name = assetName(tag.replace(/^v/i, ''), platform, arch);
     if (!name || !newerThan(tag, version)) return {tag_name: tag};

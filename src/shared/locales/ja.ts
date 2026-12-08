@@ -512,6 +512,10 @@ export default {
   'Check automatically': '自動で確認',
   'At startup and every few hours': '起動時と数時間ごと',
   'Check for updates automatically': 'アップデートを自動で確認',
+  'Include beta versions': 'ベータ版も含める',
+  'Betas get new features first, and may have more bugs':
+    'ベータ版では新機能をいち早く使えますが、不具合が多い場合があります',
+  'Offer beta versions as updates': 'ベータ版もアップデートとして提案',
   'Source code': 'ソースコード',
   'Issues and pull requests are welcome': 'Issue やプルリクエストを歓迎します',
   'License': 'ライセンス',

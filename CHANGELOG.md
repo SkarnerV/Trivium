@@ -4,6 +4,8 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ## [Unreleased]
 
+## [0.19.0-beta.2] - 2026-12-08
+
 ### Added
 
 - **Opt in to beta versions.** Settings → About has an Include beta versions switch, off by default. With it on, the update check offers the newest release, a prerelease such as 0.19.0-beta.1 included, and a stable release once it comes after the beta you're running. With it off, only stable releases are offered, as before.

@@ -2125,4 +2125,29 @@ export default {
     '{name} 已经存在，其他程序可能在使用它。保存后，Trivium 的终端将看不到它，在这里更改的值也会影响那些程序。',
   "{name} already exists, so other programs may use it. Once saved, Trivium's terminals no longer see it.":
     '{name} 已经存在，其他程序可能在使用它。保存后，Trivium 的终端将看不到它。',
+  'Could not load releases: {error}': '无法加载版本列表：{error}',
+  'Wait for the version being installed to finish.':
+    '请等待正在安装的版本完成。',
+  'Trivium {version} is not one of the previous releases.':
+    'Trivium {version} 不在以前的版本中。',
+  'Restart to switch versions?': '重启以切换版本？',
+  'Switch and restart': '切换并重启',
+  'Hide': '隐藏',
+  'Release notes': '发行说明',
+  'Switch': '切换',
+  'Go back to one of the five releases before this one.':
+    '回到当前版本之前的五个版本之一。',
+  'Asking GitHub for the releases before this one…':
+    '正在向 GitHub 查询当前版本之前的版本…',
+  'Your settings, sessions and projects stay as they are.':
+    '你的设置、会话和项目保持不变。',
+  'There are no earlier releases to go back to.': '没有可以回退的早期版本。',
+  'Previous versions': '以前的版本',
+  'Automatic checks still offer newer versions. Turn off Check automatically to stay on an older one.':
+    '自动检查仍会提示较新的版本。要停留在旧版本，请关闭“自动检查”。',
+  'Switch to an earlier release': '切换到早期版本',
+  'Trivium downloads {version}, quits and opens it. Settings added after {version} are kept but unused until you update again.':
+    'Trivium 会下载 {version}，退出后打开它。{version} 之后新增的设置会保留，但在你再次更新前不会生效。',
+  'Trivium is running from source. Check out an earlier tag with git instead.':
+    'Trivium 正在从源码运行。请改用 git 检出较早的标签。',
 } satisfies Record<string, string>;

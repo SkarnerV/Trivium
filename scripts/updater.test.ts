@@ -14,11 +14,14 @@ import {join} from 'node:path';
 import test from 'node:test';
 import {pathToFileURL} from 'node:url';
 import type {UpdateStatus} from '../src/shared/protocol.ts';
+import {headlines} from '../src/shared/release-notes.ts';
 import {
   assetName,
   installTarget,
   latestTag,
   newerThan,
+  previousTags,
+  readPrevious,
   readRelease,
   Updater,
   type UpdaterOptions,
@@ -452,4 +455,182 @@ test("starting on Windows clears a version an earlier install left unpacked in T
   assert.equal(existsSync(join(target, '.trivium-previous')), false);
   assert.equal(existsSync(join(target, 'notes.txt')), true);
   rmSync(target, {recursive: true, force: true});
+});
+
+/** A published release of `version` with a 10-byte Windows download. */
+function published(version: string): typeof RELEASE {
+  const release = structuredClone(RELEASE);
+  release.tag_name = `v${version}`;
+  release.html_url = `https://github.com/SkarnerV/Trivium/releases/tag/v${version}`;
+  release.body = `- **Headline of ${version}.** More.`;
+  release.assets = release.assets.slice(0, 1).map(asset => {
+    asset.name = `Trivium-${version}-Windows-x64.zip`;
+    asset.browser_download_url = `https://example.test/${version}.zip`;
+    asset.digest = null;
+    return asset;
+  });
+  return release;
+}
+
+const HISTORY = [
+  published('0.19.0'),
+  published('0.18.0'),
+  {...published('0.17.1'), draft: true},
+  {...published('0.17.0'), prerelease: true},
+  published('0.16.0'),
+  published('0.15.0'),
+  published('0.14.1'),
+  published('0.14.0'),
+  published('0.13.0'),
+  published('0.12.0'),
+];
+
+await test('the previous releases are the five published before this one, newest first', () => {
+  const found = readPrevious(HISTORY, '0.18.0', 'win32', 'x64');
+  assert.deepEqual(
+    found.map(entry => entry.release.version),
+    ['0.16.0', '0.15.0', '0.14.1', '0.14.0', '0.13.0'],
+  );
+  assert.equal(found[0]?.asset?.url, 'https://example.test/0.16.0.zip');
+  assert.equal(
+    readPrevious(HISTORY, '0.18.0', 'darwin', 'x64')[0]?.asset,
+    undefined,
+  );
+  assert.deepEqual(readPrevious(HISTORY, '0.12.0', 'win32', 'x64'), []);
+});
+
+await test('the releases feed gives the five tags before this one, leaving out prereleases', () => {
+  const feed = ['v0.19.0', 'v0.18.0', 'v0.17.0-beta.1', 'v0.17.0', 'v0.16.0']
+    .concat(['v0.15.0', 'v0.14.0', 'v0.13.0', 'v0.12.0', 'v0.17.0'])
+    .map(
+      tag =>
+        `<link href="https://github.com/SkarnerV/Trivium/releases/tag/${tag}"/>`,
+    )
+    .join('\n');
+  assert.deepEqual(previousTags(feed, '0.18.0'), [
+    'v0.17.0',
+    'v0.16.0',
+    'v0.15.0',
+    'v0.14.0',
+    'v0.13.0',
+  ]);
+});
+
+await test('the previous releases are asked of GitHub once, and again only after a failure', async () => {
+  const requests: string[] = [];
+  let fail = true;
+  const {updater: instance} = updater(HISTORY, {
+    version: '0.18.0',
+    fetch: url => {
+      requests.push(url);
+      if (fail) {
+        fail = false;
+        return Promise.resolve(new Response('', {status: 500}));
+      }
+      return Promise.resolve(new Response(JSON.stringify(HISTORY)));
+    },
+  });
+  await assert.rejects(
+    instance.previousReleases(),
+    /Could not load releases: GitHub answered 500/,
+  );
+  const releases = await instance.previousReleases();
+  assert.deepEqual(
+    releases.map(release => [release.version, release.installable]),
+    [
+      ['0.16.0', true],
+      ['0.15.0', true],
+      ['0.14.1', true],
+      ['0.14.0', true],
+      ['0.13.0', true],
+    ],
+  );
+  assert.equal(releases[0]?.notes, '- **Headline of 0.16.0.** More.');
+  await instance.previousReleases();
+  assert.equal(requests.length, 2);
+  assert.match(requests[1] ?? '', /\/releases\?per_page=30$/);
+
+  const fromSource = updater(HISTORY, {version: '0.18.0', packaged: false});
+  const [first] = await fromSource.updater.previousReleases();
+  assert.equal(first?.installable, false);
+  assert.match(
+    first?.reason ?? '',
+    /running from source. Check out an earlier tag/,
+  );
+});
+
+await test('when the API is rate limited, the previous releases come from the feed in one more request', async () => {
+  const github = rateLimited('v0.17.0', {body: new Uint8Array(4)});
+  const {updater: instance} = updater(HISTORY, {
+    version: '0.18.0',
+    fetch: github.fetch,
+  });
+  const [release] = await instance.previousReleases();
+  assert.equal(release?.version, '0.17.0');
+  assert.equal(release?.installable, true);
+  assert.equal(
+    release?.url,
+    'https://github.com/SkarnerV/Trivium/releases/tag/v0.17.0',
+  );
+  assert.equal(github.requests.length, 2, 'no request to measure downloads');
+
+  // With no size from GitHub, the download's own length still catches one cut short.
+  const cut = rateLimited('v0.17.0', {body: new Uint8Array(4)});
+  const short = updater(HISTORY, {
+    version: '0.18.0',
+    fetch: (url, init) =>
+      url.endsWith('.zip')
+        ? Promise.resolve(
+            new Response(new Uint8Array(4), {
+              headers: {'content-length': '10'},
+            }),
+          )
+        : cut.fetch(url, init),
+  });
+  await short.updater.previousReleases();
+  await assert.rejects(
+    short.updater.installPrevious('0.17.0'),
+    /incomplete \(4 of 10 bytes\)/,
+  );
+});
+
+await test('only a listed previous release is installed, and a failed one can be tried again', async () => {
+  const {updater: instance} = updater(HISTORY, {
+    version: '0.18.0',
+    fetch: url =>
+      Promise.resolve(
+        url.includes('api.github.com')
+          ? new Response(JSON.stringify(HISTORY))
+          : new Response(new Uint8Array(4)),
+      ),
+  });
+  await assert.rejects(
+    instance.installPrevious('0.16.0'),
+    /not one of the previous releases/,
+  );
+  await instance.previousReleases();
+  await assert.rejects(
+    instance.installPrevious('0.19.0'),
+    /not one of the previous releases/,
+  );
+  await assert.rejects(instance.installPrevious('0.16.0'), /incomplete/);
+  const status = instance.get();
+  assert.equal(status.state === 'error' && status.release?.version, '0.16.0');
+  await assert.rejects(instance.install(), /incomplete/);
+});
+
+await test("a release's summary is the bold lead-ins of its notes, not its downloads", () => {
+  const notes = [
+    'Trivium 0.17.0 gives the side panel browser-style tabs.',
+    '',
+    "- **Side panel:** tabs look and behave like a browser's.",
+    '- **Launch.** One pill.',
+    '- Plain item.',
+    '',
+    '### Downloads',
+    '',
+    '- **Windows x64:** download the ZIP.',
+  ].join('\n');
+  assert.equal(headlines(notes), 'Side panel · Launch');
+  assert.equal(headlines('Notes'), '');
 });

@@ -2232,4 +2232,30 @@ export default {
     '{name} はすでに存在するため、ほかのプログラムが使っている可能性があります。保存すると Trivium のターミナルからは見えなくなり、ここで値を変更するとそれらのプログラムにも反映されます。',
   "{name} already exists, so other programs may use it. Once saved, Trivium's terminals no longer see it.":
     '{name} はすでに存在するため、ほかのプログラムが使っている可能性があります。保存すると Trivium のターミナルからは見えなくなります。',
+  'Could not load releases: {error}': 'リリースを読み込めませんでした: {error}',
+  'Wait for the version being installed to finish.':
+    'インストール中のバージョンが完了するまでお待ちください。',
+  'Trivium {version} is not one of the previous releases.':
+    'Trivium {version} は以前のリリースに含まれていません。',
+  'Restart to switch versions?': '再起動してバージョンを切り替えますか？',
+  'Switch and restart': '切り替えて再起動',
+  'Hide': '非表示',
+  'Release notes': 'リリースノート',
+  'Switch': '切り替え',
+  'Go back to one of the five releases before this one.':
+    'このバージョンより前の 5 つのリリースのいずれかに戻します。',
+  'Asking GitHub for the releases before this one…':
+    'このバージョンより前のリリースを GitHub に問い合わせています…',
+  'Your settings, sessions and projects stay as they are.':
+    '設定、セッション、プロジェクトはそのまま残ります。',
+  'There are no earlier releases to go back to.':
+    '戻れる以前のリリースはありません。',
+  'Previous versions': '以前のバージョン',
+  'Automatic checks still offer newer versions. Turn off Check automatically to stay on an older one.':
+    '自動確認では引き続き新しいバージョンが案内されます。古いバージョンを使い続けるには「自動で確認」をオフにしてください。',
+  'Switch to an earlier release': '以前のリリースに切り替える',
+  'Trivium downloads {version}, quits and opens it. Settings added after {version} are kept but unused until you update again.':
+    'Trivium は {version} をダウンロードし、終了してから開きます。{version} より後に追加された設定は保持されますが、再びアップデートするまで使われません。',
+  'Trivium is running from source. Check out an earlier tag with git instead.':
+    'Trivium はソースから実行されています。代わりに git で以前のタグをチェックアウトしてください。',
 } satisfies Record<string, string>;

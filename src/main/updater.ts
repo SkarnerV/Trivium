@@ -13,13 +13,16 @@ const run = promisify(execFile);
 export const REPOSITORY = 'SkarnerV/Trivium';
 const FIRST_CHECK = 15_000;
 const CHECK_EVERY = 6 * 60 * 60 * 1000;
+/** How many releases before this one About offers to switch back to. */
+export const PREVIOUS_RELEASES = 5;
 /** Written by the install script when it could not put the new version in place; read at the next start. */
 const FAILURE_LOG = 'failed.log';
 
 export interface ReleaseAsset {
   name: string;
   url: string;
-  size: number;
+  /** Unknown for a previous release read from the website, which would take a request each to measure. */
+  size?: number;
   /** "sha256:<hex>", which GitHub records for each uploaded file. */
   digest?: string;
 }
@@ -35,9 +38,15 @@ interface GitHubRelease {
   assets?: {
     name: string;
     browser_download_url: string;
-    size: number;
+    size?: number;
     digest?: string | null;
   }[];
+}
+
+/** A published release, with this platform's download when it has one. */
+export interface FoundRelease {
+  release: Omit<ReleaseInfo, 'installable' | 'reason'>;
+  asset?: ReleaseAsset;
 }
 
 /** Whether version `a` comes after `b`. Versions are x.y.z, optionally with a leading v and a -prerelease. */
@@ -85,15 +94,36 @@ export function installTarget(
   return undefined;
 }
 
+/** Newest first. */
+function byVersion(a: string, b: string): number {
+  if (newerThan(a, b)) {
+    return -1;
+  }
+  return newerThan(b, a) ? 1 : 0;
+}
+
+/** The release tags in GitHub's Atom feed of releases, newest first, leaving out the prereleases it lists too. */
+function feedTags(feed: string): string[] {
+  const tags = new Set<string>();
+  for (const match of feed.matchAll(/\/releases\/tag\/(v[^"<]+)/g)) {
+    const tag = match[1];
+    if (tag && !tag.includes('-')) {
+      tags.add(tag);
+    }
+  }
+  return [...tags].sort(byVersion);
+}
+
 /** The newest release tag in GitHub's Atom feed of releases, which lists prereleases too. */
 export function latestTag(feed: string): string | undefined {
-  const tags = [...feed.matchAll(/\/releases\/tag\/(v[^"<]+)/g)]
-    .map(match => match[1]!)
-    .filter(tag => !tag.includes('-'));
-  return tags.reduce<string | undefined>(
-    (latest, tag) => (!latest || newerThan(tag, latest) ? tag : latest),
-    undefined,
-  );
+  return feedTags(feed)[0];
+}
+
+/** The releases before `current` in GitHub's Atom feed of releases, newest first. */
+export function previousTags(feed: string, current: string): string[] {
+  return feedTags(feed)
+    .filter(tag => newerThan(current, tag))
+    .slice(0, PREVIOUS_RELEASES);
 }
 
 /** The release GitHub reports, when it is newer than `current`, with this platform's download. */
@@ -102,12 +132,35 @@ export function readRelease(
   current: string,
   platform: NodeJS.Platform,
   arch: string,
-):
-  | {release: Omit<ReleaseInfo, 'installable' | 'reason'>; asset?: ReleaseAsset}
-  | undefined {
+): FoundRelease | undefined {
+  const found = readPublished(json, platform, arch);
+  return found && newerThan(found.release.version, current) ? found : undefined;
+}
+
+/** The releases just before `current` in GitHub's list of releases, newest first. */
+export function readPrevious(
+  list: GitHubRelease[],
+  current: string,
+  platform: NodeJS.Platform,
+  arch: string,
+): FoundRelease[] {
+  return list
+    .flatMap(json => readPublished(json, platform, arch) ?? [])
+    .filter(found => newerThan(current, found.release.version))
+    .sort((a, b) => byVersion(a.release.version, b.release.version))
+    .slice(0, PREVIOUS_RELEASES);
+}
+
+/** A release that is published, neither a draft nor a prerelease, with this platform's download. */
+function readPublished(
+  json: GitHubRelease,
+  platform: NodeJS.Platform,
+  arch: string,
+): FoundRelease | undefined {
   const tag = json.tag_name;
-  if (!tag || json.draft || json.prerelease || !newerThan(tag, current))
+  if (!tag || json.draft || json.prerelease) {
     return undefined;
+  }
   const version = tag.replace(/^v/i, '');
   const name = assetName(version, platform, arch);
   const found = name
@@ -279,6 +332,9 @@ export class Updater {
   /** The install script, written once the new version is unpacked and waiting for the restart. */
   private pending: Launch | undefined;
   private timers: NodeJS.Timeout[] = [];
+  /** The releases before this one, asked for once, when the user first opens them in About. */
+  private previous: Promise<ReleaseInfo[]> | undefined;
+  private readonly previousAssets = new Map<string, ReleaseAsset>();
   private readonly options: UpdaterOptions;
 
   constructor(options: UpdaterOptions) {
@@ -386,16 +442,108 @@ export class Updater {
       },
     );
     if (response.ok) return (await response.json()) as GitHubRelease;
-    const refused = () =>
-      new Error(
-        response.status === 403
-          ? t('GitHub answered 403 (rate limited, try again later).')
-          : t('GitHub answered {status}.', {status: response.status}),
-      );
-    if (response.status !== 403 && response.status !== 429) throw refused();
+    if (!rateLimited(response.status)) {
+      throw refusal(response.status);
+    }
     const release = await this.latestFromWebsite();
-    if (!release) throw refused();
+    if (!release) {
+      throw refusal(response.status);
+    }
     return release;
+  }
+
+  /**
+   * The releases before this one, newest first. GitHub is asked only the first time, as About asks only when
+   * the user opens the list; a failure is asked again the next time.
+   */
+  async previousReleases(): Promise<ReleaseInfo[]> {
+    this.previous ??= this.findPrevious().catch((error: unknown) => {
+      this.previous = undefined;
+      throw new Error(
+        t('Could not load releases: {error}', {error: messageOf(error)}),
+      );
+    });
+    return this.previous;
+  }
+
+  private async findPrevious(): Promise<ReleaseInfo[]> {
+    const found = await this.previousFound();
+    this.previousAssets.clear();
+    return Promise.all(
+      found.map(async ({release, asset}) => {
+        if (asset) {
+          this.previousAssets.set(release.version, asset);
+        }
+        const reason = await this.blocker(asset, true);
+        return {...release, installable: !reason, ...(reason ? {reason} : {})};
+      }),
+    );
+  }
+
+  /** The releases before this one, from GitHub's API or, when the API is rate limited, its website. */
+  private async previousFound(): Promise<FoundRelease[]> {
+    const {version, platform, arch} = this.options;
+    const response = await this.options.fetch(
+      `https://api.github.com/repos/${REPOSITORY}/releases?per_page=30`,
+      {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'User-Agent': `Trivium/${version}`,
+        },
+      },
+    );
+    if (response.ok) {
+      const list: unknown = await response.json();
+      return Array.isArray(list)
+        ? readPrevious(list.filter(isObject), version, platform, arch)
+        : [];
+    }
+    if (!rateLimited(response.status)) {
+      throw refusal(response.status);
+    }
+    const feed = await this.options.fetch(
+      `https://github.com/${REPOSITORY}/releases.atom`,
+      {headers: {'User-Agent': `Trivium/${version}`}},
+    );
+    if (!feed.ok) {
+      throw refusal(response.status);
+    }
+    // One request in all: each download's size is left for its own response to say.
+    return previousTags(await feed.text(), version).map(tag => {
+      const found = tag.replace(/^v/i, '');
+      const name = assetName(found, platform, arch);
+      return {
+        release: {
+          version: found,
+          url: `https://github.com/${REPOSITORY}/releases/tag/${tag}`,
+          notes: '',
+          publishedAt: '',
+        },
+        asset: name
+          ? {
+              name,
+              url: `https://github.com/${REPOSITORY}/releases/download/${tag}/${name}`,
+            }
+          : undefined,
+      };
+    });
+  }
+
+  /** Downloads one of the releases before this one, puts it in place and restarts into it. */
+  async installPrevious(version: string): Promise<void> {
+    if (['downloading', 'installing'].includes(this.status.state)) {
+      throw new Error(t('Wait for the version being installed to finish.'));
+    }
+    const releases = this.previous ? await this.previous : [];
+    const release = releases.find(found => found.version === version);
+    if (!release) {
+      throw new Error(
+        t('Trivium {version} is not one of the previous releases.', {version}),
+      );
+    }
+    // Kept for Try again, which installs the asset of the release that failed.
+    this.asset = this.previousAssets.get(version);
+    await this.put(release, this.asset);
   }
 
   /** The same release from GitHub's website, which has no checksums: the download is checked by its size alone. */
@@ -429,7 +577,14 @@ export class Updater {
         ? status.release
         : undefined;
     if (!release) throw new Error(t('There is no update to install.'));
-    const asset = this.asset;
+    await this.put(release, this.asset);
+  }
+
+  /** Downloads `release`, puts it in place and restarts into it. */
+  private async put(
+    release: ReleaseInfo,
+    asset: ReleaseAsset | undefined,
+  ): Promise<void> {
     if (!release.installable || !asset)
       throw new Error(
         release.reason ?? t("This update can't be installed from Trivium."),
@@ -471,12 +626,18 @@ export class Updater {
   /** Why this copy can't replace itself, if it can't. */
   private async blocker(
     asset: ReleaseAsset | undefined,
+    earlier = false,
   ): Promise<string | undefined> {
     const {platform, arch, packaged, portable, execPath} = this.options;
-    if (!packaged)
-      return t(
-        'Trivium is running from source. Pull the new version with git instead.',
-      );
+    if (!packaged) {
+      return earlier
+        ? t(
+            'Trivium is running from source. Check out an earlier tag with git instead.',
+          )
+        : t(
+            'Trivium is running from source. Pull the new version with git instead.',
+          );
+    }
     if (portable)
       return t(
         "The portable EXE can't update itself. Download the ZIP instead.",
@@ -518,7 +679,9 @@ export class Updater {
       throw new Error(
         t('The download failed ({status}).', {status: response.status}),
       );
-    const total = Number(response.headers.get('content-length')) || asset.size;
+    const length = Number(response.headers.get('content-length')) || undefined;
+    const size = asset.size ?? length;
+    const total = length ?? asset.size ?? 0;
     const hash = createHash('sha256');
     const out = createWriteStream(file);
     const reader = response.body.getReader();
@@ -542,11 +705,11 @@ export class Updater {
       out.end();
       await once(out, 'close');
     }
-    if (received !== asset.size)
+    if (size !== undefined && received !== size)
       throw new Error(
         t('The download is incomplete ({received} of {size} bytes).', {
           received,
-          size: asset.size,
+          size,
         }),
       );
     const [algorithm, expected] = asset.digest?.split(':') ?? [];
@@ -646,6 +809,24 @@ async function folderWith(
       ? join(dir, entries[0]!.name)
       : undefined;
   return only && existsSync(join(only, file)) ? only : undefined;
+}
+
+/** An entry of GitHub's JSON, whose fields are each read as optional. */
+function isObject(value: unknown): value is GitHubRelease {
+  return typeof value === 'object' && value !== null;
+}
+
+function rateLimited(status: number): boolean {
+  return status === 403 || status === 429;
+}
+
+/** Why GitHub's API refused, as the user reads it. */
+function refusal(status: number): Error {
+  return new Error(
+    status === 403
+      ? t('GitHub answered 403 (rate limited, try again later).')
+      : t('GitHub answered {status}.', {status}),
+  );
 }
 
 function messageOf(error: unknown): string {

@@ -1656,6 +1656,10 @@ export interface TriviumApi {
   checkForUpdates(): Promise<UpdateStatus>;
   /** Downloads the release found, puts it in place and restarts into it. */
   installUpdate(): Promise<void>;
+  /** The releases before this one, newest first. GitHub is asked once, the first time. */
+  previousReleases(): Promise<ReleaseInfo[]>;
+  /** Downloads one of the previous releases, puts it in place and restarts into it. */
+  installRelease(version: string): Promise<void>;
   openPath(path: string): Promise<void>;
   memoryOverview(): Promise<MemoryOverview>;
   memoryFile(target: MemoryTarget): Promise<MemoryFile>;

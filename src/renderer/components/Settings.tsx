@@ -106,6 +106,7 @@ import {Dropdown, type DropdownOption} from './Dropdown.tsx';
 import {LoginDialog} from './LoginDialog.tsx';
 import {ModelSelect} from './ModelSelect.tsx';
 import {PresetModelsDialog} from './PresetModelsDialog.tsx';
+import {PreviousVersions} from './PreviousVersions.tsx';
 import {ProxyKeyDialog} from './ProxyKeyDialog.tsx';
 import {SkillDialog} from './SkillDialog.tsx';
 
@@ -2694,6 +2695,7 @@ function About() {
           </Item>
         )}
       </Group>
+      <PreviousVersions Frame={Group} />
       <Group title={t('Project')}>
         <Item
           label={t('Source code')}

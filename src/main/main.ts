@@ -823,6 +823,13 @@ function registerIpc(): void {
   handle('trivium:updateStatus', () => updater.get());
   handle('trivium:checkForUpdates', () => updater.check());
   handle('trivium:installUpdate', () => updater.install());
+  handle('trivium:previousReleases', () => updater.previousReleases());
+  handle('trivium:installRelease', (version: unknown) => {
+    if (typeof version !== 'string') {
+      throw new TypeError('A version is required.');
+    }
+    return updater.installPrevious(version);
+  });
   handle('trivium:openPath', async (path: string) => {
     mkdirSync(path, {recursive: true});
     const error = await shell.openPath(path);

@@ -24,6 +24,7 @@ import type {
   SessionView,
   TranscriptImage,
   ProxyStatus,
+  ReleaseInfo,
   UpdateStatus,
 } from '../shared/protocol.ts';
 import {type Locale, resolveLocale, setLocale, t} from '../shared/i18n.ts';
@@ -1841,23 +1842,59 @@ export async function installUpdate(): Promise<void> {
     await attempt(() => trivium.openExternal(release.url));
     return;
   }
-  const running = sessions.filter(session => session.running).length;
   if (
-    running &&
-    !(await askConfirm({
-      title: t('Restart to update?'),
-      message: t(
-        running === 1
-          ? 'Trivium restarts once {version} is downloaded, which stops the session that is running.'
-          : 'Trivium restarts once {version} is downloaded, which stops the {n} sessions that are running.',
-        {version: release.version, n: running},
-      ),
-      confirmLabel: t('Update and restart'),
-    }))
+    !(await confirmRestart(
+      sessions,
+      release.version,
+      t('Restart to update?'),
+      t('Update and restart'),
+    ))
   ) {
     return;
   }
   await attempt(() => trivium.installUpdate());
+}
+
+/** Switches to one of the releases before this one, or opens its page when Trivium can't install it itself. */
+export async function switchToRelease(release: ReleaseInfo): Promise<void> {
+  if (!release.installable) {
+    await attempt(() => trivium.openExternal(release.url));
+    return;
+  }
+  if (
+    !(await confirmRestart(
+      getState().sessions,
+      release.version,
+      t('Restart to switch versions?'),
+      t('Switch and restart'),
+    ))
+  ) {
+    return;
+  }
+  await attempt(() => trivium.installRelease(release.version));
+}
+
+/** Whether the user lets a restart into `version` stop the sessions that are running, if any are. */
+async function confirmRestart(
+  sessions: SessionSummary[],
+  version: string,
+  title: string,
+  confirmLabel: string,
+): Promise<boolean> {
+  const running = sessions.filter(session => session.running).length;
+  if (!running) {
+    return true;
+  }
+  return askConfirm({
+    title,
+    message: t(
+      running === 1
+        ? 'Trivium restarts once {version} is downloaded, which stops the session that is running.'
+        : 'Trivium restarts once {version} is downloaded, which stops the {n} sessions that are running.',
+      {version, n: running},
+    ),
+    confirmLabel,
+  });
 }
 
 /** Shows new settings, in the language they pick. */

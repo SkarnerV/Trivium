@@ -173,6 +173,8 @@ function lint() {
     const result = spawnSync(
       process.execPath,
       [
+        // Type-aware lint of the whole tree passes the default heap on macOS runners.
+        '--max-old-space-size=4096',
         'node_modules/eslint/bin/eslint.js',
         '--max-warnings=0',
         '--format',

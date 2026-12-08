@@ -108,6 +108,23 @@ function diffLines(rel: string, before: string, after: string): DiffLine[] {
  * cannot tell whose edit is whose. A file it finds changed then is `uncertain`: it is listed, and reverted only when
  * named, never with the rest.
  */
+/**
+ * The time by the file system's clock, read from a marker file written and removed again. A folder's birthtime
+ * comes from that clock, which on Windows runs behind `Date.now()`: a folder made just after a snapshot timed by
+ * `Date.now()` can look older than the snapshot. Falls back to `Date.now()` if the marker cannot be written.
+ */
+async function fileSystemNow(marker: string): Promise<number> {
+  try {
+    await mkdir(dirname(marker), {recursive: true});
+    await writeFile(marker, '');
+    return (await stat(marker)).mtimeMs;
+  } catch {
+    return Date.now();
+  } finally {
+    await rm(marker, {force: true}).catch(() => {});
+  }
+}
+
 export class ChangeTracker {
   private baselines = new Map<string, Baseline>();
   /** Folders that did not exist before the agent wrote a file into them, deepest first per file. */
@@ -254,7 +271,7 @@ export class ChangeTracker {
         this.shadow.sync(),
         readDirty(this.cwd),
       ]);
-      this.before = {dirty, at: Date.now()};
+      this.before = {dirty, at: await fileSystemNow(`${this.file}.clock`)};
       this.doubtful = false;
       if (this.shadow.off === 'size' && !this.told) {
         this.told = true;

@@ -196,7 +196,10 @@ export function changesTriviumSettings(
   const named = command
     .toLowerCase()
     .replaceAll('\\', '/')
-    .includes(`${basename(home).toLowerCase()}/settings.json`);
+    // posix basename doesn't split a Windows path, so the folder name is taken from slashes on every system.
+    .includes(
+      `${basename(home.replaceAll('\\', '/')).toLowerCase()}/settings.json`,
+    );
   return named && !onlyReads(command);
 }
 

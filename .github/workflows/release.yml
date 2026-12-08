@@ -90,6 +90,12 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+        # A tag with a suffix, such as v1.2.0-beta.1, is a prerelease: never the latest, so the in-app updater skips it.
         run: |
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            channel=(--prerelease --latest=false)
+          else
+            channel=(--latest)
+          fi
           gh release create "$GITHUB_REF_NAME" release/*.zip release/*.dmg \
-            --verify-tag --title "Trivium $GITHUB_REF_NAME" --notes-file "docs/releases/$GITHUB_REF_NAME.md" --latest
+            --verify-tag --title "Trivium $GITHUB_REF_NAME" --notes-file "docs/releases/$GITHUB_REF_NAME.md" "${channel[@]}"

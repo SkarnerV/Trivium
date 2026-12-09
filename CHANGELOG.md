@@ -4,6 +4,18 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-09
+
+### Added
+
+- **The agent signs in with values you keep in environment variables.** Settings → Code has a Browser sign-ins group: each site, matched by domain or regular expression, maps keys such as username and password to the names of environment variables, and Settings saves only the names. The model never sees a value: it types a placeholder, and Trivium fills the value in after checking the page's address again, a secret only into a password field. Values Trivium has read are taken out of tool output and out of the environment of the programs it starts. On Windows, system variables stay read-only and variables programs need, such as `PATH`, are refused.
+- **Switch back to a previous version from About.** A Previous versions group, closed until you open it, lists the five releases before the one you're running with their dates and highlights. Switch confirms in the row, then downloads that version, checks it and restarts into it as an update does. Your settings, sessions and projects stay. GitHub is asked only when you open the list, once while Trivium runs.
+- **Opt in to beta versions.** Settings → About has an Include beta versions switch, off by default. With it on, the update check offers the newest release, a prerelease such as 0.19.0-beta.1 included, and a stable release once it comes after the beta you're running. With it off, only stable releases are offered, as before.
+
+### Fixed
+
+- **Reverting a command on Windows removes the folders it made.** The snapshot before a command is timed by the file system's clock, so folders the command created are no longer mistaken for older ones and left behind.
+
 ## [0.19.0-beta.2] - 2026-12-08
 
 ### Added

@@ -12,9 +12,9 @@ import fsPromises, {
   utimes,
   writeFile,
 } from 'node:fs/promises';
-import {request} from 'node:http';
+import {IncomingMessage, request} from 'node:http';
 import {syncBuiltinESMExports} from 'node:module';
-import {type AddressInfo, connect, createServer} from 'node:net';
+import {type AddressInfo, connect, createServer, Socket} from 'node:net';
 import {tmpdir} from 'node:os';
 import {basename, dirname, join} from 'node:path';
 import test, {type TestContext} from 'node:test';
@@ -28,6 +28,7 @@ import type {
 } from '@earendil-works/pi-ai';
 import {parseListing} from '../src/main/custom-models.ts';
 import {lanAddresses, ProxyService, resolveModel} from '../src/main/proxy.ts';
+import {ProxyLog} from '../src/main/proxy-log.ts';
 import {
   modelEntry,
   ProxyError,
@@ -193,6 +194,13 @@ async function start(t: TestContext, requireKey = true): Promise<Fixture> {
       models: async () => MODELS,
       async *stream(target, context, options) {
         Object.assign(asked, {model: target, context, options});
+        // What pi tells its hooks of a provider's request, when they are given.
+        await options.onPayload?.({model: target.id, asked: true}, target);
+        await options.onResponse?.(
+          {status: 200, headers: Object.fromEntries([['request-id', 'req_1']])},
+          target,
+        );
+        await options.onProviderStreamEvent?.({type: 'raw', n: 1}, target);
         yield* reply.events;
       },
     },
@@ -2844,4 +2852,312 @@ test("network addresses: real network cards come before Docker's and a VPN's", (
     }),
     ['192.168.1.20', '172.20.0.1', '172.17.0.1'],
   );
+});
+
+await test('turning the proxy on turns recording on, and recording can be turned off', async t => {
+  const fixture = await start(t);
+  const {proxy} = fixture;
+  const ask = {model: 'acme/small', messages: [{role: 'user', content: 'Hi'}]};
+  assert.equal((await proxy.status()).record, true);
+  assert.equal((await proxy.saveOptions({record: false})).record, false);
+  assert.equal((await fixture.call('/v1/chat/completions', ask)).status, 200);
+  assert.deepEqual(proxy.log.list(), []);
+  // Off and on again, it records once more.
+  await proxy.setEnabled(false);
+  assert.equal((await proxy.setEnabled(true)).record, true);
+  assert.equal((await fixture.call('/v1/chat/completions', ask)).status, 200);
+  assert.equal(proxy.log.list().length, 1);
+});
+
+await test('only requests that ask a model for a reply are recorded', async t => {
+  const fixture = await start(t);
+  const {proxy} = fixture;
+  const ask = {model: 'acme/small', messages: [{role: 'user', content: 'Hi'}]};
+  assert.equal((await fixture.call('/v1/models')).status, 200);
+  assert.equal(
+    (await fixture.call('/v1/messages/count_tokens', ask)).status,
+    200,
+  );
+  assert.equal((await fixture.call('/v1/nothing', ask)).status, 404);
+  assert.deepEqual(proxy.log.list(), []);
+  assert.equal((await fixture.call('/v1/messages', ask)).status, 200);
+  assert.equal((await fixture.call('/v1/chat/completions', ask)).status, 200);
+  assert.deepEqual(
+    proxy.log.list().map(item => item.path),
+    ['/v1/chat/completions', '/v1/messages'],
+  );
+});
+
+/** The newest request in the log, in full. */
+function newest(proxy: ProxyService) {
+  const [summary] = proxy.log.list();
+  assert.ok(summary);
+  const exchange = proxy.log.get(summary.id);
+  assert.ok(exchange);
+  return exchange;
+}
+
+await test('a recorded request keeps what the app sent and got, and what went to the provider and came back', async t => {
+  const fixture = await start(t);
+  const {proxy, key} = fixture;
+  assert.equal((await proxy.saveOptions({record: true})).record, true);
+  const sent = {
+    model: 'acme/small',
+    messages: [{role: 'user', content: 'Hi'}],
+  };
+  const response = await fixture.call('/v1/chat/completions', sent);
+  const answer = await response.text();
+  assert.equal(response.status, 200);
+
+  const exchange = newest(proxy);
+  assert.equal(exchange.state, 'done');
+  assert.equal(exchange.status, 200);
+  assert.equal(exchange.method, 'POST');
+  assert.equal(exchange.path, '/v1/chat/completions');
+  assert.equal(exchange.model, 'acme/small');
+  assert.equal(exchange.target, 'acme/small');
+  assert.equal(exchange.key, 'Tests');
+  assert.equal(exchange.stream, false);
+  assert.ok((exchange.ms ?? -1) >= 0);
+  // The key is masked, in the case the app sent it.
+  assert.deepEqual(
+    exchange.request.headers.find(
+      item => item.name.toLowerCase() === 'authorization',
+    ),
+    {name: 'authorization', value: `Bearer …${key.slice(-4)}`},
+  );
+  assert.ok(!JSON.stringify(exchange).includes(key));
+  assert.equal(exchange.request.body?.text, JSON.stringify(sent));
+  assert.ok(exchange.response);
+  assert.equal(exchange.response.status, 200);
+  assert.equal(exchange.response.body.text, answer);
+  assert.ok(
+    exchange.response.headers.some(
+      item => item.name === 'Content-Type' && item.value.includes('json'),
+    ),
+  );
+  const {upstream} = exchange;
+  assert.ok(upstream);
+  assert.equal(upstream.api, 'openai-completions');
+  assert.equal(upstream.baseUrl, 'http://upstream.invalid');
+  assert.equal(
+    upstream.payload?.text,
+    JSON.stringify({model: 'small', asked: true}, null, 2),
+  );
+  assert.equal(upstream.status, 200);
+  assert.deepEqual(upstream.headers, [{name: 'request-id', value: 'req_1'}]);
+  assert.equal(upstream.eventCount, 1);
+  assert.equal(upstream.events.text, '{"type":"raw","n":1}\n');
+
+  proxy.log.clear();
+  assert.deepEqual(proxy.log.list(), []);
+});
+
+await test('a streamed reply is recorded frame by frame, as written', async t => {
+  const fixture = await start(t);
+  const {proxy} = fixture;
+  await proxy.saveOptions({record: true});
+  const response = await fixture.call('/v1/messages', {
+    model: 'acme/small',
+    stream: true,
+    messages: [{role: 'user', content: 'Hi'}],
+  });
+  const text = await response.text();
+  // The log moves on once the response has closed.
+  await new Promise(resolve => setTimeout(resolve, 20));
+  const exchange = newest(proxy);
+  assert.equal(exchange.stream, true);
+  assert.equal(exchange.state, 'done');
+  assert.equal(exchange.response?.body.text, text);
+  assert.ok((exchange.firstByte ?? -1) >= 0);
+  assert.match(text, /event: message_stop/);
+});
+
+await test('a refused request is recorded with why', async t => {
+  const fixture = await start(t);
+  const {proxy} = fixture;
+  await proxy.saveOptions({record: true});
+  const response = await fixture.call('/v1/chat/completions', {
+    model: 'nobody/none',
+    messages: [],
+  });
+  assert.equal(response.status, 404);
+  const exchange = newest(proxy);
+  assert.equal(exchange.state, 'failed');
+  assert.equal(exchange.status, 404);
+  assert.equal(exchange.model, 'nobody/none');
+  assert.match(exchange.error ?? '', /No model called/);
+  assert.equal(exchange.upstream, undefined);
+});
+
+await test('a large body is kept only in part, and counted whole', async t => {
+  const fixture = await start(t);
+  const {proxy} = fixture;
+  await proxy.saveOptions({record: true});
+  const big = 'x'.repeat(3 * 1024 * 1024);
+  await (
+    await fixture.call('/v1/chat/completions', {
+      model: 'acme/small',
+      messages: [{role: 'user', content: big}],
+    })
+  ).text();
+  const body = newest(proxy).request.body;
+  assert.ok(body);
+  assert.equal(body.truncated, true);
+  assert.equal(body.text.length, 2 * 1024 * 1024);
+  assert.ok(body.size > 3 * 1024 * 1024);
+});
+
+await test('the log keeps the newest 200 requests and tells the app of each change', () => {
+  const changes: unknown[] = [];
+  const log = new ProxyLog(change => changes.push(change));
+  const fake = (n: number) => {
+    const message = new IncomingMessage(new Socket());
+    message.method = 'GET';
+    message.url = `/v1/models?n=${n}`;
+    message.rawHeaders = [
+      'Host',
+      'localhost',
+      'X-Api-Key',
+      'abcdefghijklmnopqrstuvwxyz',
+    ];
+    return message;
+  };
+  for (let n = 0; n < 205; n++) {
+    log.begin(fake(n)).end();
+  }
+  const list = log.list();
+  assert.equal(list.length, 200);
+  assert.equal(list[0]?.path, '/v1/models?n=204');
+  assert.equal(list.at(-1)?.path, '/v1/models?n=5');
+  assert.deepEqual(log.get(list[0]?.id ?? '')?.request.headers, [
+    {name: 'Host', value: 'localhost'},
+    {name: 'X-Api-Key', value: '…wxyz'},
+  ]);
+  assert.equal(changes.length, 410);
+  log.clear();
+  assert.equal(changes.at(-1), 'cleared');
+});
+
+await test('requests are grouped into conversations by their history, or by a grouping field', async t => {
+  const fixture = await start(t);
+  const {proxy} = fixture;
+  const first = {
+    model: 'acme/small',
+    metadata: Object.fromEntries([['trace_id', 'trace-9']]),
+    messages: [{role: 'user', content: 'Fix the build'}],
+  };
+  const next = {
+    ...first,
+    messages: [
+      ...first.messages,
+      {role: 'assistant', content: 'Reading it'},
+      {role: 'user', content: 'Here it is'},
+    ],
+  };
+  const one = await fixture.call('/v1/chat/completions', first);
+  await one.text();
+  const two = await fixture.call('/v1/chat/completions', next);
+  await two.text();
+  const conversation = one.headers.get('x-trivium-conversation-id');
+  assert.match(conversation ?? '', /^conv_/);
+  assert.equal(two.headers.get('x-trivium-conversation-id'), conversation);
+  assert.equal(
+    two.headers.get('x-trivium-request-id'),
+    proxy.log.list()[0]?.id,
+  );
+  const [latest] = proxy.log.list();
+  assert.equal(latest?.n, 2);
+  assert.equal(latest?.title, 'Fix the build');
+  assert.equal(latest?.agent, 'node', "the product in fetch's User-Agent");
+  assert.ok(latest?.tokens);
+  assert.equal(latest.stop, 'stop');
+
+  // A grouping field wins, and changing it regroups what is kept.
+  await assert.rejects(
+    proxy.saveOptions({groupBy: ['not a path']}),
+    /isn't a body path/,
+  );
+  await proxy.saveOptions({
+    groupBy: ['metadata.trace_id', 'header:x-session-id'],
+  });
+  assert.deepEqual(
+    proxy.log.list().map(item => item.conversation),
+    ['trace-9', 'trace-9'],
+  );
+  const three = await fixture.call(
+    '/v1/chat/completions',
+    {model: 'acme/small', messages: [{role: 'user', content: 'Other'}]},
+    {authorization: `Bearer ${fixture.key}`, 'x-session-id': 'session 1'},
+  );
+  await three.text();
+  assert.equal(three.headers.get('x-trivium-conversation-id'), 'session 1');
+});
+
+await test('agents read a conversation and its requests through three GET routes, with a key', async t => {
+  const fixture = await start(t);
+  const {proxy} = fixture;
+  await proxy.saveOptions({groupBy: ['metadata.trace_id']});
+  const sent = {
+    model: 'acme/small',
+    metadata: Object.fromEntries([['trace_id', 'a/b']]),
+    messages: [{role: 'user', content: 'Hi'}],
+  };
+  const answer = await (
+    await fixture.call('/v1/chat/completions', sent)
+  ).text();
+  const [summary] = proxy.log.list();
+  assert.ok(summary);
+  const read = async (path: string, headers?: Record<string, string>) => {
+    const response = await fixture.call(path, undefined, headers);
+    const body: unknown = await response.json();
+    return {status: response.status, body};
+  };
+  /** A value inside a JSON answer. */
+  const at = (value: unknown, ...keys: string[]): unknown =>
+    keys.reduce<unknown>(
+      (inner, key) =>
+        typeof inner === 'object' && inner !== null
+          ? Reflect.get(inner, key)
+          : undefined,
+      value,
+    );
+
+  const list = await read('/trivium/v1/conversations/a%2Fb/requests');
+  assert.equal(list.status, 200);
+  assert.equal(at(list.body, 'conversation'), 'a/b');
+  assert.deepEqual(
+    [
+      at(list.body, 'requests', '0', 'id'),
+      at(list.body, 'requests', '0', 'path'),
+      at(list.body, 'requests', '0', 'status'),
+      at(list.body, 'requests', '1'),
+    ],
+    [summary.id, '/v1/chat/completions', 200, undefined],
+  );
+
+  const asked = await read(`/trivium/v1/requests/${summary.id}/request`);
+  assert.equal(asked.status, 200);
+  assert.deepEqual(at(asked.body, 'body'), sent);
+  assert.equal(at(asked.body, 'method'), 'POST');
+  assert.match(String(at(asked.body, 'headers', 'authorization')), /^Bearer …/);
+
+  const got = await read(`/trivium/v1/requests/${summary.id}/response`);
+  assert.equal(got.status, 200);
+  assert.deepEqual(at(got.body, 'body'), JSON.parse(answer) as unknown);
+
+  // Reading isn't recorded, takes a key, and says what it doesn't know.
+  assert.equal(proxy.log.list().length, 1);
+  assert.equal(
+    (await read('/trivium/v1/conversations/none/requests')).status,
+    404,
+  );
+  assert.equal((await read('/trivium/v1/requests/none/request')).status, 404);
+  assert.equal((await read('/trivium/v1/elsewhere')).status, 404);
+  const anonymous = await read(
+    `/trivium/v1/requests/${summary.id}/request`,
+    {},
+  );
+  assert.equal(anonymous.status, 401);
+  assert.equal(typeof at(anonymous.body, 'error'), 'string');
 });

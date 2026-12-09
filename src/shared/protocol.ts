@@ -629,7 +629,10 @@ export type HostEvent =
   /** Where the agent just clicked in a page, in its CSS pixels, to mark it. */
   | {type: 'browser_pointer'; id: string; x: number; y: number}
   | {type: 'update'; update: UpdateStatus}
-  | {type: 'proxy'; status: ProxyStatus};
+  | {type: 'proxy'; status: ProxyStatus}
+  /** A request to the API proxy was recorded or moved on. Every recorded one is gone after `proxy_log_cleared`. */
+  | {type: 'proxy_log'; exchange: ProxyExchangeSummary}
+  | {type: 'proxy_log_cleared'};
 
 /** The storage every Browser tab shares, kept apart from Trivium's own. Its sign-ins last across restarts. */
 export const BROWSER_PARTITION = 'persist:trivium-browser';
@@ -1084,6 +1087,96 @@ export interface ProxyOptions {
   lan: boolean;
   /** Answer only requests that carry one of the proxy's keys. Off, any client that reaches it may call it. */
   requireKey: boolean;
+  /** Keep each request and its response, as sent and as relayed to the provider, in memory until Trivium quits. */
+  record: boolean;
+  /**
+   * Where a request may carry its conversation id, tried in order: a path into the JSON body such as
+   * `metadata.trace_id`, or `header:` and a header name. A request with none is grouped by its history.
+   */
+  groupBy: string[];
+}
+
+/** A header as it was sent, with a key's value masked. */
+export interface ProxyHeader {
+  name: string;
+  value: string;
+}
+
+/** A body as it was sent, cut short past a limit. */
+export interface ProxyBody {
+  text: string;
+  /** Its whole size in bytes, kept or not. */
+  size: number;
+  truncated: boolean;
+}
+
+/** Where a recorded request has got to. `closed`: the app hung up before the reply ended. */
+export type ProxyExchangeState = 'pending' | 'done' | 'failed' | 'closed';
+
+/** One recorded request to the API proxy, as the list shows it. */
+export interface ProxyExchangeSummary {
+  id: string;
+  /** When it arrived, in milliseconds since the epoch. */
+  at: number;
+  /** How long it took, once it ended. */
+  ms?: number;
+  method: string;
+  /** The path and query string the app asked for. */
+  path: string;
+  state: ProxyExchangeState;
+  /** The status sent to the app, once it was. */
+  status?: number;
+  /** The status was the provider's, passed on. */
+  fromProvider?: boolean;
+  stream: boolean;
+  /** The model the app asked for, and the provider/id it came to. */
+  model?: string;
+  target?: string;
+  /** The name of the key it came with. */
+  key?: string;
+  error?: string;
+  /** The bytes kept of it, which count towards the log's limit. */
+  size: number;
+  /** The product in its User-Agent, such as `claude-cli`. */
+  agent?: string;
+  /**
+   * The conversation it belongs to: the value of a Group requests by field, or an id from its history such as
+   * `conv_7Hk2…`. Model lists, token counts and bodies without messages have none.
+   */
+  conversation?: string;
+  /** Its number in the conversation, from 1. */
+  n?: number;
+  /** It sent the same messages as the conversation's newest request. */
+  retry?: boolean;
+  /** It continued an earlier point of the conversation. */
+  goesBack?: boolean;
+  /** The first message of the conversation's first request, cut short. */
+  title?: string;
+  /** Why the reply ended, as the app was told: `end_turn`, `tool_use`, `stop`, `tool_calls`… */
+  stop?: string;
+  /** Tokens sent, counting cached ones, and tokens that came back. */
+  tokens?: {input: number; output: number};
+}
+
+/** A recorded request in full: what the app sent and got, and what went to the provider and came back. */
+export interface ProxyExchange extends ProxyExchangeSummary {
+  /** The address it came from. */
+  client: string;
+  /** Milliseconds until the first byte of the reply went out. */
+  firstByte?: number;
+  request: {headers: ProxyHeader[]; body?: ProxyBody};
+  response?: {status: number; headers: ProxyHeader[]; body: ProxyBody};
+  upstream?: {
+    api: string;
+    baseUrl: string;
+    /** The body pi sent, after any change pi made to it. */
+    payload?: ProxyBody;
+    status?: number;
+    headers?: ProxyHeader[];
+    /** The provider's events as pi parsed them, one JSON per line. Some APIs report none. */
+    events: ProxyBody;
+    eventCount: number;
+  };
 }
 
 /** What a key is added for: to require one of every request, or to start a proxy that requires one. */
@@ -1713,5 +1806,10 @@ export interface TriviumApi {
   setProxyKeyEnabled(id: string, enabled: boolean): Promise<ProxyStatus>;
   removeProxyKey(id: string): Promise<ProxyStatus>;
   saveProxyAliases(aliases: ProxyAlias[]): Promise<ProxyStatus>;
+  /** The requests recorded since Trivium started or the log was cleared, newest first. */
+  proxyLog(): Promise<ProxyExchangeSummary[]>;
+  /** A recorded request in full, or undefined once it has been dropped. */
+  proxyExchange(id: string): Promise<ProxyExchange | undefined>;
+  clearProxyLog(): Promise<void>;
   onEvent(listener: (event: HostEvent) => void): () => void;
 }

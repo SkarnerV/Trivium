@@ -549,7 +549,7 @@
       "count": 20
     },
     "@typescript-eslint/require-await": {
-      "count": 7
+      "count": 6
     },
     "@typescript-eslint/restrict-plus-operands": {
       "count": 1
@@ -1445,7 +1445,7 @@
       "count": 6
     },
     "curly": {
-      "count": 69
+      "count": 61
     },
     "no-control-regex": {
       "count": 1

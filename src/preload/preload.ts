@@ -190,6 +190,9 @@ const api: TriviumApi = {
   ) as TriviumApi['setProxyKeyEnabled'],
   removeProxyKey: call('removeProxyKey') as TriviumApi['removeProxyKey'],
   saveProxyAliases: call('saveProxyAliases') as TriviumApi['saveProxyAliases'],
+  proxyLog: call('proxyLog') as TriviumApi['proxyLog'],
+  proxyExchange: call('proxyExchange') as TriviumApi['proxyExchange'],
+  clearProxyLog: call('clearProxyLog') as TriviumApi['clearProxyLog'],
   onEvent(listener) {
     const wrapped = (_event: unknown, payload: HostEvent) => listener(payload);
     ipcRenderer.on('trivium:event', wrapped);

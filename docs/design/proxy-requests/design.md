@@ -1,0 +1,120 @@
+# API proxy: a Requests view that shows raw traffic
+
+This spec goes with the Claude Design canvas "Trivium API Proxy Requests". Its artboards' sources are in
+[canvas/](canvas/): `Main` (the Requests view, clickable) and `States`. They are Design Component files and
+render on the canvas, not opened on their own.
+
+## Why
+
+The proxy translates between an app's OpenAI or Anthropic request and pi's request to the provider, and none of
+it was visible. When an app misbehaves through the proxy, the first question is what it sent, what Trivium asked
+the provider, and what came back on each side.
+
+## Decisions
+
+1. **Two legs per request.** The app's leg is raw HTTP: method, path, headers in the order and case they were
+   sent, the body, the status and headers written back, and the body as written, SSE frames included. The
+   provider's leg is what pi reports through `onPayload` (the body it sends), `onResponse` (status and headers)
+   and `onProviderStreamEvent` (each parsed event, one JSON per line). Adapters that report no events say so.
+2. **On with the proxy, memory only.** **Record requests** is saved with the proxy's options and turns on
+   whenever the proxy is turned on, so what apps send can be seen from the start. It can be switched off until
+   the next time the proxy starts. Only requests that ask a model for a reply are recorded: `POST` to
+   `/v1/chat/completions` or `/v1/messages`. Model lists, token counts, preflights and reads of the log are
+   not. The log keeps the newest 200 requests and 64 MB in all, and up to 2 MB of
+   each body; the rest is counted, not kept. Nothing is written to disk and the log is gone when Trivium quits.
+3. **No secrets.** `Authorization`, `x-api-key` and similar headers keep only their scheme and last four
+   characters. The provider's own key never reaches the log: pi adds it after the payload is seen.
+4. **Where.** Settings › API proxy gets a **Setup / Requests** switch in its header. **Record requests** is in
+   Setup, under **Run the proxy**, with the proxy's other options. Requests has a filter (path, model or
+   status), All / Errors, Clear, the list, and the picked request's detail with **Request**, **Response**,
+   **Provider request** and **Provider response** tabs, Pretty / Raw, Find, Copy, and Copy as cURL.
+5. **Bodies as a tree.** Pretty shows a JSON body as a tree that folds, two levels open, with keys, strings,
+   numbers and literals told apart by color, item and key counts on folded nodes, and **Expand all** /
+   **Collapse all**. A stream (SSE frames, or pi's events one JSON per line) shows one row per event: its name
+   or type and what it adds (for OpenAI chunks, the delta's text and why it stopped), opening to its own tree.
+   Strings past 400 characters are cut, with a button for the rest.
+6. **Find in a body.** Each body has a Find box. What holds a match opens, strings cut short show in full, and
+   each match is marked, in Raw too. It counts the matches on show; Enter and Shift+Enter step through them.
+7. **List beside detail.** Requests uses the full width of the Settings page: a 360px list column on the
+   left, the picked request in the rest. Only a window too narrow for both stacks them, list on top.
+
+## Next: by conversation
+
+Designed on the canvas's `Main` artboard, not built yet. Almost every request comes from an agent, and one
+conversation can run to hundreds of requests, so the view is built around conversations and long runs of requests.
+
+- **What a conversation is.** Each request is grouped by the first rule that gives it an id:
+  1. **Your grouping fields.** Setup › Server has **Group requests by**, under **Record requests**: one field
+     per line, tried in order. A line is a body path such as `metadata.trace_id`, or `header:` and a header
+     name such as `header:x-session-id`. The first field the request carries, with a non-empty string or number,
+     is its conversation id, as is. Empty by default. Changing it regroups the requests still in the log.
+  2. **Its history.** Agents send the whole history with every request, so a request that starts with every
+     message of an earlier one continues it. Messages are compared by role, text and tool call ids, ignoring
+     `cache_control` and thinking signatures. Trivium keeps a hash of each message list, a few bytes per
+     message, so grouping outlives the bodies the log trims. Against the newest request of each conversation:
+     - it starts with that request's messages and adds more: the next request of that conversation;
+     - it is the same as that request: the same conversation, a retry;
+     - it matches partway, past the first message: the same conversation, going back to an earlier point;
+     - it matches nothing, or only the first message: a new conversation, with an id like `conv_7Hk2…`.
+
+     A request's first message list includes its system prompt, so a subagent or a side request with its own
+     prompt starts a conversation of its own. A history that was compacted no longer matches, so without a
+     grouping field it starts a new conversation.
+
+  A request turned away before its messages were read can't be grouped; it sits in **Not part of a conversation**.
+
+- **The picked request is the main area.** It is what people read, so it takes everything right of a
+  360px list column, at any width the app has. Settings › API proxy › Requests uses the full width of the
+  Settings page. Headers fold away under a **Headers** line, and that choice holds from request to request, so
+  the body gets the height. Previous and next step through the conversation and keep the open tab, so the same
+  part of each request can be compared.
+- **One column to find a request.** At its top, the open conversation: its first message, the app (from
+  `User-Agent`), the model, and its time span, with _1 of 3_. Clicking it swaps the column for the list of
+  conversations (first message, app, request count, when it was last active, live or errors) and **Not part of
+  a conversation**; picking one swaps back. Under it: the conversation id with a copy button, then Requests,
+  Tokens in, Tokens out and Errors.
+- **The request map.** One bar per request across the column: height is the tokens sent, color marks failed,
+  refused and live requests, and requests no longer kept stay grey. Past about 100 requests the bars touch.
+  Clicking a bar picks that request. A shortened history shows as a drop in height.
+- **Raw rows, not a story.** The conversation is a flat list of its requests, newest first, one line each:
+  number, status, stop reason, tokens in and time taken. The time, model, tokens out and sizes are in the
+  picked request's header line. Nothing is grouped by your messages or summarized; the numbers come straight
+  from the bodies. **Errors** narrows the list. **All requests** puts every request in the column, two lines
+  each: method and path with the status, then app, request number and time.
+- **Memory.** Requests that resend the history are large, so 200 entries is too few for one conversation.
+  Storing each turn's body as what it adds to the turn before would let the log keep far more turns in the
+  same 64 MB.
+
+### Reading the log from an agent
+
+Three GET routes on the proxy's port, with the same key the agent sends to the proxy. Every response the proxy
+sends back carries `x-trivium-request-id` and `x-trivium-conversation-id`, so an agent always has both ids.
+
+- `GET /trivium/v1/conversations/{id}/requests`: the conversation's requests, oldest first: `id`, `time`,
+  `path`, `model`, `status`, `durationMs`. The id is the grouping field's value, so an agent can ask with its
+  own trace id, or a `conv_…` id from history. Values with `/` must be URL-encoded.
+- `GET /trivium/v1/requests/{id}/request`: what the agent sent: `method`, `path`, `headers` (keys masked),
+  `body`.
+- `GET /trivium/v1/requests/{id}/response`: what the agent got back: `status`, `headers`, `body`.
+
+`body` is parsed JSON when the body was JSON, otherwise its text as recorded; a stream is its SSE text. Errors are
+`{"error": "…"}`: 401 for a missing or wrong key, 404 for an unknown id or a request the log no longer keeps.
+
+Setup has a **Let an agent read the requests** section: a prompt, in English, that names this proxy's base URL,
+the two id headers and the three routes with what each returns, with a **Copy prompt** button. It holds no key;
+the person adds one, since keys are shown only when made. With no key set up, it says to add one first.
+
+## States
+
+Recording off; recording with nothing yet; a provider that refused (its status passed on, marked as the
+provider's); a request still streaming, which fills in as it goes; a body past 2 MB, kept in part; an app that
+hung up before the end (**Closed by the app**).
+
+## Code
+
+- `src/main/proxy-log.ts`: the log and a request's recording.
+- `src/main/proxy.ts`: records each request while `record` is on, and passes pi's hooks.
+- `src/renderer/json-structure.ts`: reads a body as JSON, SSE frames or JSON lines, and sums up an event.
+- `src/renderer/components/JsonView.tsx`: the tree.
+- `src/renderer/components/ProxyRequests.tsx`: the view. IPC: `proxyLog`, `proxyExchange`, `clearProxyLog`,
+  and the `proxy_log` / `proxy_log_cleared` events.

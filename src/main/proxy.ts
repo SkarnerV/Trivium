@@ -26,6 +26,8 @@ import type {
 } from '@earendil-works/pi-ai';
 import type {
   ProxyAlias,
+  ProxyBody,
+  ProxyHeader,
   ProxyKeyInfo,
   ProxyKeyPurpose,
   ProxyOptions,
@@ -35,6 +37,7 @@ import {t} from '../shared/i18n.ts';
 import {
   anthropicResponse,
   anthropicStream,
+  clientStop,
   estimateTokens,
   fromAnthropic,
   fromOpenAI,
@@ -45,6 +48,8 @@ import {
   type StreamEncoder,
   upstreamError,
 } from './proxy-protocol.ts';
+import {ProxyLog, type Recording} from './proxy-log.ts';
+import {parseGroupFields} from './proxy-groups.ts';
 
 type Json = Record<string, unknown>;
 
@@ -76,11 +81,20 @@ const DEFAULTS: Saved = {
   anthropic: true,
   lan: false,
   requireKey: false,
+  record: true,
+  groupBy: [],
   keys: [],
   aliases: [],
 };
 
 const MAX_BODY = 32_000_000;
+/** The routes that ask a model for a reply, the only ones recorded. */
+const MODEL_ROUTES = new Set([
+  '/v1/chat/completions',
+  '/chat/completions',
+  '/v1/messages',
+  '/messages',
+]);
 const MAX_KEYS = 100;
 /** How long a request's headers may be altogether. Node's own default, whatever it was started with. */
 const MAX_HEADER = 16 * 1024;
@@ -147,6 +161,9 @@ function parseSaved(text: string | undefined): Saved | undefined {
             typeof entry.alias === 'string' &&
             typeof entry.model === 'string',
         )
+      : [],
+    groupBy: Array.isArray(saved.groupBy)
+      ? saved.groupBy.filter(line => typeof line === 'string')
       : [],
   };
 }
@@ -438,6 +455,62 @@ function readBody(request: IncomingMessage): Promise<string> {
   });
 }
 
+/** How a reply ended and what it cost, as the app was told. Cached tokens count as sent. */
+function outcome(
+  message: AssistantMessage,
+  anthropic: boolean,
+): {stop: string; input: number; output: number} {
+  const {usage} = message;
+  return {
+    stop: clientStop(message.stopReason, anthropic),
+    input: usage.input + usage.cacheRead + usage.cacheWrite,
+    output: usage.output,
+  };
+}
+
+/** Headers as one object, for the log's routes. A header sent more than once has its values joined. */
+function headerObject(headers: ProxyHeader[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const {name, value} of headers) {
+    const key = name.toLowerCase();
+    out[key] = key in out ? `${out[key]}, ${value}` : value;
+  }
+  return out;
+}
+
+/** A recorded body for the log's routes: its JSON when it is whole JSON, otherwise its text as recorded. */
+function bodyOf(body: ProxyBody | undefined): unknown {
+  if (!body) {
+    return null;
+  }
+  if (!body.truncated) {
+    try {
+      return JSON.parse(body.text) as unknown;
+    } catch {
+      // Not JSON, such as a stream: the text it was.
+    }
+  }
+  return body.text;
+}
+
+/** pi's hooks that show a recording what went to the provider and what came back. */
+function tap(
+  recording: Recording,
+): Pick<
+  SimpleStreamOptions,
+  'onPayload' | 'onResponse' | 'onProviderStreamEvent'
+> {
+  return {
+    // Nothing is returned, so pi sends the payload as it is.
+    onPayload: payload => {
+      recording.payload(payload);
+    },
+    onResponse: ({status, headers}) =>
+      recording.providerResponse(status, headers),
+    onProviderStreamEvent: data => recording.providerEvent(data),
+  };
+}
+
 /**
  * A local server that answers OpenAI Chat Completions and Anthropic Messages requests with the models set up in
  * Trivium, so other apps can use them. It listens on this computer only unless the network is allowed, and can
@@ -463,17 +536,21 @@ export class ProxyService {
   private readonly backend: ProxyBackend;
   private readonly emit: (status: ProxyStatus) => void;
   private readonly addresses: () => string[];
+  /** The requests recorded while `record` is on. */
+  readonly log: ProxyLog;
 
   constructor(options: {
     file: string;
     backend: ProxyBackend;
     emit?: (status: ProxyStatus) => void;
     addresses?: () => string[];
+    log?: ProxyLog;
   }) {
     this.file = options.file;
     this.backend = options.backend;
     this.emit = options.emit ?? (() => {});
     this.addresses = options.addresses ?? lanAddresses;
+    this.log = options.log ?? new ProxyLog();
     // A damaged file starts over turned off, which lets nobody in.
     this.saved = structuredClone(DEFAULTS);
     try {
@@ -482,6 +559,7 @@ export class ProxyService {
     } catch {
       // One that can't be read right now is tried again before the proxy starts or changes.
     }
+    this.log.groupBy(this.saved.groupBy);
   }
 
   /** Starts the proxy if it was on when Trivium last ran. */
@@ -535,6 +613,7 @@ export class ProxyService {
       : undefined;
   }
 
+  /** Turning it on turns recording on too, so what apps send can be seen from the start. */
   setEnabled(on: boolean): Promise<ProxyStatus> {
     return this.change(async () => {
       if (!on) {
@@ -542,10 +621,13 @@ export class ProxyService {
         this.error = undefined;
         await this.close();
       } else if (this.server) {
-        await this.commit({enabled: true});
+        await this.commit({enabled: true, record: true});
       } else {
         this.assertCanStart();
-        await this.commit({enabled: true}, await this.listen(this.saved));
+        await this.commit(
+          {enabled: true, record: true},
+          await this.listen(this.saved),
+        );
         this.error = undefined;
       }
     });
@@ -563,7 +645,23 @@ export class ProxyService {
         anthropic: flag(patch.anthropic, previous.anthropic),
         lan: flag(patch.lan, previous.lan),
         requireKey: flag(patch.requireKey, previous.requireKey),
+        record: flag(patch.record, previous.record),
+        groupBy: previous.groupBy,
       };
+      if (patch.groupBy !== undefined) {
+        const read = parseGroupFields(
+          Array.isArray(patch.groupBy) ? patch.groupBy.map(String) : [],
+        );
+        if ('invalid' in read) {
+          throw new Error(
+            t(
+              "{line} isn't a body path like metadata.trace_id or a header like header:x-session-id.",
+              {line: read.invalid},
+            ),
+          );
+        }
+        next.groupBy = read.fields;
+      }
       if (!Number.isInteger(next.port) || next.port < 1024 || next.port > 65535)
         throw new Error(t('Choose a port from 1024 to 65535.'));
       if (!next.openai && !next.anthropic)
@@ -654,7 +752,10 @@ export class ProxyService {
             },
           ];
       const change: Partial<Saved> = {keys: next};
-      if (purpose === 'start') change.enabled = true;
+      if (purpose === 'start') {
+        change.enabled = true;
+        change.record = true;
+      }
       if (purpose === 'require') {
         this.assertKey(next);
         change.requireKey = true;
@@ -791,6 +892,7 @@ export class ProxyService {
     this.saved = next;
     this.text = text;
     this.damaged = false;
+    this.log.groupBy(next.groupBy);
     if (moved && listening) await this.startIfOn();
     return 'updated';
   }
@@ -862,6 +964,7 @@ export class ProxyService {
     this.saved = next;
     this.text = text;
     this.damaged = false;
+    this.log.groupBy(next.groupBy);
     if (server) this.install(server);
   }
 
@@ -937,8 +1040,8 @@ export class ProxyService {
     if (server) await stop(server);
   }
 
-  /** Whether the request carries one of the keys that are on. Notes when the key was used. */
-  private authorized(request: IncomingMessage): boolean {
+  /** The key that is on that the request carries, if any. Notes when the key was used. */
+  private authorized(request: IncomingMessage): StoredKey | undefined {
     const bearer = request.headers.authorization;
     const header = request.headers['x-api-key'];
     const supplied = bearer?.startsWith('Bearer ')
@@ -946,7 +1049,9 @@ export class ProxyService {
       : typeof header === 'string'
         ? header.trim()
         : '';
-    if (!supplied || supplied.length > 256) return false;
+    if (!supplied || supplied.length > 256) {
+      return undefined;
+    }
     const digest = createHash('sha256').update(supplied).digest();
     // Every key is compared, so the time taken doesn't say which one came close.
     let match: StoredKey | undefined;
@@ -959,7 +1064,9 @@ export class ProxyService {
       )
         match = key;
     }
-    if (!match) return false;
+    if (!match) {
+      return undefined;
+    }
     match.lastUsedAt = Date.now();
     this.usedTimer ??= setTimeout(() => {
       this.usedTimer = undefined;
@@ -969,7 +1076,7 @@ export class ProxyService {
       }).catch(() => {});
     }, USED_FLUSH_MS);
     this.usedTimer.unref?.();
-    return true;
+    return match;
   }
 
   /**
@@ -979,10 +1086,13 @@ export class ProxyService {
    *
    * A key admits a request whatever its Origin, for clients that send one but aren't bound by CORS, such as
    * extensions and desktop apps. It doesn't open the proxy to other sites' pages: they get no CORS headers (see
-   * handle), so a browser stops at the preflight that sending a key takes.
+   * handle), so a browser stops at the preflight that sending a key takes. Returns the name of the key it came with.
    */
-  private admit(request: IncomingMessage): void {
-    if (this.authorized(request)) return;
+  private admit(request: IncomingMessage): string | undefined {
+    const key = this.authorized(request);
+    if (key) {
+      return key.name;
+    }
     if (this.saved.requireKey)
       throw new ProxyError(
         401,
@@ -1006,6 +1116,7 @@ export class ProxyService {
         'permission_error',
       );
     }
+    return undefined;
   }
 
   private async handle(
@@ -1020,6 +1131,19 @@ export class ProxyService {
     const anthropic =
       /\/messages(\/count_tokens)?$/.test(path) ||
       'anthropic-version' in request.headers;
+    const reading = path.startsWith('/trivium/');
+    // Only what asks a model for a reply is recorded: not model lists, token counts or reads of the log.
+    // Taken now, so a change to the setting during the request doesn't leave it half recorded.
+    const recording =
+      this.saved.record && request.method === 'POST' && MODEL_ROUTES.has(path)
+        ? this.log.begin(request)
+        : undefined;
+    if (recording) {
+      response.setHeader('X-Trivium-Request-Id', recording.id);
+      response.on('close', () =>
+        recording.end(response.writableEnded ? {} : {closed: true}),
+      );
+    }
     const origin = request.headers.origin;
     // By origin alone, on answers as on preflights, which never carry a key.
     if (origin && originAllowed(origin, this.saved.lan)) {
@@ -1031,14 +1155,21 @@ export class ProxyService {
         request.headers['access-control-request-headers'] ??
           'authorization, content-type, x-api-key, anthropic-version',
       );
+      response.setHeader(
+        'Access-Control-Expose-Headers',
+        'x-trivium-request-id, x-trivium-conversation-id',
+      );
     }
     const json = (status: number, body: unknown) => {
       const raw = JSON.stringify(body);
-      response.writeHead(status, {
+      const headers = {
         'Content-Type': 'application/json; charset=utf-8',
         'Content-Length': Buffer.byteLength(raw),
         'Cache-Control': 'no-store',
-      });
+      };
+      recording?.respond(status, {...response.getHeaders(), ...headers});
+      recording?.write(raw);
+      response.writeHead(status, headers);
       response.end(raw);
     };
     const fail = (error: unknown) => {
@@ -1060,15 +1191,25 @@ export class ProxyService {
           ? {type: 'error', error: {type: ERROR_KINDS[status] ?? kind, message}}
           : {error: {message, type: ERROR_KINDS[status] ?? kind, code: null}},
       );
+      recording?.end({error: message});
     };
 
     try {
       if (request.method === 'OPTIONS') {
+        recording?.respond(204, {
+          ...response.getHeaders(),
+          'Content-Length': 0,
+        });
         response.writeHead(204, {'Content-Length': 0});
         response.end();
         return;
       }
-      this.admit(request);
+      if (reading) {
+        const [status, body] = this.readLog(request, path);
+        return json(status, body);
+      }
+      const key = this.admit(request);
+      recording?.route({key});
       if (request.method === 'GET') {
         if (path === '/')
           return json(200, {name: 'Trivium', status: 'running'});
@@ -1093,11 +1234,23 @@ export class ProxyService {
           'not_found_error',
         );
       }
-      const body = obj(JSON.parse(await readBody(request)));
+      const text = await readBody(request);
+      recording?.requestBody(text);
+      if (recording?.conversation) {
+        // An id from a grouping field may hold what a header can't.
+        response.setHeader(
+          'X-Trivium-Conversation-Id',
+          /^[\x20-\x7e]*$/.test(recording.conversation)
+            ? recording.conversation
+            : encodeURIComponent(recording.conversation),
+        );
+      }
+      const body = obj(JSON.parse(text));
       if (count) return json(200, {input_tokens: estimateTokens(body)});
       if (typeof body.model !== 'string' || !body.model)
         throw new ProxyError(400, 'model is required.');
       const name = body.model;
+      recording?.route({model: name});
       const model = resolveModel(
         name,
         await this.backend.models(),
@@ -1106,6 +1259,12 @@ export class ProxyService {
       const parsed = messages
         ? fromAnthropic(body, model)
         : fromOpenAI(body, model);
+      recording?.route({
+        model: name,
+        target: keyOf(model),
+        stream: parsed.stream,
+      });
+      recording?.upstream(model.api, model.baseUrl);
 
       // A client that goes away stops the provider's reply, and what it would have cost.
       const abort = new AbortController();
@@ -1119,6 +1278,7 @@ export class ProxyService {
           temperature: parsed.temperature,
           reasoning: parsed.reasoning,
           toolChoice: parsed.toolChoice,
+          ...(recording && tap(recording)),
         })
         [Symbol.asyncIterator]();
 
@@ -1129,8 +1289,10 @@ export class ProxyService {
           !next.done;
           next = await events.next()
         ) {
-          if (next.value.type === 'error')
+          if (next.value.type === 'error') {
+            recording?.fromProvider();
             throw upstreamError(next.value.error);
+          }
           if (next.value.type === 'done') reply = next.value.message;
         }
         if (!reply)
@@ -1139,6 +1301,7 @@ export class ProxyService {
             'The provider ended the reply without finishing it.',
             'api_error',
           );
+        recording?.result(outcome(reply, messages));
         return json(
           200,
           messages
@@ -1151,19 +1314,28 @@ export class ProxyService {
       const first = await events.next();
       if (first.done)
         throw new ProxyError(502, 'The provider sent no reply.', 'api_error');
-      if (first.value.type === 'error') throw upstreamError(first.value.error);
+      if (first.value.type === 'error') {
+        recording?.fromProvider();
+        throw upstreamError(first.value.error);
+      }
       const encoder: StreamEncoder = messages
         ? anthropicStream(name, model)
         : openAIStream(name, parsed.includeUsage);
-      response.writeHead(200, {
+      const head = {
         'Content-Type': 'text/event-stream; charset=utf-8',
         'Cache-Control': 'no-cache',
         Connection: 'keep-alive',
         'X-Accel-Buffering': 'no',
-      });
+      };
+      recording?.respond(200, {...response.getHeaders(), ...head});
+      response.writeHead(200, head);
       // Nothing is written once the client has gone.
       const write = (frames: string) => {
-        if (frames && !response.destroyed) response.write(frames);
+        if (!frames || response.destroyed) {
+          return;
+        }
+        recording?.write(frames);
+        response.write(frames);
       };
       const ping = setInterval(
         () =>
@@ -1180,12 +1352,16 @@ export class ProxyService {
           let next = await events.next();
           !next.done;
           next = await events.next()
-        )
+        ) {
+          if (next.value.type === 'done') {
+            recording?.result(outcome(next.value.message, messages));
+          }
           write(encoder.push(next.value));
+        }
       } catch (error) {
-        write(
-          encoder.fail(error instanceof Error ? error.message : String(error)),
-        );
+        const message = error instanceof Error ? error.message : String(error);
+        write(encoder.fail(message));
+        recording?.end({error: message});
       } finally {
         clearInterval(ping);
         response.end();
@@ -1193,6 +1369,85 @@ export class ProxyService {
     } catch (error) {
       fail(error);
     }
+  }
+
+  /**
+   * The routes agents read the log with: a conversation's requests, and a request's body and response. They take
+   * one of the proxy's keys even when Require a key is off, since the log holds every app's prompts.
+   */
+  private readLog(request: IncomingMessage, path: string): [number, unknown] {
+    if (request.method !== 'GET') {
+      return [405, {error: 'Use GET.'}];
+    }
+    if (!this.authorized(request)) {
+      return [401, {error: "Send one of the API proxy's keys."}];
+    }
+    const decode = (part: string) => {
+      try {
+        return decodeURIComponent(part);
+      } catch {
+        return part;
+      }
+    };
+    const conversation =
+      /^\/trivium\/v1\/conversations\/([^/]+)\/requests$/.exec(path);
+    if (conversation) {
+      const id = decode(conversation[1]);
+      const requests = this.log.conversation(id);
+      if (!requests.length) {
+        return [404, {error: 'No conversation with this id is kept.'}];
+      }
+      return [
+        200,
+        {
+          conversation: id,
+          requests: requests.map(item => ({
+            id: item.id,
+            time: new Date(item.at).toISOString(),
+            path: item.path,
+            model: item.model ?? null,
+            status: item.status ?? null,
+            durationMs: item.ms ?? null,
+          })),
+        },
+      ];
+    }
+    const part = /^\/trivium\/v1\/requests\/([^/]+)\/(request|response)$/.exec(
+      path,
+    );
+    const exchange = part && this.log.get(decode(part[1]));
+    if (!part || !exchange) {
+      return [
+        404,
+        {
+          error: part
+            ? 'No request with this id is kept.'
+            : 'Not found. Use /trivium/v1/conversations/{id}/requests, /trivium/v1/requests/{id}/request or /trivium/v1/requests/{id}/response.',
+        },
+      ];
+    }
+    if (part[2] === 'request') {
+      return [
+        200,
+        {
+          method: exchange.method,
+          path: exchange.path,
+          headers: headerObject(exchange.request.headers),
+          body: bodyOf(exchange.request.body),
+        },
+      ];
+    }
+    if (!exchange.response) {
+      return [404, {error: 'Nothing has been sent back for this request yet.'}];
+    }
+    return [
+      200,
+      {
+        status: exchange.response.status,
+        headers: headerObject(exchange.response.headers),
+        body: bodyOf(exchange.response.body),
+      },
+    ];
   }
 
   /** The models on offer, in a shape both OpenAI's and Anthropic's clients read. */

@@ -1,0 +1,1585 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>API proxy requests</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          a {
+            color: #0f766e;
+          }
+          a:hover {
+            color: #115e59;
+          }
+          .hd {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-family: 'Geist Mono', monospace;
+            font-size: 12px;
+          }
+          .hd th {
+            font-weight: 400;
+            color: #5e616b;
+            text-align: left;
+            padding: 4px 16px 4px 0;
+            vertical-align: top;
+            white-space: nowrap;
+          }
+          .hd td {
+            padding: 4px 0;
+            color: #16171b;
+            word-break: break-all;
+          }
+          .code {
+            margin: 0;
+            font-family: 'Geist Mono', monospace;
+            font-size: 12px;
+            line-height: 1.6;
+            color: #16171b;
+            white-space: pre-wrap;
+            word-break: break-all;
+          }
+          button {
+            font-family: inherit;
+          }
+        </style>
+      </helmet>
+      <div
+        style="
+          height: 1040px;
+          box-sizing: border-box;
+          background: #f1f1f3;
+          padding: 8px;
+          font-family: Geist, system-ui, sans-serif;
+          font-size: 13px;
+          color: #16171b;
+          display: flex;
+        "
+      >
+        <div
+          style="
+            flex: 1;
+            min-width: 0;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 0 0 1px #e4e4e9;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+          "
+        >
+          <header
+            style="
+              flex: none;
+              display: flex;
+              align-items: center;
+              gap: 14px;
+              flex-wrap: wrap;
+              padding: 12px 20px;
+              border-bottom: 1px solid #e4e4e9;
+            "
+          >
+            <a
+              href="#"
+              style="
+                display: flex;
+                align-items: center;
+                gap: 4px;
+                color: #43464f;
+                text-decoration: none;
+                font-size: 12.5px;
+              "
+              ><svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m15 18-6-6 6-6"></path></svg
+              >API proxy</a
+            >
+            <h1 style="margin: 0; font-size: 16px; font-weight: 600">
+              Requests
+            </h1>
+            <span
+              style="
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                font-size: 12px;
+                color: #0f766e;
+              "
+              ><span
+                style="
+                  width: 7px;
+                  height: 7px;
+                  border-radius: 999px;
+                  background: #0d9488;
+                "
+              ></span
+              >Recording on port 8787</span
+            >
+            <span style="font-size: 12px; color: #5e616b">{{headCount}}</span>
+            <span style="flex: 1"></span>
+            <div
+              role="group"
+              aria-label="Group"
+              style="
+                display: flex;
+                background: #f2f2f5;
+                border-radius: 8px;
+                padding: 2px;
+              "
+            >
+              <button
+                type="button"
+                aria-pressed="{{convOn}}"
+                onClick="{{showConv}}"
+                style="border: 0; border-radius: 6px; background: {{convBg}}; box-shadow: {{convRing}}; padding: 4px 10px; font-size: 12px; color: #16171B; cursor: pointer"
+              >
+                By conversation
+              </button>
+              <button
+                type="button"
+                aria-pressed="{{allOn}}"
+                onClick="{{showAll}}"
+                style="border: 0; border-radius: 6px; background: {{allBg}}; box-shadow: {{allRing}}; padding: 4px 10px; font-size: 12px; color: #16171B; cursor: pointer"
+              >
+                All requests
+              </button>
+            </div>
+            <button
+              type="button"
+              style="
+                border: 0;
+                background: transparent;
+                color: #43464f;
+                font-size: 12.5px;
+                padding: 6px 8px;
+                border-radius: 8px;
+                cursor: pointer;
+              "
+            >
+              Clear
+            </button>
+          </header>
+
+          <div style="flex: 1; min-height: 0; display: flex">
+            <nav
+              aria-label="Requests"
+              style="
+                flex: none;
+                width: 360px;
+                border-right: 1px solid #e4e4e9;
+                display: flex;
+                flex-direction: column;
+                min-height: 0;
+              "
+            >
+              <sc-if value="{{showConvHead}}" hint-placeholder-val="{{ true }}">
+                <div style="flex: none; padding: 10px 10px 0">
+                  <button
+                    type="button"
+                    aria-expanded="{{pickerOn}}"
+                    aria-haspopup="listbox"
+                    onClick="{{togglePicker}}"
+                    style="width: 100%; display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border: 0; border-radius: 8px; background: {{pickerBg}}; text-align: left; cursor: pointer; color: #16171B"
+                  >
+                    <span
+                      style="
+                        flex: 1;
+                        min-width: 0;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 3px;
+                      "
+                    >
+                      <span
+                        style="
+                          font-size: 14px;
+                          font-weight: 600;
+                          line-height: 1.35;
+                          display: -webkit-box;
+                          -webkit-line-clamp: 2;
+                          -webkit-box-orient: vertical;
+                          overflow: hidden;
+                        "
+                        >{{head.title}}</span
+                      >
+                      <span
+                        style="
+                          font-size: 12px;
+                          color: #5e616b;
+                          white-space: nowrap;
+                          overflow: hidden;
+                          text-overflow: ellipsis;
+                        "
+                        >{{head.sub}}</span
+                      >
+                    </span>
+                    <span
+                      style="
+                        flex: none;
+                        display: flex;
+                        align-items: center;
+                        gap: 4px;
+                        padding-top: 2px;
+                        font-size: 12px;
+                        color: #5e616b;
+                        white-space: nowrap;
+                      "
+                      >{{head.pos}}<svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#43464F"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        style="transform: rotate({{chevTurn}})"
+                      >
+                        <path d="m6 9 6 6 6-6"></path></svg
+                    ></span>
+                  </button>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{pickerShown}}" hint-placeholder-val="{{ false }}">
+                <div style="flex: none; padding: 8px 12px 6px">
+                  <label
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 6px;
+                      height: 30px;
+                      padding: 0 10px;
+                      border-radius: 8px;
+                      background: #f2f2f5;
+                    "
+                  >
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#5E616B"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="11" cy="11" r="7"></circle>
+                      <path d="m20 20-3.5-3.5"></path>
+                    </svg>
+                    <input
+                      aria-label="Filter conversations"
+                      placeholder="Filter conversations"
+                      style="
+                        border: 0;
+                        background: transparent;
+                        outline: none;
+                        font: inherit;
+                        font-size: 12.5px;
+                        width: 100%;
+                        color: #16171b;
+                      "
+                    />
+                  </label>
+                </div>
+                <ul
+                  role="listbox"
+                  aria-label="Conversations"
+                  style="
+                    list-style: none;
+                    margin: 0;
+                    padding: 0 6px 8px;
+                    overflow: auto;
+                    flex: 1;
+                  "
+                >
+                  <sc-for list="{{convs}}" as="c" hint-placeholder-count="4">
+                    <li>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected="{{c.current}}"
+                        onClick="{{c.pick}}"
+                        style="width: 100%; display: flex; gap: 10px; align-items: flex-start; padding: 10px 10px; border: 0; border-radius: 8px; background: {{c.bg}}; text-align: left; cursor: pointer; color: #16171B"
+                      >
+                        <span
+                          style="
+                            flex: none;
+                            width: 26px;
+                            height: 26px;
+                            border-radius: 7px;
+                            background: #eeeef1;
+                            color: #43464f;
+                            display: grid;
+                            place-items: center;
+                            font-size: 10.5px;
+                            font-weight: 600;
+                          "
+                          >{{c.mono}}</span
+                        >
+                        <span
+                          style="
+                            flex: 1;
+                            min-width: 0;
+                            display: flex;
+                            flex-direction: column;
+                            gap: 3px;
+                          "
+                        >
+                          <span
+                            style="
+                              font-size: 13px;
+                              font-weight: 500;
+                              line-height: 1.35;
+                              display: -webkit-box;
+                              -webkit-line-clamp: 2;
+                              -webkit-box-orient: vertical;
+                              overflow: hidden;
+                            "
+                            >{{c.title}}</span
+                          >
+                          <span
+                            style="
+                              font-size: 12px;
+                              color: #5e616b;
+                              display: flex;
+                              gap: 6px;
+                              flex-wrap: wrap;
+                            "
+                            ><span>{{c.app}}</span><span>·</span
+                            ><span
+                              style="
+                                font-family: 'Geist Mono', monospace;
+                                font-size: 11.5px;
+                              "
+                              >{{c.turnsLabel}}</span
+                            ><span>·</span><span>{{c.when}}</span></span
+                          >
+                        </span>
+                        <span
+                          style="
+                            flex: none;
+                            display: flex;
+                            flex-direction: column;
+                            align-items: flex-end;
+                            gap: 4px;
+                            padding-top: 3px;
+                          "
+                        >
+                          <span
+                            style="width: 7px; height: 7px; border-radius: 999px; background: #0D9488; display: {{c.liveDot}}"
+                            aria-label="Live"
+                          ></span>
+                          <span
+                            style="font-size: 11.5px; font-weight: 500; color: {{c.errColor}}"
+                            >{{c.errors}}</span
+                          >
+                        </span>
+                      </button>
+                    </li>
+                  </sc-for>
+                </ul>
+                <button
+                  type="button"
+                  aria-current="{{otherCurrent}}"
+                  onClick="{{pickOther}}"
+                  style="flex: none; margin: 0 6px 8px; display: flex; align-items: center; gap: 8px; padding: 10px; border: 0; border-top: 1px solid #F0F0F3; border-radius: 8px; background: {{otherBg}}; text-align: left; cursor: pointer; color: #43464F; font-size: 12.5px"
+                >
+                  <span style="flex: 1">Not part of a conversation</span
+                  ><span
+                    style="
+                      font-family: 'Geist Mono', monospace;
+                      font-size: 11.5px;
+                      color: #5e616b;
+                    "
+                    >3</span
+                  >
+                </button>
+              </sc-if>
+
+              <sc-if value="{{showConvPane}}" hint-placeholder-val="{{ true }}">
+                <div
+                  style="
+                    flex: none;
+                    padding: 2px 20px 12px;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 12px;
+                    border-bottom: 1px solid #e4e4e9;
+                  "
+                >
+                  <div
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 4px;
+                      font-family: 'Geist Mono', monospace;
+                      font-size: 11.5px;
+                      color: #5e616b;
+                    "
+                  >
+                    <span
+                      style="
+                        white-space: nowrap;
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                      "
+                      >{{conv.id}}</span
+                    >
+                    <button
+                      type="button"
+                      aria-label="Copy conversation id"
+                      style="
+                        border: 0;
+                        background: transparent;
+                        width: 22px;
+                        height: 22px;
+                        border-radius: 6px;
+                        display: grid;
+                        place-items: center;
+                        color: #5e616b;
+                        cursor: pointer;
+                      "
+                    >
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <rect x="9" y="9" width="12" height="12" rx="2"></rect>
+                        <path d="M5 15V5a2 2 0 0 1 2-2h10"></path>
+                      </svg>
+                    </button>
+                  </div>
+                  <div style="display: flex; gap: 18px">
+                    <sc-for
+                      list="{{conv.stats}}"
+                      as="st"
+                      hint-placeholder-count="4"
+                    >
+                      <div
+                        style="display: flex; flex-direction: column; gap: 1px"
+                      >
+                        <span style="font-size: 11.5px; color: #5e616b"
+                          >{{st.k}}</span
+                        >
+                        <span
+                          style="font-size: 13px; font-weight: 500; font-family: 'Geist Mono', monospace; color: {{st.c}}"
+                          >{{st.v}}</span
+                        >
+                      </div>
+                    </sc-for>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 4px">
+                    <div
+                      role="group"
+                      aria-label="Request map: one bar per request"
+                      style="
+                        display: flex;
+                        align-items: flex-end;
+                        height: 36px;
+                        overflow: hidden;
+                      "
+                    >
+                      <sc-for
+                        list="{{bars}}"
+                        as="br"
+                        hint-placeholder-count="120"
+                      >
+                        <button
+                          type="button"
+                          aria-label="{{br.label}}"
+                          onClick="{{br.pick}}"
+                          style="flex: 1 1 0; min-width: 0; height: 36px; border: 0; padding: 0 {{br.gap}}; background: transparent; display: flex; flex-direction: column; justify-content: flex-end; cursor: pointer"
+                        >
+                          <span
+                            style="display: block; height: {{br.h}}; background: {{br.c}}; border-radius: 1px"
+                          ></span>
+                        </button>
+                      </sc-for>
+                    </div>
+                    <div
+                      style="
+                        display: flex;
+                        gap: 12px;
+                        flex-wrap: wrap;
+                        font-size: 11.5px;
+                        color: #5e616b;
+                      "
+                    >
+                      <span>Height: tokens sent</span>
+                      <span style="display: flex; align-items: center; gap: 5px"
+                        ><span
+                          style="
+                            width: 8px;
+                            height: 8px;
+                            background: #dc2626;
+                            border-radius: 1px;
+                          "
+                        ></span
+                        >Failed</span
+                      >
+                      <span style="display: flex; align-items: center; gap: 5px"
+                        ><span
+                          style="
+                            width: 8px;
+                            height: 8px;
+                            background: #d97706;
+                            border-radius: 1px;
+                          "
+                        ></span
+                        >Refused</span
+                      >
+                      <span style="display: flex; align-items: center; gap: 5px"
+                        ><span
+                          style="
+                            width: 8px;
+                            height: 8px;
+                            background: #e4e4e9;
+                            border-radius: 1px;
+                          "
+                        ></span
+                        >Not kept</span
+                      >
+                    </div>
+                  </div>
+                  <div style="display: flex; gap: 8px; align-items: center">
+                    <label
+                      style="
+                        display: flex;
+                        align-items: center;
+                        gap: 6px;
+                        height: 28px;
+                        padding: 0 10px;
+                        border-radius: 8px;
+                        background: #f2f2f5;
+                        flex: 1;
+                        min-width: 0;
+                      "
+                    >
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#5E616B"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                      >
+                        <circle cx="11" cy="11" r="7"></circle>
+                        <path d="m20 20-3.5-3.5"></path>
+                      </svg>
+                      <input
+                        aria-label="Filter requests"
+                        placeholder="Filter by status or stop reason"
+                        style="
+                          border: 0;
+                          background: transparent;
+                          outline: none;
+                          font: inherit;
+                          font-size: 12px;
+                          width: 100%;
+                          min-width: 0;
+                          color: #16171b;
+                        "
+                      />
+                    </label>
+                    <div
+                      role="group"
+                      aria-label="Show requests"
+                      style="
+                        display: flex;
+                        background: #f2f2f5;
+                        border-radius: 8px;
+                        padding: 2px;
+                      "
+                    >
+                      <sc-for
+                        list="{{turnFilters}}"
+                        as="tf"
+                        hint-placeholder-count="2"
+                      >
+                        <button
+                          type="button"
+                          aria-pressed="{{tf.on}}"
+                          onClick="{{tf.pick}}"
+                          style="border: 0; border-radius: 6px; background: {{tf.bg}}; box-shadow: {{tf.ring}}; padding: 3px 9px; font-size: 12px; color: #16171B; cursor: pointer"
+                        >
+                          {{tf.label}}
+                        </button>
+                      </sc-for>
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  style="
+                    flex: 1;
+                    min-height: 0;
+                    overflow: auto;
+                    font-family: 'Geist Mono', monospace;
+                    font-size: 11.5px;
+                  "
+                >
+                  <div
+                    aria-hidden="true"
+                    style="
+                      position: sticky;
+                      top: 0;
+                      z-index: 1;
+                      display: flex;
+                      align-items: center;
+                      gap: 8px;
+                      height: 28px;
+                      padding: 0 20px;
+                      background: #ffffff;
+                      border-bottom: 1px solid #e4e4e9;
+                      color: #5e616b;
+                      font-family: Geist, system-ui, sans-serif;
+                    "
+                  >
+                    <span style="flex: none; width: 34px">#</span>
+                    <span style="flex: none; width: 32px">Status</span>
+                    <span style="flex: 1; min-width: 0">Stop reason</span>
+                    <span
+                      style="flex: none; width: 52px; text-align: right"
+                      title="Input tokens"
+                      >In</span
+                    >
+                    <span
+                      style="flex: none; width: 44px; text-align: right"
+                      title="Time taken"
+                      >Took</span
+                    >
+                  </div>
+                  <ol
+                    aria-label="Requests, newest first"
+                    style="list-style: none; margin: 0; padding: 0"
+                  >
+                    <sc-for list="{{rows}}" as="t" hint-placeholder-count="24">
+                      <li>
+                        <button
+                          type="button"
+                          aria-current="{{t.current}}"
+                          onClick="{{t.pick}}"
+                          style="width: 100%; display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 20px; border: 0; background: {{t.bg}}; box-shadow: {{t.edge}}; text-align: left; cursor: pointer; color: #16171B; font: inherit"
+                        >
+                          <span style="flex: none; width: 34px; color: #5e616b"
+                            >{{t.n}}</span
+                          >
+                          <span
+                            style="flex: none; width: 32px; font-weight: 500; color: {{t.statusColor}}"
+                            >{{t.status}}</span
+                          >
+                          <span
+                            style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: {{t.stopColor}}"
+                            >{{t.stop}}</span
+                          >
+                          <span
+                            style="flex: none; width: 52px; text-align: right"
+                            >{{t.inTok}}</span
+                          >
+                          <span
+                            style="
+                              flex: none;
+                              width: 44px;
+                              text-align: right;
+                              color: #43464f;
+                            "
+                            >{{t.duration}}</span
+                          >
+                        </button>
+                      </li>
+                    </sc-for>
+                  </ol>
+                  <sc-if value="{{dropped}}" hint-placeholder-val="{{ true }}">
+                    <p
+                      style="
+                        margin: 0;
+                        padding: 10px 20px;
+                        font-family: Geist, system-ui, sans-serif;
+                        font-size: 12px;
+                        color: #5e616b;
+                        border-top: 1px solid #f0f0f3;
+                      "
+                    >
+                      {{dropped}}
+                    </p>
+                  </sc-if>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{showList}}" hint-placeholder-val="{{ false }}">
+                <div
+                  style="
+                    flex: none;
+                    padding: 12px 20px 10px;
+                    border-bottom: 1px solid #e4e4e9;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 8px;
+                  "
+                >
+                  <p style="margin: 0; font-size: 12px; color: #5e616b">
+                    {{listNote}}
+                  </p>
+                  <label
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 6px;
+                      height: 28px;
+                      padding: 0 10px;
+                      border-radius: 8px;
+                      background: #f2f2f5;
+                    "
+                  >
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#5E616B"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="11" cy="11" r="7"></circle>
+                      <path d="m20 20-3.5-3.5"></path>
+                    </svg>
+                    <input
+                      aria-label="Filter requests"
+                      placeholder="Filter by path, model, status or stop reason"
+                      style="
+                        border: 0;
+                        background: transparent;
+                        outline: none;
+                        font: inherit;
+                        font-size: 12px;
+                        width: 100%;
+                        min-width: 0;
+                        color: #16171b;
+                      "
+                    />
+                  </label>
+                </div>
+                <ol
+                  aria-label="Requests, newest first"
+                  style="
+                    list-style: none;
+                    margin: 0;
+                    padding: 4px 0;
+                    overflow: auto;
+                    flex: 1;
+                  "
+                >
+                  <sc-for
+                    list="{{listRows}}"
+                    as="r"
+                    hint-placeholder-count="20"
+                  >
+                    <li>
+                      <button
+                        type="button"
+                        aria-current="{{r.current}}"
+                        onClick="{{r.pick}}"
+                        style="width: 100%; display: flex; flex-direction: column; gap: 2px; padding: 6px 20px; border: 0; background: {{r.bg}}; box-shadow: {{r.edge}}; text-align: left; cursor: pointer; color: #16171B"
+                      >
+                        <span
+                          style="
+                            width: 100%;
+                            display: flex;
+                            align-items: baseline;
+                            gap: 8px;
+                            font-family: 'Geist Mono', monospace;
+                            font-size: 12px;
+                          "
+                        >
+                          <span
+                            style="
+                              flex: 1;
+                              min-width: 0;
+                              white-space: nowrap;
+                              overflow: hidden;
+                              text-overflow: ellipsis;
+                            "
+                            ><span style="color: #5e616b">{{r.method}}</span>
+                            {{r.path}}</span
+                          >
+                          <span
+                            style="flex: none; font-size: 11.5px; font-weight: 500; color: {{r.statusColor}}"
+                            >{{r.status}}</span
+                          >
+                        </span>
+                        <span
+                          style="
+                            width: 100%;
+                            display: flex;
+                            gap: 8px;
+                            font-size: 11.5px;
+                            color: #5e616b;
+                          "
+                        >
+                          <span
+                            style="
+                              flex: 1;
+                              min-width: 0;
+                              white-space: nowrap;
+                              overflow: hidden;
+                              text-overflow: ellipsis;
+                            "
+                            >{{r.sub}}</span
+                          >
+                          <span
+                            style="
+                              flex: none;
+                              font-family: 'Geist Mono', monospace;
+                            "
+                            >{{r.time}}</span
+                          >
+                        </span>
+                      </button>
+                    </li>
+                  </sc-for>
+                </ol>
+              </sc-if>
+            </nav>
+
+            <section
+              aria-label="Request details"
+              style="
+                flex: 1;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                min-height: 0;
+              "
+            >
+              <div
+                style="
+                  flex: none;
+                  padding: 16px 28px 0;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 6px;
+                "
+              >
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    flex-wrap: wrap;
+                  "
+                >
+                  <h2 style="margin: 0; font-size: 16px; font-weight: 600">
+                    {{sel.heading}}<span
+                      style="color: #5e616b; font-weight: 400"
+                      >{{sel.of}}</span
+                    >
+                  </h2>
+                  <span
+                    style="font-family: 'Geist Mono', monospace; font-weight: 500; color: {{sel.statusColor}}"
+                    >{{sel.status}}</span
+                  >
+                  <span style="color: #5e616b; font-size: 12.5px"
+                    >{{sel.kind}}</span
+                  >
+                  <span style="flex: 1"></span>
+                  <sc-if
+                    value="{{sel.isTurn}}"
+                    hint-placeholder-val="{{ true }}"
+                  >
+                    <div style="display: flex; gap: 2px">
+                      <button
+                        type="button"
+                        aria-label="Previous request"
+                        onClick="{{prevTurn}}"
+                        style="border: 0; background: transparent; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: #43464F; cursor: pointer; opacity: {{prevOpacity}}"
+                      >
+                        <svg
+                          width="15"
+                          height="15"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="m18 15-6-6-6 6"></path>
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Next request"
+                        onClick="{{nextTurn}}"
+                        style="border: 0; background: transparent; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: #43464F; cursor: pointer; opacity: {{nextOpacity}}"
+                      >
+                        <svg
+                          width="15"
+                          height="15"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="m6 9 6 6 6-6"></path>
+                        </svg>
+                      </button>
+                    </div>
+                  </sc-if>
+                  <button
+                    type="button"
+                    style="
+                      border: 0;
+                      background: #f2f2f5;
+                      border-radius: 8px;
+                      padding: 5px 10px;
+                      font-size: 12px;
+                      color: #16171b;
+                      cursor: pointer;
+                    "
+                  >
+                    Copy as cURL
+                  </button>
+                </div>
+                <div
+                  style="
+                    color: #5e616b;
+                    font-size: 12px;
+                    display: flex;
+                    gap: 6px;
+                    flex-wrap: wrap;
+                  "
+                >
+                  <span style="font-family: 'Geist Mono', monospace"
+                    >{{sel.method}} {{sel.path}}</span
+                  ><sc-for list="{{sel.meta}}" as="m" hint-placeholder-count="4"
+                    ><span>·</span><span>{{m.t}}</span></sc-for
+                  >
+                </div>
+                <div
+                  role="tablist"
+                  style="
+                    display: flex;
+                    gap: 18px;
+                    margin-top: 8px;
+                    border-bottom: 1px solid #e4e4e9;
+                  "
+                >
+                  <sc-for list="{{tabs}}" as="tb" hint-placeholder-count="4">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected="{{tb.on}}"
+                      onClick="{{tb.pick}}"
+                      style="border: 0; background: none; padding: 0 0 9px; font-size: 12.5px; color: {{tb.color}}; font-weight: {{tb.weight}}; box-shadow: {{tb.line}}; cursor: pointer"
+                    >
+                      {{tb.label}}
+                    </button>
+                  </sc-for>
+                </div>
+              </div>
+
+              <div
+                style="
+                  flex: 1;
+                  min-height: 0;
+                  padding: 12px 28px 24px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 14px;
+                  overflow: auto;
+                "
+              >
+                <div style="display: flex; flex-direction: column; gap: 8px">
+                  <div style="display: flex; align-items: center; gap: 8px">
+                    <button
+                      type="button"
+                      aria-expanded="{{hdrOn}}"
+                      onClick="{{toggleHdr}}"
+                      style="
+                        border: 0;
+                        background: transparent;
+                        padding: 2px 0;
+                        display: flex;
+                        align-items: center;
+                        gap: 6px;
+                        font-size: 12px;
+                        font-weight: 600;
+                        color: #16171b;
+                        cursor: pointer;
+                      "
+                    >
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#5E616B"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        style="transform: rotate({{hdrTurn}})"
+                      >
+                        <path d="m6 9 6 6 6-6"></path></svg
+                      >{{pane.head}}<span
+                        style="font-weight: 400; color: #5e616b"
+                        >{{hdrCount}}</span
+                      >
+                    </button>
+                    <span style="flex: 1"></span>
+                    <span
+                      style="
+                        font-family: 'Geist Mono', monospace;
+                        font-size: 12px;
+                        color: #5e616b;
+                      "
+                      >{{pane.line}}</span
+                    >
+                  </div>
+                  <sc-if value="{{hdrShown}}" hint-placeholder-val="{{ true }}">
+                    <table class="hd">
+                      <tbody>
+                        <sc-for
+                          list="{{pane.headers}}"
+                          as="h"
+                          hint-placeholder-count="5"
+                        >
+                          <tr>
+                            <th scope="row">{{h.k}}</th>
+                            <td>{{h.v}}</td>
+                          </tr>
+                        </sc-for>
+                      </tbody>
+                    </table>
+                    <sc-if
+                      value="{{pane.note}}"
+                      hint-placeholder-val="{{ false }}"
+                    >
+                      <p style="margin: 0; color: #5e616b; font-size: 12px">
+                        {{pane.note}}
+                      </p>
+                    </sc-if>
+                  </sc-if>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    flex-direction: column;
+                    gap: 8px;
+                    border-top: 1px solid #f0f0f3;
+                    padding-top: 12px;
+                  "
+                >
+                  <div style="display: flex; align-items: center; gap: 8px">
+                    <h3 style="margin: 0; font-size: 12px; font-weight: 600">
+                      {{pane.bodyHead}}
+                    </h3>
+                    <span
+                      style="
+                        color: #5e616b;
+                        font-size: 12px;
+                        flex: 1;
+                        white-space: nowrap;
+                      "
+                      >{{pane.bodyMeta}}</span
+                    >
+                    <label
+                      style="
+                        display: flex;
+                        align-items: center;
+                        gap: 6px;
+                        height: 26px;
+                        padding: 0 8px;
+                        border-radius: 7px;
+                        background: #f2f2f5;
+                        width: 220px;
+                      "
+                    >
+                      <input
+                        aria-label="Find in body"
+                        placeholder="Find"
+                        value="{{find}}"
+                        onInput="{{onFind}}"
+                        style="
+                          border: 0;
+                          background: transparent;
+                          outline: none;
+                          font: inherit;
+                          font-size: 12px;
+                          width: 100%;
+                          min-width: 0;
+                          color: #16171b;
+                        "
+                      />
+                      <span
+                        style="
+                          font-size: 11px;
+                          color: #5e616b;
+                          white-space: nowrap;
+                        "
+                        >{{findCount}}</span
+                      >
+                    </label>
+                    <sc-if
+                      value="{{showTree}}"
+                      hint-placeholder-val="{{ true }}"
+                    >
+                      <button
+                        type="button"
+                        onClick="{{expandAll}}"
+                        style="
+                          border: 0;
+                          background: transparent;
+                          border-radius: 6px;
+                          padding: 3px 6px;
+                          font-size: 12px;
+                          color: #43464f;
+                          cursor: pointer;
+                          white-space: nowrap;
+                        "
+                      >
+                        Expand all
+                      </button>
+                      <button
+                        type="button"
+                        onClick="{{collapseAll}}"
+                        style="
+                          border: 0;
+                          background: transparent;
+                          border-radius: 6px;
+                          padding: 3px 6px;
+                          font-size: 12px;
+                          color: #43464f;
+                          cursor: pointer;
+                          white-space: nowrap;
+                        "
+                      >
+                        Collapse all
+                      </button>
+                    </sc-if>
+                    <div
+                      role="group"
+                      aria-label="Body view"
+                      style="
+                        display: flex;
+                        background: #f2f2f5;
+                        border-radius: 7px;
+                        padding: 2px;
+                      "
+                    >
+                      <button
+                        type="button"
+                        aria-pressed="{{prettyOn}}"
+                        onClick="{{showPretty}}"
+                        style="border: 0; border-radius: 5px; background: {{prettyBg}}; box-shadow: {{prettyRing}}; padding: 2px 8px; font-size: 11.5px; color: #16171B; cursor: pointer"
+                      >
+                        Pretty
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed="{{rawOn}}"
+                        onClick="{{showRaw}}"
+                        style="border: 0; border-radius: 5px; background: {{rawBg}}; box-shadow: {{rawRing}}; padding: 2px 8px; font-size: 11.5px; color: #16171B; cursor: pointer"
+                      >
+                        Raw
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Copy body"
+                      style="
+                        border: 0;
+                        background: transparent;
+                        width: 26px;
+                        height: 26px;
+                        border-radius: 6px;
+                        display: grid;
+                        place-items: center;
+                        color: #43464f;
+                        cursor: pointer;
+                      "
+                    >
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <rect x="9" y="9" width="12" height="12" rx="2"></rect>
+                        <path d="M5 15V5a2 2 0 0 1 2-2h10"></path>
+                      </svg>
+                    </button>
+                  </div>
+                  <sc-if value="{{showTree}}" hint-placeholder-val="{{ true }}">
+                    <div
+                      style="
+                        font-family: 'Geist Mono', monospace;
+                        font-size: 12px;
+                        line-height: 1.7;
+                      "
+                    >
+                      <sc-for
+                        list="{{lines}}"
+                        as="ln"
+                        hint-placeholder-count="12"
+                      >
+                        <div
+                          style="display: flex; align-items: flex-start; padding-left: {{ln.pad}}; border-top: {{ln.rule}}; white-space: {{ln.ws}}"
+                        >
+                          <button
+                            type="button"
+                            aria-label="{{ln.name}}"
+                            aria-expanded="{{ln.expanded}}"
+                            onClick="{{ln.toggle}}"
+                            style="width: 16px; flex: none; border: 0; background: none; padding: 0; color: #5E616B; cursor: pointer; font: inherit; visibility: {{ln.vis}}"
+                          >
+                            {{ln.caret}}
+                          </button>
+                          <span
+                            style="
+                              min-width: 0;
+                              overflow: hidden;
+                              text-overflow: ellipsis;
+                              word-break: break-all;
+                            "
+                            ><sc-for
+                              list="{{ln.parts}}"
+                              as="pt"
+                              hint-placeholder-count="3"
+                              ><span
+                                style="color: {{pt.c}}; background: {{pt.bg}}; border-radius: 2px"
+                                >{{pt.t}}</span
+                              ></sc-for
+                            ></span
+                          >
+                        </div>
+                      </sc-for>
+                    </div>
+                  </sc-if>
+                  <sc-if
+                    value="{{rawShown}}"
+                    hint-placeholder-val="{{ false }}"
+                  >
+                    <pre class="code">{{rawText}}</pre>
+                  </sc-if>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"$preview":{"width":1440,"height":1040}}'
+    >
+      const pad2 = n => String(n).padStart(2, '0');
+      const clock = s => pad2(Math.floor(s / 3600) % 24) + ':' + pad2(Math.floor(s / 60) % 60) + ':' + pad2(s % 60);
+      const kTok = n => (n >= 1000000 ? (n / 1000000).toFixed(1) + 'M' : Math.round(n / 1000) + 'K');
+      function buildConv(spec) {
+        const turns = [];
+        let secs = spec.start, tokens = spec.base, sinceCompact = 0, n = 0;
+        spec.asks.forEach((ask, ai) => {
+          for (let k = 0; k < ask[1]; k++) {
+            n += 1;
+            secs += 4 + ((n * 7) % 11);
+            tokens += 380 + ((n * 13) % 300);
+            sinceCompact += 2;
+            const prev = turns[turns.length - 1];
+            const t = { n, ai, secs, time: clock(secs), first: k === 0, last: k === ask[1] - 1, kind: 'ok', retryOf: 0, compacted: false };
+            if (spec.compactAt === n) { tokens = Math.round(spec.base * 1.8); sinceCompact = 2; t.compacted = true; }
+            t.tokens = tokens;
+            t.history = sinceCompact;
+            if (spec.errors[n]) t.kind = spec.errors[n];
+            if (prev && prev.kind === 'refused') t.retryOf = prev.n;
+            if (spec.live && ai === spec.asks.length - 1 && k === ask[1] - 1) t.kind = 'live';
+            t.kept = n > (spec.dropped || 0);
+            turns.push(t);
+          }
+        });
+        return turns;
+      }
+      const IDS = ['conv_VvKfs7GdiEl2', 'conv_B0uMxKvz6Uu9', 'conv_GNAsvcoo7y4A'];
+      const SPECS = [
+        { mono: 'CC', app: 'Claude Code', model: 'claude-sonnet-4-5 → anthropic/claude-sonnet-4-5', method: 'POST', path: '/v1/messages', start: 13 * 3600 + 2 * 60, base: 21400, live: true, dropped: 40, compactAt: 201,
+          errors: { 47: 'refused', 133: 'failed', 251: 'closed' },
+          asks: [['Why does the build fail on Windows?', 4, 'The build script starts esbuild through sh, which Windows lacks.'], ['Can you fix both scripts?', 38, 'Both scripts now call esbuild from Node.'], ['Run the tests too', 61, 'All 573 tests pass.'], ['Why is the proxy test flaky?', 12, 'It races the server start; it now waits for listening.'], ['Make the retry wait longer', 45, 'Retries now wait 250 ms, 500 ms, then 1 s.'], ['Add a test for the 429 path', 27, 'Added a test that a 429 is passed on and retried.'], ['Now update the docs', 70, 'Updated the proxy docs and both translations.'], ['Check the Japanese strings', 33, 'Fixed 4 strings that were still in English.'], ['Commit it', 22, '']] },
+        { mono: 'CX', app: 'Codex', model: 'gpt-4o → openai/gpt-5.1', method: 'POST', path: '/v1/chat/completions', start: 12 * 3600 + 20 * 60, base: 28000, errors: { 61: 'failed' },
+          asks: [['Rename the config loader to loadSettings', 31, 'Renamed loadConfig to loadSettings and updated its callers.'], ['Also rename the tests', 24, 'Renamed the tests to match.'], ['Run the type check', 31, 'The type check passes.']] },
+        { mono: 'CC', app: 'Claude Code', model: 'claude-haiku-4-5 → anthropic/claude-haiku-4-5', method: 'POST', path: '/v1/messages', start: 11 * 3600 + 48 * 60, base: 9000, errors: {},
+          asks: [['Summarize the changes in this branch', 6, 'The branch records proxy traffic and shows it in Settings.']] }
+      ];
+      const CONVS = SPECS.map(spec => ({ ...spec, turns: buildConv(spec) }));
+      const OTHERS = [
+        { time: '13:31:51', method: 'POST', path: '/v1/messages/count_tokens', status: '200', kind: 'Answered by Trivium', duration: '3 ms', usage: 'claude-sonnet-4-5' },
+        { time: '13:29:58', method: 'GET', path: '/v1/models', status: '200', kind: 'Answered by Trivium', duration: '12 ms', usage: '9 KB' },
+        { time: '13:01:02', method: 'POST', path: '/v1/chat/completions', status: '401', kind: 'Refused by Trivium: no key', duration: '1 ms', usage: '1 KB' }
+      ];
+      class Component extends DCLogic {
+        constructor(p) {
+          super(p);
+          this.state = { view: 'conv', c: 0, t: 311, other: -1, filter: 0, tab: 0, raw: false, fold: 2, tree: {}, find: '', picker: false, hdr: true };
+        }
+        pickTurn(c, t) {
+          // The tab stays put, so stepping through requests compares the same part of each.
+          this.setState({ c, t, other: -1, tree: {}, fold: 2, find: '', raw: false });
+        }
+        pickConv(c) {
+          this.setState({ view: 'conv', c, t: CONVS[c].turns.length - 1, other: -1, picker: false, tree: {}, fold: 2, find: '', raw: false });
+        }
+        pickTab(i) { this.setState({ tab: i, tree: {}, fold: 2, find: '' }); }
+        hits(value) {
+          const f = this.state.find.trim().toLowerCase();
+          return !!f && JSON.stringify(value).toLowerCase().includes(f);
+        }
+        hl(parts) {
+          const f = this.state.find.trim().toLowerCase();
+          if (!f) return parts.map(p => ({ ...p, bg: 'transparent' }));
+          const out = [];
+          parts.forEach(p => {
+            const low = p.t.toLowerCase();
+            let at = 0;
+            for (let i = low.indexOf(f); i !== -1; i = low.indexOf(f, at)) {
+              if (i > at) out.push({ t: p.t.slice(at, i), c: p.c, bg: 'transparent' });
+              out.push({ t: p.t.slice(i, i + f.length), c: p.c, bg: '#FDE9C8' });
+              at = i + f.length;
+            }
+            if (at < p.t.length) out.push({ t: p.t.slice(at), c: p.c, bg: 'transparent' });
+          });
+          return out;
+        }
+        isOpen(path, depth, base, value) {
+          const tree = this.state.tree;
+          if (path in tree) return tree[path];
+          if (this.hits(value)) return true;
+          return depth - base < (base ? Math.max(this.state.fold, 2) : this.state.fold);
+        }
+        toggleTree(path, now) { this.setState({ tree: { ...this.state.tree, [path]: !now } }); }
+        flat(value, path, depth, base, key, comma, out) {
+          const C = { key: '#16171B', str: '#146C3C', num: '#A65A08', lit: '#B4232A', p: '#5E616B' };
+          const pad = depth * 16 + 'px';
+          const tail = comma ? [{ t: ',', c: C.p }] : [];
+          const head = key === undefined ? [] : [{ t: JSON.stringify(key), c: C.key }, { t: ': ', c: C.p }];
+          const plain = { pad, rule: 'none', ws: 'pre-wrap', vis: 'hidden', caret: '', name: '', expanded: 'false', toggle: () => {} };
+          if (value === null || typeof value !== 'object') {
+            const c = typeof value === 'string' ? C.str : typeof value === 'number' ? C.num : C.lit;
+            out.push({ ...plain, parts: [...head, { t: typeof value === 'string' ? JSON.stringify(value) : String(value), c }, ...tail] });
+            return;
+          }
+          const arr = Array.isArray(value);
+          const entries = arr ? value.map((v, i) => [i, v]) : Object.entries(value);
+          const open = this.isOpen(path, depth, base, value);
+          const node = { ...plain, vis: 'visible', caret: open ? '▾' : '▸', name: (open ? 'Collapse ' : 'Expand ') + (key ?? 'value'), expanded: open ? 'true' : 'false', toggle: () => this.toggleTree(path, open) };
+          if (!open) {
+            out.push({ ...node, parts: [...head, { t: arr ? '[ … ]' : '{ … }', c: C.p }, { t: '  ' + entries.length + (arr ? ' items' : ' keys'), c: C.p }, ...tail] });
+            return;
+          }
+          out.push({ ...node, parts: [...head, { t: arr ? '[' : '{', c: C.p }] });
+          entries.forEach(([k, v], i) => this.flat(v, path + '/' + k, depth + 1, base, arr ? undefined : k, i < entries.length - 1, out));
+          out.push({ ...plain, parts: [{ t: arr ? ']' : '}', c: C.p }, ...tail] });
+        }
+        linesOf(pane) {
+          const out = [];
+          if (pane.json) { this.flat(pane.json, 'root', 0, 0, undefined, false, out); return out; }
+          pane.events.forEach((ev, i) => {
+            const path = 'e' + i;
+            const v = ev.value;
+            const open = path in this.state.tree ? this.state.tree[path] : (this.state.fold > 2 || (typeof v === 'object' && this.hits(v)));
+            const type = v && typeof v === 'object' && typeof v.type === 'string' ? v.type : undefined;
+            const rest = type ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'type')) : v;
+            out.push({ pad: '0px', rule: i ? '1px solid #F0F0F3' : 'none', ws: 'nowrap', vis: typeof v === 'object' ? 'visible' : 'hidden', caret: open ? '▾' : '▸', name: (open ? 'Collapse ' : 'Expand ') + (ev.name ?? type ?? 'event'), expanded: open ? 'true' : 'false', toggle: () => this.toggleTree(path, open),
+              parts: [{ t: (ev.name ?? type ?? '') + '  ', c: '#16171B' }, { t: typeof v === 'string' ? v : JSON.stringify(rest), c: '#5E616B' }] });
+            if (open && typeof v === 'object') this.flat(v, path + '/', 1, 1, undefined, false, out);
+          });
+          return out;
+        }
+        renderVals() {
+          const ok = '#15803D', bad = '#B91C1C', warn = '#B45309', mute = '#5E616B', teal = '#0F766E';
+          const mono = "'Geist Mono', monospace", sans = 'Geist, system-ui, sans-serif';
+          const on = '#FFFFFF', ring = '0 0 0 1px #E4E4E9', hiBg = '#F0FDFA', hiEdge = 'inset 2px 0 0 #0D9488';
+          const st = this.state;
+          const look = t => {
+            if (t.kind === 'refused') return { status: '429', color: warn, kindText: 'Refused by the provider', duration: '410 ms', bar: '#D97706' };
+            if (t.kind === 'failed') return { status: '502', color: bad, kindText: 'Provider error', duration: '30 s', bar: '#DC2626' };
+            if (t.kind === 'closed') return { status: '—', color: mute, kindText: 'Closed by the app', duration: '2.2 s', bar: '#9CA3AF' };
+            if (t.kind === 'live') return { status: '···', color: teal, kindText: 'Streaming', duration: '3.1 s', bar: '#0D9488' };
+            return { status: '200', color: ok, kindText: 'Streamed', duration: (1.4 + ((t.n * 37) % 50) / 10).toFixed(1) + ' s', bar: '#B8BCC6' };
+          };
+          const openai = C0 => C0.path === '/v1/chat/completions';
+          const outOf = t => (t.kind === 'ok' ? (t.last ? 300 + (t.n * 17) % 500 : 40 + (t.n * 7) % 90) : t.kind === 'live' ? 64 : t.kind === 'closed' ? 22 : 0);
+          const stopOf = (t, C0) => {
+            if (t.kind === 'refused') return { text: 'rate_limit_error', color: warn };
+            if (t.kind === 'failed') return { text: 'api_error: bad gateway', color: bad };
+            if (t.kind === 'closed') return { text: 'client closed the stream', color: mute };
+            if (t.kind === 'live') return { text: 'streaming…', color: teal };
+            return { text: t.last ? (openai(C0) ? 'stop' : 'end_turn') : (openai(C0) ? 'tool_calls' : 'tool_use'), color: '#16171B' };
+          };
+          const kb = n => (n >= 1024 ? (n / 1024).toFixed(1) + ' MB' : n.toFixed(n < 10 ? 1 : 0) + ' KB');
+          const fmt = n => n.toLocaleString('en-US');
+
+          const convs = CONVS.map((c, ci) => {
+            const errs = c.turns.filter(t => t.kind === 'refused' || t.kind === 'failed').length;
+            const last = c.turns[c.turns.length - 1];
+            return { mono: c.mono, app: c.app, title: c.asks[0][0], turnsLabel: c.turns.length + ' requests', when: c.live ? 'now' : clock(last.secs).slice(0, 5),
+              liveDot: c.live ? 'block' : 'none', errors: errs ? errs + (errs === 1 ? ' error' : ' errors') : '', errColor: bad,
+              current: st.other < 0 && st.c === ci ? 'true' : 'false', bg: st.other < 0 && st.c === ci ? '#EEEEF1' : 'transparent', pick: () => this.pickConv(ci) };
+          });
+          const total = CONVS.reduce((n, c) => n + c.turns.length, 0) + OTHERS.length;
+
+          const C = CONVS[st.c];
+          const turns = C.turns;
+          const maxTok = Math.max(...turns.map(t => t.tokens));
+          const bars = turns.map((t, i) => {
+            const l = look(t);
+            const sel = st.other < 0 && i === st.t;
+            // Bars share the column's width; past about 100 they touch, and a request is still one bar.
+            return { label: 'Request ' + t.n + ', ' + l.status + ', ' + fmt(t.tokens) + ' input tokens', h: Math.max(3, Math.round(34 * t.tokens / maxTok)) + 'px', gap: turns.length > 100 ? '0' : '0.5px',
+              c: !t.kept ? '#E4E4E9' : sel ? '#16171B' : l.bar, pick: () => this.pickTurn(st.c, i) };
+          });
+          const kept = turns.filter(t => t.kept);
+          const tokIn = kept.reduce((n, t) => n + t.tokens, 0);
+          const errCount = turns.filter(t => t.kind === 'refused' || t.kind === 'failed').length;
+          const span = clock(turns[0].secs).slice(0, 5) + '–' + (C.live ? 'now' : clock(turns[turns.length - 1].secs).slice(0, 5));
+          const conv = { id: IDS[st.c], stats: [
+            { k: 'Requests', v: String(turns.length), c: '#16171B' },
+            { k: 'Tokens in', v: kTok(tokIn), c: '#16171B' },
+            { k: 'Tokens out', v: kTok(kept.reduce((n, t) => n + outOf(t), 0)), c: '#16171B' },
+            { k: 'Errors', v: String(errCount), c: errCount ? bad : '#16171B' }
+          ] };
+          const head = st.other >= 0
+            ? { title: 'Not part of a conversation', sub: 'Model lists, token counts and refused requests', pos: '' }
+            : { title: C.asks[0][0], sub: C.app + ' · ' + C.model.split(' → ')[0] + ' · ' + span, pos: (st.c + 1) + ' of ' + CONVS.length };
+          const filters = ['All', 'Errors'];
+          const turnFilters = filters.map((label, i) => ({ label, on: st.filter === i ? 'true' : 'false', bg: st.filter === i ? on : 'transparent', ring: st.filter === i ? ring : 'none', pick: () => this.setState({ filter: i }) }));
+          let list = turns.map((t, i) => ({ t, i })).filter(x => x.t.kept);
+          if (st.filter === 1) list = list.filter(x => x.t.kind !== 'ok' && x.t.kind !== 'live');
+          // Newest first, every request on one line. The app renders only the rows in view, so hundreds stay quick.
+          const rows = list.reverse().map(({ t, i }) => {
+            const l = look(t), s = stopOf(t, C), out = outOf(t);
+            const sel = st.other < 0 && i === st.t;
+            return { n: String(t.n), time: t.time, status: l.status, statusColor: l.color, stop: s.text, stopColor: s.color,
+              inTok: fmt(t.tokens), duration: l.duration,
+              current: sel ? 'true' : 'false', bg: sel ? hiBg : 'transparent', edge: sel ? hiEdge : 'none', pick: () => this.pickTurn(st.c, i) };
+          });
+          const droppedCount = turns.length - kept.length;
+          const dropped = droppedCount ? 'Requests 1–' + droppedCount + ' are no longer kept: the log holds the newest 64 MB. Their bars stay on the map, greyed.' : '';
+
+          let sel;
+          if (st.other >= 0) {
+            const o = OTHERS[st.other];
+            sel = { isTurn: false, heading: o.method + ' ' + o.path, of: '', status: o.status, statusColor: o.status === '200' ? ok : bad, kind: o.kind + ' · ' + o.duration, method: o.method, path: o.path, meta: [{ t: o.time }, { t: o.usage }] };
+          } else {
+            const t = turns[st.t];
+            const l = look(t), out = outOf(t);
+            const sent = kb(t.tokens * 4 / 1024), back = t.kind === 'ok' || t.kind === 'live' ? kb(1.2 + out * 0.03) : '0.2 KB';
+            sel = { isTurn: true, heading: 'Request ' + t.n, of: ' of ' + turns.length, status: l.status, statusColor: l.color, kind: l.kindText + ' · ' + l.duration, method: C.method, path: C.path,
+              meta: [{ t: t.time }, { t: C.model }, { t: fmt(t.tokens) + ' in · ' + (out ? fmt(out) : '—') + ' out' }, { t: sent + ' sent · ' + back + ' back' }] };
+          }
+
+          const isTurn = sel.isTurn;
+          const labels = ['Request', 'Response', 'Provider request', 'Provider response'];
+          const tabs = labels.map((label, i) => ({ label, on: i === st.tab ? 'true' : 'false', color: i === st.tab ? '#16171B' : mute, weight: i === st.tab ? '500' : '400', line: i === st.tab ? 'inset 0 -2px 0 #0D9488' : 'none', pick: () => this.pickTab(i) }));
+          const p = st.tab;
+          const reqBody = { model: 'claude-sonnet-4-5', max_tokens: 32000, stream: true,
+            system: [{ type: 'text', text: 'You are Claude Code, a CLI for coding with Claude.', cache_control: { type: 'ephemeral' } }],
+            messages: [{ role: 'user', content: [{ type: 'text', text: 'Why does the build fail on Windows?' }] }, { role: 'assistant', content: [{ type: 'tool_use', id: 'toolu_01', name: 'Read', input: { file_path: 'scripts/build.mjs' } }] }, { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_01', content: 'import {spawn} from "node:child_process"; …' }] }],
+            tools: [{ name: 'Read', description: 'Reads a file' }, { name: 'Grep', description: 'Searches files' }, { name: 'Bash', description: 'Runs a command' }] };
+          const sse = [
+            { name: 'message_start', value: { type: 'message_start', message: { id: 'msg_trv_8f2c', model: 'claude-sonnet-4-5' } } },
+            { name: 'content_block_delta', value: { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'Committing the build fix' } } },
+            { name: 'message_stop', value: { type: 'message_stop' } }
+          ];
+          const panes = [
+            { head: 'Headers', line: C.method + ' http://127.0.0.1:8787' + C.path, note: '', headers: [{ k: 'content-type', v: 'application/json' }, { k: 'x-api-key', v: 'trv-…x4Fq (masked)' }, { k: 'user-agent', v: 'claude-cli/2.1.4 (external, cli)' }], bodyHead: 'Body', bodyMeta: '101 KB · JSON', json: reqBody },
+            { head: 'Headers', line: '200 OK', note: '', headers: [{ k: 'content-type', v: 'text/event-stream; charset=utf-8' }, { k: 'cache-control', v: 'no-cache' }], bodyHead: 'Body', bodyMeta: '3 events, as sent', events: sse },
+            { head: 'Request', line: 'anthropic-messages · https://api.anthropic.com', note: "The provider's own key and sign-in stay out of the log.", headers: [{ k: 'model', v: 'anthropic/claude-sonnet-4-5' }, { k: 'max tokens', v: '32000' }], bodyHead: 'Payload', bodyMeta: '104 KB · as pi sent it', json: reqBody },
+            { head: 'Headers', line: '200', note: '', headers: [{ k: 'request-id', v: 'req_011CVx8…' }, { k: 'content-type', v: 'text/event-stream' }], bodyHead: 'Events', bodyMeta: '3 events, parsed by pi', events: sse.map(e => ({ value: e.value })) }
+          ];
+          const pane = panes[p];
+          const raw = st.raw;
+          const rawText = pane.json ? JSON.stringify(pane.json) : pane.events.map(ev => (ev.name ? 'event: ' + ev.name + '\n' : '') + (p === 3 ? '' : 'data: ') + JSON.stringify(ev.value)).join(p === 1 ? '\n\n' : '\n');
+          const lines = raw ? [] : this.linesOf(pane).map(ln => ({ ...ln, parts: this.hl(ln.parts) }));
+          const hitCount = lines.reduce((n, ln) => n + ln.parts.filter(pt => pt.bg !== 'transparent').length, 0);
+          const findCount = raw || !st.find.trim() ? '' : hitCount ? hitCount + (hitCount === 1 ? ' match' : ' matches') : 'No matches';
+
+          const byConv = st.view === 'conv';
+          const picking = byConv && st.picker;
+          const showConvPane = byConv && !picking && st.other < 0;
+          let listRows = [], listNote = '';
+          if (!byConv) {
+            const all = [];
+            CONVS.forEach((c, ci) => c.turns.forEach((t, ti) => { if (t.kept) all.push({ secs: t.secs, time: t.time, method: c.method, path: c.path, sub: c.app + ' · request ' + t.n + ' · ' + c.asks[0][0], t, ci, ti }); }));
+            all.sort((a, b) => b.secs - a.secs);
+            listRows = all.slice(0, 60).map(r => { const l = look(r.t); const s = st.other < 0 && st.c === r.ci && st.t === r.ti; return { time: r.time + ' · ' + l.duration, method: r.method, path: r.path, sub: r.sub, status: l.status, statusColor: l.color, current: s ? 'true' : 'false', bg: s ? hiBg : 'transparent', edge: s ? hiEdge : 'none', pick: () => this.pickTurn(r.ci, r.ti) }; });
+            listNote = 'Newest first, every conversation mixed. Showing the newest 60 of ' + all.length + '.';
+          } else if (st.other >= 0) {
+            listRows = OTHERS.map((o, oi) => ({ time: o.time + ' · ' + o.duration, method: o.method, path: o.path, sub: o.kind, status: o.status, statusColor: o.status === '200' ? ok : bad, current: st.other === oi ? 'true' : 'false', bg: st.other === oi ? hiBg : 'transparent', edge: st.other === oi ? hiEdge : 'none', pick: () => this.setState({ other: oi, tree: {}, find: '', raw: false }) }));
+            listNote = 'Requests that carry no conversation: model lists, token counts, and requests refused before they reached a model.';
+          }
+          return { headCount: CONVS.length + ' conversations · ' + total.toLocaleString() + ' requests',
+            convs, conv, head, bars, turnFilters, rows, dropped,
+            otherCurrent: st.other >= 0 ? 'true' : 'false', otherBg: st.other >= 0 && byConv ? '#EEEEF1' : 'transparent', pickOther: () => this.setState({ view: 'conv', other: 0, picker: false, tree: {}, find: '', raw: false }),
+            showConvHead: byConv, pickerShown: picking, pickerOn: picking ? 'true' : 'false', pickerBg: picking ? '#EEEEF1' : 'transparent', chevTurn: picking ? '180deg' : '0deg',
+            togglePicker: () => this.setState({ picker: !st.picker }),
+            showConvPane, showList: !picking && !showConvPane, listRows, listNote,
+            hdrShown: st.hdr, hdrOn: st.hdr ? 'true' : 'false', hdrTurn: st.hdr ? '0deg' : '-90deg', hdrCount: String(pane.headers.length), toggleHdr: () => this.setState({ hdr: !st.hdr }),
+            sel, tabs, pane, lines, rawText,
+            convOn: byConv ? 'true' : 'false', allOn: byConv ? 'false' : 'true', convBg: byConv ? on : 'transparent', convRing: byConv ? ring : 'none', allBg: byConv ? 'transparent' : on, allRing: byConv ? 'none' : ring,
+            showConv: () => this.setState({ view: 'conv' }), showAll: () => this.setState({ view: 'all' }),
+            prevOpacity: isTurn && st.t > 0 ? '1' : '0.35', nextOpacity: isTurn && st.t < turns.length - 1 ? '1' : '0.35',
+            prevTurn: () => { if (isTurn && st.t > 0) this.pickTurn(st.c, st.t - 1); },
+            nextTurn: () => { if (isTurn && st.t < turns.length - 1) this.pickTurn(st.c, st.t + 1); },
+            showTree: !raw, rawShown: raw, prettyOn: raw ? 'false' : 'true', rawOn: raw ? 'true' : 'false',
+            prettyBg: raw ? 'transparent' : on, prettyRing: raw ? 'none' : ring, rawBg: raw ? on : 'transparent', rawRing: raw ? ring : 'none',
+            showPretty: () => this.setState({ raw: false }), showRaw: () => this.setState({ raw: true }),
+            expandAll: () => this.setState({ fold: 99, tree: {} }), collapseAll: () => this.setState({ fold: 1, tree: {} }),
+            find: st.find, findCount, onFind: e => this.setState({ find: e.target.value, tree: {} }) };
+        }
+      }
+    </script>
+  </body>
+</html>

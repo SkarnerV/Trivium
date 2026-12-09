@@ -1,0 +1,469 @@
+import {randomUUID} from 'node:crypto';
+import type {IncomingMessage, OutgoingHttpHeaders} from 'node:http';
+import type {
+  ProxyBody,
+  ProxyExchange,
+  ProxyExchangeSummary,
+  ProxyHeader,
+} from '../shared/protocol.ts';
+import {
+  Conversations,
+  fieldId,
+  historyChain,
+  isRecord,
+  typedText,
+} from './proxy-groups.ts';
+
+/** How many requests are kept. The oldest goes first. */
+const MAX_ENTRIES = 200;
+/** How many bytes all of them may keep together, so a few large requests don't hold on to more. */
+const MAX_TOTAL = 64 * 1024 * 1024;
+/** How much of one body is kept. The rest is counted, not kept. */
+const MAX_BODY = 2 * 1024 * 1024;
+
+/** Headers that carry a credential. Only their scheme and last characters are kept. */
+const SECRET =
+  /^(authorization|proxy-authorization|x-api-key|api-key|x-goog-api-key|cookie|set-cookie)$/i;
+
+/** A credential's scheme, if it has one, and its last four characters. */
+function mask(value: string): string {
+  const [scheme, rest] = /^(\w+) (.+)$/.exec(value)?.slice(1) ?? [];
+  const secret = rest ?? value;
+  const end = secret.length > 12 ? secret.slice(-4) : '';
+  return `${scheme && rest ? `${scheme} ` : ''}…${end}`;
+}
+
+/** How much of a conversation's first message names it. */
+const TITLE_MAX = 200;
+
+/** The first user message's text, for a conversation's title. Anthropic and OpenAI shape it alike enough. */
+function firstMessage(body: Record<string, unknown>): string | undefined {
+  const messages: unknown[] = Array.isArray(body.messages) ? body.messages : [];
+  for (const message of messages) {
+    if (!isRecord(message) || message.role !== 'user') {
+      continue;
+    }
+    const {content} = message;
+    const parts: unknown[] = Array.isArray(content) ? content : [];
+    const line = typedText(
+      typeof content === 'string'
+        ? [content]
+        : parts.map(part =>
+            isRecord(part) &&
+            part.type === 'text' &&
+            typeof part.text === 'string'
+              ? part.text
+              : '',
+          ),
+    );
+    if (line) {
+      return line.length > TITLE_MAX ? `${line.slice(0, TITLE_MAX)}…` : line;
+    }
+  }
+  return undefined;
+}
+
+/** The request's body as JSON, if it is a whole JSON object. */
+function parsed(text: string): Record<string, unknown> | undefined {
+  try {
+    const value: unknown = JSON.parse(text);
+    return isRecord(value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Model lists and token counts are asked for apart from any conversation. */
+const groupable = (method: string, path: string) =>
+  method === 'POST' && !/\/count_tokens(\?|$)/.test(path);
+
+const header = (name: string, value: string): ProxyHeader => ({
+  name,
+  value: SECRET.test(name) ? mask(value) : value,
+});
+
+/** Headers in the order and case the app sent them. */
+export const requestHeaders = (request: IncomingMessage): ProxyHeader[] => {
+  const raw = request.rawHeaders;
+  const headers: ProxyHeader[] = [];
+  for (let i = 0; i + 1 < raw.length; i += 2) {
+    headers.push(header(raw[i], raw[i + 1]));
+  }
+  return headers;
+};
+
+/** Headers given as an object, as Node and fetch hold them. */
+export const headerList = (
+  headers: OutgoingHttpHeaders | Record<string, string>,
+): ProxyHeader[] =>
+  Object.entries(headers).flatMap(([name, value]) =>
+    value === undefined
+      ? []
+      : (Array.isArray(value) ? value : [value]).map(item =>
+          header(name, String(item)),
+        ),
+  );
+
+/** A body that grows as it is written, keeping up to the limit. */
+class Body {
+  private parts: string[] = [];
+  private kept = 0;
+  size = 0;
+
+  add(text: string): number {
+    const bytes = Buffer.byteLength(text);
+    this.size += bytes;
+    const room = MAX_BODY - this.kept;
+    if (room <= 0) {
+      return 0;
+    }
+    const part =
+      bytes <= room
+        ? text
+        : Buffer.from(text).subarray(0, room).toString('utf8');
+    this.parts.push(part);
+    const added = Buffer.byteLength(part);
+    this.kept += added;
+    return added;
+  }
+
+  get bytes(): number {
+    return this.kept;
+  }
+
+  view(): ProxyBody {
+    return {
+      text: this.parts.join(''),
+      size: this.size,
+      truncated: this.size > this.kept,
+    };
+  }
+}
+
+interface Upstream {
+  api: string;
+  baseUrl: string;
+  payload?: Body;
+  status?: number;
+  headers?: ProxyHeader[];
+  events: Body;
+  eventCount: number;
+}
+
+/** What is known of a request so far. */
+class Entry {
+  readonly summary: ProxyExchangeSummary;
+  readonly client: string;
+  readonly headers: ProxyHeader[];
+  readonly started = Date.now();
+  firstByte?: number;
+  body?: Body;
+  response?: {status: number; headers: ProxyHeader[]; body: Body};
+  upstream?: Upstream;
+  /** Its history's hashes, kept so it can be grouped again once its body is cut short or gone. */
+  chain?: string[];
+
+  constructor(request: IncomingMessage) {
+    this.summary = {
+      id: randomUUID(),
+      at: Date.now(),
+      method: request.method ?? 'GET',
+      path: request.url ?? '/',
+      state: 'pending',
+      stream: false,
+      size: 0,
+    };
+    this.client = request.socket.remoteAddress ?? '';
+    this.headers = requestHeaders(request);
+    const agent = /^[^\s/]+/.exec(request.headers['user-agent'] ?? '')?.[0];
+    if (agent) {
+      this.summary.agent = agent;
+    }
+  }
+
+  full(): ProxyExchange {
+    const {upstream} = this;
+    return {
+      ...this.summary,
+      client: this.client,
+      firstByte: this.firstByte,
+      request: {headers: this.headers, body: this.body?.view()},
+      response: this.response && {
+        ...this.response,
+        body: this.response.body.view(),
+      },
+      upstream: upstream && {
+        api: upstream.api,
+        baseUrl: upstream.baseUrl,
+        payload: upstream.payload?.view(),
+        status: upstream.status,
+        headers: upstream.headers,
+        events: upstream.events.view(),
+        eventCount: upstream.eventCount,
+      },
+    };
+  }
+}
+
+/**
+ * Records one request as the proxy handles it. Every call is safe to make whatever came before, and does nothing
+ * once the log has dropped the request.
+ */
+export class Recording {
+  private readonly log: ProxyLog;
+  private readonly entry: Entry;
+
+  constructor(log: ProxyLog, entry: Entry) {
+    this.log = log;
+    this.entry = entry;
+  }
+
+  get id(): string {
+    return this.entry.summary.id;
+  }
+
+  /** The conversation it was put in, once its body was read. */
+  get conversation(): string | undefined {
+    return this.entry.summary.conversation;
+  }
+
+  /** The body the app sent. It puts the request in a conversation, whole, before any of it is cut. */
+  requestBody(text: string): void {
+    this.entry.body = new Body();
+    this.log.group(this.entry, parsed(text));
+    this.grow(this.entry.body.add(text));
+  }
+
+  /** How the reply ended and what it cost, as the app was told. */
+  result(details: {stop?: string; input: number; output: number}): void {
+    const {summary} = this.entry;
+    if (details.stop) {
+      summary.stop = details.stop;
+    }
+    summary.tokens = {input: details.input, output: details.output};
+  }
+
+  /** What the request was taken to be once it was read. */
+  route(details: {
+    model?: string;
+    target?: string;
+    stream?: boolean;
+    key?: string;
+  }): void {
+    Object.assign(this.entry.summary, details);
+    this.log.changed(this.entry);
+  }
+
+  /** The model it went to, before pi sends anything. */
+  upstream(api: string, baseUrl: string): void {
+    this.entry.upstream = {api, baseUrl, events: new Body(), eventCount: 0};
+  }
+
+  /** The body pi is about to send the provider. */
+  payload(payload: unknown): void {
+    const upstream = this.entry.upstream;
+    if (!upstream) {
+      return;
+    }
+    upstream.payload = new Body();
+    this.grow(upstream.payload.add(JSON.stringify(payload, null, 2) ?? ''));
+  }
+
+  /** The provider's answer, before its body. */
+  providerResponse(status: number, headers: Record<string, string>): void {
+    const upstream = this.entry.upstream;
+    if (!upstream) {
+      return;
+    }
+    upstream.status = status;
+    upstream.headers = headerList(headers);
+    this.log.changed(this.entry);
+  }
+
+  /** One of the provider's events, as pi parsed it. */
+  providerEvent(data: unknown): void {
+    const upstream = this.entry.upstream;
+    if (!upstream) {
+      return;
+    }
+    upstream.eventCount++;
+    let line: string;
+    try {
+      line = JSON.stringify(data) ?? String(data);
+    } catch {
+      line = String(data);
+    }
+    this.grow(upstream.events.add(`${line}\n`));
+  }
+
+  /** The status and headers sent to the app. */
+  respond(status: number, headers: OutgoingHttpHeaders): void {
+    const {entry} = this;
+    entry.firstByte = Date.now() - entry.started;
+    entry.response = {status, headers: headerList(headers), body: new Body()};
+    entry.summary.status = status;
+    this.log.changed(entry);
+  }
+
+  /** Part of the body sent to the app, as written. */
+  write(text: string): void {
+    const body = this.entry.response?.body;
+    if (body) {
+      this.grow(body.add(text));
+    }
+  }
+
+  /** Notes that the status was the provider's. */
+  fromProvider(): void {
+    this.entry.summary.fromProvider = true;
+  }
+
+  /** The request ended: answered, failed with `error`, or `closed` by the app before the end. */
+  end(outcome: {error?: string; closed?: boolean} = {}): void {
+    const {summary} = this.entry;
+    if (summary.state !== 'pending') {
+      return;
+    }
+    summary.ms = Date.now() - this.entry.started;
+    summary.error = outcome.error;
+    summary.state = outcome.closed
+      ? 'closed'
+      : outcome.error || (summary.status ?? 0) >= 400
+        ? 'failed'
+        : 'done';
+    this.log.changed(this.entry);
+  }
+
+  private grow(bytes: number): void {
+    this.log.grew(this.entry, bytes);
+  }
+}
+
+/**
+ * The requests the API proxy has answered while recording, in memory only, newest first. It keeps up to 200 of
+ * them and 64 MB in all, dropping the oldest first, and up to 2 MB of each body. Credentials in headers are
+ * masked; a provider's own credentials never reach it, since pi adds them after the payload is seen.
+ */
+export class ProxyLog {
+  private entries: Entry[] = [];
+  private total = 0;
+  private readonly conversations = new Conversations();
+  /** Each conversation's title, from its first request. */
+  private readonly titles = new Map<string, string>();
+  /** Group requests by, as saved. */
+  private fields: string[] = [];
+
+  private readonly emit: (change: ProxyExchangeSummary | 'cleared') => void;
+
+  constructor(
+    emit: (change: ProxyExchangeSummary | 'cleared') => void = () => {},
+  ) {
+    this.emit = emit;
+  }
+
+  /** Starts recording a request. */
+  begin(request: IncomingMessage): Recording {
+    const entry = new Entry(request);
+    this.entries.unshift(entry);
+    this.trim();
+    this.emit({...entry.summary});
+    return new Recording(this, entry);
+  }
+
+  list(): ProxyExchangeSummary[] {
+    return this.entries.map(entry => ({...entry.summary}));
+  }
+
+  get(id: string): ProxyExchange | undefined {
+    return this.entries.find(entry => entry.summary.id === id)?.full();
+  }
+
+  /** The requests of a conversation that are still kept, oldest first. */
+  conversation(id: string): ProxyExchangeSummary[] {
+    return this.entries
+      .filter(entry => entry.summary.conversation === id)
+      .reverse()
+      .map(entry => ({...entry.summary}));
+  }
+
+  clear(): void {
+    this.entries = [];
+    this.total = 0;
+    this.conversations.clear();
+    this.titles.clear();
+    this.emit('cleared');
+  }
+
+  /** Changes Group requests by, and groups the requests still kept again, oldest first. */
+  groupBy(fields: readonly string[]): void {
+    if (fields.join('\n') === this.fields.join('\n')) {
+      return;
+    }
+    this.fields = [...fields];
+    this.conversations.clear();
+    this.titles.clear();
+    for (const entry of [...this.entries].reverse()) {
+      const {summary} = entry;
+      if (!groupable(summary.method, summary.path) || !entry.body) {
+        continue;
+      }
+      const body = entry.body.view();
+      this.group(entry, body.truncated ? undefined : parsed(body.text));
+      this.emit({...summary});
+    }
+  }
+
+  /** @internal Puts a request in a conversation: by the first grouping field it carries, or by its history. */
+  group(entry: Entry, body: Record<string, unknown> | undefined): void {
+    const {summary} = entry;
+    if (!groupable(summary.method, summary.path)) {
+      return;
+    }
+    if (body) {
+      entry.chain = historyChain(body);
+    }
+    const id = fieldId(this.fields, entry.headers, body);
+    if (!id && !entry.chain) {
+      return;
+    }
+    const placed = this.conversations.place(entry.chain, id);
+    const title = body && firstMessage(body);
+    if (title && !this.titles.has(placed.conversation)) {
+      this.titles.set(placed.conversation, title);
+    }
+    delete summary.retry;
+    delete summary.goesBack;
+    Object.assign(summary, placed, {
+      title: this.titles.get(placed.conversation),
+    });
+  }
+
+  /** @internal Tells the app what changed of a request it may show. */
+  changed(entry: Entry): void {
+    if (this.entries.includes(entry)) {
+      this.emit({...entry.summary});
+    }
+  }
+
+  /** @internal Counts what a request keeps, dropping old ones past the limit. */
+  grew(entry: Entry, bytes: number): void {
+    if (!bytes || !this.entries.includes(entry)) {
+      return;
+    }
+    entry.summary.size += bytes;
+    this.total += bytes;
+    this.trim();
+  }
+
+  private trim(): void {
+    while (
+      this.entries.length > MAX_ENTRIES ||
+      (this.total > MAX_TOTAL && this.entries.length > 1)
+    ) {
+      const dropped = this.entries.pop();
+      if (dropped) {
+        this.total -= dropped.summary.size;
+      }
+    }
+  }
+}

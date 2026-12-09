@@ -601,6 +601,12 @@ const ANTHROPIC_STOP: Record<string, string> = {
   toolUse: 'tool_use',
 };
 
+/** Why a reply ended, in the words of the app's format. */
+export const clientStop = (reason: string, anthropic: boolean): string =>
+  anthropic
+    ? (ANTHROPIC_STOP[reason] ?? 'end_turn')
+    : (OPENAI_STOP[reason] ?? 'stop');
+
 const textOf = (message: AssistantMessage, type: 'text' | 'thinking') =>
   message.content
     .map(block =>

@@ -143,7 +143,11 @@ Browsers keep other sites' web pages out, with or without a key. Each provider's
 stay in Trivium. Ask for a model as `provider/id`, as `/v1/models` lists them, or give it another
 name for an app that asks for one of its own, such as `gpt-4o`. The proxy listens on this computer
 only unless you allow your network, which is plain HTTP and for networks you trust; require a key
-there, or any device on it can use your models.
+there, or any device on it can use your models. While the proxy runs, its **Requests** view shows each request
+an app sent to a model and what it got back, and what Trivium sent the provider and got back. **Record
+requests**, in Setup, turns this off. They stay in memory until Trivium quits, with keys masked. Setup also has
+a prompt to copy into an agent's instructions, so the agent can read its own requests back through three GET
+routes.
 
 ### Make each mode yours
 

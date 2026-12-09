@@ -23,6 +23,7 @@ import type {
   SessionSummary,
   SessionView,
   TranscriptImage,
+  ProxyExchangeSummary,
   ProxyStatus,
   ReleaseInfo,
   UpdateStatus,
@@ -147,6 +148,8 @@ export interface State {
   update: UpdateStatus;
   /** The API proxy, once Settings has asked about it. */
   proxy?: ProxyStatus;
+  /** The requests the API proxy recorded, newest first, once its Requests view has asked for them. */
+  proxyLog?: ProxyExchangeSummary[];
 }
 
 export interface QueuedMessage extends Draft {
@@ -163,6 +166,9 @@ export interface ConfirmRequest {
   safe?: boolean;
   resolve: (ok: boolean) => void;
 }
+
+/** As many requests as the main process keeps. */
+const PROXY_LOG_LIMIT = 200;
 
 export type SettingsSection =
   | 'general'
@@ -463,6 +469,25 @@ function handleEvent(event: HostEvent): void {
       break;
     case 'proxy':
       setState({proxy: event.status});
+      break;
+    case 'proxy_log': {
+      const log = getState().proxyLog;
+      if (!log) {
+        break;
+      }
+      const {exchange} = event;
+      const known = log.some(item => item.id === exchange.id);
+      setState({
+        proxyLog: known
+          ? log.map(item => (item.id === exchange.id ? exchange : item))
+          : [exchange, ...log].slice(0, PROXY_LOG_LIMIT),
+      });
+      break;
+    }
+    case 'proxy_log_cleared':
+      if (getState().proxyLog) {
+        setState({proxyLog: []});
+      }
       break;
     case 'update': {
       const before = getState().update;

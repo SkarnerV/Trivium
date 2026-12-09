@@ -108,6 +108,7 @@ import {ModelSelect} from './ModelSelect.tsx';
 import {PresetModelsDialog} from './PresetModelsDialog.tsx';
 import {PreviousVersions} from './PreviousVersions.tsx';
 import {ProxyKeyDialog} from './ProxyKeyDialog.tsx';
+import {ProxyRequests} from './ProxyRequests.tsx';
 import {SkillDialog} from './SkillDialog.tsx';
 
 /* Building blocks */
@@ -1204,7 +1205,115 @@ function ProxyUrl({
   );
 }
 
-function ApiProxy() {
+/**
+ * What an agent needs to read the request log: the three routes at this proxy's address. It stays in English, as
+ * agents read it, and never holds a key: the person adds one, since a key is shown only when it is made.
+ */
+const agentPrompt = (base: string) =>
+  [
+    'You can look up the requests you sent through the Trivium API proxy, and what came back, in its request log.',
+    '',
+    `Base URL: ${base}`,
+    'Send one of the proxy API keys on every call, as "Authorization: Bearer <key>" or "x-api-key: <key>".',
+    '',
+    'Each reply the proxy gives to a model request carries two headers:',
+    '- x-trivium-request-id: the id of that request',
+    '- x-trivium-conversation-id: the id of the conversation it belongs to',
+    '',
+    'Three GET routes answer with JSON. URL-encode the ids.',
+    `1. GET ${base}/trivium/v1/conversations/{conversationId}/requests`,
+    '   The requests in a conversation, oldest first:',
+    '   {"conversation": "...", "requests": [{"id", "time", "path", "model", "status", "durationMs"}]}',
+    `2. GET ${base}/trivium/v1/requests/{requestId}/request`,
+    '   What was sent: {"method", "path", "headers", "body"}. Keys in it are masked.',
+    `3. GET ${base}/trivium/v1/requests/{requestId}/response`,
+    '   What came back: {"status", "headers", "body"}. A streamed reply is its stream as sent.',
+    '',
+    'Notes:',
+    '- Only model requests (chat completions and messages) are recorded, and only while Record requests is on.',
+    '- The log is in memory: it keeps the newest 200 requests until Trivium quits. An id no longer kept answers 404.',
+    '- 401 means the key is missing, wrong or turned off.',
+  ].join('\n');
+
+/** The prompt that teaches an agent the request log's routes, to copy into its instructions. */
+function AgentPrompt({base, hasKey}: {base: string; hasKey: boolean}) {
+  const prompt = agentPrompt(base);
+  const copy = async () => {
+    await attempt(() => trivium.copyText(prompt));
+    notify(t('Copied'), 'info');
+  };
+  return (
+    <Group
+      title={t('Let an agent read the requests')}
+      description={t(
+        "Paste this into your agent's instructions, and it can look up what it sent and got back. Reading the log needs one of the API keys below, even when none is required.",
+      )}
+      aside={
+        <button type="button" className="s-btn" onClick={() => void copy()}>
+          <CopyIcon size={13} />
+          {t('Copy prompt')}
+        </button>
+      }
+      footer={!hasKey && t('Add a key below first: reading the log needs one.')}
+    >
+      <pre className="m-0 max-h-80 overflow-auto px-4 py-3 font-mono text-sm/relaxed wrap-break-word whitespace-pre-wrap text-ink-2">
+        {prompt}
+      </pre>
+    </Group>
+  );
+}
+
+type ProxyView = 'setup' | 'requests';
+
+const PROXY_VIEWS: Array<{value: ProxyView; label: string}> = [
+  {value: 'setup', label: 'Setup'},
+  {value: 'requests', label: 'Requests'},
+];
+
+/** What Group requests by takes, as an example in the empty box. */
+const GROUP_EXAMPLE = ['metadata.trace_id', 'header:x-session-id'].join('\n');
+
+/** Group requests by: one field per line, saved when the box is left. */
+function GroupFields({
+  saved,
+  onSave,
+}: {
+  saved: string[];
+  onSave: (lines: string[]) => Promise<void>;
+}) {
+  const text = saved.join('\n');
+  const [draft, setDraft] = useState(text);
+  // What was saved last, so a change from elsewhere replaces the box's text.
+  const [shown, setShown] = useState(text);
+  if (shown !== text) {
+    setShown(text);
+    setDraft(text);
+  }
+  return (
+    <textarea
+      className="cm-input cm-textarea mono w-64"
+      rows={3}
+      value={draft}
+      spellCheck={false}
+      aria-label={t('Group requests by')}
+      placeholder={GROUP_EXAMPLE}
+      onChange={event => setDraft(event.target.value)}
+      onBlur={() => {
+        if (draft.trim() !== text) {
+          void onSave(draft.split('\n'));
+        }
+      }}
+    />
+  );
+}
+
+function ApiProxy({
+  view,
+  setView,
+}: {
+  view: ProxyView;
+  setView: (view: ProxyView) => void;
+}) {
   const status = useStore(s => s.proxy);
   const models = useStore(s => s.models);
   const now = useNow(30_000);
@@ -1296,7 +1405,7 @@ function ApiProxy() {
     : status.enabled
       ? t("Couldn't start")
       : t('Off');
-  return (
+  const head = (
     <>
       <PageHeader
         icon={<ServerIcon size={18} />}
@@ -1305,9 +1414,30 @@ function ApiProxy() {
         subtitle={t(
           'Lets other apps use the models you set up in Trivium, through an OpenAI- or Anthropic-style API on this computer.',
         )}
+        actions={
+          <Segmented
+            label={t('API proxy')}
+            value={view}
+            options={PROXY_VIEWS}
+            onChange={setView}
+          />
+        }
       />
 
       {status.error && <pre className="s-error mono">{status.error}</pre>}
+    </>
+  );
+  if (view === 'requests') {
+    return (
+      <>
+        {head}
+        <ProxyRequests recording={status.record} />
+      </>
+    );
+  }
+  return (
+    <>
+      {head}
 
       <Group
         title={t('Server')}
@@ -1329,6 +1459,29 @@ function ApiProxy() {
             on={status.enabled}
             label={t('Run the proxy')}
             onChange={toggle}
+          />
+        </Item>
+        <Item
+          label={t('Record requests')}
+          hint={t(
+            'Turns on with the proxy. Keeps the last 200 model requests in memory, with their prompts and replies, until Trivium quits. Keys are masked.',
+          )}
+        >
+          <Switch
+            on={status.record}
+            label={t('Record requests')}
+            onChange={on => void saveOptions({record: on})}
+          />
+        </Item>
+        <Item
+          label={t('Group requests by')}
+          hint={t(
+            'One per line, tried in order: a body path such as metadata.trace_id, or header: and a header name. Requests that carry none are grouped by their history.',
+          )}
+        >
+          <GroupFields
+            saved={status.groupBy}
+            onSave={lines => saveOptions({groupBy: lines})}
           />
         </Item>
         <Item label={t('Port')} hint={t('From 1024 to 65535')}>
@@ -1430,6 +1583,11 @@ function ApiProxy() {
           />
         )}
       </Group>
+
+      <AgentPrompt
+        base={base || `http://127.0.0.1:${status.port}`}
+        hasKey={hasKey}
+      />
 
       <Group
         title={`${t('API keys')}${status.keys.length ? ` · ${status.keys.length}` : ''}`}
@@ -3270,6 +3428,8 @@ export function SettingsPage() {
   const section = useStore(s => s.settingsSection);
   const app = useStore(s => s.app);
   const proxyOn = useStore(s => s.proxy?.running ?? false);
+  /** Setup or Requests, kept here since Requests takes the page's whole width. */
+  const [proxyView, setProxyView] = useState<ProxyView>('setup');
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
   const [errors, setErrors] = useState<Partial<Record<AppId, number>>>({});
   const [servers, setServers] = useState<number>();
@@ -3410,13 +3570,21 @@ export function SettingsPage() {
       </nav>
       <div className="workspace">
         <main className="card set-card">
-          <div className="set-content">
+          <div
+            className={
+              section === 'proxy' && proxyView === 'requests'
+                ? 'set-content max-w-none'
+                : 'set-content'
+            }
+          >
             {section === 'general' && <General />}
             {section === 'models' && (
               <Models providers={providers} reload={loadProviders} />
             )}
             {section === 'connectors' && <Connectors onCount={setServers} />}
-            {section === 'proxy' && <ApiProxy />}
+            {section === 'proxy' && (
+              <ApiProxy view={proxyView} setView={setProxyView} />
+            )}
             {section === 'usage' && <Usage />}
             {section === 'shortcuts' && <Shortcuts />}
             {(section === 'code' ||

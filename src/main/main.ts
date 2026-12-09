@@ -81,6 +81,7 @@ import {type Rewound, SessionHost} from './host.ts';
 import {packageSource} from '../shared/packages.ts';
 import {renderPlantUml} from './plantuml.ts';
 import {ProxyService} from './proxy.ts';
+import {ProxyLog} from './proxy-log.ts';
 import {READER_SCHEME, ReaderStore} from './reader.ts';
 import {ServiceTracker} from './services.ts';
 import {TerminalManager} from './terminals.ts';
@@ -284,6 +285,13 @@ const proxy = new ProxyService({
       host.runtime.streamSimple(model, context, options),
   },
   emit: status => send({type: 'proxy', status}),
+  log: new ProxyLog(change =>
+    send(
+      change === 'cleared'
+        ? {type: 'proxy_log_cleared'}
+        : {type: 'proxy_log', exchange: change},
+    ),
+  ),
 });
 const updater = new Updater({
   version: app.getVersion(),
@@ -906,6 +914,9 @@ function registerIpc(): void {
   handle('trivium:saveProxyAliases', (aliases: ProxyAlias[]) =>
     proxy.saveAliases(aliases),
   );
+  handle('trivium:proxyLog', () => proxy.log.list());
+  handle('trivium:proxyExchange', (id: string) => proxy.log.get(String(id)));
+  handle('trivium:clearProxyLog', () => proxy.log.clear());
   handle('trivium:openFile', async (file: string) => {
     const error = await shell.openPath(file);
     if (error) throw new Error(error);

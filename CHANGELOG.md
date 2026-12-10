@@ -4,6 +4,12 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-10
+
+### Added
+
+- **See the requests apps send through the API proxy.** Settings → API proxy has a Requests view beside Setup. It shows each request an app sent to a model and what came back, and what Trivium sent the provider and got back, grouped into conversations by body paths or headers you name in Setup, or by shared message history. Record requests, in Setup, is on by default; Trivium keeps the newest 200 requests in memory until it quits, with client keys masked and the provider's key left out. Bodies show as a folding JSON tree with Find, Expand all and Raw. Agents can read their own requests back through three GET routes under `/trivium/v1/`, and Setup has a prompt to copy into an agent's instructions that explains them.
+
 ## [0.19.0] - 2026-12-09
 
 ### Added

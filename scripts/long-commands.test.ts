@@ -323,16 +323,22 @@ test(
       {backgroundAfterMs: 200, probe: stopping},
       async (tracker, ends, onBackgroundEnd) => {
         let printed = '';
+        let seen!: () => void;
+        // A slow shell can move to the background before it prints its id; the scan needs the id first.
+        const shown = new Promise<void>(done => (seen = done));
         await tracker
           .bashOperations(() => 's', {onBackgroundEnd})
           .exec(`echo id=$${MARKER}; sleep 1`, tmpdir(), {
             onData: data => {
               printed += data;
               const id = /id=(\w+)/.exec(printed)?.[1];
-              if (id)
+              if (id) {
                 rows = [{pid: 999_999, ppid: 1, name: 'sleep', marker: id}];
+                seen();
+              }
             },
           });
+        await shown;
         await tracker.refresh();
         const [service] = tracker.list().s!;
         await tracker.stop(service!.id);

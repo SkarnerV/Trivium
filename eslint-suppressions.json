@@ -367,9 +367,6 @@
     "@typescript-eslint/unbound-method": {
       "count": 2
     },
-    "curly": {
-      "count": 1
-    },
     "trivium-ts/no-double-assertion": {
       "count": 1
     }

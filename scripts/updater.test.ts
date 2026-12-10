@@ -389,11 +389,13 @@ test(
     // A space and non-ASCII letters, as in many users' profile folders.
     const root = mkdtempSync(join(tmpdir(), 'trivium update 更新-'));
     try {
-      const mark = join(root, 'ran.txt');
+      // Separate empty files, only ever checked for: a file PowerShell writes while Node reads it fails one side or the other.
+      const started = join(root, 'started');
+      const outlived = join(root, 'outlived');
       const script = join(root, 'install.ps1');
       writeFileSync(
         script,
-        `﻿Set-Content -LiteralPath '${mark}' -Value 'started'\nStart-Sleep -Seconds 2\nAdd-Content -LiteralPath '${mark}' -Value 'outlived Trivium'\n`,
+        `\uFEFFNew-Item -ItemType File -Path '${started}' | Out-Null\nStart-Sleep -Seconds 2\nNew-Item -ItemType File -Path '${outlived}' | Out-Null\n`,
       );
       // Stands in for Trivium: starts the script as restart() does, then exits at once. Node ends the children it
       // didn't start detached when it exits, and a PowerShell started detached never ran its script at all.
@@ -415,15 +417,12 @@ test(
         {encoding: 'utf8'},
       );
       assert.equal(parent.status, 0, parent.stderr);
-      let text = '';
-      for (let i = 0; i < 100 && !text.includes('outlived'); i++) {
+      for (let i = 0; i < 100 && !existsSync(outlived); i++) {
         await new Promise(resolve => setTimeout(resolve, 100));
-        text = existsSync(mark) ? readFileSync(mark, 'utf8') : '';
       }
-      assert.match(text, /started/, 'the script ran');
-      assert.match(
-        text,
-        /outlived Trivium/,
+      assert.ok(existsSync(started), 'the script ran');
+      assert.ok(
+        existsSync(outlived),
         'the script kept running after Trivium exited',
       );
     } finally {

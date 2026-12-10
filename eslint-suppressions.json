@@ -845,9 +845,6 @@
     },
     "curly": {
       "count": 5
-    },
-    "no-irregular-whitespace": {
-      "count": 1
     }
   },
   "scripts/usage.test.ts": {

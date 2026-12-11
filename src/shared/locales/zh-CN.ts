@@ -2215,7 +2215,6 @@ export default {
   '1 key': '1 个键',
   '{n} keys': '{n} 个键',
   'Show {n} more characters': '再显示 {n} 个字符',
-  '{input} in · {output} out': '输入 {input} · 输出 {output}',
   'Goes back to an earlier point': '回到了较早的位置',
   'Previous request': '上一个请求',
   'Next request': '下一个请求',

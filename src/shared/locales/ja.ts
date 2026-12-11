@@ -2325,7 +2325,6 @@ export default {
   '1 key': '1 キー',
   '{n} keys': '{n} キー',
   'Show {n} more characters': 'さらに {n} 文字を表示',
-  '{input} in · {output} out': '入力 {input} · 出力 {output}',
   'Goes back to an earlier point': '以前の地点に戻った',
   'Previous request': '前のリクエスト',
   'Next request': '次のリクエスト',

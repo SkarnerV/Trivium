@@ -32,11 +32,19 @@ the provider, and what came back on each side.
    numbers and literals told apart by color, item and key counts on folded nodes, and **Expand all** /
    **Collapse all**. A stream (SSE frames, or pi's events one JSON per line) shows one row per event: its name
    or type and what it adds (for OpenAI chunks, the delta's text and why it stopped), opening to its own tree.
-   Strings past 400 characters are cut, with a button for the rest.
+   Strings past 400 characters are cut, with a button for the rest. A stream folds to one line with its size
+   and event count, and opens by itself only while its request is still going; it folds again when the request
+   ends, unless it was opened or closed by hand.
 6. **Find in a body.** Each body has a Find box. What holds a match opens, strings cut short show in full, and
    each match is marked, in Raw too. It counts the matches on show; Enter and Shift+Enter step through them.
-7. **List beside detail.** Requests uses the full width of the Settings page: a 360px list column on the
-   left, the picked request in the rest. Only a window too narrow for both stacks them, list on top.
+7. **List beside detail.** Requests uses the full width and height of the Settings page: a 360px list column on
+   the left, the picked request in the rest. The page itself doesn't scroll: the column's list of rows and the
+   open tab each scroll on their own, so the filters and the request's header line stay in view. Only a window
+   too narrow for both stacks them, list on top, and then the two scroll together.
+8. **What to read first.** The picked request's header has three levels. First, large: the status and the
+   model. Under it, the figures: tokens in and out, time taken and stop reason. Then the clock time, first byte,
+   sizes, and whether it streamed, was a retry or went back. Last, small and grey: number, method and path, the
+   key and the client address, and **Copy as cURL**.
 
 ## Next: by conversation
 
@@ -65,8 +73,8 @@ conversation can run to hundreds of requests, so the view is built around conver
 
 - **The picked request is the main area.** It is what people read, so it takes everything right of a
   360px list column, at any width the app has. Settings › API proxy › Requests uses the full width of the
-  Settings page. Headers fold away under a **Headers** line, and that choice holds from request to request, so
-  the body gets the height. Previous and next step through the conversation and keep the open tab, so the same
+  Settings page. Headers fold away under a **Headers** line, folded at first, and that choice holds from request
+  to request, so the body gets the height. Previous and next step through the conversation and keep the open tab, so the same
   part of each request can be compared.
 - **One column to find a request.** At its top, the open conversation: its first message, the app (from
   `User-Agent`), the model, and its time span, with _1 of 3_. Clicking it swaps the column for the list of

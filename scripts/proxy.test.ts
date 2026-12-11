@@ -3039,6 +3039,30 @@ await test('the log keeps the newest 200 requests and tells the app of each chan
   assert.equal(changes.at(-1), 'cleared');
 });
 
+await test('a request still going tells the app it grew, a few times a second rather than per chunk', async () => {
+  const changes: unknown[] = [];
+  const log = new ProxyLog(change => changes.push(change));
+  const message = new IncomingMessage(new Socket());
+  message.method = 'POST';
+  message.url = '/v1/chat/completions';
+  const recording = log.begin(message);
+  recording.respond(200, {'content-type': 'text/event-stream'});
+  const before = changes.length;
+  for (let n = 0; n < 100; n++) {
+    recording.write(`data: {"n":${n}}\n\n`);
+  }
+  // The first chunk is told at once; the rest wait for one telling.
+  assert.equal(changes.length, before + 1);
+  await new Promise(done => setTimeout(done, 400));
+  assert.equal(changes.length, before + 2);
+  recording.write('data: [DONE]\n\n');
+  recording.end();
+  const ended = changes.length;
+  await new Promise(done => setTimeout(done, 400));
+  // The end tells the rest; nothing is told after it.
+  assert.equal(changes.length, ended);
+});
+
 await test('requests are grouped into conversations by their history, or by a grouping field', async t => {
   const fixture = await start(t);
   const {proxy} = fixture;

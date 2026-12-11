@@ -3573,7 +3573,8 @@ export function SettingsPage() {
           <div
             className={
               section === 'proxy' && proxyView === 'requests'
-                ? 'set-content max-w-none'
+                ? // Requests fills the page, and its parts scroll on their own.
+                  'set-content h-full max-w-none pb-8'
                 : 'set-content'
             }
           >

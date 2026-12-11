@@ -205,6 +205,9 @@ class Entry {
   }
 }
 
+/** How often the app hears that a request still going has more to show: often enough to watch, not per chunk. */
+const GROWTH_MS = 250;
+
 /**
  * Records one request as the proxy handles it. Every call is safe to make whatever came before, and does nothing
  * once the log has dropped the request.
@@ -212,6 +215,9 @@ class Entry {
 export class Recording {
   private readonly log: ProxyLog;
   private readonly entry: Entry;
+  /** When the app was last told the request grew, and the telling still to come, so a stream fills in as it goes. */
+  private toldAt = 0;
+  private telling?: NodeJS.Timeout;
 
   constructor(log: ProxyLog, entry: Entry) {
     this.log = log;
@@ -324,6 +330,8 @@ export class Recording {
     if (summary.state !== 'pending') {
       return;
     }
+    clearTimeout(this.telling);
+    this.telling = undefined;
     summary.ms = Date.now() - this.entry.started;
     summary.error = outcome.error;
     summary.state = outcome.closed
@@ -334,8 +342,24 @@ export class Recording {
     this.log.changed(this.entry);
   }
 
+  /** Counts what it keeps, and tells the app it grew, at most every GROWTH_MS while it is going. */
   private grow(bytes: number): void {
     this.log.grew(this.entry, bytes);
+    if (this.entry.summary.state !== 'pending' || this.telling) {
+      return;
+    }
+    const tell = () => {
+      this.telling = undefined;
+      this.toldAt = Date.now();
+      this.log.changed(this.entry);
+    };
+    const wait = this.toldAt + GROWTH_MS - Date.now();
+    if (wait <= 0) {
+      tell();
+      return;
+    }
+    this.telling = setTimeout(tell, wait);
+    this.telling.unref();
   }
 }
 

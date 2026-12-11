@@ -20,8 +20,6 @@ import {duration, fileSize} from '../format.ts';
 import {attempt, notify, setState, trivium, useStore} from '../store.ts';
 import {styleVars} from '../ui/style-vars.ts';
 
-const BUTTON =
-  'inline-flex min-h-7.5 flex-none cursor-pointer items-center gap-1.5 rounded-lg border border-transparent bg-soft px-3 text-sm whitespace-nowrap text-ink hover:bg-tab disabled:cursor-default disabled:opacity-45';
 const QUIET =
   'inline-flex min-h-7.5 flex-none cursor-pointer items-center rounded-lg border border-transparent bg-transparent px-2.5 text-sm whitespace-nowrap text-ink-2 hover:bg-tab disabled:cursor-default disabled:opacity-45';
 const SEGMENT =
@@ -158,12 +156,17 @@ function Body({
   title,
   body,
   kind,
+  live = false,
 }: {
   title: string;
   body: ProxyBody;
   kind?: string;
+  /** Whether the request is still going: a stream then shows as it fills. */
+  live?: boolean;
 }) {
   const [raw, setRaw] = useState(false);
+  /** Whether a stream was opened or closed by hand; until then it is open only while the request is live. */
+  const [opened, setOpened] = useState<boolean>();
   /** How deep the tree is open, and a count that starts it over at that depth. */
   const [fold, setFold] = useState<{to: number; n: number}>();
   const [query, setQuery] = useState('');
@@ -206,17 +209,41 @@ function Body({
     [body.text, body.truncated],
   );
   // A stream starts with each event on one line; JSON with its top two levels open.
-  const openTo = fold?.to ?? (data?.kind === 'events' ? 1 : 2);
+  const events = data?.kind === 'events' ? data.events.length : undefined;
+  const openTo = fold?.to ?? (events === undefined ? 2 : 1);
   const refold = (to: number) => setFold({to, n: (fold?.n ?? 0) + 1});
-  const meta = [fileSize(body.size), kind].filter(Boolean).join(' · ');
+  // A finished stream folds to one line; a live one shows each event as it comes.
+  const shut = events !== undefined && !(opened ?? live);
+  const meta = [
+    fileSize(body.size),
+    kind,
+    events !== undefined &&
+      t(events === 1 ? '{n} event' : '{n} events', {n: events}),
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <section className="flex flex-col gap-2 border-t border-line pt-3.5">
       <div className="flex flex-wrap items-center gap-2">
-        <h4 className="m-0 text-sm font-semibold text-ink">{title}</h4>
+        <h4 className="m-0 text-sm font-semibold text-ink">
+          {events === undefined ? (
+            title
+          ) : (
+            <button
+              type="button"
+              aria-expanded={!shut}
+              className="flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 font-semibold text-ink"
+              onClick={() => setOpened(shut)}
+            >
+              <Chevron open={!shut} />
+              {title}
+            </button>
+          )}
+        </h4>
         <span className="flex-1 text-sm whitespace-nowrap text-ink-3">
           {meta}
         </span>
-        {body.text && (
+        {body.text && !shut && (
           <label className="flex min-h-7.5 w-56 items-center gap-1.5 rounded-lg bg-soft px-2.5 focus-within:bg-surface focus-within:ring-1 focus-within:ring-edge">
             <input
               className="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-ink outline-none placeholder:text-ink-4"
@@ -248,7 +275,7 @@ function Body({
             )}
           </label>
         )}
-        {data && !raw && (
+        {data && !raw && !shut && (
           <>
             <button
               type="button"
@@ -262,7 +289,7 @@ function Body({
             </button>
           </>
         )}
-        {data && (
+        {data && !shut && (
           <div
             role="group"
             aria-label={t('Body view')}
@@ -304,7 +331,7 @@ function Body({
           })}
         </p>
       )}
-      {body.text ? (
+      {shut ? null : body.text ? (
         <div ref={watch} className="min-w-0 font-mono text-sm/relaxed">
           {data && !raw ? (
             <JsonView
@@ -370,6 +397,7 @@ function PaneContent({
             title={t('Body')}
             body={response.body}
             kind={exchange.stream ? t('as sent') : undefined}
+            live={exchange.state === 'pending'}
           />
         </>
       );
@@ -421,9 +449,7 @@ function PaneContent({
             <Body
               title={t('Events')}
               body={upstream.events}
-              kind={t(upstream.eventCount === 1 ? '{n} event' : '{n} events', {
-                n: upstream.eventCount,
-              })}
+              live={exchange.state === 'pending'}
             />
           ) : (
             nothing(t("pi reports no events of this provider's reply."))
@@ -478,94 +504,115 @@ function Detail({
     exchange.response &&
       t('{size} back', {size: fileSize(exchange.response.body.size)}),
   ].filter(Boolean);
-  const meta = [
-    clock(exchange.at),
+  const model =
     exchange.model &&
-      (exchange.target && exchange.target !== exchange.model
-        ? `${exchange.model} → ${exchange.target}`
-        : exchange.model),
-    exchange.tokens &&
-      t('{input} in · {output} out', {
-        input: count(exchange.tokens.input),
-        output: count(exchange.tokens.output),
-      }),
-    sizes.join(' · '),
-    exchange.key && t('Key: {name}', {name: exchange.key}),
-    exchange.client && t('From {address}', {address: exchange.client}),
+    (exchange.target && exchange.target !== exchange.model
+      ? `${exchange.model} → ${exchange.target}`
+      : exchange.model);
+  // What a request is read for first: how it ended, on which model, what it cost and how long it took.
+  const figures = [
+    exchange.tokens && [t('Tokens in'), count(exchange.tokens.input)],
+    exchange.tokens && [t('Tokens out'), count(exchange.tokens.output)],
+    exchange.ms !== undefined && [t('Time taken'), duration(exchange.ms)],
+    exchange.stop && [t('Stop reason'), exchange.stop],
+  ].filter((item): item is string[] => Array.isArray(item));
+  // Then when and how it went; last, where it came from.
+  const timing = [
+    clock(exchange.at),
     exchange.firstByte !== undefined &&
       t('First byte {time}', {time: duration(exchange.firstByte)}),
+    ...sizes,
+    exchange.stream && t('Streamed'),
+    exchange.retry && t('Retry'),
+    exchange.goesBack && t('Goes back to an earlier point'),
+  ].filter(Boolean);
+  const origin = [
+    exchange.key && t('Key: {name}', {name: exchange.key}),
+    exchange.client && t('From {address}', {address: exchange.client}),
   ].filter(Boolean);
   return (
     <section
       aria-label={t('Request details')}
-      className="flex min-w-0 flex-col gap-3.5"
+      className="flex min-h-0 min-w-0 flex-1 flex-col gap-3.5"
     >
-      <div className="flex flex-wrap items-baseline gap-2.5">
-        <h3 className="m-0 font-mono text-md font-medium break-all text-ink">
-          {exchange.n !== undefined && (
-            <span className="text-ink-3">#{exchange.n} </span>
+      <div className="flex flex-none flex-col gap-2">
+        <div className="flex items-start gap-2.5">
+          <h3 className="m-0 flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 text-lg font-semibold text-ink">
+            <span className={`font-mono ${statusColor(exchange)}`}>
+              {statusText(exchange)}
+            </span>
+            {exchange.fromProvider && (
+              <span className="text-sm font-normal text-ink-2">
+                {t('from the provider')}
+              </span>
+            )}
+            {model && <span className="break-all">{model}</span>}
+          </h3>
+          {(older || newer) && (
+            // Newer requests sit above in the list, so up is the next one.
+            <span className="flex flex-none">
+              <button
+                type="button"
+                className={QUIET}
+                aria-label={t('Next request')}
+                title={t('Next request')}
+                disabled={!newer}
+                onClick={newer}
+              >
+                <Chevron open down size={14} />
+              </button>
+              <button
+                type="button"
+                className={QUIET}
+                aria-label={t('Previous request')}
+                title={t('Previous request')}
+                disabled={!older}
+                onClick={older}
+              >
+                <Chevron open={false} down size={14} />
+              </button>
+            </span>
           )}
-          <span className="text-ink-3">{exchange.method}</span> {exchange.path}
-        </h3>
-        <span className={`font-mono font-medium ${statusColor(exchange)}`}>
-          {statusText(exchange)}
-        </span>
-        <span className="text-ink-3">
-          {[
-            exchange.stop,
-            exchange.retry && t('Retry'),
-            exchange.goesBack && t('Goes back to an earlier point'),
-            exchange.fromProvider && t('from the provider'),
-            exchange.stream && t('Streamed'),
-            exchange.ms !== undefined && duration(exchange.ms),
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        </span>
-        <span className="flex-1" />
-        {(older || newer) && (
-          // Newer requests sit above in the list, so up is the next one.
-          <span className="flex">
-            <button
-              type="button"
-              className={QUIET}
-              aria-label={t('Next request')}
-              title={t('Next request')}
-              disabled={!newer}
-              onClick={newer}
-            >
-              <Chevron open down size={14} />
-            </button>
-            <button
-              type="button"
-              className={QUIET}
-              aria-label={t('Previous request')}
-              title={t('Previous request')}
-              disabled={!older}
-              onClick={older}
-            >
-              <Chevron open={false} down size={14} />
-            </button>
-          </span>
+        </div>
+        {figures.length > 0 && (
+          <dl className="m-0 flex flex-wrap gap-x-6 gap-y-1">
+            {figures.map(([label, value]) => (
+              <div key={label} className="flex flex-col">
+                <dt className="text-xs text-ink-3">{label}</dt>
+                <dd className="m-0 font-mono text-md text-ink">{value}</dd>
+              </div>
+            ))}
+          </dl>
         )}
-        <button
-          type="button"
-          className={BUTTON}
-          disabled={exchange.request.body?.truncated}
-          onClick={() => void copy(curl(exchange))}
-        >
-          {t('Copy as cURL')}
-        </button>
+        <p className="m-0 text-sm text-ink-2">{timing.join(' · ')}</p>
+        <div className="flex flex-wrap items-center gap-x-2 text-xs text-ink-3">
+          <span className="min-w-0 font-mono break-all">
+            {exchange.n !== undefined && `#${exchange.n} `}
+            {exchange.method} {exchange.path}
+          </span>
+          {origin.map(text => (
+            <span key={text}>· {text}</span>
+          ))}
+          <span className="flex-1" />
+          <button
+            type="button"
+            className={QUIET}
+            disabled={exchange.request.body?.truncated}
+            onClick={() => void copy(curl(exchange))}
+          >
+            {t('Copy as cURL')}
+          </button>
+        </div>
       </div>
-      {meta.length > 0 && (
-        <p className="m-0 text-sm text-ink-3">{meta.join(' · ')}</p>
-      )}
       {exchange.error && (
-        <p className="m-0 rounded-lg bg-warn-bg px-2.5 py-2 text-sm text-warn">
+        <p className="m-0 flex-none rounded-lg bg-warn-bg px-2.5 py-2 text-sm text-warn">
           {exchange.error}
         </p>
       )}
-      <div role="tablist" className="flex gap-4.5 border-b border-edge">
+      <div
+        role="tablist"
+        className="flex flex-none gap-4.5 border-b border-edge"
+      >
         {PANES.map(id => (
           <button
             key={id}
@@ -579,7 +626,10 @@ function Detail({
           </button>
         ))}
       </div>
-      <div role="tabpanel" className="flex flex-col gap-3.5">
+      <div
+        role="tabpanel"
+        className="flex flex-col gap-3.5 @3xl:min-h-0 @3xl:flex-1 @3xl:overflow-auto"
+      >
         <PaneContent
           key={pane}
           exchange={exchange}
@@ -699,7 +749,8 @@ function RequestMap({
 const CELL = 'border-b border-line px-1.5 py-1 align-top whitespace-nowrap';
 const HEAD =
   'sticky top-0 border-b border-edge bg-surface px-1.5 py-1.5 font-sans font-medium whitespace-nowrap text-ink-3';
-const LIST = 'max-h-120 overflow-auto';
+/** Beside the picked request, the list takes the column's height left over and scrolls on its own. */
+const LIST = '@3xl:min-h-0 @3xl:flex-1 @3xl:overflow-auto';
 
 /** A conversation's requests, newest first, one line each. */
 function RequestRows({
@@ -859,7 +910,7 @@ function ConversationList({
     <div
       role="listbox"
       aria-label={t('Conversations')}
-      className="flex max-h-176 min-w-0 flex-col gap-0.5 overflow-auto"
+      className={`flex min-w-0 flex-col gap-0.5 ${LIST}`}
     >
       {conversations.map(conversation => (
         <button
@@ -976,8 +1027,8 @@ export function ProxyRequests({recording}: {recording: boolean}) {
   const [listing, setListing] = useState(false);
   const [picked, setPicked] = useState<string>();
   const [pane, setPane] = useState<Pane>('request');
-  /** Whether headers show, kept from request to request so the body keeps its place. */
-  const [headersOpen, setHeadersOpen] = useState(true);
+  /** Whether headers show, kept from request to request so the body keeps its place. Folded at first. */
+  const [headersOpen, setHeadersOpen] = useState(false);
   const [filter, setFilter] = useState('');
   const [errorsOnly, setErrorsOnly] = useState(false);
   /** Where the picked request shows, to bring it into view when it sits below the list. */
@@ -1213,15 +1264,20 @@ export function ProxyRequests({recording}: {recording: boolean}) {
       </>
     );
   }
+  // The view fills the page's height. Side by side, the list and the open tab each scroll on their own; stacked,
+  // the two scroll together.
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       {toolbar}
-      <div className="@container">
-        <div className="flex flex-col gap-6 @3xl:flex-row @3xl:items-start">
-          <div className="flex w-full min-w-0 flex-none flex-col gap-3 @3xl:sticky @3xl:top-0 @3xl:w-90">
+      <div className="@container min-h-0 flex-1">
+        <div className="flex h-full flex-col gap-6 overflow-auto @3xl:flex-row @3xl:overflow-hidden">
+          <div className="flex w-full min-w-0 flex-none flex-col gap-3 @3xl:w-90">
             {column}
           </div>
-          <div ref={holder} className="min-w-0 flex-1">
+          <div
+            ref={holder}
+            className="flex min-h-0 min-w-0 flex-col @3xl:flex-1"
+          >
             {detail}
           </div>
         </div>

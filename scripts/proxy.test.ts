@@ -3170,8 +3170,8 @@ await test('requests are grouped into conversations by their history, or by a gr
   assert.equal(three.headers.get('x-trivium-conversation-id'), 'session 1');
 });
 
-await test('agents read a conversation and its requests through three GET routes, with a key', async t => {
-  const fixture = await start(t);
+await test('agents read a conversation and its requests through three GET routes', async t => {
+  const fixture = await start(t, false);
   const {proxy} = fixture;
   await proxy.saveOptions({groupBy: ['metadata.trace_id']});
   const sent = {
@@ -3222,7 +3222,7 @@ await test('agents read a conversation and its requests through three GET routes
   assert.equal(got.status, 200);
   assert.deepEqual(at(got.body, 'body'), JSON.parse(answer) as unknown);
 
-  // Reading isn't recorded, takes a key, and says what it doesn't know.
+  // Reading isn't recorded, takes a key only when one is required, and says what it doesn't know.
   assert.equal(proxy.log.list().length, 1);
   assert.equal(
     (await read('/trivium/v1/conversations/none/requests')).status,
@@ -3230,10 +3230,15 @@ await test('agents read a conversation and its requests through three GET routes
   );
   assert.equal((await read('/trivium/v1/requests/none/request')).status, 404);
   assert.equal((await read('/trivium/v1/elsewhere')).status, 404);
-  const anonymous = await read(
-    `/trivium/v1/requests/${summary.id}/request`,
-    {},
+  const anonymous = () =>
+    read(`/trivium/v1/requests/${summary.id}/request`, {});
+  assert.equal((await anonymous()).status, 200);
+  await proxy.saveOptions({requireKey: true});
+  const refused = await anonymous();
+  assert.equal(refused.status, 401);
+  assert.equal(typeof at(refused.body, 'error'), 'string');
+  assert.equal(
+    (await read(`/trivium/v1/requests/${summary.id}/request`)).status,
+    200,
   );
-  assert.equal(anonymous.status, 401);
-  assert.equal(typeof at(anonymous.body, 'error'), 'string');
 });

@@ -2362,11 +2362,9 @@ export default {
   'Requests without messages to group, such as ones turned away':
     'まとめるメッセージのないリクエスト（受け付けなかったものなど）',
   'Let an agent read the requests': 'エージェントにリクエストを読ませる',
-  "Paste this into your agent's instructions, and it can look up what it sent and got back. Reading the log needs one of the API keys below, even when none is required.":
-    'これをエージェントの指示に貼り付けると、送ったものと返ってきたものを調べられるようになります。キーが不要な設定でも、ログを読むには下の API キーのいずれかが必要です。',
+  "Paste this into your agent's instructions, and it can look up what it sent and got back.":
+    'これをエージェントの指示に貼り付けると、送ったものと返ってきたものを調べられるようになります。',
   'Copy prompt': 'プロンプトをコピー',
-  'Add a key below first: reading the log needs one.':
-    'まず下でキーを追加してください。ログを読むにはキーが必要です。',
   'Tokens out': '出力トークン',
   'Conversations': '会話',
   'Not part of a conversation': '会話に属さないもの',

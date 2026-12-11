@@ -1238,14 +1238,19 @@ function ProxyUrl({
 
 /**
  * What an agent needs to read the request log: the three routes at this proxy's address. It stays in English, as
- * agents read it, and never holds a key: the person adds one, since a key is shown only when it is made.
+ * agents read it. It asks for a key only when the proxy requires one, and never holds one: the person adds it,
+ * since a key is shown only when it is made.
  */
-const agentPrompt = (base: string) =>
+const agentPrompt = (base: string, requireKey: boolean) =>
   [
     'You can look up the requests you sent through the Trivium API proxy, and what came back, in its request log.',
     '',
     `Base URL: ${base}`,
-    'Send one of the proxy API keys on every call, as "Authorization: Bearer <key>" or "x-api-key: <key>".',
+    ...(requireKey
+      ? [
+          'Send one of the proxy API keys on every call, as "Authorization: Bearer <key>" or "x-api-key: <key>".',
+        ]
+      : []),
     '',
     'Each reply the proxy gives to a model request carries two headers:',
     '- x-trivium-request-id: the id of that request',
@@ -1263,12 +1268,14 @@ const agentPrompt = (base: string) =>
     'Notes:',
     '- Only model requests (chat completions and messages) are recorded, and only while Record requests is on.',
     '- The log keeps the newest 200 requests, across restarts of Trivium. An id no longer kept answers 404.',
-    '- 401 means the key is missing, wrong or turned off.',
+    ...(requireKey
+      ? ['- 401 means the key is missing, wrong or turned off.']
+      : []),
   ].join('\n');
 
 /** The prompt that teaches an agent the request log's routes, to copy into its instructions. */
-function AgentPrompt({base, hasKey}: {base: string; hasKey: boolean}) {
-  const prompt = agentPrompt(base);
+function AgentPrompt({base, requireKey}: {base: string; requireKey: boolean}) {
+  const prompt = agentPrompt(base, requireKey);
   const copy = async () => {
     await attempt(() => trivium.copyText(prompt));
     notify(t('Copied'), 'info');
@@ -1277,7 +1284,7 @@ function AgentPrompt({base, hasKey}: {base: string; hasKey: boolean}) {
     <Group
       title={t('Let an agent read the requests')}
       description={t(
-        "Paste this into your agent's instructions, and it can look up what it sent and got back. Reading the log needs one of the API keys below, even when none is required.",
+        "Paste this into your agent's instructions, and it can look up what it sent and got back.",
       )}
       aside={
         <button type="button" className="s-btn" onClick={() => void copy()}>
@@ -1285,7 +1292,6 @@ function AgentPrompt({base, hasKey}: {base: string; hasKey: boolean}) {
           {t('Copy prompt')}
         </button>
       }
-      footer={!hasKey && t('Add a key below first: reading the log needs one.')}
     >
       <pre className="m-0 max-h-80 overflow-auto px-4 py-3 font-mono text-sm/relaxed wrap-break-word whitespace-pre-wrap text-ink-2">
         {prompt}
@@ -1617,7 +1623,7 @@ function ApiProxy({
 
       <AgentPrompt
         base={base || `http://127.0.0.1:${status.port}`}
-        hasKey={hasKey}
+        requireKey={status.requireKey}
       />
 
       <Group

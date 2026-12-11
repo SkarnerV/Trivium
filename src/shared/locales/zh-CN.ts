@@ -2252,11 +2252,9 @@ export default {
   'Requests without messages to group, such as ones turned away':
     '没有可分组消息的请求，例如被拒绝的请求',
   'Let an agent read the requests': '让智能体读取请求',
-  "Paste this into your agent's instructions, and it can look up what it sent and got back. Reading the log needs one of the API keys below, even when none is required.":
-    '把这段内容粘贴到智能体的指令中，它就能查询自己发送和收到的内容。即使未要求密钥，读取日志也需要下方的某个 API 密钥。',
+  "Paste this into your agent's instructions, and it can look up what it sent and got back.":
+    '把这段内容粘贴到智能体的指令中，它就能查询自己发送和收到的内容。',
   'Copy prompt': '复制提示词',
-  'Add a key below first: reading the log needs one.':
-    '请先在下方添加密钥：读取日志需要密钥。',
   'Tokens out': '输出 token',
   'Conversations': '对话',
   'Not part of a conversation': '不属于任何对话',

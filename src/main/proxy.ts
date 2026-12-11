@@ -1374,15 +1374,21 @@ export class ProxyService {
   }
 
   /**
-   * The routes agents read the log with: a conversation's requests, and a request's body and response. They take
-   * one of the proxy's keys even when Require a key is off, since the log holds every app's prompts.
+   * The routes agents read the log with: a conversation's requests, and a request's body and response. They admit
+   * a request as the model routes do: a key only when Require a key is on, and otherwise only from this computer
+   * or, with the network open, from an address the proxy listens on.
    */
   private readLog(request: IncomingMessage, path: string): [number, unknown] {
     if (request.method !== 'GET') {
       return [405, {error: 'Use GET.'}];
     }
-    if (!this.authorized(request)) {
-      return [401, {error: "Send one of the API proxy's keys."}];
+    try {
+      this.admit(request);
+    } catch (error) {
+      if (error instanceof ProxyError) {
+        return [error.status, {error: error.message}];
+      }
+      throw error;
     }
     const decode = (part: string) => {
       try {

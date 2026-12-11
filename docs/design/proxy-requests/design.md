@@ -106,7 +106,8 @@ conversation can run to hundreds of requests, so the view is built around conver
 
 ### Reading the log from an agent
 
-Three GET routes on the proxy's port, with the same key the agent sends to the proxy. Every response the proxy
+Three GET routes on the proxy's port, admitted as model requests are: a key only when Require a key is on,
+and otherwise only from this computer or an address the proxy listens on. Every response the proxy
 sends back carries `x-trivium-request-id` and `x-trivium-conversation-id`, so an agent always has both ids.
 
 - `GET /trivium/v1/conversations/{id}/requests`: the conversation's requests, oldest first: `id`, `time`,
@@ -117,11 +118,12 @@ sends back carries `x-trivium-request-id` and `x-trivium-conversation-id`, so an
 - `GET /trivium/v1/requests/{id}/response`: what the agent got back: `status`, `headers`, `body`.
 
 `body` is parsed JSON when the body was JSON, otherwise its text as recorded; a stream is its SSE text. Errors are
-`{"error": "…"}`: 401 for a missing or wrong key, 404 for an unknown id or a request the log no longer keeps.
+`{"error": "…"}`: 401 for a missing or wrong key when one is required, 403 for a caller turned away, 404 for an unknown id or a request the log no longer keeps.
 
 Setup has a **Let an agent read the requests** section: a prompt, in English, that names this proxy's base URL,
-the two id headers and the three routes with what each returns, with a **Copy prompt** button. It holds no key;
-the person adds one, since keys are shown only when made. With no key set up, it says to add one first.
+the two id headers and the three routes with what each returns, with a **Copy prompt** button. It asks the agent
+to send a key only when Require a key is on, and holds none; the person adds one, since keys are shown only when
+made.
 
 ## States
 

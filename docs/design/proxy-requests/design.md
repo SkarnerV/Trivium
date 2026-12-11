@@ -32,19 +32,27 @@ the provider, and what came back on each side.
    numbers and literals told apart by color, item and key counts on folded nodes, and **Expand all** /
    **Collapse all**. A stream (SSE frames, or pi's events one JSON per line) shows one row per event: its name
    or type and what it adds (for OpenAI chunks, the delta's text and why it stopped), opening to its own tree.
-   Strings past 400 characters are cut, with a button for the rest. A stream folds to one line with its size
-   and event count, and opens by itself only while its request is still going; it folds again when the request
-   ends, unless it was opened or closed by hand.
+   Strings past 400 characters are cut, with a button for the rest.
 6. **Find in a body.** Each body has a Find box. What holds a match opens, strings cut short show in full, and
    each match is marked, in Raw too. It counts the matches on show; Enter and Shift+Enter step through them.
 7. **List beside detail.** Requests uses the full width and height of the Settings page: a 360px list column on
    the left, the picked request in the rest. The page itself doesn't scroll: the column's list of rows and the
    open tab each scroll on their own, so the filters and the request's header line stay in view. Only a window
    too narrow for both stacks them, list on top, and then the two scroll together.
-8. **What to read first.** The picked request's header has three levels. First, large: the status and the
-   model. Under it, the figures: tokens in and out, time taken and stop reason. Then the clock time, first byte,
-   sizes, and whether it streamed, was a retry or went back. Last, small and grey: number, method and path, the
-   key and the client address, and **Copy as cURL**.
+8. **What to read first.** The picked request's header has three levels: tags for its status, stop reason
+   and how it went, beside the model; the figures (tokens in and out, time taken, first byte); and one small grey
+   line with the number, method and path, time, sizes, key, client address and **Copy as cURL**.
+9. **What was said, then the raw parts.** Each tab starts with what its body says. Request and Provider request
+   show the messages the turn adds, those after the model's last reply, with a line for how many came before,
+   the system prompt and the tools. Response and Provider response show the reply put together from the stream
+   or read from the whole response: its text, thinking, tool calls and stop reason, filling in while it streams.
+   This reads OpenAI Chat Completions and Anthropic Messages bodies. Under it, **Raw** folds the headers and the
+   body as recorded. It is open when nothing could be read out of the body, and while the request is still
+   going; opened or closed by hand, that choice holds from request to request.
+10. **Tags.** Small tags with 6px corners, like the view's segmented buttons, tell what a request came to by
+    color: green it went well, red it failed, amber it needs a look (refused by the provider, closed by the app,
+    a retry, going back, a reply cut short by `length` or `max_tokens`), blue it is live or asks for tools, grey
+    a plain fact. The list's rows carry the same tags.
 
 ## Next: by conversation
 
@@ -73,8 +81,8 @@ conversation can run to hundreds of requests, so the view is built around conver
 
 - **The picked request is the main area.** It is what people read, so it takes everything right of a
   360px list column, at any width the app has. Settings › API proxy › Requests uses the full width of the
-  Settings page. Headers fold away under a **Headers** line, folded at first, and that choice holds from request
-  to request, so the body gets the height. Previous and next step through the conversation and keep the open tab, so the same
+  Settings page. Headers fold away under a **Headers** line inside **Raw**, folded at first, and that choice
+  holds from request to request. Previous and next step through the conversation and keep the open tab, so the same
   part of each request can be compared.
 - **One column to find a request.** At its top, the open conversation: its first message, the app (from
   `User-Agent`), the model, and its time span, with _1 of 3_. Clicking it swaps the column for the list of
@@ -84,10 +92,10 @@ conversation can run to hundreds of requests, so the view is built around conver
 - **The request map.** One bar per request across the column: height is the tokens sent, color marks failed,
   refused and live requests, and requests no longer kept stay grey. Past about 100 requests the bars touch.
   Clicking a bar picks that request. A shortened history shows as a drop in height.
-- **Raw rows, not a story.** The conversation is a flat list of its requests, newest first, one line each:
+- **One row per request.** The conversation is a flat list of its requests, newest first, one line each:
   number, status, stop reason, tokens in and time taken. The time, model, tokens out and sizes are in the
-  picked request's header line. Nothing is grouped by your messages or summarized; the numbers come straight
-  from the bodies. **Errors** narrows the list. **All requests** puts every request in the column, two lines
+  picked request's header line. Requests aren't grouped by your messages; the numbers come straight from the
+  bodies, and the picked request reads its own messages and reply out of its bodies (decision 9). **Errors** narrows the list. **All requests** puts every request in the column, two lines
   each: method and path with the status, then app, request number and time.
 - **Memory.** Requests that resend the history are large, so 200 entries is too few for one conversation.
   Storing each turn's body as what it adds to the turn before would let the log keep far more turns in the
@@ -123,6 +131,7 @@ hung up before the end (**Closed by the app**).
 - `src/main/proxy-log.ts`: the log and a request's recording.
 - `src/main/proxy.ts`: records each request while `record` is on, and passes pi's hooks.
 - `src/renderer/json-structure.ts`: reads a body as JSON, SSE frames or JSON lines, and sums up an event.
+- `src/renderer/model-messages.ts`: reads a request's turn and a model's reply out of those bodies.
 - `src/renderer/components/JsonView.tsx`: the tree.
 - `src/renderer/components/ProxyRequests.tsx`: the view. IPC: `proxyLog`, `proxyExchange`, `clearProxyLog`,
   and the `proxy_log` / `proxy_log_cleared` events.

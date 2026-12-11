@@ -74,6 +74,12 @@
       "use": "Secondary ink on the card"
     },
     {
+      "fg": "ink-2",
+      "bg": "tab",
+      "kind": "text",
+      "use": "Neutral tags"
+    },
+    {
       "fg": "ink-3",
       "bg": "tray",
       "kind": "text",
@@ -92,10 +98,22 @@
       "use": "Added lines and counts"
     },
     {
+      "fg": "add",
+      "bg": "add-bg",
+      "kind": "text",
+      "use": "Tags for what went well"
+    },
+    {
       "fg": "del",
       "bg": "surface",
       "kind": "text",
       "use": "Deleted lines and counts"
+    },
+    {
+      "fg": "del",
+      "bg": "del-bg",
+      "kind": "text",
+      "use": "Tags for what failed"
     },
     {"fg": "warn", "bg": "warn-bg", "kind": "text", "use": "Warning banners"},
     {

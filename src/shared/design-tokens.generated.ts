@@ -122,7 +122,9 @@ export const GLOBAL_TOKENS = {
   ink3: '#5E616B',
   ink4: '#6B6E78',
   add: '#146C3C',
+  addBg: '#E8F6EE',
   del: '#B4232A',
+  delBg: '#FDEEEE',
   warn: '#A65A08',
   warnBg: '#FFF5DF',
 } as const;

@@ -49,6 +49,15 @@
       }
     },
     "green": {
+      "50": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9098039215686274, 0.9647058823529412, 0.9333333333333333
+          ],
+          "hex": "#E8F6EE"
+        }
+      },
       "700": {
         "$value": {
           "colorSpace": "srgb",
@@ -60,6 +69,15 @@
       }
     },
     "red": {
+      "50": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9921568627450981, 0.9333333333333333, 0.9333333333333333
+          ],
+          "hex": "#FDEEEE"
+        }
+      },
       "700": {
         "$value": {
           "colorSpace": "srgb",

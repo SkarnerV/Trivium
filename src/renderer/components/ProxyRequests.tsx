@@ -1,4 +1,5 @@
 import {
+  type ReactNode,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -16,6 +17,13 @@ import {getLocale, t} from '../i18n.tsx';
 import {Chevron, CopyIcon} from '../icons.tsx';
 import {finder, structure} from '../json-structure.ts';
 import {JsonView, Marked} from './JsonView.tsx';
+import {
+  type Ask,
+  askOf,
+  type Reply,
+  replyOf,
+  type ToolCall,
+} from '../model-messages.ts';
 import {duration, fileSize} from '../format.ts';
 import {attempt, notify, setState, trivium, useStore} from '../store.ts';
 import {styleVars} from '../ui/style-vars.ts';
@@ -55,16 +63,6 @@ function statusText(item: ProxyExchangeSummary): string {
     return item.state === 'pending' ? t('Waiting') : t('Failed');
   }
   return String(item.status);
-}
-
-function statusColor(item: ProxyExchangeSummary): string {
-  if (item.state === 'pending') {
-    return 'text-ink-3';
-  }
-  if (item.state === 'closed' || item.fromProvider) {
-    return 'text-warn';
-  }
-  return failed(item) ? 'text-del' : 'text-add';
 }
 
 const quote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`;
@@ -156,17 +154,12 @@ function Body({
   title,
   body,
   kind,
-  live = false,
 }: {
   title: string;
   body: ProxyBody;
   kind?: string;
-  /** Whether the request is still going: a stream then shows as it fills. */
-  live?: boolean;
 }) {
   const [raw, setRaw] = useState(false);
-  /** Whether a stream was opened or closed by hand; until then it is open only while the request is live. */
-  const [opened, setOpened] = useState<boolean>();
   /** How deep the tree is open, and a count that starts it over at that depth. */
   const [fold, setFold] = useState<{to: number; n: number}>();
   const [query, setQuery] = useState('');
@@ -212,8 +205,6 @@ function Body({
   const events = data?.kind === 'events' ? data.events.length : undefined;
   const openTo = fold?.to ?? (events === undefined ? 2 : 1);
   const refold = (to: number) => setFold({to, n: (fold?.n ?? 0) + 1});
-  // A finished stream folds to one line; a live one shows each event as it comes.
-  const shut = events !== undefined && !(opened ?? live);
   const meta = [
     fileSize(body.size),
     kind,
@@ -225,25 +216,11 @@ function Body({
   return (
     <section className="flex flex-col gap-2 border-t border-line pt-3.5">
       <div className="flex flex-wrap items-center gap-2">
-        <h4 className="m-0 text-sm font-semibold text-ink">
-          {events === undefined ? (
-            title
-          ) : (
-            <button
-              type="button"
-              aria-expanded={!shut}
-              className="flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 font-semibold text-ink"
-              onClick={() => setOpened(shut)}
-            >
-              <Chevron open={!shut} />
-              {title}
-            </button>
-          )}
-        </h4>
+        <h4 className="m-0 text-sm font-semibold text-ink">{title}</h4>
         <span className="flex-1 text-sm whitespace-nowrap text-ink-3">
           {meta}
         </span>
-        {body.text && !shut && (
+        {body.text && (
           <label className="flex min-h-7.5 w-56 items-center gap-1.5 rounded-lg bg-soft px-2.5 focus-within:bg-surface focus-within:ring-1 focus-within:ring-edge">
             <input
               className="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-ink outline-none placeholder:text-ink-4"
@@ -275,7 +252,7 @@ function Body({
             )}
           </label>
         )}
-        {data && !raw && !shut && (
+        {data && !raw && (
           <>
             <button
               type="button"
@@ -289,7 +266,7 @@ function Body({
             </button>
           </>
         )}
-        {data && !shut && (
+        {data && (
           <div
             role="group"
             aria-label={t('Body view')}
@@ -331,7 +308,7 @@ function Body({
           })}
         </p>
       )}
-      {shut ? null : body.text ? (
+      {body.text ? (
         <div ref={watch} className="min-w-0 font-mono text-sm/relaxed">
           {data && !raw ? (
             <JsonView
@@ -353,109 +330,412 @@ function Body({
   );
 }
 
+type Tone = 'ok' | 'bad' | 'warn' | 'accent' | 'neutral';
+/** What a tag's color says: it went well, it failed, it needs a look, it is live or a tool, or it is a plain fact. */
+const TONES: Record<Tone, string> = {
+  ok: 'bg-add-bg text-add',
+  bad: 'bg-del-bg text-del',
+  warn: 'bg-warn-bg text-warn',
+  accent: 'bg-soft text-accent-text',
+  neutral: 'bg-tab text-ink-2',
+};
+
+function Tag({
+  tone,
+  mono = false,
+  children,
+}: {
+  tone: Tone;
+  mono?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <span
+      className={`inline-flex flex-none items-center gap-1 rounded-md px-1.75 text-xs/4.5 font-medium whitespace-nowrap ${mono ? 'font-mono' : 'font-sans'} ${TONES[tone]}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** How a request ended, or that it is still going. */
+function StatusTag({item}: {item: ProxyExchangeSummary}) {
+  if (item.state === 'pending') {
+    return (
+      <Tag tone="accent">
+        <span className="size-1.5 rounded-full bg-accent" />
+        {t('Live')}
+      </Tag>
+    );
+  }
+  let tone: Tone = 'ok';
+  if (item.state === 'closed' || item.fromProvider) {
+    tone = 'warn';
+  } else if (failed(item)) {
+    tone = 'bad';
+  }
+  return (
+    <Tag tone={tone} mono={item.status !== undefined}>
+      {statusText(item)}
+    </Tag>
+  );
+}
+
+/** Stop reasons worth a look: a reply cut short or held back, or one that asks for tools. */
+const STOP_TONES = new Map<string, Tone>([
+  ['length', 'warn'],
+  ['max_tokens', 'warn'],
+  ['model_context_window_exceeded', 'warn'],
+  ['content_filter', 'warn'],
+  ['refusal', 'warn'],
+  ['tool_calls', 'accent'],
+  ['tool_use', 'accent'],
+  ['function_call', 'accent'],
+]);
+
+const StopTag = ({stop}: {stop: string}) => (
+  <Tag tone={STOP_TONES.get(stop) ?? 'neutral'} mono>
+    {stop}
+  </Tag>
+);
+
+/** What a request's line says beyond its status: why it stopped, and whether it repeated or went back. */
+function Marks({item}: {item: ProxyExchangeSummary}) {
+  return (
+    <>
+      {item.stop && <StopTag stop={item.stop} />}
+      {item.retry && <Tag tone="warn">{t('Retry')}</Tag>}
+      {item.goesBack && (
+        <Tag tone="warn">{t('Goes back to an earlier point')}</Tag>
+      )}
+    </>
+  );
+}
+
+/** Text that may be long, cut at a few thousand characters with a button for the rest. */
+function Prose({text, quiet = false}: {text: string; quiet?: boolean}) {
+  const [whole, setWhole] = useState(false);
+  const cut = !whole && text.length > PROSE_CUT;
+  return (
+    <div
+      className={`m-0 wrap-break-word whitespace-pre-wrap ${quiet ? 'text-sm/relaxed text-ink-3' : 'text-base/relaxed text-ink'}`}
+    >
+      {cut ? `${text.slice(0, PROSE_CUT)}…` : text}
+      {cut && (
+        <button
+          type="button"
+          className="ml-1.5 cursor-pointer border-0 bg-transparent p-0 text-sm text-accent-text"
+          onClick={() => setWhole(true)}
+        >
+          {t('Show all')}
+        </button>
+      )}
+    </div>
+  );
+}
+
+const PROSE_CUT = 3000;
+
+function Calls({calls}: {calls: ToolCall[]}) {
+  return calls.map(call => (
+    <div key={call.at} className="flex min-w-0 items-start gap-2">
+      <Tag tone="accent" mono>
+        {call.name || t('Tool')}
+      </Tag>
+      <code className="min-w-0 font-mono text-sm/4.5 break-all text-ink-2">
+        {call.input.length > PROSE_CUT
+          ? `${call.input.slice(0, PROSE_CUT)}…`
+          : call.input}
+      </code>
+    </div>
+  ));
+}
+
+/** What the model said back, as far as it got. */
+function ReplyView({reply, live}: {reply: Reply; live: boolean}) {
+  const empty = !reply.text && !reply.thinking && !reply.calls.length;
+  return (
+    <section aria-label={t('Reply')} className="flex flex-col gap-2.5">
+      <div className="flex items-center gap-1.5">
+        <Tag tone="accent">{reply.role}</Tag>
+        {reply.stop && <StopTag stop={reply.stop} />}
+      </div>
+      {reply.thinking && (
+        <div className="flex flex-col gap-1">
+          <span className="text-xs text-ink-3">{t('Thinking')}</span>
+          <Prose quiet text={reply.thinking} />
+        </div>
+      )}
+      {reply.text && <Prose text={reply.text} />}
+      <Calls calls={reply.calls} />
+      {empty && (
+        <p className="m-0 text-sm text-ink-3">
+          {live ? t('Nothing has been sent back yet.') : t('Empty')}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** The messages a request's turn adds, with how much came before. */
+function AskView({ask}: {ask: Ask}) {
+  const before = [
+    ask.earlier > 0 &&
+      t(ask.earlier === 1 ? '{n} earlier message' : '{n} earlier messages', {
+        n: ask.earlier,
+      }),
+    ask.system && t('System prompt'),
+    ask.tools > 0 &&
+      t(ask.tools === 1 ? '{n} tool' : '{n} tools', {n: ask.tools}),
+  ].filter(Boolean);
+  return (
+    <section aria-label={t('Messages')} className="flex flex-col gap-3.5">
+      {before.length > 0 && (
+        <p className="m-0 text-xs text-ink-3">{before.join(' · ')}</p>
+      )}
+      {ask.latest.map(message => (
+        <div key={message.at} className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-1.5">
+            <Tag tone={message.role === 'assistant' ? 'accent' : 'neutral'}>
+              {message.result ? t('Tool result') : message.role}
+            </Tag>
+            {message.images > 0 && (
+              <Tag tone="neutral">
+                {t(message.images === 1 ? '{n} image' : '{n} images', {
+                  n: message.images,
+                })}
+              </Tag>
+            )}
+          </div>
+          {message.text && <Prose text={message.text} />}
+          <Calls calls={message.calls} />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** Whether a fold is open, as chosen by hand, or not chosen yet. */
+interface Choice {
+  open?: boolean;
+  onOpen: (open: boolean) => void;
+}
+
+/**
+ * The tab's raw parts: headers and bodies as recorded. Folded under what they say, unless nothing could be read
+ * out of them or the request is still going.
+ */
+function Raw({
+  choice,
+  shown,
+  facts,
+  children,
+}: {
+  choice: Choice;
+  /** Open when nothing has been chosen. */
+  shown: boolean;
+  facts: string[];
+  children: ReactNode;
+}) {
+  const open = choice.open ?? shown;
+  return (
+    <section className="flex flex-col gap-3.5 border-t border-line pt-3">
+      <button
+        type="button"
+        aria-expanded={open}
+        className="flex cursor-pointer items-center gap-1.5 self-start border-0 bg-transparent p-0 text-sm text-ink-2"
+        onClick={() => choice.onOpen(!open)}
+      >
+        <Chevron open={open} />
+        {t('Raw')}
+        {facts.map(fact => (
+          <Tag key={fact} tone="neutral">
+            {fact}
+          </Tag>
+        ))}
+      </button>
+      {open && children}
+    </section>
+  );
+}
+
+const readBody = (body: ProxyBody | undefined) =>
+  body?.text ? structure(body.text, !body.truncated) : undefined;
+
+const sizeFacts = (body: ProxyBody | undefined): string[] => {
+  if (!body?.size) {
+    return [];
+  }
+  const data = readBody(body);
+  return [
+    fileSize(body.size),
+    ...(data?.kind === 'events'
+      ? [
+          t(data.events.length === 1 ? '{n} event' : '{n} events', {
+            n: data.events.length,
+          }),
+        ]
+      : []),
+  ];
+};
+
+const headerFacts = (headers: ProxyHeader[]) =>
+  headers.length
+    ? [
+        t(headers.length === 1 ? '{n} header' : '{n} headers', {
+          n: headers.length,
+        }),
+      ]
+    : [];
+
 function PaneContent({
   exchange,
   pane,
-  fold,
+  headers,
+  raw,
 }: {
   exchange: ProxyExchange;
   pane: Pane;
-  fold: Fold;
+  headers: Fold;
+  raw: Choice;
 }) {
   const {upstream, response} = exchange;
+  const live = exchange.state === 'pending';
   const nothing = (text: string) => (
     <p className="m-0 text-sm text-ink-3">{text}</p>
   );
+  const ask = (body: ProxyBody | undefined) => {
+    const data = readBody(body);
+    return data?.kind === 'json' ? askOf(data.value) : undefined;
+  };
+  const reply = (body: ProxyBody | undefined) => {
+    const data = readBody(body);
+    return data ? replyOf(data) : undefined;
+  };
   switch (pane) {
-    case 'request':
+    case 'request': {
+      const found = ask(exchange.request.body);
       return (
         <>
-          <Headers headers={exchange.request.headers} fold={fold} />
-          {exchange.request.body && (
-            <Body title={t('Body')} body={exchange.request.body} />
-          )}
+          {found && <AskView ask={found} />}
+          <Raw
+            choice={raw}
+            shown={!found}
+            facts={[
+              ...headerFacts(exchange.request.headers),
+              ...sizeFacts(exchange.request.body),
+            ]}
+          >
+            <Headers headers={exchange.request.headers} fold={headers} />
+            {exchange.request.body && (
+              <Body title={t('Body')} body={exchange.request.body} />
+            )}
+          </Raw>
         </>
       );
-    case 'response':
+    }
+    case 'response': {
       if (!response) {
         return nothing(
-          exchange.state === 'pending'
+          live
             ? t('Nothing has been sent back yet.')
             : t('Nothing was sent back.'),
         );
       }
+      const found = reply(response.body);
+      const all = [
+        {name: 'status', value: String(response.status)},
+        ...response.headers,
+      ];
       return (
         <>
-          <Headers
-            fold={fold}
-            headers={[
-              {name: 'status', value: String(response.status)},
-              ...response.headers,
-            ]}
-          />
-          <Body
-            title={t('Body')}
-            body={response.body}
-            kind={exchange.stream ? t('as sent') : undefined}
-            live={exchange.state === 'pending'}
-          />
-        </>
-      );
-    case 'payload':
-      if (!upstream) {
-        return nothing(t('This request was answered without a provider.'));
-      }
-      return (
-        <>
-          <Headers
-            fold={fold}
-            headers={[
-              {name: 'api', value: upstream.api},
-              {name: 'base url', value: upstream.baseUrl},
-            ]}
-          />
-          <p className="m-0 text-sm text-ink-3">
-            {t("The provider's own key and sign-in aren't recorded.")}
-          </p>
-          {upstream.payload ? (
+          {found && <ReplyView reply={found} live={live} />}
+          <Raw
+            choice={raw}
+            shown={live || !found}
+            facts={[...headerFacts(all), ...sizeFacts(response.body)]}
+          >
+            <Headers fold={headers} headers={all} />
             <Body
-              title={t('Payload')}
-              body={upstream.payload}
-              kind={t('as pi sent it')}
+              title={t('Body')}
+              body={response.body}
+              kind={exchange.stream ? t('as sent') : undefined}
             />
-          ) : (
-            nothing(t('pi sent nothing yet.'))
-          )}
+          </Raw>
         </>
       );
-    case 'provider':
+    }
+    case 'payload': {
       if (!upstream) {
         return nothing(t('This request was answered without a provider.'));
       }
+      const found = ask(upstream.payload);
       return (
         <>
-          {upstream.status === undefined ? (
-            nothing(t('The provider has not answered yet.'))
-          ) : (
+          {found && <AskView ask={found} />}
+          <Raw
+            choice={raw}
+            shown={!found}
+            facts={[upstream.api, ...sizeFacts(upstream.payload)]}
+          >
             <Headers
-              fold={fold}
+              fold={headers}
               headers={[
-                {name: 'status', value: String(upstream.status)},
-                ...(upstream.headers ?? []),
+                {name: 'api', value: upstream.api},
+                {name: 'base url', value: upstream.baseUrl},
               ]}
             />
-          )}
-          {upstream.eventCount > 0 ? (
-            <Body
-              title={t('Events')}
-              body={upstream.events}
-              live={exchange.state === 'pending'}
-            />
-          ) : (
-            nothing(t("pi reports no events of this provider's reply."))
-          )}
+            <p className="m-0 text-sm text-ink-3">
+              {t("The provider's own key and sign-in aren't recorded.")}
+            </p>
+            {upstream.payload ? (
+              <Body
+                title={t('Payload')}
+                body={upstream.payload}
+                kind={t('as pi sent it')}
+              />
+            ) : (
+              nothing(t('pi sent nothing yet.'))
+            )}
+          </Raw>
         </>
       );
+    }
+    case 'provider': {
+      if (!upstream) {
+        return nothing(t('This request was answered without a provider.'));
+      }
+      const found =
+        upstream.eventCount > 0 ? reply(upstream.events) : undefined;
+      const answer =
+        upstream.status === undefined
+          ? []
+          : [
+              {name: 'status', value: String(upstream.status)},
+              ...(upstream.headers ?? []),
+            ];
+      return (
+        <>
+          {found && <ReplyView reply={found} live={live} />}
+          <Raw
+            choice={raw}
+            shown={live || !found}
+            facts={[...headerFacts(answer), ...sizeFacts(upstream.events)]}
+          >
+            {upstream.status === undefined ? (
+              nothing(t('The provider has not answered yet.'))
+            ) : (
+              <Headers fold={headers} headers={answer} />
+            )}
+            {upstream.eventCount > 0 ? (
+              <Body title={t('Events')} body={upstream.events} />
+            ) : (
+              nothing(t("pi reports no events of this provider's reply."))
+            )}
+          </Raw>
+        </>
+      );
+    }
   }
 }
 
@@ -464,6 +744,7 @@ function Detail({
   pane,
   onPane,
   headers,
+  raw,
   older,
   newer,
 }: {
@@ -471,6 +752,7 @@ function Detail({
   pane: Pane;
   onPane: (pane: Pane) => void;
   headers: Fold;
+  raw: Choice;
   /** Picks the request before or after it in the conversation, where there is one. */
   older?: () => void;
   newer?: () => void;
@@ -498,35 +780,28 @@ function Detail({
       </p>
     );
   }
-  const sizes = [
-    exchange.request.body &&
-      t('{size} sent', {size: fileSize(exchange.request.body.size)}),
-    exchange.response &&
-      t('{size} back', {size: fileSize(exchange.response.body.size)}),
-  ].filter(Boolean);
   const model =
     exchange.model &&
     (exchange.target && exchange.target !== exchange.model
       ? `${exchange.model} → ${exchange.target}`
       : exchange.model);
-  // What a request is read for first: how it ended, on which model, what it cost and how long it took.
+  // The figures a request is read for: what it cost and how long it took.
   const figures = [
     exchange.tokens && [t('Tokens in'), count(exchange.tokens.input)],
     exchange.tokens && [t('Tokens out'), count(exchange.tokens.output)],
     exchange.ms !== undefined && [t('Time taken'), duration(exchange.ms)],
-    exchange.stop && [t('Stop reason'), exchange.stop],
+    exchange.firstByte !== undefined && [
+      t('First byte'),
+      duration(exchange.firstByte),
+    ],
   ].filter((item): item is string[] => Array.isArray(item));
-  // Then when and how it went; last, where it came from.
-  const timing = [
+  // The rest, in one quiet line: what it was, when, how big, and where from.
+  const facts = [
     clock(exchange.at),
-    exchange.firstByte !== undefined &&
-      t('First byte {time}', {time: duration(exchange.firstByte)}),
-    ...sizes,
-    exchange.stream && t('Streamed'),
-    exchange.retry && t('Retry'),
-    exchange.goesBack && t('Goes back to an earlier point'),
-  ].filter(Boolean);
-  const origin = [
+    exchange.request.body &&
+      t('{size} sent', {size: fileSize(exchange.request.body.size)}),
+    exchange.response &&
+      t('{size} back', {size: fileSize(exchange.response.body.size)}),
     exchange.key && t('Key: {name}', {name: exchange.key}),
     exchange.client && t('From {address}', {address: exchange.client}),
   ].filter(Boolean);
@@ -535,19 +810,21 @@ function Detail({
       aria-label={t('Request details')}
       className="flex min-h-0 min-w-0 flex-1 flex-col gap-3.5"
     >
-      <div className="flex flex-none flex-col gap-2">
+      <div className="flex flex-none flex-col gap-2.5">
         <div className="flex items-start gap-2.5">
-          <h3 className="m-0 flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 text-lg font-semibold text-ink">
-            <span className={`font-mono ${statusColor(exchange)}`}>
-              {statusText(exchange)}
-            </span>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+            <StatusTag item={exchange} />
             {exchange.fromProvider && (
-              <span className="text-sm font-normal text-ink-2">
-                {t('from the provider')}
-              </span>
+              <Tag tone="warn">{t('from the provider')}</Tag>
             )}
-            {model && <span className="break-all">{model}</span>}
-          </h3>
+            {model && (
+              <h3 className="m-0 text-lg font-medium break-all text-ink">
+                {model}
+              </h3>
+            )}
+            <Marks item={exchange} />
+            {exchange.stream && <Tag tone="neutral">{t('Streamed')}</Tag>}
+          </div>
           {(older || newer) && (
             // Newer requests sit above in the list, so up is the next one.
             <span className="flex flex-none">
@@ -584,19 +861,17 @@ function Detail({
             ))}
           </dl>
         )}
-        <p className="m-0 text-sm text-ink-2">{timing.join(' · ')}</p>
-        <div className="flex flex-wrap items-center gap-x-2 text-xs text-ink-3">
-          <span className="min-w-0 font-mono break-all">
-            {exchange.n !== undefined && `#${exchange.n} `}
-            {exchange.method} {exchange.path}
+        <div className="flex items-center gap-2 text-xs text-ink-3">
+          <span className="min-w-0 flex-1 truncate">
+            <span className="font-mono">
+              {exchange.n !== undefined && `#${exchange.n} `}
+              {exchange.method} {exchange.path}
+            </span>
+            {facts.map(fact => ` · ${fact}`)}
           </span>
-          {origin.map(text => (
-            <span key={text}>· {text}</span>
-          ))}
-          <span className="flex-1" />
           <button
             type="button"
-            className={QUIET}
+            className="flex-none cursor-pointer rounded-md border-0 bg-transparent px-1.5 py-0.5 text-xs text-ink-3 hover:bg-tab hover:text-ink disabled:cursor-default disabled:opacity-45"
             disabled={exchange.request.body?.truncated}
             onClick={() => void copy(curl(exchange))}
           >
@@ -605,7 +880,9 @@ function Detail({
         </div>
       </div>
       {exchange.error && (
-        <p className="m-0 flex-none rounded-lg bg-warn-bg px-2.5 py-2 text-sm text-warn">
+        <p
+          className={`m-0 flex-none rounded-lg px-2.5 py-2 text-sm ${exchange.state === 'closed' || exchange.fromProvider ? TONES.warn : TONES.bad}`}
+        >
           {exchange.error}
         </p>
       )}
@@ -634,7 +911,8 @@ function Detail({
           key={pane}
           exchange={exchange}
           pane={pane}
-          fold={headers}
+          headers={headers}
+          raw={raw}
         />
       </div>
     </section>
@@ -746,7 +1024,7 @@ function RequestMap({
   );
 }
 
-const CELL = 'border-b border-line px-1.5 py-1 align-top whitespace-nowrap';
+const CELL = 'border-b border-line px-1.5 py-1 align-middle whitespace-nowrap';
 const HEAD =
   'sticky top-0 border-b border-edge bg-surface px-1.5 py-1.5 font-sans font-medium whitespace-nowrap text-ink-3';
 /** Beside the picked request, the list takes the column's height left over and scrolls on its own. */
@@ -797,7 +1075,7 @@ function RequestRows({
             <tr
               key={item.id}
               aria-selected={item.id === picked}
-              className="cursor-pointer hover:bg-tray aria-selected:bg-soft"
+              className="cursor-pointer hover:bg-tray aria-selected:bg-line"
               onClick={() => onPick(item.id)}
             >
               <td className={`${CELL} text-ink-3`}>
@@ -809,13 +1087,13 @@ function RequestRows({
                   {item.n ?? '—'}
                 </button>
               </td>
-              <td className={`${CELL} font-medium ${statusColor(item)}`}>
-                {statusText(item)}
+              <td className={CELL}>
+                <StatusTag item={item} />
               </td>
-              <td className={`${CELL} max-w-0 truncate text-ink-2`}>
-                {[item.stop, item.retry && t('Retry')]
-                  .filter(Boolean)
-                  .join(' · ') || '—'}
+              <td className={`${CELL} max-w-0`}>
+                <span className="flex gap-1 overflow-hidden">
+                  <Marks item={item} />
+                </span>
               </td>
               <td className={`${CELL} text-right text-ink-2`}>
                 {item.tokens ? count(item.tokens.input) : '—'}
@@ -837,7 +1115,7 @@ function RequestRows({
 }
 
 const ROW =
-  'flex w-full min-w-0 cursor-pointer flex-col gap-0.5 rounded-lg border-0 bg-transparent px-2.5 py-1.5 text-left text-ink hover:bg-tray aria-pressed:bg-soft aria-selected:bg-soft';
+  'flex w-full min-w-0 cursor-pointer flex-col gap-0.5 rounded-lg border-0 bg-transparent px-2.5 py-1.5 text-left text-ink hover:bg-tray aria-pressed:bg-line aria-selected:bg-line';
 
 /** Every request, newest first, two lines each: what it asked for, then where it came from. */
 function AllRows({
@@ -866,13 +1144,11 @@ function AllRows({
             className={ROW}
             onClick={() => onPick(item.id)}
           >
-            <span className="flex w-full items-baseline gap-2 font-mono text-sm">
+            <span className="flex w-full items-center gap-2 font-mono text-sm">
               <span className="min-w-0 flex-1 truncate">
                 <span className="text-ink-3">{item.method}</span> {item.path}
               </span>
-              <span className={`flex-none font-medium ${statusColor(item)}`}>
-                {statusText(item)}
-              </span>
+              <StatusTag item={item} />
             </span>
             <span className="flex w-full gap-2 text-xs text-ink-3">
               <span className="min-w-0 flex-1 truncate">
@@ -1029,6 +1305,8 @@ export function ProxyRequests({recording}: {recording: boolean}) {
   const [pane, setPane] = useState<Pane>('request');
   /** Whether headers show, kept from request to request so the body keeps its place. Folded at first. */
   const [headersOpen, setHeadersOpen] = useState(false);
+  /** Whether the raw parts show, once chosen by hand, kept from request to request. */
+  const [rawOpen, setRawOpen] = useState<boolean>();
   const [filter, setFilter] = useState('');
   const [errorsOnly, setErrorsOnly] = useState(false);
   /** Where the picked request shows, to bring it into view when it sits below the list. */
@@ -1113,6 +1391,7 @@ export function ProxyRequests({recording}: {recording: boolean}) {
       pane={pane}
       onPane={setPane}
       headers={{open: headersOpen, onOpen: setHeadersOpen}}
+      raw={{open: rawOpen, onOpen: setRawOpen}}
       older={at + 1 < items.length ? () => pick(items[at + 1].id) : undefined}
       newer={at > 0 ? () => pick(items[at - 1].id) : undefined}
     />

@@ -50,7 +50,9 @@
   --color-ink-3: var(--ink-3);
   --color-ink-4: var(--ink-4);
   --color-add: var(--add);
+  --color-add-bg: var(--add-bg);
   --color-del: var(--del);
+  --color-del-bg: var(--del-bg);
   --color-warn: var(--warn);
   --color-warn-bg: var(--warn-bg);
 }
@@ -67,7 +69,9 @@
     --ink-3: #5e616b;
     --ink-4: #6b6e78;
     --add: #146c3c;
+    --add-bg: #e8f6ee;
     --del: #b4232a;
+    --del-bg: #fdeeee;
     --warn: #a65a08;
     --warn-bg: #fff5df;
     --sans: Geist, Inter, system-ui, sans-serif;

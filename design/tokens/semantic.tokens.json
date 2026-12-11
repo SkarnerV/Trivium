@@ -386,8 +386,14 @@
     "add": {
       "$value": "{color.green.700}"
     },
+    "add-bg": {
+      "$value": "{color.green.50}"
+    },
     "del": {
       "$value": "{color.red.700}"
+    },
+    "del-bg": {
+      "$value": "{color.red.50}"
     },
     "warn": {
       "$value": "{color.amber.700}"

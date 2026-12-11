@@ -108,7 +108,9 @@ export function seal(
 export function unseal(
   value: unknown,
 ): (Origin & {signature: string}) | undefined {
-  if (typeof value !== 'string' || !value.startsWith(SEAL)) return undefined;
+  if (typeof value !== 'string' || !value.startsWith(SEAL)) {
+    return undefined;
+  }
   try {
     const parts: unknown = JSON.parse(
       Buffer.from(value.slice(SEAL.length), 'base64url').toString('utf8'),
@@ -117,8 +119,9 @@ export function unseal(
       !Array.isArray(parts) ||
       parts.length !== 4 ||
       parts.some(part => typeof part !== 'string')
-    )
+    ) {
       return undefined;
+    }
     const [api, provider, model, signature] = parts as [
       string,
       string,
@@ -150,8 +153,9 @@ function assistant(
 }
 
 function parseArguments(text: unknown): ToolCall['arguments'] {
-  if (text && typeof text === 'object' && !Array.isArray(text))
+  if (text && typeof text === 'object' && !Array.isArray(text)) {
     return text as ToolCall['arguments'];
+  }
   try {
     const parsed: unknown = JSON.parse(str(text) || '{}');
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
@@ -165,19 +169,23 @@ function parseArguments(text: unknown): ToolCall['arguments'] {
 /** An image sent as a data: URL. The proxy fetches nothing on a client's behalf. */
 function dataUrlImage(url: string): ImageContent {
   const match = /^data:([\w.+-]+\/[\w.+-]+);base64,(.+)$/s.exec(url);
-  if (!match) throw bad('Images must be sent as base64 data URLs.');
-  return {type: 'image', mimeType: match[1]!, data: match[2]!};
+  if (!match) {
+    throw bad('Images must be sent as base64 data URLs.');
+  }
+  return {type: 'image', mimeType: match[1], data: match[2]};
 }
 
 function tool(name: unknown, description: unknown, parameters: unknown): Tool {
-  if (!str(name)) throw bad('Every tool needs a name.');
+  if (!str(name)) {
+    throw bad('Every tool needs a name.');
+  }
   const schema = Object.keys(obj(parameters)).length
     ? obj(parameters)
     : {type: 'object', properties: {}};
   return {
     name: str(name),
     description: str(description),
-    parameters: schema as Tool['parameters'],
+    parameters: schema,
   };
 }
 
@@ -195,14 +203,18 @@ function reasoningFor(
   model: Model<Api>,
   level: string | undefined,
 ): ThinkingLevel | undefined {
-  if (!level || !LEVELS.includes(level) || !model.reasoning) return undefined;
+  if (!level || !LEVELS.includes(level) || !model.reasoning) {
+    return undefined;
+  }
   const clamped = clampThinkingLevel(model, level as ThinkingLevel);
   return clamped === 'off' ? undefined : clamped;
 }
 
 function maxTokensFor(model: Model<Api>, asked: unknown): number | undefined {
   const tokens = positive(asked);
-  if (!tokens) return undefined;
+  if (!tokens) {
+    return undefined;
+  }
   return model.maxTokens > 0
     ? Math.min(Math.floor(tokens), model.maxTokens)
     : Math.floor(tokens);
@@ -217,8 +229,9 @@ function finish(
     'includeUsage' | 'maxTokens' | 'reasoning' | 'toolChoice'
   >,
 ): ProxyRequest {
-  if (!context.messages.length)
+  if (!context.messages.length) {
     throw bad('messages must hold at least one user message.');
+  }
   if (
     context.messages.some(
       message =>
@@ -303,7 +316,9 @@ export function modelEntry(id: string, model: Model<Api>) {
 /* OpenAI Chat Completions */
 
 function openAIText(content: unknown): string {
-  if (typeof content === 'string') return content;
+  if (typeof content === 'string') {
+    return content;
+  }
   return list(content)
     .map(obj)
     .map(part =>
@@ -317,13 +332,18 @@ function openAIText(content: unknown): string {
 function openAIUserContent(
   content: unknown,
 ): string | (TextContent | ImageContent)[] {
-  if (typeof content === 'string') return content;
+  if (typeof content === 'string') {
+    return content;
+  }
   return list(content)
     .map(obj)
     .map((part): TextContent | ImageContent => {
-      if (part.type === 'text') return {type: 'text', text: str(part.text)};
-      if (part.type === 'image_url')
+      if (part.type === 'text') {
+        return {type: 'text', text: str(part.text)};
+      }
+      if (part.type === 'image_url') {
         return dataUrlImage(str(obj(part.image_url).url));
+      }
       throw bad(
         `Content of type "${str(part.type)}" isn't supported. Send text and images.`,
       );
@@ -332,7 +352,9 @@ function openAIUserContent(
 
 /** A Chat Completions request body as a pi request for `model`. */
 export function fromOpenAI(body: Json, model: Model<Api>): ProxyRequest {
-  if (!Array.isArray(body.messages)) throw bad('messages must be a list.');
+  if (!Array.isArray(body.messages)) {
+    throw bad('messages must be a list.');
+  }
   const system: string[] = [];
   const messages: Message[] = [];
   /** Tool names by call ID, which a tool's result doesn't repeat. */
@@ -368,7 +390,9 @@ export function fromOpenAI(body: Json, model: Model<Api>): ProxyRequest {
           ...(text ? [{type: 'text' as const, text}] : []),
           ...calls,
         ];
-        if (content.length) messages.push(assistant(content, UNKNOWN));
+        if (content.length) {
+          messages.push(assistant(content, UNKNOWN));
+        }
         break;
       }
       case 'tool': {
@@ -413,7 +437,9 @@ export function fromOpenAI(body: Json, model: Model<Api>): ProxyRequest {
 /* Anthropic Messages */
 
 function anthropicText(content: unknown): string {
-  if (typeof content === 'string') return content;
+  if (typeof content === 'string') {
+    return content;
+  }
   return list(content)
     .map(obj)
     .map(block => (block.type === 'text' ? str(block.text) : ''))
@@ -422,8 +448,9 @@ function anthropicText(content: unknown): string {
 
 function anthropicImage(block: Json): ImageContent {
   const source = obj(block.source);
-  if (source.type !== 'base64' || !str(source.data))
+  if (source.type !== 'base64' || !str(source.data)) {
     throw bad('Images must be sent as base64 data.');
+  }
   return {
     type: 'image',
     mimeType: str(source.media_type) || 'image/png',
@@ -434,19 +461,30 @@ function anthropicImage(block: Json): ImageContent {
 /** Thinking the client asks for: a budget in tokens on older models, an effort on newer ones. */
 function anthropicLevel(body: Json): string | undefined {
   const thinking = obj(body.thinking);
-  if (thinking.type === 'adaptive')
+  if (thinking.type === 'adaptive') {
     return str(obj(body.output_config).effort) || 'high';
-  if (thinking.type !== 'enabled') return undefined;
+  }
+  if (thinking.type !== 'enabled') {
+    return undefined;
+  }
   const budget = positive(thinking.budget_tokens) ?? 0;
-  if (budget <= 1024) return 'minimal';
-  if (budget <= 4096) return 'low';
-  if (budget <= 12000) return 'medium';
+  if (budget <= 1024) {
+    return 'minimal';
+  }
+  if (budget <= 4096) {
+    return 'low';
+  }
+  if (budget <= 12000) {
+    return 'medium';
+  }
   return budget <= 32000 ? 'high' : 'xhigh';
 }
 
 /** A Messages request body as a pi request for `model`. */
 export function fromAnthropic(body: Json, model: Model<Api>): ProxyRequest {
-  if (!Array.isArray(body.messages)) throw bad('messages must be a list.');
+  if (!Array.isArray(body.messages)) {
+    throw bad('messages must be a list.');
+  }
   const messages: Message[] = [];
   const names = new Map<string, string>();
   for (const message of body.messages.map(obj)) {
@@ -459,8 +497,9 @@ export function fromAnthropic(body: Json, model: Model<Api>): ProxyRequest {
       const content: AssistantMessage['content'] = [];
       for (const block of blocks) {
         if (block.type === 'text') {
-          if (str(block.text))
+          if (str(block.text)) {
             content.push({type: 'text', text: str(block.text)});
+          }
         } else if (block.type === 'tool_use') {
           names.set(str(block.id), str(block.name));
           content.push({
@@ -477,26 +516,35 @@ export function fromAnthropic(body: Json, model: Model<Api>): ProxyRequest {
           const opened = unseal(
             block.type === 'thinking' ? block.signature : block.data,
           );
-          if (!opened) continue;
+          if (!opened) {
+            continue;
+          }
           origin ??= opened;
           const thinking: ThinkingContent = {
             type: 'thinking',
             thinking: str(block.thinking),
           };
-          if (opened.signature) thinking.thinkingSignature = opened.signature;
-          if (block.type === 'redacted_thinking') thinking.redacted = true;
+          if (opened.signature) {
+            thinking.thinkingSignature = opened.signature;
+          }
+          if (block.type === 'redacted_thinking') {
+            thinking.redacted = true;
+          }
           content.push(thinking);
         }
         // Anything else, such as a server tool's own blocks, was the upstream's to keep.
       }
-      if (content.length) messages.push(assistant(content, origin ?? UNKNOWN));
+      if (content.length) {
+        messages.push(assistant(content, origin ?? UNKNOWN));
+      }
     } else if (message.role === 'user') {
       const content: (TextContent | ImageContent)[] = [];
       for (const block of blocks) {
-        if (block.type === 'text')
+        if (block.type === 'text') {
           content.push({type: 'text', text: str(block.text)});
-        else if (block.type === 'image') content.push(anthropicImage(block));
-        else if (block.type === 'tool_result') {
+        } else if (block.type === 'image') {
+          content.push(anthropicImage(block));
+        } else if (block.type === 'tool_result') {
           const id = str(block.tool_use_id);
           const parts =
             typeof block.content === 'string'
@@ -516,21 +564,25 @@ export function fromAnthropic(body: Json, model: Model<Api>): ProxyRequest {
             isError: block.is_error === true,
             timestamp: Date.now(),
           });
-        } else
+        } else {
           throw bad(
             `Content of type "${str(block.type)}" isn't supported. Send text, images and tool results.`,
           );
+        }
       }
       // Tool results come first: they answer the assistant message before them.
-      if (typeof message.content === 'string')
+      if (typeof message.content === 'string') {
         messages.push({
           role: 'user',
           content: message.content,
           timestamp: Date.now(),
         });
-      else if (content.length)
+      } else if (content.length) {
         messages.push({role: 'user', content, timestamp: Date.now()});
-    } else throw bad(`Messages can't have the role "${str(message.role)}".`);
+      }
+    } else {
+      throw bad(`Messages can't have the role "${str(message.role)}".`);
+    }
   }
   const system = anthropicText(body.system);
   // Tools without a schema are the provider's own, such as web search, which only Anthropic can run.
@@ -567,9 +619,12 @@ export function upstreamError(message: AssistantMessage): ProxyError {
   const text =
     message.errorMessage?.trim() || 'The provider returned an error.';
   const status = Number(/^(?:[^\n(]{0,40}\()?(\d{3})\)?[:\s]/.exec(text)?.[1]);
-  if (status === 429) return new ProxyError(429, text, 'rate_limit_error');
-  if (status === 400 || status === 404 || status === 413 || status === 422)
+  if (status === 429) {
+    return new ProxyError(429, text, 'rate_limit_error');
+  }
+  if (status === 400 || status === 404 || status === 413 || status === 422) {
     return new ProxyError(400, text);
+  }
   return new ProxyError(502, text, 'api_error');
 }
 
@@ -671,14 +726,17 @@ export function anthropicResponse(
     role: 'assistant',
     model: name,
     content: message.content.map(block => {
-      if (block.type === 'text') return {type: 'text', text: block.text};
-      if (block.type === 'toolCall')
+      if (block.type === 'text') {
+        return {type: 'text', text: block.text};
+      }
+      if (block.type === 'toolCall') {
         return {
           type: 'tool_use',
           id: callId(block.id),
           name: block.name,
           input: block.arguments,
         };
+      }
       return block.redacted
         ? {
             type: 'redacted_thinking',
@@ -744,11 +802,12 @@ export function openAIStream(
     end: boolean,
   ): string => {
     let slot = slots.get(contentIndex);
-    if (!slot)
+    if (!slot) {
       slots.set(
         contentIndex,
         (slot = {index: slots.size, open: false, pending: '', streamed: false}),
       );
+    }
     const {index} = slot;
     const args = (text: string) =>
       chunk({tool_calls: [{index, function: {arguments: text}}]});
@@ -774,11 +833,14 @@ export function openAIStream(
       if (slot.open) {
         out += args(delta);
         slot.streamed = true;
-      } else slot.pending += delta;
+      } else {
+        slot.pending += delta;
+      }
     }
     // A provider that sends a call whole has no deltas to pass on.
-    if (end && block && !slot.streamed)
+    if (end && block && !slot.streamed) {
       out += args(JSON.stringify(block.arguments));
+    }
     return out;
   };
 
@@ -851,7 +913,9 @@ export function anthropicStream(
   };
   const stop = (contentIndex: number): string => {
     const index = open.get(contentIndex);
-    if (index === undefined) return '';
+    if (index === undefined) {
+      return '';
+    }
     open.delete(contentIndex);
     return frame('content_block_stop', {index});
   };
@@ -863,11 +927,12 @@ export function anthropicStream(
     end: boolean,
   ): string => {
     let slot = slots.get(contentIndex);
-    if (!slot)
+    if (!slot) {
       slots.set(
         contentIndex,
         (slot = {open: false, pending: '', streamed: false}),
       );
+    }
     const args = (json: string) =>
       delta(contentIndex, {type: 'input_json_delta', partial_json: json});
     let out = '';
@@ -888,10 +953,14 @@ export function anthropicStream(
       if (slot.open) {
         out += args(text);
         slot.streamed = true;
-      } else slot.pending += text;
+      } else {
+        slot.pending += text;
+      }
     }
     if (end) {
-      if (block && !slot.streamed) out += args(JSON.stringify(block.arguments));
+      if (block && !slot.streamed) {
+        out += args(JSON.stringify(block.arguments));
+      }
       out += stop(contentIndex);
     }
     return out;

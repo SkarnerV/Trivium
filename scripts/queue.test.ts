@@ -113,8 +113,11 @@ Object.assign(globalThis, {
     documentElement: {dataset: {}},
     hidden: false,
     startViewTransition: (update: () => void) => {
-      if (slowTransitions) transitions.push(update);
-      else update();
+      if (slowTransitions) {
+        transitions.push(update);
+      } else {
+        update();
+      }
       return {finished: Promise.resolve()};
     },
   },
@@ -131,7 +134,9 @@ afterEach(() => {
   onOpen = async path => view(path);
   onEdit = async () => undefined;
   // Error notices dismiss themselves on timers that would keep the process up.
-  for (const notice of store.getState().notices) store.dismissNotice(notice.id);
+  for (const notice of store.getState().notices) {
+    store.dismissNotice(notice.id);
+  }
 });
 
 let sessions = 0;
@@ -178,7 +183,7 @@ test("a message queued during a run goes out when it ends, and the next when tha
   tell(path, false);
   assert.deepEqual(outbox(), ['one']);
   assert.deepEqual(texts(path), ['two']);
-  await sent[0]!.take('started', {running: true});
+  await sent[0].take('started', {running: true});
   tell(path, true);
   assert.deepEqual(outbox(), ['one'], 'one per run');
   tell(path, false);
@@ -223,7 +228,7 @@ test('Stop keeps what was queued, and shows it, until the user sends again', asy
     ['typed'],
     'the queue waits for the message on its way',
   );
-  await sent[0]!.take('started', {running: true});
+  await sent[0].take('started', {running: true});
   assert.equal(await done, true);
   tell(path, false);
   assert.deepEqual(outbox(), ['typed', 'kept']);
@@ -245,7 +250,7 @@ test('a hold goes with the last message it was on', () => {
     const path = open(true);
     queue(path, 'dropped');
     stop(path);
-    empty(path, store.getState().queued[path]![0]!.id);
+    empty(path, store.getState().queued[path][0].id);
     assert.equal(held(path), false);
     queue(path, 'new');
     tell(path, false);
@@ -259,9 +264,9 @@ test('sending a held message by hand lets the rest follow', async () => {
   queue(path, 'two');
   stop(path);
   tell(path, false);
-  void store.sendQueuedNow(path, store.getState().queued[path]![1]!.id);
-  assert.deepEqual([outbox(), sent[0]!.mode], [['two'], 'prompt']);
-  await sent[0]!.take('started', {running: true});
+  void store.sendQueuedNow(path, store.getState().queued[path][1].id);
+  assert.deepEqual([outbox(), sent[0].mode], [['two'], 'prompt']);
+  await sent[0].take('started', {running: true});
   tell(path, false);
   assert.deepEqual(outbox(), ['two', 'one']);
 });
@@ -282,7 +287,7 @@ test('Stop, then a resent earlier message, then queueing during its run', async 
   assert.deepEqual(outbox(), []);
   tell(path, false);
   assert.deepEqual(outbox(), ['waiting']);
-  await sent[0]!.take('started', {running: true});
+  await sent[0].take('started', {running: true});
   tell(path, false);
   assert.deepEqual(outbox(), ['waiting', 'after']);
 });
@@ -361,7 +366,7 @@ test('a message the host refuses goes back in its place, held and shown', async 
   queue(path, 'one');
   queue(path, 'two');
   tell(path, false);
-  await sent[0]!.refuse('No API key');
+  await sent[0].refuse('No API key');
   assert.deepEqual(texts(path), ['one', 'two']);
   assert.equal(held(path), true);
   assert.equal(store.getState().notices.at(-1)?.message, 'No API key');
@@ -374,7 +379,7 @@ test('a message refused because a run got in first goes out when that run ends',
   queue(path, '/compact');
   tell(path, false);
   tell(path, true);
-  await sent[0]!.refuse('Wait for the run to finish');
+  await sent[0].refuse('Wait for the run to finish');
   assert.deepEqual([texts(path), held(path)], [['/compact'], false]);
   tell(path, false);
   assert.deepEqual(outbox(), ['/compact', '/compact']);
@@ -386,7 +391,7 @@ test('a message typed in the box that fails puts a hold back and starts nothing'
   stop(path);
   tell(path, false);
   const done = store.sendMessage(path, 'typed', 'prompt', []);
-  await sent[0]!.refuse('offline');
+  await sent[0].refuse('offline');
   assert.equal(await done, false);
   assert.equal(held(path), true);
   assert.deepEqual(outbox(), ['typed']);
@@ -399,17 +404,19 @@ test('Stop while a message is on its way keeps the rest held once it is taken', 
   queue(path, 'two');
   tell(path, false);
   stop(path);
-  await sent[0]!.take('started', {running: true});
+  await sent[0].take('started', {running: true});
   tell(path, false);
   assert.deepEqual([outbox(), held(path)], [['one'], true]);
 });
 
 test('a message that starts no run lets the next go, with no event and no wait', async () => {
   const path = open(true);
-  for (const text of ['/name New', 'intercepted', 'last']) queue(path, text);
+  for (const text of ['/name New', 'intercepted', 'last']) {
+    queue(path, text);
+  }
   tell(path, false);
-  await sent[0]!.take('handled', {running: false});
-  await sent[1]!.take('handled', {running: false});
+  await sent[0].take('handled', {running: false});
+  await sent[1].take('handled', {running: false});
   assert.deepEqual(outbox(), ['/name New', 'intercepted', 'last']);
 });
 
@@ -421,7 +428,7 @@ test('a command that takes its time holds the queue until it is done', async () 
   tell(path, false);
   await new Promise(done => setTimeout(done, 1200));
   assert.deepEqual(outbox(), ['/slow']);
-  await sent[0]!.take('handled', {running: false});
+  await sent[0].take('handled', {running: false});
   assert.deepEqual(outbox(), ['/slow', 'next']);
 });
 
@@ -430,7 +437,7 @@ test('a command that leaves a run going holds the queue until that run ends', as
   queue(path, '/plan');
   queue(path, 'next');
   tell(path, false);
-  await sent[0]!.take('handled', {running: true});
+  await sent[0].take('handled', {running: true});
   assert.deepEqual(outbox(), ['/plan']);
   tell(path, false);
   assert.deepEqual(outbox(), ['/plan', 'next']);
@@ -446,7 +453,7 @@ test("compaction before a queued message's run does not let the next one out", a
   // Even were the host to call itself idle here, the first message has no outcome yet.
   tell(path, false);
   assert.deepEqual(outbox(), ['one']);
-  await sent[0]!.take('started', {running: true});
+  await sent[0].take('started', {running: true});
   assert.deepEqual(outbox(), ['one']);
 });
 
@@ -458,8 +465,8 @@ test('a reply that reaches the window after its run ended does not bring the run
   const early = status(path, true);
   tell(path, true);
   tell(path, false);
-  await sent[0]!.take('started', early);
-  assert.equal(store.getState().views[path]!.running, false);
+  await sent[0].take('started', early);
+  assert.equal(store.getState().views[path].running, false);
   assert.deepEqual(outbox(), ['one', 'two']);
 });
 
@@ -468,7 +475,7 @@ test('a queued message sent by hand while only compacting goes first once that i
   tell(path, false, {compacting: true});
   queue(path, 'one');
   queue(path, 'two');
-  await store.sendQueuedNow(path, store.getState().queued[path]![1]!.id);
+  await store.sendQueuedNow(path, store.getState().queued[path][1].id);
   assert.deepEqual([outbox(), texts(path)], [[], ['two', 'one']]);
   tell(path, false);
   assert.deepEqual(outbox(), ['two']);
@@ -478,11 +485,11 @@ test('a message steered by hand is not overtaken by the queue, also when its run
   const path = open(true);
   queue(path, 'one');
   queue(path, 'two');
-  void store.sendQueuedNow(path, rows(path)[0]!.id);
-  assert.equal(sent[0]!.mode, 'steer');
+  void store.sendQueuedNow(path, rows(path)[0].id);
+  assert.equal(sent[0].mode, 'steer');
   tell(path, false);
   assert.deepEqual(outbox(), ['one'], 'an extension may still look at it');
-  await sent[0]!.take('started', {running: true});
+  await sent[0].take('started', {running: true});
   assert.deepEqual(outbox(), ['one'], 'it started the next run');
   tell(path, false);
   assert.deepEqual(outbox(), ['one', 'two']);
@@ -493,15 +500,17 @@ test('a message steered by hand is not overtaken by the queue, also when its run
   void store.sendMessage(other, 'steered', 'steer', []);
   tell(other, false);
   assert.deepEqual(outbox().slice(2), ['steered']);
-  await sent[2]!.take('queued', {running: false});
+  await sent[2].take('queued', {running: false});
   assert.deepEqual(outbox().slice(2), ['steered', 'queued']);
 });
 
 test('messages sent by hand keep their places until each has gone out', async () => {
   const path = open(true);
-  for (const text of ['A', 'B', 'C']) queue(path, text);
-  void store.sendQueuedNow(path, rows(path)[0]!.id);
-  void store.sendQueuedNow(path, rows(path)[1]!.id);
+  for (const text of ['A', 'B', 'C']) {
+    queue(path, text);
+  }
+  void store.sendQueuedNow(path, rows(path)[0].id);
+  void store.sendQueuedNow(path, rows(path)[1].id);
   assert.deepEqual(
     rows(path).map(message => [message.text, message.sending ?? false]),
     [
@@ -510,32 +519,33 @@ test('messages sent by hand keep their places until each has gone out', async ()
       ['C', false],
     ],
   );
-  await sent[0]!.refuse('no');
-  await sent[1]!.refuse('no');
+  await sent[0].refuse('no');
+  await sent[1].refuse('no');
   assert.deepEqual(texts(path), ['A', 'B', 'C']);
 
   // Whichever comes back first, and with one between them gone.
-  for (const text of ['A', 'B', 'C'])
+  for (const text of ['A', 'B', 'C']) {
     void store.sendQueuedNow(
       path,
       rows(path).find(message => message.text === text)!.id,
     );
-  await sent[4]!.refuse('no');
-  await sent[3]!.take('queued', {running: true});
-  await sent[2]!.refuse('no');
+  }
+  await sent[4].refuse('no');
+  await sent[3].take('queued', {running: true});
+  await sent[2].refuse('no');
   assert.deepEqual(texts(path), ['A', 'C']);
 });
 
 test('a message on its way can be neither taken back, deleted nor sent again', async () => {
   const path = open(true);
   store.queueMessage(path, {text: 'one', attachments: [file('one')]});
-  const {id} = rows(path)[0]!;
+  const {id} = rows(path)[0];
   void store.sendQueuedNow(path, id);
   assert.equal(store.unqueueMessage(path, id), undefined);
   store.deleteQueued(path, id);
   void store.sendQueuedNow(path, id);
   assert.deepEqual([outbox(), dropped, rows(path).length], [['one'], [], 1]);
-  await sent[0]!.take('queued', {running: true});
+  await sent[0].take('queued', {running: true});
   assert.equal(path in store.getState().queued, false);
 });
 
@@ -543,10 +553,10 @@ test('one the host was stopped from sending stays queued, held and without an er
   const path = open(true);
   queue(path, 'one');
   queue(path, 'two');
-  void store.sendQueuedNow(path, rows(path)[0]!.id);
+  void store.sendQueuedNow(path, rows(path)[0].id);
   stop(path);
   // The stopped run's extensions still hear of it.
-  await sent[0]!.take('stopped', {running: true});
+  await sent[0].take('stopped', {running: true});
   assert.deepEqual(
     [texts(path), held(path), store.getState().notices.length],
     [['one', 'two'], true, 0],
@@ -558,10 +568,10 @@ test('one the host was stopped from sending stays queued, held and without an er
 test('a hold the user ended after Stop does not come back with the message that was stopped', async () => {
   const path = open(true);
   queue(path, 'one');
-  void store.sendQueuedNow(path, rows(path)[0]!.id);
+  void store.sendQueuedNow(path, rows(path)[0].id);
   stop(path);
   queue(path, 'instead');
-  await sent[0]!.take('stopped', {running: false});
+  await sent[0].take('stopped', {running: false});
   assert.deepEqual(
     [outbox(), texts(path)],
     [['one', 'one'], ['instead']],
@@ -574,7 +584,7 @@ test('a message typed in the box that was stopped goes back to it and holds the 
   queue(path, 'queued');
   const done = store.sendMessage(path, 'steered', 'steer', [file('notes')]);
   stop(path);
-  await sent[0]!.take('stopped', {running: false});
+  await sent[0].take('stopped', {running: false});
   assert.equal(await done, false);
   assert.deepEqual([held(path), outbox(), dropped], [true, ['steered'], []]);
   assert.deepEqual(take(path, {text: '', attachments: []}), {
@@ -593,9 +603,14 @@ test('steering from the box ends a hold, as sending does, unless it fails or the
     tell(path, true);
     const from = sent.length;
     const done = store.sendMessage(path, 'steered', 'steer', []);
-    if (ending === 'stopped again') stop(path);
-    if (ending === 'failed') await sent[from]!.refuse('no');
-    else await sent[from]!.take('queued', {running: true});
+    if (ending === 'stopped again') {
+      stop(path);
+    }
+    if (ending === 'failed') {
+      await sent[from].refuse('no');
+    } else {
+      await sent[from].take('queued', {running: true});
+    }
     await done;
     assert.equal(held(path), ending !== 'sent', ending);
     tell(path, false);
@@ -609,7 +624,7 @@ test('steering from the box ends a hold, as sending does, unless it fails or the
 test('a message that fails leaves what was written since alone', async () => {
   const path = open();
   const done = store.sendMessage(path, 'first', 'prompt', [file('a')]);
-  await sent[0]!.refuse('offline');
+  await sent[0].refuse('offline');
   await done;
   assert.deepEqual(
     take(path, {text: 'written since', attachments: [file('b')]}),
@@ -626,8 +641,8 @@ test("one that fails after the user has gone elsewhere waits for its own session
   ];
   // The box goes off screen with something in it.
   store.keepUnsent(path, {text: 'unsent', attachments: [file('b')]});
-  await sent[1]!.refuse('offline');
-  await sent[0]!.refuse('offline');
+  await sent[1].refuse('offline');
+  await sent[0].refuse('offline');
   await Promise.all(sends);
   assert.equal(draft(other), undefined);
   assert.deepEqual(take(path, {text: '', attachments: []}), {
@@ -639,7 +654,7 @@ test("one that fails after the user has gone elsewhere waits for its own session
 test('a box that goes off screen just as a message comes back to it keeps both', async () => {
   const path = open();
   const done = store.sendMessage(path, 'first', 'prompt', []);
-  await sent[0]!.refuse('offline');
+  await sent[0].refuse('offline');
   await done;
   store.keepUnsent(path, {text: 'unsent', attachments: [file('b')]});
   assert.deepEqual(draft(path), {
@@ -659,7 +674,7 @@ test('a message of a session deleted while it was on its way is dropped with its
   const done = store.sendMessage(path, 'first', 'prompt', [file('a')]);
   host.deleteSessions = async () => [path];
   await store.deleteSessions([path]);
-  await sent[0]!.refuse('This session is not open.');
+  await sent[0].refuse('This session is not open.');
   await done;
   assert.deepEqual([draft(path), dropped], [undefined, ['a']]);
 });
@@ -695,9 +710,9 @@ test('a status older than the newest is passed over', () => {
   const stale = status(path, true);
   tell(path, false);
   emit({type: 'status', ...stale});
-  assert.equal(store.getState().views[path]!.running, false);
+  assert.equal(store.getState().views[path].running, false);
   assert.equal(
-    store.getState().sessions[0]!.running,
+    store.getState().sessions[0].running,
     false,
     'in the sidebar too',
   );
@@ -712,8 +727,8 @@ test('a view read before a run ended does not bring the run back once the transi
   assert.equal(transitions.length, 1);
   tell(path, false);
   assert.deepEqual(outbox(), ['next']);
-  transitions[0]!();
-  assert.equal(store.getState().views[path]!.running, false);
+  transitions[0]();
+  assert.equal(store.getState().views[path].running, false);
   assert.equal(store.getState().selected.code, path);
 });
 
@@ -735,7 +750,7 @@ test('the same for a session opened beside another, and for one that was not loa
   await store.openInSplit(beside);
   tell(beside, false);
   transitions.shift()!();
-  assert.equal(store.getState().views[beside]!.running, false);
+  assert.equal(store.getState().views[beside].running, false);
   assert.ok(store.getState().split.code?.includes(beside));
 
   const fresh = `/sessions/${++sessions}.jsonl`;
@@ -744,7 +759,9 @@ test('the same for a session opened beside another, and for one that was not loa
     const snapshot = view(path, {running: true});
     onOpen = async () => {
       // The run ends after the host read the view and before the window has it.
-      if (path === late) tell(path, false);
+      if (path === late) {
+        tell(path, false);
+      }
       return snapshot;
     };
     // Its place is on screen and empty, so only the transition puts it there.
@@ -752,14 +769,16 @@ test('the same for a session opened beside another, and for one that was not loa
     await store.openSession(path);
     assert.equal(store.getState().views[path], undefined);
     queue(path, 'next');
-    if (path === fresh) tell(path, false);
+    if (path === fresh) {
+      tell(path, false);
+    }
     assert.deepEqual(
       outbox(),
       [],
       'nothing goes to a session that is not here',
     );
     transitions.shift()!();
-    assert.equal(store.getState().views[path]!.running, false, path);
+    assert.equal(store.getState().views[path].running, false, path);
     assert.deepEqual(outbox(), ['next']);
     sent = [];
   }
@@ -786,15 +805,15 @@ test('what a run wrote while its session was being switched to stays', async () 
       reply: {at: 1},
     } as unknown as SessionView['runs'][number],
   });
-  transitions[0]!();
-  assert.deepEqual(store.getState().views[path]!.runs[0]!.reply, {at: 1});
+  transitions[0]();
+  assert.deepEqual(store.getState().views[path].runs[0].reply, {at: 1});
 });
 
 type Runs = SessionView['runs'];
 const run = (prompt: string) =>
   ({prompt, steps: []}) as unknown as Runs[number];
 const prompts = (path: string) =>
-  store.getState().views[path]!.runs.map(item => item.prompt);
+  store.getState().views[path].runs.map(item => item.prompt);
 
 test('a session reloaded in its place shows what it did before the transition', async () => {
   const path = open();
@@ -817,12 +836,12 @@ test('a session reloaded in its place shows what it did before the transition', 
   const changes = [{path: '/a.ts'}] as unknown as SessionView['changes'];
   emit({type: 'changes', path, rev: ++rev, changes});
   tell(path, false);
-  transitions[0]!();
+  transitions[0]();
   assert.deepEqual(
     [
-      store.getState().views[path]!.running,
+      store.getState().views[path].running,
       prompts(path),
-      store.getState().views[path]!.changes,
+      store.getState().views[path].changes,
     ],
     [false, ['whole'], changes],
   );
@@ -856,7 +875,7 @@ test('a status does not make a view read before it any less new', async () => {
   });
   tell(path, false, {title: 'New'});
   emit({type: 'view', view: snapshot});
-  const shown = store.getState().views[path]!;
+  const shown = store.getState().views[path];
   assert.deepEqual(
     [shown.workMode, shown.runs.length, shown.running, shown.title],
     ['orchestrator', 1, false, 'New'],
@@ -865,7 +884,7 @@ test('a status does not make a view read before it any less new', async () => {
   const stale = status(path, true);
   emit({type: 'view', view: view(path)});
   emit({type: 'status', ...stale});
-  assert.equal(store.getState().views[path]!.running, false);
+  assert.equal(store.getState().views[path].running, false);
 });
 
 test('a reply from before a session was unloaded says nothing about it once it is open again', async () => {
@@ -875,8 +894,8 @@ test('a reply from before a session was unloaded says nothing about it once it i
   const early = status(path, true);
   emit({type: 'unloaded', paths: [path]});
   await store.openSession(path);
-  await sent[0]!.take('started', early);
-  assert.equal(store.getState().views[path]!.running, false);
+  await sent[0].take('started', early);
+  assert.equal(store.getState().views[path].running, false);
 });
 
 test('a session that goes again before it could show is opened once more', async () => {
@@ -892,9 +911,9 @@ test('a session that goes again before it could show is opened once more', async
   emit({type: 'unloaded', paths: [path]});
   onOpen = async () => view(path, {title: 'Again'});
   slowTransitions = false;
-  transitions[0]!();
+  transitions[0]();
   await settle();
-  assert.equal(store.getState().views[path]!.title, 'Again');
+  assert.equal(store.getState().views[path].title, 'Again');
 });
 
 test('the other half of a split that finished while it loaded goes on with its queue', async () => {
@@ -914,7 +933,7 @@ test('the other half of a split that finished while it loaded goes on with its q
   emit({type: 'status', ...status(right, false)});
   assert.deepEqual(outbox(), []);
   await settle();
-  assert.equal(store.getState().views[right]!.running, false);
+  assert.equal(store.getState().views[right].running, false);
   assert.deepEqual(outbox(), ['next']);
 });
 
@@ -922,7 +941,9 @@ test('a session opened again goes on with its queue when free, unless it is held
   for (const hold of [false, true]) {
     const path = open(true);
     queue(path, 'next');
-    if (hold) stop(path);
+    if (hold) {
+      stop(path);
+    }
     emit({type: 'unloaded', paths: [path]});
     tell(path, false);
     assert.deepEqual(outbox(), []);
@@ -952,5 +973,5 @@ test('a deleted session takes its hold along', async () => {
     ],
   });
   emit({type: 'status', ...status(path, true, {rev: 1})});
-  assert.equal(store.getState().sessions[0]!.running, true);
+  assert.equal(store.getState().sessions[0].running, true);
 });

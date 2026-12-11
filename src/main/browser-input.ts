@@ -57,8 +57,9 @@ const NAMED: Record<
   insert: {key: 'Insert', code: 'Insert', keyCode: 45},
 };
 
-for (let n = 1; n <= 12; n++)
+for (let n = 1; n <= 12; n++) {
   NAMED[`f${n}`] = {key: `F${n}`, code: `F${n}`, keyCode: 111 + n};
+}
 
 /** The code and key code of a key that types one character, on a US layout. */
 function characterKey(
@@ -73,8 +74,9 @@ function characterKey(
       keyCode: upper.charCodeAt(0),
     };
   }
-  if (/^[0-9]$/.test(char))
+  if (/^[0-9]$/.test(char)) {
     return {key: char, code: `Digit${char}`, keyCode: char.charCodeAt(0)};
+  }
   const punctuation: Record<string, [string, number]> = {
     '-': ['Minus', 189],
     '=': ['Equal', 187],
@@ -102,10 +104,11 @@ export function parseKey(combo: string): KeyStroke {
   const last = parts.pop() ?? '';
   for (const part of parts) {
     const modifier = MODIFIERS[part.toLowerCase()];
-    if (!modifier)
+    if (!modifier) {
       throw new Error(
         `Unknown modifier "${part}" in "${combo}". Use Control, Alt, Shift or Meta.`,
       );
+    }
     modifiers |= modifier.bit;
   }
   const shift = Boolean(modifiers & 8);
@@ -129,8 +132,9 @@ export function parseKey(combo: string): KeyStroke {
       `Unknown key "${last}". Use a single character or a name such as Enter, Tab, Escape, Backspace, ArrowDown or F5.`,
     );
   }
-  if (modifiers & 6 && !(modifiers & 9) && stroke.code === 'KeyA')
+  if (modifiers & 6 && !(modifiers & 9) && stroke.code === 'KeyA') {
     stroke.commands = ['selectAll'];
+  }
   return stroke;
 }
 
@@ -140,7 +144,7 @@ export function heldModifiers(
 ): {key: string; code: string; keyCode: number; bit: number}[] {
   const order = ['control', 'alt', 'meta', 'shift'];
   return order
-    .map(name => MODIFIERS[name]!)
+    .map(name => MODIFIERS[name])
     .filter(modifier => modifiers & modifier.bit);
 }
 
@@ -167,26 +171,36 @@ export function isLocalUrl(url: string): boolean {
  */
 export function browserUrl(text: string): string {
   const typed = text.trim();
-  if (!typed) throw new Error('Give an address to open.');
-  if (/^about:blank$/i.test(typed)) return 'about:blank';
+  if (!typed) {
+    throw new Error('Give an address to open.');
+  }
+  if (/^about:blank$/i.test(typed)) {
+    return 'about:blank';
+  }
   const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(typed)?.[1]?.toLowerCase();
   // "localhost:5173" parses as a scheme named localhost.
   const portOnly = scheme && /^[a-z0-9.-]+:\d+(\/|$)/i.test(typed);
   if (scheme && !portOnly) {
-    if (scheme !== 'http' && scheme !== 'https')
+    if (scheme !== 'http' && scheme !== 'https') {
       throw new Error(
         `The browser opens http and https pages only, not ${scheme}: addresses.`,
       );
+    }
     return new URL(typed).href;
   }
-  if (/\s/.test(typed)) throw new Error(`"${typed}" isn't an address.`);
+  if (/\s/.test(typed)) {
+    throw new Error(`"${typed}" isn't an address.`);
+  }
   const local =
     /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0|[\w-]+\.localhost)(:\d+)?(\/|$)/i.test(
       typed,
     );
-  if (local) return new URL(`http://${typed}`).href;
-  if (/^[\w-]+(\.[\w-]+)+(:\d+)?(\/|$)/.test(typed))
+  if (local) {
+    return new URL(`http://${typed}`).href;
+  }
+  if (/^[\w-]+(\.[\w-]+)+(:\d+)?(\/|$)/.test(typed)) {
     return new URL(`https://${typed}`).href;
+  }
   throw new Error(
     `"${typed}" isn't an address. Give one such as http://localhost:5173 or https://example.com.`,
   );
@@ -225,20 +239,27 @@ export function opensBrowser(command: string): boolean {
     /\bplaywright(\.cmd)?\s+(open|codegen|cr|ff|wk|show-trace|show-report)\b/i.test(
       text,
     )
-  )
+  ) {
     return true;
+  }
   if (
     /\b(playwright|cypress|vitest|wdio)\b.*\s--(headed|ui|debug)\b/i.test(text)
-  )
+  ) {
     return true;
-  if (/\bcypress\s+open\b/i.test(text)) return true;
-  if (/--remote-debugging-port\b/i.test(text)) return true;
+  }
+  if (/\bcypress\s+open\b/i.test(text)) {
+    return true;
+  }
+  if (/--remote-debugging-port\b/i.test(text)) {
+    return true;
+  }
   if (
     /\bopen\s+-a\s+["']?(google chrome|safari|firefox|microsoft edge|brave browser)/i.test(
       text,
     )
-  )
+  ) {
     return true;
+  }
   for (const segment of text.split(/&&|\|\||[;|\n]/)) {
     // Words as the shell splits them, a quoted path with spaces as one; leading VAR=value settings are passed over.
     const words = (segment.match(/"[^"]*"|'[^']*'|\S+/g) ?? []).filter(
@@ -253,11 +274,19 @@ export function opensBrowser(command: string): boolean {
       )
     ) {
       at++;
-      if (words[at] === '""') at++;
-      if (/^-FilePath$/i.test(words[at] ?? '')) at++;
-      if (/^["']?https?:\/\//i.test(words[at] ?? '')) return true;
+      if (words[at] === '""') {
+        at++;
+      }
+      if (/^-FilePath$/i.test(words[at] ?? '')) {
+        at++;
+      }
+      if (/^["']?https?:\/\//i.test(words[at] ?? '')) {
+        return true;
+      }
     }
-    if (BROWSERS.has(programName(words[at] ?? ''))) return true;
+    if (BROWSERS.has(programName(words[at] ?? ''))) {
+      return true;
+    }
   }
   return false;
 }

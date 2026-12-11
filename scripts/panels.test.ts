@@ -172,13 +172,14 @@ test('closed tabs are remembered once each, the latest last, up to a limit', () 
     ),
     ['/p/a.ts', 'files'],
   );
-  for (let i = 0; i < 20; i++)
+  for (let i = 0; i < 20; i++) {
     closed = withClosed(closed, {
       kind: 'file',
       path: `/p/${i}`,
       name: String(i),
       web: false,
     });
+  }
   assert.equal(closed.length, CLOSED_TABS);
   const last = closed.at(-1);
   assert.equal(last?.kind === 'file' && last.path, '/p/19');
@@ -281,12 +282,13 @@ test("in the terminal, Ctrl keys go to the shell except the app's few that no sh
     ...mods,
   });
   // Windows and Linux: the shell keeps Ctrl+C, K, P, N, T, R, L and plain keys.
-  for (const letter of ['c', 'k', 'p', 'n', 't', 'r', 'l'])
+  for (const letter of ['c', 'k', 'p', 'n', 't', 'r', 'l']) {
     assert.equal(
       terminalAppKey(key(letter, {ctrlKey: true}), false),
       false,
       letter,
     );
+  }
   assert.equal(terminalAppKey(key('a'), false), false);
   // The app keeps switching modes, Settings, leaving the terminal and Ctrl+Shift shortcuts other than copy and paste.
   assert.equal(

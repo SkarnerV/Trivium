@@ -40,11 +40,13 @@ export default function childPermissions(pi: ExtensionAPI) {
     const decision = decide(
       permissionModeFromDisk(file),
       event.toolName,
-      event.input as Record<string, unknown>,
+      event.input,
       ctx.cwd,
       noApprovals(),
     );
-    if (decision.action === 'allow') return undefined;
+    if (decision.action === 'allow') {
+      return undefined;
+    }
     return {
       block: true,
       reason:

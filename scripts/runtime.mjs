@@ -30,8 +30,9 @@ export function brandWindowsExecutable(binary, icon, metadata) {
   const resources = NtExecutableResource.from(executable);
   const images = Data.IconFile.from(icon).icons.map(image => image.data);
   const groups = Resource.IconGroupEntry.fromEntries(resources.entries);
-  if (!groups.length || !images.length)
+  if (!groups.length || !images.length) {
     throw new Error('Missing executable or Trivium icon resources.');
+  }
   for (const group of groups) {
     Resource.IconGroupEntry.replaceIconsForResource(
       resources.entries,
@@ -41,8 +42,9 @@ export function brandWindowsExecutable(binary, icon, metadata) {
     );
   }
   const versions = Resource.VersionInfo.fromEntries(resources.entries);
-  if (!versions.length)
+  if (!versions.length) {
     throw new Error('Missing executable version resources.');
+  }
   for (const version of versions) {
     for (const language of version.getAllLanguagesForStringValues()) {
       version.setStringValues(language, {
@@ -65,7 +67,9 @@ export function brandWindowsExecutable(binary, icon, metadata) {
 export async function prepareRuntime() {
   /** @type {string} */
   const electron = requireCjs('electron');
-  if (process.platform !== 'win32') return electron;
+  if (process.platform !== 'win32') {
+    return electron;
+  }
   const metadata = JSON.parse(
     await readFile(join(root, 'package.json'), 'utf8'),
   );

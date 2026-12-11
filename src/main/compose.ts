@@ -159,7 +159,9 @@ function bounded(text: string): string {
 }
 
 function failureText(result: DockerResult, what: string): string {
-  if (result.timedOut) return `${what} timed out`;
+  if (result.timedOut) {
+    return `${what} timed out`;
+  }
   const text = (result.stderr || result.stdout).trim().split('\n').at(-1);
   return text || `${what} failed`;
 }
@@ -202,7 +204,9 @@ export class InfraManager {
     this.queues.set(project, next);
     void next
       .finally(() => {
-        if (this.queues.get(project) === next) this.queues.delete(project);
+        if (this.queues.get(project) === next) {
+          this.queues.delete(project);
+        }
       })
       .catch(() => {});
     return next;
@@ -239,7 +243,9 @@ export class InfraManager {
 
   private async save(): Promise<void> {
     const records = [...this.live.values()].map(entry => entry.record);
-    if (!records.length && !existsSync(this.file)) return;
+    if (!records.length && !existsSync(this.file)) {
+      return;
+    }
     await mkdir(dirname(this.file), {recursive: true});
     const tmp = `${this.file}.tmp`;
     await writeFile(tmp, JSON.stringify(records, null, 2), {mode: 0o600});
@@ -292,8 +298,9 @@ export class InfraManager {
         15_000,
       ),
     ]);
-    if ([all, running, networks].some(result => result.code !== 0))
+    if ([all, running, networks].some(result => result.code !== 0)) {
       return undefined;
+    }
     const lines = (text: string) =>
       text.split(/\r?\n/).filter(line => line.trim()).length;
     return {
@@ -315,14 +322,17 @@ export class InfraManager {
     } catch {
       return;
     }
-    if (!Array.isArray(records)) return;
-    for (const record of records)
+    if (!Array.isArray(records)) {
+      return;
+    }
+    for (const record of records) {
       this.live.set(record.project, {
         record,
         state: 'unknown',
         output: '',
         logs: '',
       });
+    }
     this.emit();
     await Promise.all(records.map(record => this.reconcile(record.project)));
   }
@@ -331,7 +341,9 @@ export class InfraManager {
   reconcile(project: string): Promise<void> {
     return this.serial(project, async () => {
       const entry = this.live.get(project);
-      if (!entry) return;
+      if (!entry) {
+        return;
+      }
       const engine = await this.engine(entry.record.dockerContext);
       if (!engine) {
         entry.state = 'unknown';
@@ -391,20 +403,23 @@ export class InfraManager {
       if (!context) {
         const shown = await this.run(['context', 'show'], 15_000);
         context = shown.stdout.trim();
-        if (shown.code !== 0 || !context)
+        if (shown.code !== 0 || !context) {
           throw new Error(
             `Docker isn't available: ${failureText(shown, 'docker context show')}`,
           );
+        }
       }
       const engineId = await this.engine(context);
-      if (!engineId)
+      if (!engineId) {
         throw new Error(
           `Docker isn't running, or context ${context} can't be reached.`,
         );
-      if (existing && existing.record.engineId !== engineId)
+      }
+      if (existing && existing.record.engineId !== engineId) {
         throw new Error(
           `Docker context ${context} is now a different engine than the one ${existing.record.label} runs on.`,
         );
+      }
       const record: InfraRecord = existing?.record ?? {
         project: spec.project,
         holders: [],
@@ -416,8 +431,9 @@ export class InfraManager {
         services: spec.services,
         profiles: spec.profiles,
       };
-      if (!record.holders.includes(spec.holder))
+      if (!record.holders.includes(spec.holder)) {
         record.holders.push(spec.holder);
+      }
       const entry: Live = existing ?? {
         record,
         state: 'starting',
@@ -465,7 +481,9 @@ export class InfraManager {
   release(project: string, holder: string): Promise<boolean> {
     return this.serial(project, async () => {
       const entry = this.live.get(project);
-      if (!entry) return false;
+      if (!entry) {
+        return false;
+      }
       entry.record.holders = entry.record.holders.filter(
         path => path !== holder,
       );
@@ -482,26 +500,35 @@ export class InfraManager {
   stop(project: string, timeoutMs = this.downTimeoutMs): Promise<void> {
     return this.serial(project, async () => {
       const entry = this.live.get(project);
-      if (!entry) return;
+      if (!entry) {
+        return;
+      }
       const before = entry.state;
       entry.state = 'stopping';
       this.emit();
       try {
         const engine = await this.engine(entry.record.dockerContext);
-        if (!engine) throw new Error("Docker isn't reachable.");
-        if (engine !== entry.record.engineId)
+        if (!engine) {
+          throw new Error("Docker isn't reachable.");
+        }
+        if (engine !== entry.record.engineId) {
           throw new Error(
             `Docker context ${entry.record.dockerContext} is now a different engine. Nothing was stopped.`,
           );
+        }
         const result = await this.run(downArgs(entry.record), timeoutMs);
-        if (result.code !== 0)
+        if (result.code !== 0) {
           throw new Error(failureText(result, 'docker compose down'));
+        }
         const left = await this.remnants(entry.record);
-        if (!left) throw new Error("Docker didn't say whether it is gone.");
-        if (left.containers || left.networks)
+        if (!left) {
+          throw new Error("Docker didn't say whether it is gone.");
+        }
+        if (left.containers || left.networks) {
           throw new Error(
             'Some of its containers or networks are still there.',
           );
+        }
         this.live.delete(project);
         await this.save();
       } catch (error) {

@@ -52,8 +52,9 @@ export function countReplies(
 ): void {
   let since = Number.NEGATIVE_INFINITY;
   for (const line of text.split('\n')) {
-    if (!line.includes('"usage"') && !line.includes('"parentSession"'))
+    if (!line.includes('"usage"') && !line.includes('"parentSession"')) {
       continue;
+    }
     let entry: {
       type?: unknown;
       timestamp?: unknown;
@@ -66,8 +67,9 @@ export function countReplies(
       continue;
     }
     if (entry.type === 'session') {
-      if (entry.parentSession)
+      if (entry.parentSession) {
         since = Date.parse(String(entry.timestamp)) || since;
+      }
       continue;
     }
     const message = entry.message;
@@ -76,20 +78,25 @@ export function countReplies(
       message?.role !== 'assistant' ||
       typeof message.usage !== 'object' ||
       !message.usage
-    )
+    ) {
       continue;
+    }
     const usage = message.usage as Record<string, unknown>;
     const input = num(usage.input);
     const output = num(usage.output);
     const cacheRead = num(usage.cacheRead);
     const cacheWrite = num(usage.cacheWrite);
     // Aborted and failed replies carry empty usage.
-    if (!input && !output && !cacheRead && !cacheWrite) continue;
+    if (!input && !output && !cacheRead && !cacheWrite) {
+      continue;
+    }
     const time =
       typeof message.timestamp === 'number'
         ? message.timestamp
         : Date.parse(String(entry.timestamp));
-    if (!Number.isFinite(time) || time < since) continue;
+    if (!Number.isFinite(time) || time < since) {
+      continue;
+    }
     const day = dayOf(time);
     const provider = str(message.provider);
     const model = str(message.model);
@@ -157,7 +164,9 @@ async function filesUnder(dir: string): Promise<string[]> {
   const nested = await Promise.all(
     entries.map(entry => {
       const path = join(dir, entry.name);
-      if (entry.isDirectory()) return filesUnder(path);
+      if (entry.isDirectory()) {
+        return filesUnder(path);
+      }
       return Promise.resolve(entry.name.endsWith('.jsonl') ? [path] : []);
     }),
   );
@@ -167,7 +176,9 @@ async function filesUnder(dir: string): Promise<string[]> {
 /** The session's own file and its subagents' files, or none when the session hasn't been saved. */
 async function sessionFiles(path: string): Promise<FileStamp[]> {
   const own = await stamp(path);
-  if (!own) return [];
+  if (!own) {
+    return [];
+  }
   const children = await filesUnder(
     join(dirname(path), basename(path, '.jsonl')),
   );
@@ -194,7 +205,9 @@ async function eachLimited<T>(
 ): Promise<void> {
   let next = 0;
   const worker = async () => {
-    while (next < items.length) await run(items[next++]);
+    while (next < items.length) {
+      await run(items[next++]);
+    }
   };
   await Promise.all(
     Array.from({length: Math.min(limit, items.length)}, worker),
@@ -220,7 +233,9 @@ export class UsageCounter {
     let changed = false;
     await eachLimited(sessions, CONCURRENT, async session => {
       const files = await sessionFiles(session.path);
-      if (!files.length) return;
+      if (!files.length) {
+        return;
+      }
       const signature = files
         .map(file => `${file.path}\t${file.size}\t${file.mtimeMs}`)
         .join('\n');
@@ -232,8 +247,9 @@ export class UsageCounter {
       counted.set(session.path, entry);
     });
     // Deleted sessions drop out of the cache, and so out of the totals.
-    if (changed || [...cache.keys()].some(path => !counted.has(path)))
+    if (changed || [...cache.keys()].some(path => !counted.has(path))) {
       await this.save(counted);
+    }
     this.cache = counted;
     const used: SessionUsage[] = sessions.flatMap(
       ({path, title, app, cwd, chat}) => {
@@ -252,14 +268,17 @@ export class UsageCounter {
   }
 
   private async load(): Promise<Map<string, Counted>> {
-    if (this.cache) return this.cache;
+    if (this.cache) {
+      return this.cache;
+    }
     try {
       const parsed = JSON.parse(await readFile(this.cacheFile, 'utf8')) as {
         version?: number;
         sessions?: Record<string, Counted>;
       };
-      if (parsed.version === CACHE_VERSION && parsed.sessions)
+      if (parsed.version === CACHE_VERSION && parsed.sessions) {
         return (this.cache = new Map(Object.entries(parsed.sessions)));
+      }
     } catch {
       // No cache yet, or a damaged one: everything is counted again.
     }

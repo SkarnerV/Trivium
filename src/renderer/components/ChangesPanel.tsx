@@ -74,9 +74,15 @@ const VIEW_ICONS: Record<PanelView, () => ReactNode> = {
 };
 
 function fileIcon(file: ReaderFile) {
-  if (file.kind === 'web') return <GlobeIcon size={14} />;
-  if (file.kind === 'diagram') return <ChartIcon size={14} />;
-  if (file.kind === 'image') return <ImageIcon size={14} />;
+  if (file.kind === 'web') {
+    return <GlobeIcon size={14} />;
+  }
+  if (file.kind === 'diagram') {
+    return <ChartIcon size={14} />;
+  }
+  if (file.kind === 'image') {
+    return <ImageIcon size={14} />;
+  }
   return <FileIcon size={14} />;
 }
 
@@ -256,7 +262,9 @@ export function ChangesPanel({view}: {view: SessionView}) {
               title={t('More')}
               aria-expanded={Boolean(menu)}
               onClick={event => {
-                if (Date.now() - closed.current < 300) return;
+                if (Date.now() - closed.current < 300) {
+                  return;
+                }
                 const rect = event.currentTarget.getBoundingClientRect();
                 setMenu({x: rect.right, y: rect.bottom + 6});
               }}

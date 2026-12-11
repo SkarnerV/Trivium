@@ -77,21 +77,27 @@ export function CustomProviderDialog({
       api,
       apiKey,
     });
-    if (!baseUrl.trim()) setBaseUrl(apiInfo.baseUrl);
+    if (!baseUrl.trim()) {
+      setBaseUrl(apiInfo.baseUrl);
+    }
     return models;
   };
 
   const save = async () => {
     setError(undefined);
-    if (!providerId) return setError(t('Give the endpoint a name.'));
-    if (!provider && takenIds.includes(providerId))
+    if (!providerId) {
+      return setError(t('Give the endpoint a name.'));
+    }
+    if (!provider && takenIds.includes(providerId)) {
       return setError(
         t('A provider called “{id}” exists already. Choose another ID.', {
           id: providerId,
         }),
       );
-    if (!chosen.length)
+    }
+    if (!chosen.length) {
       return setError(t('Choose at least one model, or add one by its ID.'));
+    }
     setSaving(true);
     try {
       await trivium.saveCustomProvider(
@@ -116,7 +122,9 @@ export function CustomProviderDialog({
   };
 
   const remove = async () => {
-    if (!provider) return;
+    if (!provider) {
+      return;
+    }
     const ok = await askConfirm({
       title: t('Remove {name}?', {name: provider.name}),
       message: t(
@@ -124,7 +132,9 @@ export function CustomProviderDialog({
       ),
       confirmLabel: t('Remove'),
     });
-    if (!ok) return;
+    if (!ok) {
+      return;
+    }
     try {
       await trivium.removeCustomProvider(provider.id);
       onSaved();

@@ -541,7 +541,11 @@ export const ToTopIcon = (p: IconProps) => (
 );
 
 export function AppIcon({app, size = 14}: {app: AppId; size?: number}) {
-  if (app === 'research') return <SearchIcon size={size} width={2.4} />;
-  if (app === 'write') return <PenIcon size={size} />;
+  if (app === 'research') {
+    return <SearchIcon size={size} width={2.4} />;
+  }
+  if (app === 'write') {
+    return <PenIcon size={size} />;
+  }
   return <CodeIcon size={size} />;
 }

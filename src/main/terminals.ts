@@ -33,7 +33,9 @@ function onPath(
 ): string | undefined {
   const dirs = env.PATH ?? env.Path ?? '';
   for (const dir of dirs.split(path.delimiter)) {
-    if (dir && exists(path.join(dir, name))) return path.join(dir, name);
+    if (dir && exists(path.join(dir, name))) {
+      return path.join(dir, name);
+    }
   }
   return undefined;
 }
@@ -50,7 +52,9 @@ export function terminalShell(
 ): TerminalShell {
   if (platform === 'win32') {
     const pwsh = onPath('pwsh.exe', env, exists, win32);
-    if (pwsh) return {file: pwsh, args: ['-NoLogo'], name: 'pwsh'};
+    if (pwsh) {
+      return {file: pwsh, args: ['-NoLogo'], name: 'pwsh'};
+    }
     const root = env.SystemRoot ?? env.windir ?? 'C:\\Windows';
     const powershell = win32.join(
       root,
@@ -78,8 +82,9 @@ export function terminalEnv(env: NodeJS.ProcessEnv): Record<string, string> {
       value === undefined ||
       key === 'ELECTRON_RUN_AS_NODE' ||
       key === 'ELECTRON_NO_ATTACH_CONSOLE'
-    )
+    ) {
       continue;
+    }
     out[key] = value;
   }
   return {
@@ -150,7 +155,9 @@ const require = createRequire(import.meta.url);
  * VS Code and others hit the same; making it runnable once is enough.
  */
 function ensureSpawnHelper(): void {
-  if (process.platform !== 'darwin') return;
+  if (process.platform !== 'darwin') {
+    return;
+  }
   try {
     const root = dirname(dirname(require.resolve('node-pty')));
     for (const dir of [
@@ -158,7 +165,9 @@ function ensureSpawnHelper(): void {
       join(root, 'prebuilds', `darwin-${process.arch}`),
     ]) {
       const helper = join(dir, 'spawn-helper');
-      if (!existsSync(helper)) continue;
+      if (!existsSync(helper)) {
+        continue;
+      }
       try {
         accessSync(helper, fsConstants.X_OK);
       } catch {
@@ -209,10 +218,14 @@ export class TerminalManager {
       this.resize(session, cols, rows);
       return this.snapshot(current);
     }
-    if (current) this.kill(session);
+    if (current) {
+      this.kill(session);
+    }
     let dir = cwd;
     try {
-      if (!statSync(cwd).isDirectory()) dir = dirname(cwd);
+      if (!statSync(cwd).isDirectory()) {
+        dir = dirname(cwd);
+      }
     } catch {
       throw new Error(`The folder ${cwd} doesn't exist.`);
     }
@@ -238,14 +251,20 @@ export class TerminalManager {
     };
     this.terminals.set(session, terminal);
     pty.onData(data => {
-      if (this.terminals.get(session) !== terminal) return;
-      if (!terminal.pending) terminal.pendingAt = terminal.buffer.end;
+      if (this.terminals.get(session) !== terminal) {
+        return;
+      }
+      if (!terminal.pending) {
+        terminal.pendingAt = terminal.buffer.end;
+      }
       terminal.buffer.append(data);
       terminal.pending += data;
       terminal.timer ??= setTimeout(() => this.flush(terminal), FLUSH_MS);
     });
     pty.onExit(({exitCode}) => {
-      if (this.terminals.get(session) !== terminal) return;
+      if (this.terminals.get(session) !== terminal) {
+        return;
+      }
       this.flush(terminal);
       terminal.exit = exitCode;
       this.options.send({
@@ -270,9 +289,13 @@ export class TerminalManager {
   }
 
   private flush(terminal: Terminal): void {
-    if (terminal.timer) clearTimeout(terminal.timer);
+    if (terminal.timer) {
+      clearTimeout(terminal.timer);
+    }
     terminal.timer = undefined;
-    if (!terminal.pending) return;
+    if (!terminal.pending) {
+      return;
+    }
     const data = terminal.pending;
     terminal.pending = '';
     this.options.send({
@@ -287,16 +310,21 @@ export class TerminalManager {
   /** Types into the session's terminal. */
   write(session: string, data: string): void {
     const terminal = this.terminals.get(session);
-    if (terminal && terminal.exit === undefined && typeof data === 'string')
+    if (terminal && terminal.exit === undefined && typeof data === 'string') {
       terminal.pty.write(data);
+    }
   }
 
   resize(session: string, cols: number, rows: number): void {
     const terminal = this.terminals.get(session);
-    if (!terminal || terminal.exit !== undefined) return;
+    if (!terminal || terminal.exit !== undefined) {
+      return;
+    }
     const c = clamp(cols, 2, 1000, terminal.pty.cols);
     const r = clamp(rows, 1, 1000, terminal.pty.rows);
-    if (c === terminal.pty.cols && r === terminal.pty.rows) return;
+    if (c === terminal.pty.cols && r === terminal.pty.rows) {
+      return;
+    }
     try {
       terminal.pty.resize(c, r);
     } catch {
@@ -307,9 +335,13 @@ export class TerminalManager {
   /** Ends the session's terminal and whatever runs in it, as closing its tab does. */
   kill(session: string): void {
     const terminal = this.terminals.get(session);
-    if (!terminal) return;
+    if (!terminal) {
+      return;
+    }
     this.terminals.delete(session);
-    if (terminal.timer) clearTimeout(terminal.timer);
+    if (terminal.timer) {
+      clearTimeout(terminal.timer);
+    }
     if (terminal.exit === undefined) {
       try {
         terminal.pty.kill();
@@ -320,7 +352,9 @@ export class TerminalManager {
   }
 
   dispose(): void {
-    for (const session of [...this.terminals.keys()]) this.kill(session);
+    for (const session of [...this.terminals.keys()]) {
+      this.kill(session);
+    }
   }
 }
 

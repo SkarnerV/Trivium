@@ -87,7 +87,9 @@ export function ConnectorDialog({
   };
 
   const remove = async () => {
-    if (!server) return;
+    if (!server) {
+      return;
+    }
     const ok = await askConfirm({
       title: t('Remove {name}?', {name: server.name}),
       message: t(
@@ -95,7 +97,9 @@ export function ConnectorDialog({
       ),
       confirmLabel: t('Remove'),
     });
-    if (!ok) return;
+    if (!ok) {
+      return;
+    }
     try {
       onSaved(await trivium.removeConnector(server.name), []);
       onClose();
@@ -111,8 +115,12 @@ export function ConnectorDialog({
         event.target === event.currentTarget && !saving && onClose()
       }
       onKeyDown={event => {
-        if (event.key === 'Escape' && !saving) onClose();
-        if (event.key === 'Enter' && commandKey(event) && !saving) void save();
+        if (event.key === 'Escape' && !saving) {
+          onClose();
+        }
+        if (event.key === 'Enter' && commandKey(event) && !saving) {
+          void save();
+        }
       }}
     >
       <div

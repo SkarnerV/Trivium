@@ -80,8 +80,9 @@ export function PanelTabs({
   // The dragged tab follows the pointer from wherever the new order puts it.
   useLayoutEffect(() => {
     const d = drag.current;
-    if (d?.moved)
+    if (d?.moved) {
       d.el.style.transform = `translateX(${d.left - d.el.offsetLeft}px)`;
+    }
   }, [order]);
 
   const close = (keys: string[]) => closePanelTabs(path, keys);
@@ -92,9 +93,12 @@ export function PanelTabs({
     if (
       event.button !== 0 ||
       (event.target as Element).closest('.panel-tab-close')
-    )
+    ) {
       return;
-    if (!tab.current) tab.select();
+    }
+    if (!tab.current) {
+      tab.select();
+    }
     const el = event.currentTarget;
     drag.current = {
       key: tab.key,
@@ -113,8 +117,9 @@ export function PanelTabs({
       !d ||
       !box ||
       (!d.moved && Math.abs(event.clientX - d.startX) < DRAG_START)
-    )
+    ) {
       return;
+    }
     if (!d.moved) {
       d.moved = true;
       setDragging(d.key);
@@ -137,12 +142,16 @@ export function PanelTabs({
     ).length;
     const keys = els.map(el => el.dataset.key!);
     const next = moveTab(keys, d.key, index);
-    if (next.join('\n') !== keys.join('\n')) setPanelOrder(path, next);
+    if (next.join('\n') !== keys.join('\n')) {
+      setPanelOrder(path, next);
+    }
   };
   const onPointerUp = () => {
     const d = drag.current;
     drag.current = undefined;
-    if (!d?.moved) return;
+    if (!d?.moved) {
+      return;
+    }
     d.el.style.transform = '';
     setDragging(undefined);
   };
@@ -154,26 +163,36 @@ export function PanelTabs({
       ),
     ];
     const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    if (at < 0) return;
+    if (at < 0) {
+      return;
+    }
     const go = (index: number) => {
       const next = (index + tabs.length) % tabs.length;
-      tabs[next]!.select();
+      tabs[next].select();
       buttons[next]?.focus();
     };
-    if (event.key === 'ArrowRight') go(at + 1);
-    else if (event.key === 'ArrowLeft') go(at - 1);
-    else if (event.key === 'Home') go(0);
-    else if (event.key === 'End') go(tabs.length - 1);
-    else if (event.key === 'Delete' && tabs[at]?.closable)
-      close([tabs[at]!.key]);
-    else return;
+    if (event.key === 'ArrowRight') {
+      go(at + 1);
+    } else if (event.key === 'ArrowLeft') {
+      go(at - 1);
+    } else if (event.key === 'Home') {
+      go(0);
+    } else if (event.key === 'End') {
+      go(tabs.length - 1);
+    } else if (event.key === 'Delete' && tabs[at]?.closable) {
+      close([tabs[at].key]);
+    } else {
+      return;
+    }
     event.preventDefault();
   };
 
   const tabMenu = (key: string): MenuEntry[] => {
     const at = tabs.findIndex(tab => tab.key === key);
     const tab = tabs[at];
-    if (!tab) return [];
+    if (!tab) {
+      return [];
+    }
     const others = closable(tabs.filter(other => other.key !== key));
     const right = closable(tabs.slice(at + 1));
     const entries: MenuEntry[] = [
@@ -218,9 +237,13 @@ export function PanelTabs({
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
             onAuxClick={event => {
-              if (event.button !== 1) return;
+              if (event.button !== 1) {
+                return;
+              }
               event.preventDefault();
-              if (tab.closable) close([tab.key]);
+              if (tab.closable) {
+                close([tab.key]);
+              }
             }}
             onContextMenu={event => {
               event.preventDefault();
@@ -279,8 +302,12 @@ export function PanelTabs({
                 : Boolean(menu && !menu.key)
             }
             onClick={event => {
-              if (typeof newTab === 'function') return newTab();
-              if (Date.now() - shut.current < 300) return;
+              if (typeof newTab === 'function') {
+                return newTab();
+              }
+              if (Date.now() - shut.current < 300) {
+                return;
+              }
               const rect = event.currentTarget.getBoundingClientRect();
               setMenu({x: rect.left, y: rect.bottom + 6});
             }}

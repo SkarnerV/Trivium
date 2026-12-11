@@ -15,8 +15,12 @@ function readAsBase64(file: File): Promise<string> {
 }
 
 function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+  if (bytes < 1024 * 1024) {
+    return `${Math.round(bytes / 1024)} KB`;
+  }
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
@@ -36,9 +40,11 @@ export function useAttachments(onLeave?: (items: AttachmentInfo[]) => void) {
 
   useEffect(
     () => () => {
-      if (leave.current) leave.current(current.current);
-      else if (current.current.length)
+      if (leave.current) {
+        leave.current(current.current);
+      } else if (current.current.length) {
         void trivium.dropAttachments(current.current.map(item => item.id));
+      }
     },
     [],
   );
@@ -47,15 +53,20 @@ export function useAttachments(onLeave?: (items: AttachmentInfo[]) => void) {
     setPending(n => n + 1);
     const added = await attempt(load);
     setPending(n => n - 1);
-    if (added?.length) setItems(list => [...list, ...added]);
+    if (added?.length) {
+      setItems(list => [...list, ...added]);
+    }
   };
 
   const addFiles = (files: File[]) => {
     const paths = files.map(file => trivium.pathForFile(file)).filter(Boolean);
-    if (paths.length) void add(() => trivium.attachPaths(paths));
+    if (paths.length) {
+      void add(() => trivium.attachPaths(paths));
+    }
     for (const file of files) {
-      if (trivium.pathForFile(file) || !file.type.startsWith('image/'))
+      if (trivium.pathForFile(file) || !file.type.startsWith('image/')) {
         continue;
+      }
       const name =
         file.name || `Pasted image.${file.type.split('/')[1] ?? 'png'}`;
       void add(async () => [
@@ -81,8 +92,9 @@ export function useAttachments(onLeave?: (items: AttachmentInfo[]) => void) {
     const dropped = current.current.filter(
       item => !list.some(next => next.id === item.id),
     );
-    if (dropped.length)
+    if (dropped.length) {
       void trivium.dropAttachments(dropped.map(item => item.id));
+    }
     setItems(list);
   };
 
@@ -109,7 +121,9 @@ export function AttachmentChips({
   warning?: string;
   onRemove: (id: string) => void;
 }) {
-  if (!items.length && !pending) return null;
+  if (!items.length && !pending) {
+    return null;
+  }
   return (
     <div className="attach-row">
       {items.map(item => (

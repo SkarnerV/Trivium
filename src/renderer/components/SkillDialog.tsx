@@ -54,14 +54,18 @@ export function SkillDialog({
           // Focus puts the caret at the end; the frontmatter at the top is what the user looks at first.
           editor.current?.focus();
           editor.current?.setSelectionRange(0, 0);
-          if (editor.current) editor.current.scrollTop = 0;
+          if (editor.current) {
+            editor.current.scrollTop = 0;
+          }
         });
       })
       .catch((thrown: unknown) => setError(errorText(thrown)));
   }, [app, skill]);
 
   const save = async () => {
-    if (saving || (skill && text === undefined)) return;
+    if (saving || (skill && text === undefined)) {
+      return;
+    }
     setError(undefined);
     setSaving(true);
     try {
@@ -82,7 +86,9 @@ export function SkillDialog({
   };
 
   const remove = async () => {
-    if (!skill) return;
+    if (!skill) {
+      return;
+    }
     const ok = await askConfirm({
       title: t('Delete {name}?', {name: skill.name}),
       message: t(
@@ -90,7 +96,9 @@ export function SkillDialog({
       ),
       confirmLabel: t('Delete'),
     });
-    if (!ok) return;
+    if (!ok) {
+      return;
+    }
     try {
       onSaved(await trivium.deleteSkill(app, skill.path));
       notify(t('Deleted {name}', {name: skill.name}), 'info');
@@ -108,8 +116,12 @@ export function SkillDialog({
         event.target === event.currentTarget && !saving && onClose()
       }
       onKeyDown={event => {
-        if (event.key === 'Escape' && !saving) onClose();
-        if (event.key === 'Enter' && commandKey(event)) void save();
+        if (event.key === 'Escape' && !saving) {
+          onClose();
+        }
+        if (event.key === 'Enter' && commandKey(event)) {
+          void save();
+        }
       }}
     >
       <div

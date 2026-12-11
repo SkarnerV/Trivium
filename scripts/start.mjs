@@ -19,6 +19,8 @@ child.on('exit', code => {
 });
 for (const signal of /** @type {const} */ (['SIGINT', 'SIGTERM'])) {
   process.on(signal, () => {
-    if (child.exitCode === null) child.kill(signal);
+    if (child.exitCode === null) {
+      child.kill(signal);
+    }
   });
 }

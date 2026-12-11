@@ -24,13 +24,21 @@ export function resolveLocale(
   language: Language | undefined,
   preferred: readonly string[],
 ): Locale {
-  if (language && language !== 'system') return language;
+  if (language && language !== 'system') {
+    return language;
+  }
   for (const tag of preferred) {
     const lower = tag.toLowerCase();
-    if (lower.startsWith('en')) return 'en';
+    if (lower.startsWith('en')) {
+      return 'en';
+    }
     // Traditional Chinese readers get Simplified, which is closer for them than English.
-    if (lower.startsWith('zh')) return 'zh-CN';
-    if (lower.startsWith('ja')) return 'ja';
+    if (lower.startsWith('zh')) {
+      return 'zh-CN';
+    }
+    if (lower.startsWith('ja')) {
+      return 'ja';
+    }
   }
   return 'en';
 }
@@ -59,7 +67,9 @@ export function t(
   vars?: Record<string, string | number>,
 ): string {
   const translated = current === 'en' ? text : (TABLES[current][text] ?? text);
-  if (!vars) return translated;
+  if (!vars) {
+    return translated;
+  }
   return translated.replace(/\{(\w+)\}/g, (match, name: string) =>
     name in vars ? String(vars[name]) : match,
   );

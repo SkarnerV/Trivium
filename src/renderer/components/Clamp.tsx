@@ -20,7 +20,9 @@ export function Clamp({
   const body = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const element = body.current;
-    if (!element || open) return;
+    if (!element || open) {
+      return;
+    }
     const measure = () =>
       setOverflows(element.scrollHeight > element.clientHeight + 1);
     measure();

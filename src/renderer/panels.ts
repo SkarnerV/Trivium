@@ -10,12 +10,15 @@ export function panelFor(
   app: AppId,
   view: SessionView,
 ): 'changes' | 'note' | 'document' | undefined {
-  if (app === 'code') return view.changes.length ? 'changes' : undefined;
+  if (app === 'code') {
+    return view.changes.length ? 'changes' : undefined;
+  }
   const live = liveChanges(view);
-  if (app === 'research')
+  if (app === 'research') {
     return live.some(change => /\.(md|markdown|mdx|txt)$/i.test(change.path))
       ? 'note'
       : undefined;
+  }
   return live.length ? 'document' : undefined;
 }
 
@@ -59,8 +62,9 @@ export function panelViews(
   view: Pick<SessionView, 'app' | 'changes'>,
   open: PanelView[] | undefined,
 ): PanelView[] {
-  if (view.app === 'write')
+  if (view.app === 'write') {
     return liveChanges(view).length ? ['preview', 'review'] : ['preview'];
+  }
   return open?.length ? open : ['git', 'files'];
 }
 
@@ -98,10 +102,14 @@ export function browserTabKey(id: string): string {
 
 /** A page's name on its tab: its title, else its host, else "New page". */
 export function pageName(page: {title: string; url: string}): string {
-  if (page.title.trim()) return page.title.trim();
+  if (page.title.trim()) {
+    return page.title.trim();
+  }
   try {
     const url = new URL(page.url);
-    if (url.protocol === 'http:' || url.protocol === 'https:') return url.host;
+    if (url.protocol === 'http:' || url.protocol === 'https:') {
+      return url.host;
+    }
   } catch {
     // Not an address yet.
   }
@@ -129,16 +137,20 @@ export function matchFiles(
   limit = 8,
 ): FileMatch[] {
   const text = query.trim().toLowerCase();
-  if (!text) return [];
+  if (!text) {
+    return [];
+  }
   const found: (FileMatch & {rank: number})[] = [];
   for (const rel of files) {
     const at = rel
       .slice(rel.lastIndexOf('/') + 1)
       .toLowerCase()
       .indexOf(text);
-    if (at >= 0) found.push({rel, at, rank: at === 0 ? 0 : 1});
-    else if (rel.toLowerCase().includes(text))
+    if (at >= 0) {
+      found.push({rel, at, rank: at === 0 ? 0 : 1});
+    } else if (rel.toLowerCase().includes(text)) {
       found.push({rel, at: -1, rank: 2});
+    }
   }
   found.sort(
     (a, b) =>
@@ -155,7 +167,9 @@ export function matchFiles(
  */
 export function localAddress(text: string): string | undefined {
   const typed = text.trim();
-  if (!typed || /\s/.test(typed)) return undefined;
+  if (!typed || /\s/.test(typed)) {
+    return undefined;
+  }
   const scheme = /^https?:\/\//i.test(typed);
   let url: URL;
   try {
@@ -171,8 +185,9 @@ export function localAddress(text: string): string | undefined {
     host === '[::1]' ||
     host === '0.0.0.0';
   // Without a scheme, a local name needs its port, or to be localhost itself, so a file such as "app.localhost.ts" isn't taken for one.
-  if (!local || (!scheme && !url.port && !/^localhost(\/|$)/i.test(typed)))
+  if (!local || (!scheme && !url.port && !/^localhost(\/|$)/i.test(typed))) {
     return undefined;
+  }
   return url.href;
 }
 
@@ -192,7 +207,9 @@ export function orderTabs<T extends {key: string}>(
   tabs: T[],
   order: string[] | undefined,
 ): T[] {
-  if (!order?.length) return tabs;
+  if (!order?.length) {
+    return tabs;
+  }
   const rank = new Map(order.map((key, index) => [key, index]));
   const known = tabs
     .filter(tab => rank.has(tab.key))
@@ -203,7 +220,9 @@ export function orderTabs<T extends {key: string}>(
 /** The keys with one moved to a new index, as a drag leaves them. */
 export function moveTab(keys: string[], key: string, to: number): string[] {
   const rest = keys.filter(other => other !== key);
-  if (rest.length === keys.length) return keys;
+  if (rest.length === keys.length) {
+    return keys;
+  }
   const at = Math.max(0, Math.min(to, rest.length));
   return [...rest.slice(0, at), key, ...rest.slice(at)];
 }
@@ -254,7 +273,9 @@ export function workingDocument(
   const edited = steps.findLast(
     step => step.tool === 'edit' || step.tool === 'write',
   );
-  if (edited || !noneOpen) return edited?.target;
+  if (edited || !noneOpen) {
+    return edited?.target;
+  }
   return steps.findLast(
     step =>
       step.tool === 'read' && /\.(md|markdown|mdx|txt)$/i.test(step.target),
@@ -283,10 +304,17 @@ export function terminalAppKey(
     !event.altKey &&
     !event.metaKey &&
     !event.shiftKey
-  )
+  ) {
     return true;
-  if (mac) return event.metaKey;
-  if (!event.ctrlKey || event.altKey || event.metaKey) return false;
-  if (event.key === ',' || /^[1-3]$/.test(event.key)) return true;
+  }
+  if (mac) {
+    return event.metaKey;
+  }
+  if (!event.ctrlKey || event.altKey || event.metaKey) {
+    return false;
+  }
+  if (event.key === ',' || /^[1-3]$/.test(event.key)) {
+    return true;
+  }
   return event.shiftKey && !/^[cv]$/i.test(event.key);
 }

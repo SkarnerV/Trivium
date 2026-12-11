@@ -109,21 +109,29 @@ export function onlyReads(command: string): boolean {
   const plain = command
     .replace(/\d?>&\d/g, '')
     .replace(/\d?>\s*\/dev\/null/g, '');
-  if (/[>`]|\$\(|<</.test(plain)) return false;
+  if (/[>`]|\$\(|<</.test(plain)) {
+    return false;
+  }
   return plain
     .split(/&&|\|\||[;|\n]/)
     .map(part => part.trim().split(/\s+/))
     .every(([word = '', sub, ...rest]) => {
-      if (!word) return true;
-      if (word === 'git') return GIT_READERS.has(sub ?? '');
-      if (word === 'find')
+      if (!word) {
+        return true;
+      }
+      if (word === 'git') {
+        return GIT_READERS.has(sub ?? '');
+      }
+      if (word === 'find') {
         return ![sub, ...rest].some(arg =>
           /^-(exec|execdir|ok|okdir|delete|fprint)/.test(arg ?? ''),
         );
-      if (word === 'sort')
+      }
+      if (word === 'sort') {
         return ![sub, ...rest].some(
           arg => arg === '-o' || arg?.startsWith('--output'),
         );
+      }
       return READERS.has(word);
     });
 }
@@ -209,8 +217,9 @@ function asksAbout(
   command: string,
   approved: Approvals,
 ): boolean {
-  if (mode === 'bypass' || approved.commands.has(commandPrefix(command)))
+  if (mode === 'bypass' || approved.commands.has(commandPrefix(command))) {
     return false;
+  }
   return mode === 'auto' ? isRisky(command) : !onlyReads(command);
 }
 
@@ -226,11 +235,15 @@ function decideSubagent(
   settled: boolean,
 ): Decision {
   const {commands, unknown} = embeddedCommands(input, cwd, settled);
-  if (commands.some(namesEnvFile)) return {action: 'deny', reason: ENV_REASON};
+  if (commands.some(namesEnvFile)) {
+    return {action: 'deny', reason: ENV_REASON};
+  }
   if (commands.some(command => changesTriviumSettings(command))) {
     return {action: 'deny', reason: SETTINGS_REASON};
   }
-  if (mode === 'bypass') return {action: 'allow'};
+  if (mode === 'bypass') {
+    return {action: 'allow'};
+  }
   const asking = [...new Set(commands)].filter(command =>
     asksAbout(mode, command, approved),
   );
@@ -250,7 +263,9 @@ function decideSubagent(
           ),
     };
   }
-  if (!asking.length) return {action: 'allow'};
+  if (!asking.length) {
+    return {action: 'allow'};
+  }
   return {
     action: 'ask',
     title: t('Run this command when the subagent finishes?\n\n{command}', {
@@ -271,12 +286,17 @@ function decideLaunch(
   input: Record<string, unknown>,
   approved: Approvals,
 ): Decision {
-  if (input.action !== 'start' && input.action !== 'restart')
+  if (input.action !== 'start' && input.action !== 'restart') {
     return {action: 'allow'};
-  if (mode === 'auto' || mode === 'bypass') return {action: 'allow'};
+  }
+  if (mode === 'auto' || mode === 'bypass') {
+    return {action: 'allow'};
+  }
   const name = typeof input.task === 'string' ? input.task.trim() : '';
   const prefix = `launch ${name}`;
-  if (approved.commands.has(prefix)) return {action: 'allow'};
+  if (approved.commands.has(prefix)) {
+    return {action: 'allow'};
+  }
   return {
     action: 'ask',
     title: t(
@@ -297,10 +317,14 @@ function decideBrowser(
   input: Record<string, unknown>,
   approved: Approvals,
 ): Decision {
-  if (mode === 'auto' || mode === 'bypass') return {action: 'allow'};
+  if (mode === 'auto' || mode === 'bypass') {
+    return {action: 'allow'};
+  }
   if (input.action === 'evaluate') {
     const prefix = 'browser evaluate';
-    if (approved.commands.has(prefix)) return {action: 'allow'};
+    if (approved.commands.has(prefix)) {
+      return {action: 'allow'};
+    }
     const expression =
       typeof input.expression === 'string' ? input.expression : '';
     return {
@@ -328,8 +352,9 @@ function decideBrowser(
   if (
     (input.action !== 'open' && input.action !== 'navigate') ||
     typeof input.url !== 'string'
-  )
+  ) {
     return {action: 'allow'};
+  }
   let url: string;
   try {
     url = browserUrl(input.url);
@@ -337,9 +362,13 @@ function decideBrowser(
     // The tool says what's wrong with it.
     return {action: 'allow'};
   }
-  if (url === 'about:blank' || isLocalUrl(url)) return {action: 'allow'};
+  if (url === 'about:blank' || isLocalUrl(url)) {
+    return {action: 'allow'};
+  }
   const prefix = `browser ${new URL(url).host}`;
-  if (approved.commands.has(prefix)) return {action: 'allow'};
+  if (approved.commands.has(prefix)) {
+    return {action: 'allow'};
+  }
   return {
     action: 'ask',
     title: t('Open this page in the browser?\n\n{url}', {url}),
@@ -362,7 +391,9 @@ export function decide(
   const allow = {action: 'allow'} as const;
   if (SHELL_TOOLS.has(toolName)) {
     const command = typeof input.command === 'string' ? input.command : '';
-    if (namesEnvFile(command)) return {action: 'deny', reason: ENV_REASON};
+    if (namesEnvFile(command)) {
+      return {action: 'deny', reason: ENV_REASON};
+    }
     if (changesTriviumSettings(command)) {
       return {action: 'deny', reason: SETTINGS_REASON};
     }
@@ -381,20 +412,31 @@ export function decide(
         remember: {kind: 'command', prefix: commandPrefix(command)},
       };
     }
-    if (!asksAbout(mode, command, approved)) return allow;
+    if (!asksAbout(mode, command, approved)) {
+      return allow;
+    }
     return {
       action: 'ask',
       title: t('Run this command?\n\n{command}', {command}),
       remember: {kind: 'command', prefix: commandPrefix(command)},
     };
   }
-  if (toolName === 'subagent')
+  if (toolName === 'subagent') {
     return decideSubagent(mode, input, cwd, approved, settled);
-  if (toolName === 'launch') return decideLaunch(mode, input, approved);
-  if (toolName === 'browser') return decideBrowser(mode, input, approved);
-  if (!FILE_TOOLS.has(toolName)) return allow;
+  }
+  if (toolName === 'launch') {
+    return decideLaunch(mode, input, approved);
+  }
+  if (toolName === 'browser') {
+    return decideBrowser(mode, input, approved);
+  }
+  if (!FILE_TOOLS.has(toolName)) {
+    return allow;
+  }
   const path = targetPath(input, cwd);
-  if (isEnvFile(path)) return {action: 'deny', reason: ENV_REASON};
+  if (isEnvFile(path)) {
+    return {action: 'deny', reason: ENV_REASON};
+  }
   const writes = WRITE_TOOLS.has(toolName);
   if (writes && isTriviumSettings(path)) {
     return {action: 'deny', reason: SETTINGS_REASON};
@@ -406,8 +448,9 @@ export function decide(
     if (
       (mode === 'auto' && !writes) ||
       [...approved.outside].some(dir => isInside(dir, path))
-    )
+    ) {
       return allow;
+    }
     const dir = writes || toolName === 'read' ? dirname(path) : path;
     return {
       action: 'ask',
@@ -417,8 +460,9 @@ export function decide(
       remember: {kind: 'outside', dir},
     };
   }
-  if (!writes || mode === 'edits' || mode === 'auto' || approved.edits)
+  if (!writes || mode === 'edits' || mode === 'auto' || approved.edits) {
     return allow;
+  }
   return {
     action: 'ask',
     title: t('Edit this file?\n\n{path}', {path: relative(cwd, path)}),
@@ -427,10 +471,12 @@ export function decide(
 }
 
 function rememberLabel(remember: Remembered): string {
-  if (remember.kind === 'command')
+  if (remember.kind === 'command') {
     return t('Allow `{prefix}` for this session', {prefix: remember.prefix});
-  if (remember.kind === 'edits')
+  }
+  if (remember.kind === 'edits') {
     return t('Allow edits in the project for this session');
+  }
   return t('Allow {dir} for this session', {dir: remember.dir});
 }
 
@@ -438,13 +484,16 @@ function rememberLabel(remember: Remembered): string {
 function onlyCall(ctx: ExtensionContext, toolCallId: string): boolean {
   const branch = ctx.sessionManager?.getBranch() ?? [];
   for (let index = branch.length - 1; index >= 0; index--) {
-    const entry = branch[index]!;
-    if (entry.type !== 'message' || entry.message.role !== 'assistant')
+    const entry = branch[index];
+    if (entry.type !== 'message' || entry.message.role !== 'assistant') {
       continue;
+    }
     const calls = entry.message.content.filter(
       part => part.type === 'toolCall',
     );
-    if (calls.some(call => call.id === toolCallId)) return calls.length === 1;
+    if (calls.some(call => call.id === toolCallId)) {
+      return calls.length === 1;
+    }
   }
   return true;
 }
@@ -464,20 +513,24 @@ export function permissionGate(mode: () => PermissionModeId) {
         const decision = decide(
           mode(),
           event.toolName,
-          event.input as Record<string, unknown>,
+          event.input,
           ctx.cwd,
           approved,
           settled,
         );
-        if (decision.action === 'allow') return undefined;
-        if (decision.action === 'deny')
+        if (decision.action === 'allow') {
+          return undefined;
+        }
+        if (decision.action === 'deny') {
           return {block: true, reason: decision.reason};
-        if (!ctx.hasUI)
+        }
+        if (!ctx.hasUI) {
           return {
             block: true,
             reason:
               "Blocked: this needs the user's approval, and no one can answer here.",
           };
+        }
         const yes = t('Allow');
         const always = decision.remember && rememberLabel(decision.remember);
         const no = t('Deny');
@@ -488,13 +541,18 @@ export function permissionGate(mode: () => PermissionModeId) {
           no,
           noWithNote,
         ]);
-        if (answer === yes) return undefined;
+        if (answer === yes) {
+          return undefined;
+        }
         if (decision.remember && answer === always) {
           const {remember} = decision;
-          if (remember.kind === 'command')
+          if (remember.kind === 'command') {
             approved.commands.add(remember.prefix);
-          else if (remember.kind === 'edits') approved.edits = true;
-          else approved.outside.add(remember.dir);
+          } else if (remember.kind === 'edits') {
+            approved.edits = true;
+          } else {
+            approved.outside.add(remember.dir);
+          }
           return undefined;
         }
         const note =

@@ -32,13 +32,17 @@ export function LoginDialog() {
   }, [done]);
 
   const answer = (text: string | undefined) => {
-    if (!prompt) return;
+    if (!prompt) {
+      return;
+    }
     answered.current.add(prompt.id);
     setValue('');
     void attempt(() => trivium.answerLogin(prompt.id, text));
   };
   const close = () => {
-    if (prompt) answer(undefined);
+    if (prompt) {
+      answer(undefined);
+    }
     setState({login: undefined});
   };
 

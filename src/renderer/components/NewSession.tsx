@@ -34,7 +34,9 @@ export function suggestBranch(message: string, now = new Date()): string {
     .join('-')
     .slice(0, 40)
     .replace(/-+$/, '');
-  if (words) return `trivium/${words}`;
+  if (words) {
+    return `trivium/${words}`;
+  }
   const pad = (n: number) => String(n).padStart(2, '0');
   return `trivium/session-${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
 }
@@ -48,7 +50,9 @@ function projectMeta(
   const own = sessions.filter(
     s => s.app === app && s.cwd === cwd && !s.chat && !s.archived,
   );
-  if (!own.length) return undefined;
+  if (!own.length) {
+    return undefined;
+  }
   const last = Math.max(...own.map(s => s.modified));
   const count =
     own.length === 1 ? t('1 session') : t('{n} sessions', {n: own.length});
@@ -74,7 +78,9 @@ export function NewSessionPane({closable}: {closable: boolean}) {
   const input = useRef<HTMLTextAreaElement>(null);
 
   const readBranch = (path: string) => {
-    if (app !== 'code') return;
+    if (app !== 'code') {
+      return;
+    }
     void attempt(() => trivium.projectBranch(path)).then(value =>
       setBranches(map => ({...map, [path]: value ?? null})),
     );
@@ -95,8 +101,9 @@ export function NewSessionPane({closable}: {closable: boolean}) {
       let merged = [...new Set([...own, ...(list ?? [])])]
         .filter(Boolean)
         .slice(0, MAX_PROJECTS);
-      if (wanted && !merged.includes(wanted))
+      if (wanted && !merged.includes(wanted)) {
         merged = [wanted, ...merged].slice(0, MAX_PROJECTS);
+      }
       setProjects(merged);
       setCwd(wanted !== undefined ? wanted : (merged[0] ?? null));
       merged.forEach(readBranch);
@@ -105,7 +112,9 @@ export function NewSessionPane({closable}: {closable: boolean}) {
 
   const pickFolder = async () => {
     const folder = await attempt(() => trivium.pickFolder());
-    if (!folder) return;
+    if (!folder) {
+      return;
+    }
     setProjects(list =>
       [folder, ...list.filter(p => p !== folder)].slice(0, MAX_PROJECTS),
     );
@@ -122,8 +131,9 @@ export function NewSessionPane({closable}: {closable: boolean}) {
   const close = () => setState({overlay: null, newIn: undefined});
 
   const start = async () => {
-    if (cwd === undefined || busy || (useWorktree && !branchName.trim()))
+    if (cwd === undefined || busy || (useWorktree && !branchName.trim())) {
       return;
+    }
     setBusy(true);
     await startSession({
       app,
@@ -140,16 +150,20 @@ export function NewSessionPane({closable}: {closable: boolean}) {
     <main
       className="pane new-session"
       onKeyDown={event => {
-        if (event.key === 'Escape' && closable) close();
-        else if (event.key === 'Enter' && commandKey(event)) void start();
-        else if (
+        if (event.key === 'Escape' && closable) {
+          close();
+        } else if (event.key === 'Enter' && commandKey(event)) {
+          void start();
+        } else if (
           commandKey(event) &&
           !event.altKey &&
           /^[1-6]$/.test(event.key) &&
           projects[Number(event.key) - 1]
-        )
+        ) {
           setCwd(projects[Number(event.key) - 1]);
-        else return;
+        } else {
+          return;
+        }
         event.preventDefault();
         // Keeps ⌘1–⌘3 from also switching apps.
         event.stopPropagation();

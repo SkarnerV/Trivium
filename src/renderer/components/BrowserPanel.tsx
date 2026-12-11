@@ -74,7 +74,9 @@ function make(tab: BrowserTab): Held {
   view.setAttribute('src', 'about:blank');
   const entry: Held = {frame, view, attached: false};
   view.addEventListener('dom-ready', () => {
-    if (entry.attached) return;
+    if (entry.attached) {
+      return;
+    }
     entry.attached = true;
     void trivium
       .browserAttach(tab.id, view.getWebContentsId())
@@ -92,7 +94,9 @@ function make(tab: BrowserTab): Held {
 function sync(tabs: BrowserTab[]): void {
   const ids = new Set(tabs.map(tab => tab.id));
   for (const [id, entry] of held) {
-    if (ids.has(id)) continue;
+    if (ids.has(id)) {
+      continue;
+    }
     entry.frame.remove();
     held.delete(id);
     placed.delete(id);
@@ -110,7 +114,9 @@ export function startBrowserLayer(): () => void {
   let last: BrowserTab[] | undefined;
   const listener = () => {
     const tabs = getState().browserTabs;
-    if (tabs !== last) sync((last = tabs));
+    if (tabs !== last) {
+      sync((last = tabs));
+    }
   };
   browserHooks.pointer = markPointer;
   listener();
@@ -120,7 +126,9 @@ export function startBrowserLayer(): () => void {
 /** Puts a page over its tab's slot and keeps it there as the panel moves and resizes, until the returned call. */
 function place(id: string, slot: HTMLElement): () => void {
   const entry = held.get(id);
-  if (!entry) return () => {};
+  if (!entry) {
+    return () => {};
+  }
   placed.add(id);
   const tab = getState().browserTabs.find(each => each.id === id);
   entry.frame.classList.toggle('shown', Boolean(tab && !covered(tab)));
@@ -152,7 +160,9 @@ function place(id: string, slot: HTMLElement): () => void {
 /** Marks where the agent clicked in a page that shows. */
 function markPointer(id: string, x: number, y: number): void {
   const entry = held.get(id);
-  if (!entry || !entry.frame.classList.contains('shown')) return;
+  if (!entry || !entry.frame.classList.contains('shown')) {
+    return;
+  }
   const dot = document.createElement('span');
   dot.className = 'browser-pointer';
   dot.style.left = `${x}px`;
@@ -163,7 +173,9 @@ function markPointer(id: string, x: number, y: number): void {
 
 /** A page's address as the bar shows it: without http:// and a lone trailing slash. */
 function shownAddress(url: string): string {
-  if (url === 'about:blank') return '';
+  if (url === 'about:blank') {
+    return '';
+  }
   return url.replace(/^http:\/\//, '').replace(/^([^/]+)\/$/, '$1');
 }
 
@@ -200,9 +212,12 @@ async function clearBrowsingData(): Promise<void> {
     ),
     confirmLabel: t('Clear'),
   });
-  if (!ok) return;
-  if ((await attempt(() => trivium.browserClearData())) !== undefined)
+  if (!ok) {
+    return;
+  }
+  if ((await attempt(() => trivium.browserClearData())) !== undefined) {
     notify(t('Browsing data cleared'), 'info');
+  }
 }
 
 /** Code's Browser tab: a toolbar, and the page showing over its slot. */
@@ -219,13 +234,17 @@ export function BrowserBody({view}: {view: SessionView}) {
   const [typed, setTyped] = useState<string>();
 
   useEffect(() => {
-    if (!page || !slot.current) return;
+    if (!page || !slot.current) {
+      return;
+    }
     return place(page.id, slot.current);
   }, [page?.id]);
 
   // Where the page is covered, the window's surface shows instead of it.
   useEffect(() => {
-    if (!page) return;
+    if (!page) {
+      return;
+    }
     held
       .get(page.id)
       ?.frame.classList.toggle('shown', placed.has(page.id) && !covered(page));
@@ -234,16 +253,22 @@ export function BrowserBody({view}: {view: SessionView}) {
   // A new page starts at its address bar, as a browser's new tab does.
   useEffect(() => {
     setTyped(undefined);
-    if (page && page.url === 'about:blank' && !page.loading)
+    if (page && page.url === 'about:blank' && !page.loading) {
       address.current?.focus();
+    }
   }, [page?.id]);
 
   const go = (text: string) => {
     const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!trimmed) {
+      return;
+    }
     setTyped(undefined);
-    if (page) void attempt(() => trivium.browserGo(page.id, trimmed));
-    else void openBrowserPage(view.path, trimmed);
+    if (page) {
+      void attempt(() => trivium.browserGo(page.id, trimmed));
+    } else {
+      void openBrowserPage(view.path, trimmed);
+    }
     address.current?.blur();
   };
   const submit = (event: FormEvent) => {

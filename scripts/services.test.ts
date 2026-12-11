@@ -661,7 +661,9 @@ async function until<T>(
   const end = Date.now() + ms;
   for (;;) {
     const value = read();
-    if (value !== undefined || Date.now() > end) return value;
+    if (value !== undefined || Date.now() > end) {
+      return value;
+    }
     await new Promise(resolve => setTimeout(resolve, 200));
   }
 }
@@ -702,7 +704,9 @@ test(
       let free = false;
       for (let i = 0; i < 25 && !free; i++) {
         free = await portFree(port);
-        if (!free) await new Promise(resolve => setTimeout(resolve, 200));
+        if (!free) {
+          await new Promise(resolve => setTimeout(resolve, 200));
+        }
       }
       assert.equal(free, true, 'the port is free again');
     } finally {

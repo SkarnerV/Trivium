@@ -34,7 +34,9 @@ const laneX = (lane: number) =>
 
 /** A line down from (x1, y1) to (x2, y2) that leaves and arrives vertically. */
 function curve(x1: number, y1: number, x2: number, y2: number): string {
-  if (x1 === x2) return `M${x1} ${y1}V${y2}`;
+  if (x1 === x2) {
+    return `M${x1} ${y1}V${y2}`;
+  }
   const middle = (y1 + y2) / 2;
   return `M${x1} ${y1}C${x1} ${middle} ${x2} ${middle} ${x2} ${y2}`;
 }
@@ -243,7 +245,9 @@ export function HistorySection({
     let live = true;
     trivium.gitHistory(view.path, limit).then(
       next => {
-        if (!live) return;
+        if (!live) {
+          return;
+        }
         setHistory(next);
         setError(undefined);
       },
@@ -255,7 +259,9 @@ export function HistorySection({
   }, [view.path, version, limit]);
 
   useEffect(() => {
-    if (!openId) return;
+    if (!openId) {
+      return;
+    }
     let live = true;
     trivium.gitCommit(view.path, openId).then(
       commit => live && setDetail({id: openId, commit}),
@@ -292,7 +298,7 @@ export function HistorySection({
         ) : (
           <div role="list" aria-label={t('Commits')}>
             {commits.map((commit, index) => {
-              const row = graph.rows[index]!;
+              const row = graph.rows[index];
               const open = commit.id === openId;
               const head = commit.refs.some(
                 ref => ref.current || ref.kind === 'head',

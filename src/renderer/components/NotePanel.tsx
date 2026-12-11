@@ -28,7 +28,9 @@ function sourcesOf(text: string): Source[] {
   const seen = new Map<string, Source>();
   const add = (url: string, label?: string) => {
     const clean = url.replace(/[.,;:]+$/, '');
-    if (seen.has(clean)) return;
+    if (seen.has(clean)) {
+      return;
+    }
     let host = clean;
     try {
       const parsed = new URL(clean);
@@ -42,8 +44,11 @@ function sourcesOf(text: string): Source[] {
   for (const match of text.matchAll(
     /\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)|<?(https?:\/\/[^\s)>\]]+)/g,
   )) {
-    if (match[2]) add(match[2], match[1]);
-    else if (match[3]) add(match[3]);
+    if (match[2]) {
+      add(match[2], match[1]);
+    } else if (match[3]) {
+      add(match[3]);
+    }
   }
   return [...seen.values()];
 }
@@ -61,7 +66,9 @@ export function NotePanel({view}: {view: SessionView}) {
     : '';
 
   useEffect(() => {
-    if (!note) return;
+    if (!note) {
+      return;
+    }
     let current = true;
     void attempt(() => trivium.readChangedFile(view.path, note.path)).then(
       text => current && text !== undefined && setContent(text),
@@ -72,14 +79,18 @@ export function NotePanel({view}: {view: SessionView}) {
   }, [view.path, version]);
 
   const sources = useMemo(() => sourcesOf(content), [content]);
-  if (!note) return null;
+  if (!note) {
+    return null;
+  }
 
   const openInWrite = async () => {
     const opened = await startSession(
       {app: 'write', cwd: view.cwd},
       t('Revise {file}: ', {file: note.rel}),
     );
-    if (opened) await showDocument(opened.path, note.path);
+    if (opened) {
+      await showDocument(opened.path, note.path);
+    }
   };
 
   return (

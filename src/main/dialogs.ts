@@ -33,21 +33,28 @@ export class DialogBroker {
     input: DialogInput,
     opts?: ExtensionUIDialogOptions,
   ): Promise<DialogAnswer | undefined> {
-    if (opts?.signal?.aborted) return Promise.resolve(undefined);
+    if (opts?.signal?.aborted) {
+      return Promise.resolve(undefined);
+    }
     const id = randomUUID();
     return new Promise(resolve => {
       let timer: ReturnType<typeof setTimeout> | undefined;
       const finish = (answer: DialogAnswer | undefined) => {
-        if (!this.pending.delete(id)) return;
-        if (timer) clearTimeout(timer);
+        if (!this.pending.delete(id)) {
+          return;
+        }
+        if (timer) {
+          clearTimeout(timer);
+        }
         opts?.signal?.removeEventListener('abort', onAbort);
         this.emit({type: 'dialog_closed', id});
         resolve(answer);
       };
       const onAbort = () => finish(undefined);
       opts?.signal?.addEventListener('abort', onAbort, {once: true});
-      if (opts?.timeout)
+      if (opts?.timeout) {
         timer = setTimeout(() => finish(undefined), opts.timeout);
+      }
       this.pending.set(id, {sessionPath, resolve: finish});
       this.emit({
         type: 'dialog',
@@ -68,8 +75,9 @@ export class DialogBroker {
 
   cancelAll(sessionPath?: string): void {
     for (const [, pending] of this.pending) {
-      if (!sessionPath || pending.sessionPath === sessionPath)
+      if (!sessionPath || pending.sessionPath === sessionPath) {
         pending.resolve(undefined);
+      }
     }
   }
 }

@@ -58,7 +58,9 @@ import {AgentSession} from '../agent-context.ts';
 
 /** "PDF", "TS file" or "Image": the extension says more than the word "file". */
 function fileKind(name: string, kind: 'image' | 'file'): string {
-  if (kind === 'image') return t('Image');
+  if (kind === 'image') {
+    return t('Image');
+  }
   const extension = /\.([a-z0-9]{1,8})$/i.exec(name)?.[1];
   return extension
     ? t('{ext} file', {ext: extension.toUpperCase()})
@@ -107,7 +109,9 @@ function MessageEditor({
   const ref = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
     const area = ref.current;
-    if (!area) return;
+    if (!area) {
+      return;
+    }
     area.style.height = 'auto';
     area.style.height = `${Math.min(area.scrollHeight, 320)}px`;
   }, [text]);
@@ -119,9 +123,13 @@ function MessageEditor({
   // The same text can go again: a retry, say after picking another model.
   const ready = !sending && (text.trim().length > 0 || canSendEmpty);
   const send = async () => {
-    if (!ready) return;
+    if (!ready) {
+      return;
+    }
     setSending(true);
-    if (!(await onSend(text.trim()))) setSending(false);
+    if (!(await onSend(text.trim()))) {
+      setSending(false);
+    }
   };
   return (
     <div className="bubble-edit">
@@ -169,7 +177,9 @@ function MessageEditor({
 function CopyButton({text, label}: {text: string; label: string}) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
-    if (!copied) return;
+    if (!copied) {
+      return;
+    }
     const timer = setTimeout(() => setCopied(false), 1500);
     return () => clearTimeout(timer);
   }, [copied]);
@@ -287,7 +297,9 @@ function UserMessage({
           onCancel={() => setEditing(false)}
           onSend={async next => {
             const sent = await editMessage(view.path, index, next);
-            if (sent) setEditing(false);
+            if (sent) {
+              setEditing(false);
+            }
             return sent;
           }}
         />
@@ -309,7 +321,9 @@ function UserMessage({
 /** When the answer came, how long the run took, and how fast the answering reply was written. */
 function ReplyStats({run}: {run: Run}) {
   const reply = run.reply;
-  if (!reply) return null;
+  if (!reply) {
+    return null;
+  }
   const end =
     reply.durationMs === undefined ? run.endedAt : reply.at + reply.durationMs;
   const took =
@@ -463,18 +477,24 @@ export function useStickToBottom(path: string, dep: unknown) {
   }, [path]);
   useLayoutEffect(() => {
     const element = ref.current;
-    if (element && pinned.current) element.scrollTop = element.scrollHeight;
+    if (element && pinned.current) {
+      element.scrollTop = element.scrollHeight;
+    }
   }, [path, dep]);
   const onScroll = () => {
     const element = ref.current;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     pinned.current =
       element.scrollHeight - element.scrollTop - element.clientHeight < 80;
     setAway(!pinned.current);
   };
   const toBottom = () => {
     const element = ref.current;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     pinned.current = true;
     setAway(false);
     element.scrollTo({
@@ -494,7 +514,9 @@ export function useStickToBottom(path: string, dep: unknown) {
 function useGitStatus(view: SessionView, app: AppId) {
   const enabled = app === 'code' && !view.chat;
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      return;
+    }
     void refreshGit(view.path);
     const onFocus = () => void refreshGit(view.path);
     window.addEventListener('focus', onFocus);
@@ -508,7 +530,9 @@ function useWorkingDocument(view: SessionView, app: AppId): void {
   const working =
     app === 'write' ? workingDocument(view.runs, noneOpen) : undefined;
   useEffect(() => {
-    if (working) followDocument(view.path, working);
+    if (working) {
+      followDocument(view.path, working);
+    }
   }, [view.path, working]);
 }
 
@@ -523,8 +547,9 @@ function ServicesButton({view, launch}: {view: SessionView; launch: boolean}) {
     s => !s.changesHidden[view.path] && s.panelTab[view.path] === 'services',
   );
   const count = services.length + infra.length;
-  if (!count || (launch && services.some(service => service.launch)))
+  if (!count || (launch && services.some(service => service.launch))) {
     return null;
+  }
   const ports = services.flatMap(service =>
     service.ports.map(port => `:${port}`),
   );

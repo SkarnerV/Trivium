@@ -239,15 +239,17 @@ function shortPath(path: string): string {
  * index often sits in a build folder such as dist; the package's own name says more, without its scope.
  */
 function extensionName(path: string, packageSource?: string): string {
-  if (path.includes(':') && !path.includes(sep))
+  if (path.includes(':') && !path.includes(sep)) {
     return path.split(':').pop() ?? path;
+  }
   const file = basename(path).replace(/\.(ts|js|mjs)$/, '');
   const name = file === 'index' ? basename(join(path, '..')) : file;
   if (
     packageSource &&
     /^(src|dist|lib|bundle|build|out|extensions?)$/.test(name)
-  )
+  ) {
     return packageName(packageSource).split('/').pop()!;
+  }
   return name;
 }
 
@@ -302,7 +304,9 @@ const TRIVIUM_COMMANDS: SlashCommand[] = [
 async function packageDescription(
   dir: string | undefined,
 ): Promise<string | undefined> {
-  if (!dir) return undefined;
+  if (!dir) {
+    return undefined;
+  }
   try {
     const {description} = JSON.parse(
       await readFile(join(dir, 'package.json'), 'utf8'),
@@ -433,10 +437,14 @@ export class SessionHost {
 
   async setWorkMode(path: string, mode: WorkModeId): Promise<void> {
     const live = this.require(path);
-    if (live.app !== 'code' || isChat(live.cwd) || !isWorkMode(mode)) return;
+    if (live.app !== 'code' || isChat(live.cwd) || !isWorkMode(mode)) {
+      return;
+    }
     await this.workModes.set(live.session.sessionId, mode);
     const now = this.live.get(path);
-    if (now) await this.emitView(now);
+    if (now) {
+      await this.emitView(now);
+    }
   }
 
   async init(): Promise<void> {
@@ -449,8 +457,9 @@ export class SessionHost {
           await readFile(this.indexFile, 'utf8'),
         ) as Record<string, string>;
         for (const [id, app] of Object.entries(parsed)) {
-          if ((APP_IDS as readonly string[]).includes(app))
+          if ((APP_IDS as readonly string[]).includes(app)) {
             this.appIndex[id] = app as AppId;
+          }
         }
       } catch {
         // A damaged index only loses the app grouping; sessions themselves stay in pi's storage.
@@ -481,7 +490,9 @@ export class SessionHost {
       };
     });
     for (const live of this.live.values()) {
-      if (onDisk.has(live.path)) continue;
+      if (onDisk.has(live.path)) {
+        continue;
+      }
       summaries.push({
         ...(live.app === 'code' ? this.attentionOf(live) : {}),
         path: live.path,
@@ -520,12 +531,17 @@ export class SessionHost {
    * running on each one: a fan-out sends progress for every child's every tool call.
    */
   private noteAgents(live: Live): void {
-    if (live.app !== 'code' || live.agentTimer) return;
+    if (live.app !== 'code' || live.agentTimer) {
+      return;
+    }
     live.agentTimer = setTimeout(() => {
       live.agentTimer = undefined;
-      if (!this.isCurrent(live)) return;
-      if (live.agentWatch.changed(this.attentionOf(live).agents))
+      if (!this.isCurrent(live)) {
+        return;
+      }
+      if (live.agentWatch.changed(this.attentionOf(live).agents)) {
         this.scheduleList();
+      }
     }, AGENTS_MS);
   }
 
@@ -536,8 +552,11 @@ export class SessionHost {
 
   recentProjects(): string[] {
     const seen = new Set<string>();
-    for (const summary of this.summaries)
-      if (summary.cwd && !summary.chat) seen.add(summary.cwd);
+    for (const summary of this.summaries) {
+      if (summary.cwd && !summary.chat) {
+        seen.add(summary.cwd);
+      }
+    }
     return [...seen].slice(0, 8);
   }
 
@@ -552,9 +571,7 @@ export class SessionHost {
       id: model.id,
       name: model.name ?? model.id,
       reasoning: Boolean((model as {reasoning?: boolean}).reasoning),
-      thinkingLevels: getSupportedThinkingLevels(
-        model as Parameters<typeof getSupportedThinkingLevels>[0],
-      ),
+      thinkingLevels: getSupportedThinkingLevels(model),
       images: Boolean((model as {input?: string[]}).input?.includes('image')),
     }));
   }
@@ -569,7 +586,9 @@ export class SessionHost {
       live.lastActive = Date.now();
       const changes = await live.changes.list();
       // Unloaded meanwhile, it has nothing to show; another may be in its place already.
-      if (!this.isCurrent(live)) continue;
+      if (!this.isCurrent(live)) {
+        continue;
+      }
       if (live.unread) {
         live.unread = false;
         this.scheduleList();
@@ -579,10 +598,13 @@ export class SessionHost {
   }
 
   private async load(path: string): Promise<Live> {
-    if (this.deleting.has(path))
+    if (this.deleting.has(path)) {
       throw new Error(t('This session no longer exists.'));
+    }
     const known = this.loading.get(path) ?? this.live.get(path);
-    if (known) return known;
+    if (known) {
+      return known;
+    }
     const loading = this.startAgain(path).finally(() =>
       this.loading.delete(path),
     );
@@ -594,8 +616,9 @@ export class SessionHost {
   private async startAgain(path: string): Promise<Live> {
     const unsaved = this.unsaved.get(path);
     // pi would start a new, empty session at a path that is gone, and it would show under Code.
-    if (!unsaved && !existsSync(path))
+    if (!unsaved && !existsSync(path)) {
       throw new Error(t('This session no longer exists.'));
+    }
     const manager = SessionManager.open(path, undefined, unsaved?.cwd);
     const app = unsaved?.app ?? this.appIndex[manager.getSessionId()] ?? 'code';
     await this.workModes.reopened(manager.getSessionId(), unsaved?.workMode);
@@ -615,7 +638,9 @@ export class SessionHost {
         ? await addWorktree(input.cwd, input.worktree.branch)
         : input.cwd;
     const cwd = project ?? chatsDir;
-    if (!project) mkdirSync(chatsDir, {recursive: true});
+    if (!project) {
+      mkdirSync(chatsDir, {recursive: true});
+    }
     const manager = SessionManager.create(cwd);
     await this.workModes.created(
       manager.getSessionId(),
@@ -629,7 +654,9 @@ export class SessionHost {
       await this.saveIndex();
       this.requireCurrent(live);
       // The session shows at once; its first message may wait for extensions and compaction.
-      if (input.message?.trim()) void this.sendFirst(live, input.message);
+      if (input.message?.trim()) {
+        void this.sendFirst(live, input.message);
+      }
       this.scheduleList();
       return this.view(live, []);
     });
@@ -639,16 +666,19 @@ export class SessionHost {
   private async sendFirst(live: Live, text: string): Promise<void> {
     try {
       const {outcome} = await this.sendTo(live, text, 'prompt');
-      if (outcome !== 'stopped') return;
+      if (outcome !== 'stopped') {
+        return;
+      }
     } catch (error) {
       this.failed(error);
     }
-    if (this.isCurrent(live))
+    if (this.isCurrent(live)) {
       this.emit({
         type: 'returned',
         path: live.path,
         draft: {text, attachments: []},
       });
+    }
   }
 
   /** Resolves once the message has an outcome; its run goes on by itself. Rejects when it reached none and will not. */
@@ -680,7 +710,9 @@ export class SessionHost {
                 attachments?.images.length ? attachments.images : undefined,
               );
         this.requireCurrent(live);
-        if (outcome === 'stopped') this.emitStatus(live);
+        if (outcome === 'stopped') {
+          this.emitStatus(live);
+        }
         return {outcome, status: this.status(live)};
       } catch (error) {
         // A run that could not start may have shown as running while pi prepared it.
@@ -728,19 +760,23 @@ export class SessionHost {
       // Read first, so that nothing is waited for between going back and sending.
       const changes = await live.changes.list();
       this.requireCurrent(live);
-      if (this.isRunning(live))
+      if (this.isRunning(live)) {
         throw new Error(t('Stop the run before editing an earlier message.'));
+      }
       const {content} = this.userEntry(live, index).message;
       const original = attachmentsOf(content);
       const attached =
         original.prefix || original.images.length ? original : undefined;
-      if (!text.trim() && !attached)
+      if (!text.trim() && !attached) {
         throw new Error(t('Write a message to send.'));
+      }
       const result = await live.session.navigateTree(
         this.userEntry(live, index).id,
       );
       this.requireCurrent(live);
-      if (result.cancelled) return undefined;
+      if (result.cancelled) {
+        return undefined;
+      }
       live.tracker = new RunTracker(
         branchMessages(live.session.sessionManager.getBranch()),
         this.thumbnail,
@@ -752,7 +788,9 @@ export class SessionHost {
       let failure: unknown;
       try {
         const sent = await this.sendTo(live, text, 'prompt', attached);
-        if (sent.outcome !== 'stopped') return sent;
+        if (sent.outcome !== 'stopped') {
+          return sent;
+        }
       } catch (error) {
         this.requireCurrent(live);
         failure = error;
@@ -793,14 +831,17 @@ export class SessionHost {
         entryId: entry.id,
         position: 'before',
       });
-      if (result?.cancel) return undefined;
+      if (result?.cancel) {
+        return undefined;
+      }
     }
-    if (!existsSync(path))
+    if (!existsSync(path)) {
       throw new Error(
         t(
           'This session has not been saved yet. Send a message before forking it.',
         ),
       );
+    }
     // A second manager on the same file, as pi's own fork does, so the live session is left alone.
     const source = SessionManager.open(path);
     let manager = source;
@@ -859,17 +900,19 @@ export class SessionHost {
     const {session} = live;
     const [, name = '', args = ''] = /^\/(\S*)\s*([\s\S]*)$/.exec(text) ?? [];
     if (name === 'compact') {
-      if (this.isRunning(live))
+      if (this.isRunning(live)) {
         throw new Error(
           t('Wait for the run to finish, or stop it, before compacting.'),
         );
+      }
       // compaction_start and compaction_end show the progress and the outcome, as they do for automatic compaction.
       await session.compact(args.trim() || undefined).catch(() => {});
       return 'handled';
     }
     if (name === 'name') {
-      if (!args.trim())
+      if (!args.trim()) {
         throw new Error(t('Give the session a name: /name <title>'));
+      }
       session.setSessionName(args.trim());
       return 'handled';
     }
@@ -881,7 +924,9 @@ export class SessionHost {
     const commands: SlashCommand[] = [...TRIVIUM_COMMANDS];
     const taken = new Set(commands.map(command => command.name));
     const add = (command: SlashCommand) => {
-      if (taken.has(command.name)) return;
+      if (taken.has(command.name)) {
+        return;
+      }
       taken.add(command.name);
       commands.push(command);
     };
@@ -922,7 +967,9 @@ export class SessionHost {
     const command = session.extensionRunner
       .getRegisteredCommands()
       .find(c => c.invocationName === name);
-    if (!command?.getArgumentCompletions) return [];
+    if (!command?.getArgumentCompletions) {
+      return [];
+    }
     try {
       const items = await command.getArgumentCompletions(prefix);
       return (items ?? []).map(item => ({
@@ -954,12 +1001,15 @@ export class SessionHost {
       modelKey.slice(0, slash),
       modelKey.slice(slash + 1),
     );
-    if (!model) throw new Error(t('Unknown model {model}', {model: modelKey}));
+    if (!model) {
+      throw new Error(t('Unknown model {model}', {model: modelKey}));
+    }
     if (
       session.model?.provider !== model.provider ||
       session.model?.id !== model.id
-    )
+    ) {
       await session.setModel(model);
+    }
     session.setThinkingLevel(
       thinkingLevel as Parameters<AgentSession['setThinkingLevel']>[0],
     );
@@ -974,8 +1024,9 @@ export class SessionHost {
 
   async revertChanges(path: string, files?: string[]): Promise<FileChange[]> {
     const live = this.require(path);
-    if (this.isRunning(live))
+    if (this.isRunning(live)) {
       throw new Error(t('Stop the run before reverting its changes.'));
+    }
     await live.changes.revert(files);
     return this.emitChanges(live);
   }
@@ -983,15 +1034,18 @@ export class SessionHost {
   /** A transcript image of this session, by the id the transcript gave it. */
   image(path: string, id: string): {data: string; mimeType: string} {
     const image = this.require(path).tracker.image(id);
-    if (!image) throw new Error(t('That image is no longer in this session.'));
+    if (!image) {
+      throw new Error(t('That image is no longer in this session.'));
+    }
     return image;
   }
 
   async readChangedFile(path: string, file: string): Promise<string> {
     const live = this.require(path);
     // Only files this session changed, so the renderer cannot read arbitrary paths.
-    if (!live.changes.has(file))
+    if (!live.changes.has(file)) {
       throw new Error(t('This session did not change that file.'));
+    }
     return existsSync(file) ? readFile(file, 'utf8') : '';
   }
 
@@ -1002,7 +1056,9 @@ export class SessionHost {
     | {cwd: string; eligible: boolean; title: string; shellPath?: string}
     | undefined {
     const live = this.live.get(path);
-    if (!live) return undefined;
+    if (!live) {
+      return undefined;
+    }
     let shellPath: string | undefined;
     try {
       // pi's own setting, from the global settings only: a project's settings are no reason to run another shell.
@@ -1037,8 +1093,12 @@ export class SessionHost {
    */
   launchTrustDenied(cwd: string): boolean {
     const known = this.sessionTrust.get(cwd) ?? this.trustStore.get(cwd);
-    if (known === false) return true;
-    if (known === true) return false;
+    if (known === false) {
+      return true;
+    }
+    if (known === true) {
+      return false;
+    }
     try {
       return (
         SettingsManager.create(
@@ -1072,14 +1132,16 @@ export class SessionHost {
     const project = isChat(live.cwd)
       ? undefined
       : await realpath(live.cwd).catch(() => undefined);
-    if (project && isInside(project, real))
+    if (project && isInside(project, real)) {
       return {
         file: real,
         root: project,
         rel: relative(project, real).split(sep).join('/'),
       };
-    if (live.changes.has(absolute) || live.changes.has(real))
+    }
+    if (live.changes.has(absolute) || live.changes.has(real)) {
       return {file: real, root: dirname(real), rel: real};
+    }
     throw new Error(
       t("Only files in this session's project can be previewed."),
     );
@@ -1097,8 +1159,9 @@ export class SessionHost {
     expect: {del: string; ins: string},
   ): Promise<FileReview> {
     const live = this.require(path);
-    if (this.isRunning(live) && action === 'reject')
+    if (this.isRunning(live) && action === 'reject') {
       throw new Error(t('Stop the run before rejecting changes.'));
+    }
     const review = await live.changes.resolve(file, id, action, expect);
     await this.emitChanges(live);
     return review;
@@ -1115,8 +1178,9 @@ export class SessionHost {
 
   private async emitView(live: Live): Promise<void> {
     const changes = await live.changes.list();
-    if (this.isCurrent(live))
+    if (this.isCurrent(live)) {
       this.emit({type: 'view', view: this.view(live, changes)});
+    }
   }
 
   /** Chats and the Research and Write apps have no repository to show. */
@@ -1178,14 +1242,17 @@ export class SessionHost {
    */
   async gitAction(path: string, action: GitAction): Promise<GitStatus | null> {
     const live = this.require(path);
-    if (!this.hasGit(live))
+    if (!this.hasGit(live)) {
       throw new Error(t("Source control works in a Code session's project."));
+    }
     if (action.kind === 'init') {
       await initRepo(live.cwd);
       return this.gitStatus(path);
     }
     const git = await readGitStatus(live.cwd);
-    if (!git) throw new Error(t('This folder is not a git repository.'));
+    if (!git) {
+      throw new Error(t('This folder is not a git repository.'));
+    }
     const listed = (files: Pick<GitFile, 'rel' | 'area'>[]) => {
       const known = files.filter(file =>
         git.files.some(f => f.rel === file.rel && f.area === file.area),
@@ -1211,8 +1278,9 @@ export class SessionHost {
           );
           break;
         case 'discard':
-          if (this.isRunning(live))
+          if (this.isRunning(live)) {
             throw new Error(t('Stop the run before discarding changes.'));
+          }
           await discardFiles(git.root, listed(action.files));
           break;
         case 'commit': {
@@ -1227,7 +1295,9 @@ export class SessionHost {
             all: action.all,
             amend: action.amend,
           });
-          if (action.push) await pushBranch(git.root);
+          if (action.push) {
+            await pushBranch(git.root);
+          }
           break;
         }
         case 'undoCommit':
@@ -1246,7 +1316,9 @@ export class SessionHost {
     } catch (error) {
       throw new Error(gitError(error));
     }
-    if (action.kind === 'discard') await this.emitChanges(live);
+    if (action.kind === 'discard') {
+      await this.emitChanges(live);
+    }
     return this.gitStatus(path);
   }
 
@@ -1254,11 +1326,17 @@ export class SessionHost {
   async gitDraftMessage(path: string): Promise<string> {
     const live = this.require(path);
     const git = this.hasGit(live) ? await readGitStatus(live.cwd) : null;
-    if (!git) throw new Error(t('This folder is not a git repository.'));
+    if (!git) {
+      throw new Error(t('This folder is not a git repository.'));
+    }
     const model = live.session.model;
-    if (!model) throw new Error(t('Pick a model for this session first.'));
+    if (!model) {
+      throw new Error(t('Pick a model for this session first.'));
+    }
     const {diff, subjects} = await draftSource(git.root);
-    if (!diff.trim()) throw new Error(t('There are no changes to describe.'));
+    if (!diff.trim()) {
+      throw new Error(t('There are no changes to describe.'));
+    }
     const prompt = [
       'Write a git commit message for this diff.',
       'First line: a short summary in the imperative mood, at most 72 characters, no trailing period.',
@@ -1280,52 +1358,66 @@ export class SessionHost {
       .flatMap(part => (part.type === 'text' ? [part.text] : []))
       .join('')
       .trim();
-    if (!text)
+    if (!text) {
       throw new Error(reply.errorMessage || t('The model wrote no message.'));
+    }
     return text.replace(/^```\w*\n?|\n?```$/g, '').trim();
   }
 
   /** The files of a Code session's project folder. */
   async projectFiles(path: string, ignored: boolean): Promise<ProjectTree> {
     const live = this.require(path);
-    if (!this.hasGit(live))
+    if (!this.hasGit(live)) {
       throw new Error(t("Files are listed for a Code session's project."));
+    }
     return listProjectFiles(live.cwd, {ignored});
   }
 
   /** A file in the session's project folder, which it may not leave by `..` or a link. */
   async projectFile(path: string, rel: string): Promise<ProjectFile> {
     const live = this.require(path);
-    if (!this.hasGit(live))
+    if (!this.hasGit(live)) {
       throw new Error(t("Files are listed for a Code session's project."));
+    }
     const project = await realpath(live.cwd);
     const real = await realpath(resolve(project, rel)).catch(() => {
       throw new Error(t("There's no file at {path}.", {path: rel}));
     });
-    if (!isInside(project, real))
+    if (!isInside(project, real)) {
       throw new Error(
         t("Only files in this session's project can be read here."),
       );
+    }
     return readProjectFile(real);
   }
 
   /** Takes files committed since the last look off the session's list. A run's commit waits for the run to end, when its edits have settled. */
   private async dropCommitted(live: Live): Promise<void> {
-    if (!this.hasGit(live) || this.isRunning(live)) return;
-    if (await live.changes.dropCommitted()) await this.emitChanges(live);
+    if (!this.hasGit(live) || this.isRunning(live)) {
+      return;
+    }
+    if (await live.changes.dropCommitted()) {
+      await this.emitChanges(live);
+    }
   }
 
   /** Reads git again once files may have changed, and sends the status when it differs from the last one. */
   private scheduleGit(live: Live): void {
-    if (!this.hasGit(live) || live.gitTimer) return;
+    if (!this.hasGit(live) || live.gitTimer) {
+      return;
+    }
     live.gitTimer = setTimeout(() => {
       live.gitTimer = undefined;
-      if (!this.isCurrent(live)) return;
+      if (!this.isCurrent(live)) {
+        return;
+      }
       this.dropCommitted(live)
         .then(() => readGitStatus(live.cwd))
         .then(git => {
           const text = JSON.stringify(git);
-          if (text === live.git || !this.isCurrent(live)) return;
+          if (text === live.git || !this.isCurrent(live)) {
+            return;
+          }
           live.git = text;
           this.emit({type: 'git', path: live.path, git});
         })
@@ -1354,7 +1446,9 @@ export class SessionHost {
       );
     // Only a child in a workflow or a background run can be stopped without stopping the turn.
     const stoppable = stopTarget(steps, target) !== undefined;
-    if (!existsSync(target)) return {runs: [], missing: true, child, stoppable};
+    if (!existsSync(target)) {
+      return {runs: [], missing: true, child, stoppable};
+    }
     try {
       const manager = SessionManager.open(target);
       const branch = manager.getBranch();
@@ -1386,20 +1480,23 @@ export class SessionHost {
     const stop =
       live &&
       stopTarget(agentSteps(this.decorate(live, live.tracker.all())), target);
-    if (!live || !stop)
+    if (!live || !stop) {
       throw new Error(
         t(
           "This agent can't be stopped on its own. Stop the whole run instead.",
         ),
       );
+    }
     const {id, childId, workflow, asyncDir} = stop;
     // A background run's runner watches its folder for a stop, whether or not the parent is mid-turn.
-    if (!workflow && asyncDir) requestBackgroundStop(asyncDir, childId);
-    else
+    if (!workflow && asyncDir) {
+      requestBackgroundStop(asyncDir, childId);
+    } else {
       await subagentRpc(live.events, 'stop', {
         id,
         ...(childId ? {childId} : {}),
       });
+    }
   }
 
   /**
@@ -1418,8 +1515,9 @@ export class SessionHost {
       (roots.some(root => isInside(root, target) && root !== target) ||
         (temporary.startsWith('pi-subagent-session-') &&
           isInside(tmpdir(), target)));
-    if (!known || !allowed)
+    if (!known || !allowed) {
       throw new Error(t("That isn't a subagent of this session."));
+    }
     return target;
   }
 
@@ -1454,16 +1552,22 @@ export class SessionHost {
     const moved: string[] = [];
     for (const path of paths) {
       const live = this.live.get(path);
-      if (archived && live && this.isRunning(live))
+      if (archived && live && this.isRunning(live)) {
         throw new Error(
           t('“{title}” is still running. Stop it before archiving.', {
             title: this.titleFor(live),
           }),
         );
+      }
       const id = this.idOf(path);
-      if (!id) continue;
-      if (archived) ids.add(id);
-      else ids.delete(id);
+      if (!id) {
+        continue;
+      }
+      if (archived) {
+        ids.add(id);
+      } else {
+        ids.delete(id);
+      }
       moved.push(path);
     }
     await this.settings.update({archivedSessions: [...ids]});
@@ -1481,12 +1585,13 @@ export class SessionHost {
   ): Promise<string[]> {
     for (const path of paths) {
       const live = this.live.get(path);
-      if (live && this.isRunning(live))
+      if (live && this.isRunning(live)) {
         throw new Error(
           t('“{title}” is still running. Stop it before deleting.', {
             title: this.titleFor(live),
           }),
         );
+      }
     }
     const idOf = new Map(paths.map(path => [path, this.idOf(path)]));
     const unloaded: string[] = [];
@@ -1494,7 +1599,9 @@ export class SessionHost {
     for (const path of paths) {
       this.deleting.add(path);
       const live = this.live.get(path);
-      if (!live) continue;
+      if (!live) {
+        continue;
+      }
       this.unload(live);
       unloaded.push(path);
     }
@@ -1508,7 +1615,9 @@ export class SessionHost {
         await this.services.stopSession(path);
         this.viewing.delete(path);
         // A new session has no file until its first message.
-        if (!path.startsWith('memory:') && existsSync(path)) await trash(path);
+        if (!path.startsWith('memory:') && existsSync(path)) {
+          await trash(path);
+        }
         this.unsaved.delete(path);
         if (id) {
           ids.add(id);
@@ -1516,12 +1625,13 @@ export class SessionHost {
           await this.workModes.delete(id);
           await rm(join(triviumDir, 'changes', `${id}.json`), {force: true});
           // And what it kept to tell what the session's commands changed.
-          for (const kept of ['git', 'blobs'])
+          for (const kept of ['git', 'blobs']) {
             await rm(join(triviumDir, 'changes', `${id}.${kept}`), {
               recursive: true,
               force: true,
               maxRetries: 3,
             });
+          }
         }
         deleted.push(path);
       }
@@ -1531,7 +1641,9 @@ export class SessionHost {
         this.onDeleted?.(path);
       }
       const left = unloaded.filter(path => !deleted.includes(path));
-      if (left.length) this.emit({type: 'unloaded', paths: left});
+      if (left.length) {
+        this.emit({type: 'unloaded', paths: left});
+      }
     }
     await this.saveIndex();
     await this.settings.update({
@@ -1556,12 +1668,13 @@ export class SessionHost {
     live.handoffs.clear();
     live.background.dispose();
     this.live.delete(live.path);
-    if (!live.path.startsWith('memory:') && !existsSync(live.path))
+    if (!live.path.startsWith('memory:') && !existsSync(live.path)) {
       this.unsaved.set(live.path, {
         app: live.app,
         cwd: live.cwd,
         workMode: this.workModes.unsaved(live.session.sessionId, live.app),
       });
+    }
   }
 
   /** A child at work, some of which live in this process and would be killed with the session. */
@@ -1582,7 +1695,9 @@ export class SessionHost {
 
   private unloadIdle(): void {
     const minutes = this.settings.get().idleMinutes;
-    if (!minutes) return;
+    if (!minutes) {
+      return;
+    }
     const cutoff = Date.now() - minutes * 60_000;
     const paths: string[] = [];
     for (const live of this.live.values()) {
@@ -1590,14 +1705,21 @@ export class SessionHost {
         this.viewing.has(live.path) ||
         live.lastActive > cutoff ||
         live.path.startsWith('memory:')
-      )
+      ) {
         continue;
-      if (this.services.hasBackground(live.path)) continue;
-      if (this.inUse(live)) continue;
+      }
+      if (this.services.hasBackground(live.path)) {
+        continue;
+      }
+      if (this.inUse(live)) {
+        continue;
+      }
       this.unload(live);
       paths.push(live.path);
     }
-    if (paths.length) this.emit({type: 'unloaded', paths});
+    if (paths.length) {
+      this.emit({type: 'unloaded', paths});
+    }
   }
 
   /** Reloads an app's idle sessions so extension and model settings take effect. Those in use keep their setup. */
@@ -1608,12 +1730,15 @@ export class SessionHost {
         live.app !== app ||
         live.path.startsWith('memory:') ||
         this.inUse(live)
-      )
+      ) {
         continue;
+      }
       this.unload(live);
       paths.push(live.path);
     }
-    if (paths.length) this.emit({type: 'unloaded', paths});
+    if (paths.length) {
+      this.emit({type: 'unloaded', paths});
+    }
     return paths;
   }
 
@@ -1623,17 +1748,27 @@ export class SessionHost {
    * then a question. Projects with nothing in .pi need no decision.
    */
   private projectTrusted(cwd: string, ask: boolean): Promise<boolean> {
-    if (!hasTrustRequiringProjectResources(cwd)) return Promise.resolve(true);
+    if (!hasTrustRequiringProjectResources(cwd)) {
+      return Promise.resolve(true);
+    }
     const known = this.sessionTrust.get(cwd) ?? this.trustStore.get(cwd);
-    if (known !== null && known !== undefined) return Promise.resolve(known);
+    if (known !== null && known !== undefined) {
+      return Promise.resolve(known);
+    }
     const fallback = SettingsManager.create(
       homedir(),
       this.agentDir,
     ).getDefaultProjectTrust();
-    if (fallback === 'always') return Promise.resolve(true);
-    if (fallback === 'never' || !ask) return Promise.resolve(false);
+    if (fallback === 'always') {
+      return Promise.resolve(true);
+    }
+    if (fallback === 'never' || !ask) {
+      return Promise.resolve(false);
+    }
     const pending = this.trustAsks.get(cwd);
-    if (pending) return pending;
+    if (pending) {
+      return pending;
+    }
     const id = randomUUID();
     const asked = new Promise<boolean>(resolve => {
       this.trustAnswers.set(id, {
@@ -1642,9 +1777,13 @@ export class SessionHost {
           this.trustAnswers.delete(id);
           this.trustAsks.delete(cwd);
           this.emit({type: 'trust_closed', id});
-          if (choice === 'trust') this.trustStore.set(cwd, true);
-          else if (choice === 'never') this.trustStore.set(cwd, false);
-          else this.sessionTrust.set(cwd, choice === 'once');
+          if (choice === 'trust') {
+            this.trustStore.set(cwd, true);
+          } else if (choice === 'never') {
+            this.trustStore.set(cwd, false);
+          } else {
+            this.sessionTrust.set(cwd, choice === 'once');
+          }
           resolve(choice === 'trust' || choice === 'once');
         },
       });
@@ -1689,37 +1828,41 @@ export class SessionHost {
         (/ENOENT/.test(message)
           ? /^(npm|git)\b/.exec(message)?.[1]
           : undefined);
-      if (tool)
+      if (tool) {
         throw new Error(
           t(
             "Installing {source} needs {tool}, and it isn't installed or isn't on your PATH.",
             {source, tool},
           ),
         );
-      if (/^npm install /.test(message))
+      }
+      if (/^npm install /.test(message)) {
         throw new Error(
           t(
             "npm couldn't install {name}. Check the package name and your network connection.",
             {name: source.replace(/^npm:/, '')},
           ),
         );
-      if (/^git clone /.test(message))
+      }
+      if (/^git clone /.test(message)) {
         throw new Error(
           t(
             "git couldn't clone {name}. Check the address and that you can access the repository.",
             {name: source.replace(/^git:/, '')},
           ),
         );
+      }
       throw error;
     }
     await settingsManager.flush();
     const [failed] = settingsManager.drainErrors();
-    if (failed)
+    if (failed) {
       throw new Error(
         t("Installed, but pi's settings could not be saved: {error}", {
           error: failed.error.message,
         }),
       );
+    }
   }
 
   /** What a new session in this app would load, with every extension pi finds, on or off. */
@@ -1749,16 +1892,29 @@ export class SessionHost {
     const builtInOf = (path: string) =>
       builtIns.find(entry => path.startsWith(entry.dir + sep))?.name;
     const sourceOf = (path: string, extension?: Extension): ExtensionSource => {
-      if (path === devFaux) return 'Dev';
-      if (path.startsWith(profile.extensionDir + sep)) return 'App';
-      if (builtInOf(path) || path === LONG_COMMANDS_PATH) return 'Trivium';
+      if (path === devFaux) {
+        return 'Dev';
+      }
+      if (path.startsWith(profile.extensionDir + sep)) {
+        return 'App';
+      }
+      if (builtInOf(path) || path === LONG_COMMANDS_PATH) {
+        return 'Trivium';
+      }
       if (
         [...added].some(entry => path === entry || path.startsWith(entry + sep))
-      )
+      ) {
         return 'Added';
-      if (path.startsWith('builtin:')) return 'Built-in';
-      if (extension?.sourceInfo.origin === 'package') return 'Package';
-      if (extension?.sourceInfo.scope === 'project') return 'Project';
+      }
+      if (path.startsWith('builtin:')) {
+        return 'Built-in';
+      }
+      if (extension?.sourceInfo.origin === 'package') {
+        return 'Package';
+      }
+      if (extension?.sourceInfo.scope === 'project') {
+        return 'Project';
+      }
       return 'Global';
     };
     const result = loader.getExtensions();
@@ -1971,15 +2127,19 @@ export class SessionHost {
   /** Only a skill this app loads, so the renderer cannot read or write arbitrary files. */
   async skillPath(app: AppId, path: string): Promise<string> {
     const details = await this.describeApp(app);
-    if (!details.skills.some(skill => skill.path === path))
+    if (!details.skills.some(skill => skill.path === path)) {
       throw new Error(t('That skill is no longer in this mode.'));
+    }
     return path;
   }
 
   dispose(): void {
-    if (this.idleTimer) clearInterval(this.idleTimer);
-    for (const pending of [...this.trustAnswers.values()])
+    if (this.idleTimer) {
+      clearInterval(this.idleTimer);
+    }
+    for (const pending of [...this.trustAnswers.values()]) {
       pending.resolve(undefined);
+    }
     this.broker.cancelAll();
     for (const live of this.live.values()) {
       live.dispatcher.close();
@@ -2025,7 +2185,9 @@ export class SessionHost {
       ...appSettings.added.filter(path => existsSync(path)),
     ];
     // First, so its scripted subagent tool wins over pi-subagents' own, which registers the same name.
-    if (process.env.TRIVIUM_DEV_FAUX) extensions.unshift(devFaux);
+    if (process.env.TRIVIUM_DEV_FAUX) {
+      extensions.unshift(devFaux);
+    }
     const disabled = new Set(appSettings.disabled);
     const disabledSkills = new Set(appSettings.disabledSkills);
     const appendPrompt = profile.appendSystemPrompt;
@@ -2057,7 +2219,9 @@ export class SessionHost {
           [...builtIns.map(entry => entry.dir), LONG_COMMANDS_PATH],
           disabled,
         );
-        if (options.keepDisabled || disabled.size === 0) return base;
+        if (options.keepDisabled || disabled.size === 0) {
+          return base;
+        }
         // Extensions turned off for this app still load from pi's discovery; drop them here.
         const off = base.extensions.filter(extension =>
           disabled.has(extension.resolvedPath),
@@ -2118,8 +2282,9 @@ export class SessionHost {
     );
     const history = branchMessages(sessionManager.getBranch());
     for (const message of history) {
-      if (message.role === 'toolResult' || message.role === 'custom')
+      if (message.role === 'toolResult' || message.role === 'custom') {
         await handoffs.capture(message.details);
+      }
     }
     let sessionPath = '';
     // Untrusted until the reload hook below decides: project settings must not apply before that.
@@ -2148,18 +2313,24 @@ export class SessionHost {
     };
     const emitChanges = async () => {
       const live = this.live.get(sessionPath);
-      if (live) await this.emitChanges(live);
+      if (live) {
+        await this.emitChanges(live);
+      }
     };
     // Background launches: whether each still runs, and the window in which its edits count as this session's.
     const background = new BackgroundRuns({
       closeWindow: async () => {
-        if (await changes.afterSubagents()) await emitChanges().catch(() => {});
+        if (await changes.afterSubagents()) {
+          await emitChanges().catch(() => {});
+        }
       },
       openWindow: () => changes.beforeSubagents(),
       writerOf: input => writerOf('subagent', input, cwd),
       onChange: () => {
         const live = this.live.get(sessionPath);
-        if (!live) return;
+        if (!live) {
+          return;
+        }
         void this.emitView(live).catch(() => {});
         this.noteAgents(live);
       },
@@ -2248,7 +2419,9 @@ export class SessionHost {
           onChanges: emitChanges,
           onNotice: async () => {
             const live = this.live.get(sessionPath);
-            if (!live) return;
+            if (!live) {
+              return;
+            }
             await this.emitChanges(live);
             await this.emitView(live);
             // The sidebar counts this session's agents too, also while it is not on screen.
@@ -2358,7 +2531,9 @@ export class SessionHost {
           mode: 'rpc',
           onError: error => {
             // What a closed session's extensions still try does not matter any more.
-            if (!this.isCurrent(live)) return;
+            if (!this.isCurrent(live)) {
+              return;
+            }
             this.notice(`${error.extensionPath}: ${error.error}`, 'error');
             // It may be a run the extension asked for that could not start.
             this.emitStatusOf(live);
@@ -2366,7 +2541,9 @@ export class SessionHost {
         });
       },
       undo: () => {
-        if (!this.isCurrent(live)) return;
+        if (!this.isCurrent(live)) {
+          return;
+        }
         live.dispatcher.close();
         unsubscribe();
         background.dispose();
@@ -2386,7 +2563,9 @@ export class SessionHost {
   /** Tells a session that a command it left in the background has ended. */
   private backgroundEnded(path: string, end: BackgroundEnd): void {
     const live = this.live.get(path);
-    if (!live) return;
+    if (!live) {
+      return;
+    }
     // It may have changed files, committed or switched branches. The user may have edited some of them meanwhile.
     this.scheduleGit(live);
     if (!onlyReads(end.command)) {
@@ -2412,8 +2591,9 @@ export class SessionHost {
     }
     // Before the tracker, so the finished reply it shows carries its first token's time.
     this.timeFirstToken(live, event);
-    if (live.tracker.apply(event))
+    if (live.tracker.apply(event)) {
       this.scheduleFlush(live, event.type === 'message_start');
+    }
     if (
       (event.type === 'tool_execution_start' ||
         event.type === 'tool_execution_update' ||
@@ -2460,8 +2640,11 @@ export class SessionHost {
       case 'compaction_end':
         live.compacting = false;
         this.emitStatus(live);
-        if (event.errorMessage) this.notice(event.errorMessage, 'error');
-        else if (event.result) this.notice(t('Conversation compacted'), 'info');
+        if (event.errorMessage) {
+          this.notice(event.errorMessage, 'error');
+        } else if (event.result) {
+          this.notice(t('Conversation compacted'), 'info');
+        }
         break;
       case 'queue_update':
       case 'message_end':
@@ -2509,8 +2692,9 @@ export class SessionHost {
       event.type === 'message_update' &&
       event.message.role === 'assistant'
     ) {
-      if (event.assistantMessageEvent.type.endsWith('_delta'))
+      if (event.assistantMessageEvent.type.endsWith('_delta')) {
         live.firstTokenAt ??= Date.now();
+      }
     } else if (
       event.type === 'message_end' &&
       event.message.role === 'assistant'
@@ -2540,11 +2724,17 @@ export class SessionHost {
   }
 
   private flush(live: Live): void {
-    if (live.flushTimer) clearTimeout(live.flushTimer);
+    if (live.flushTimer) {
+      clearTimeout(live.flushTimer);
+    }
     live.flushTimer = undefined;
-    if (!this.isCurrent(live)) return;
+    if (!this.isCurrent(live)) {
+      return;
+    }
     const current = live.tracker.current();
-    if (!current) return;
+    if (!current) {
+      return;
+    }
     this.decorate(live, [current.run]);
     // A run that started since the last flush means earlier runs may have changed too.
     if (current.index > live.sentRuns) {
@@ -2555,7 +2745,7 @@ export class SessionHost {
           path: live.path,
           rev: ++this.rev,
           index,
-          run: all[index]!,
+          run: all[index],
         });
       }
     } else {
@@ -2571,7 +2761,9 @@ export class SessionHost {
   }
 
   private scheduleList(): void {
-    if (this.listTimer) return;
+    if (this.listTimer) {
+      return;
+    }
     this.listTimer = setTimeout(() => {
       this.listTimer = undefined;
       void this.listSessions()
@@ -2606,7 +2798,9 @@ export class SessionHost {
 
   /** After something that can fail long after it began, when the session may have been unloaded. */
   private emitStatusOf(live: Live): void {
-    if (this.isCurrent(live)) this.emitStatus(live);
+    if (this.isCurrent(live)) {
+      this.emitStatus(live);
+    }
   }
 
   private view(live: Live, changes: FileChange[]): SessionView {
@@ -2662,7 +2856,9 @@ export class SessionHost {
   private contextOf(live: Live): ContextInfo | undefined {
     const {session} = live;
     const usage = session.getContextUsage();
-    if (!usage) return undefined;
+    if (!usage) {
+      return undefined;
+    }
     const active = new Set(session.getActiveToolNames());
     const tools = session
       .getAllTools()
@@ -2710,7 +2906,9 @@ export class SessionHost {
     level: 'info' | 'warning' | 'error',
   ): void {
     if (level !== 'error') {
-      if (this.extensionNotices.has(message)) return;
+      if (this.extensionNotices.has(message)) {
+        return;
+      }
       this.extensionNotices.add(message);
     }
     this.notice(message, level);
@@ -2722,12 +2920,16 @@ export class SessionHost {
   }
 
   private requireCurrent(live: Live): void {
-    if (!this.isCurrent(live)) throw new Error(t('This session is not open.'));
+    if (!this.isCurrent(live)) {
+      throw new Error(t('This session is not open.'));
+    }
   }
 
   private require(path: string): Live {
     const live = this.live.get(path);
-    if (!live) throw new Error(t('This session is not open.'));
+    if (!live) {
+      throw new Error(t('This session is not open.'));
+    }
     return live;
   }
 
@@ -2742,11 +2944,12 @@ export class SessionHost {
 function gitError(error: unknown): string {
   const stderr = (error as {stderr?: unknown}).stderr;
   const text = typeof stderr === 'string' ? stderr.trim() : '';
-  if (text)
+  if (text) {
     return text
       .replace(/^(error|fatal|hint): /gm, '')
       .split(/\r?\n/)
       .slice(0, 6)
       .join('\n');
+  }
   return error instanceof Error ? error.message : String(error);
 }

@@ -27,8 +27,12 @@ export const messageOf = (thrown: unknown) =>
   );
 
 function tokens(count: number | undefined): string {
-  if (!count) return '';
-  if (count >= 1_000_000) return `${+(count / 1_000_000).toFixed(1)}M`;
+  if (!count) {
+    return '';
+  }
+  if (count >= 1_000_000) {
+    return `${+(count / 1_000_000).toFixed(1)}M`;
+  }
   return `${Math.round(count / 1000)}K`;
 }
 
@@ -274,7 +278,9 @@ export function ModelList({
     );
 
   const fetchList = async () => {
-    if (!fetchModels) return;
+    if (!fetchModels) {
+      return;
+    }
     setFetching(true);
     setFetchError(undefined);
     try {
@@ -327,13 +333,17 @@ export function ModelList({
 
   const addManual = () => {
     const modelId = manual.trim();
-    if (!modelId) return;
-    if (rows.some(row => row.id === modelId)) update(modelId, {on: true});
-    else
+    if (!modelId) {
+      return;
+    }
+    if (rows.some(row => row.id === modelId)) {
+      update(modelId, {on: true});
+    } else {
       setRows(current => [
         ...current,
         {id: modelId, images: false, reasoning: false, on: true},
       ]);
+    }
     setManual('');
     setOpen(modelId);
   };

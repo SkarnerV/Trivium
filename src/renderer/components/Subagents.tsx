@@ -137,28 +137,33 @@ function rowActivity(
     return {text, code: false, warn: tone === 'warn'};
   }
   // Before it starts, a planned lane says which files it will change.
-  if (child.status === 'pending' && claims?.length)
+  if (child.status === 'pending' && claims?.length) {
     return {text: claimsOf(claims), code: true};
+  }
   // Without a message, the status word beside it already says it failed; the task says what failed.
-  if (child.status === 'error')
+  if (child.status === 'error') {
     return {
       text: firstLine(child.error) || firstLine(child.task) || t('Failed'),
       code: false,
     };
-  if (child.status === 'done')
+  }
+  if (child.status === 'done') {
     return {text: preview(child.output) || t('Done'), code: false};
-  if (child.status === 'pending')
+  }
+  if (child.status === 'pending') {
     return {
       text: t(
         child.queued ? 'Queued · starts when a slot frees' : 'Waiting to start',
       ),
       code: false,
     };
-  if (child.current)
+  }
+  if (child.current) {
     return {
       text: oneLine(`${child.current.tool} ${child.current.target}`),
       code: true,
     };
+  }
   return {text: t(child.tools ? 'Thinking' : 'Starting'), code: false};
 }
 
@@ -229,24 +234,27 @@ function StatusIcon({status}: {status: AgentStatus}) {
     strokeLinecap: 'round' as const,
     strokeLinejoin: 'round' as const,
   };
-  if (status === 'done')
+  if (status === 'done') {
     return (
       <svg {...props}>
         <path d="M3.5 8.5l3 3 6-7" />
       </svg>
     );
-  if (status === 'error')
+  }
+  if (status === 'error') {
     return (
       <svg {...props}>
         <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
       </svg>
     );
-  if (status === 'stopped')
+  }
+  if (status === 'stopped') {
     return (
       <svg {...props}>
         <rect x="4.5" y="4.5" width="7" height="7" rx="1" />
       </svg>
     );
+  }
   return (
     <svg {...props} strokeDasharray="2.2 2.2">
       <circle cx="8" cy="8" r="5.75" />
@@ -398,7 +406,9 @@ export function SubagentRow({
       )}
     </>
   );
-  if (!target || !opener) return <div className="agent-row">{content}</div>;
+  if (!target || !opener) {
+    return <div className="agent-row">{content}</div>;
+  }
   return (
     <button
       type="button"
@@ -644,7 +654,7 @@ export function SubagentNoticeLine({
   question?: SupervisorQuestion;
 }) {
   const [open, setOpen] = useState(false);
-  if (notice.request)
+  if (notice.request) {
     return (
       <QuestionLine
         notice={notice}
@@ -653,6 +663,7 @@ export function SubagentNoticeLine({
         onToggle={() => setOpen(!open)}
       />
     );
+  }
   const status = NOTICE_STATUS[notice.status];
   const word = noticeWord(notice);
   const command = notice.command !== undefined;
@@ -786,11 +797,12 @@ export function activity(child: SubagentChild): {
   text: string;
   tone: '' | 'done' | 'error' | 'warn';
 } {
-  if (child.timedOut)
+  if (child.timedOut) {
     return {
       text: t('Timed out after {time}', {time: duration(child.durationMs)}),
       tone: 'error',
     };
+  }
   if (child.waitingOn === 'main') {
     const question = child.current?.target;
     return {
@@ -803,40 +815,49 @@ export function activity(child: SubagentChild): {
     };
   }
   // A background child whose run ended, or vanished, without its result reaching this session.
-  if (child.unreported)
+  if (child.unreported) {
     return {
       text: t("Not running · its result didn't arrive here"),
       tone: 'warn',
     };
-  if (child.status === 'stopped') return {text: t('Stopped'), tone: 'warn'};
-  if (child.status === 'done' && child.handoff?.error)
+  }
+  if (child.status === 'stopped') {
+    return {text: t('Stopped'), tone: 'warn'};
+  }
+  if (child.status === 'done' && child.handoff?.error) {
     return {text: t('Done · changes not captured'), tone: 'warn'};
-  if (child.status === 'done' && child.handoff?.changed === false)
+  }
+  if (child.status === 'done' && child.handoff?.changed === false) {
     return {text: t('Done · no changes'), tone: 'done'};
-  if (child.status === 'error')
+  }
+  if (child.status === 'error') {
     return {
       text: child.error
         ? `${t('Failed')} · ${firstLine(child.error)}`
         : t('Failed'),
       tone: 'error',
     };
-  if (child.status === 'done')
+  }
+  if (child.status === 'done') {
     return {
       text: child.output
         ? `${t('Done')} · ${firstLine(child.output)}`
         : t('Done'),
       tone: 'done',
     };
-  if (child.status === 'pending')
+  }
+  if (child.status === 'pending') {
     return {
       text: t(child.queued ? 'Queued · starts when a slot frees' : 'Starting'),
       tone: '',
     };
-  if (child.current)
+  }
+  if (child.current) {
     return {
       text: oneLine(`${child.current.tool} ${child.current.target}`),
       tone: '',
     };
+  }
   return {text: t(child.tools ? 'Thinking' : 'Starting'), tone: ''};
 }
 

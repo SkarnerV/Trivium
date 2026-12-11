@@ -31,7 +31,9 @@ export function noticeWord(
 
 /** The step the thread's live line shows: the latest running one, until the answer starts coming in. */
 export function currentStep(run: Run | undefined) {
-  if (!run || run.status !== 'running' || run.answer) return undefined;
+  if (!run || run.status !== 'running' || run.answer) {
+    return undefined;
+  }
   const steps = run.steps.filter(step => step.tool !== 'note');
   return steps.findLast(step => step.status === 'running') ?? steps.at(-1);
 }

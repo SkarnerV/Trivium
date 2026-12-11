@@ -40,10 +40,12 @@ export function handoffRoots(input: {
     join(input.agentDir, 'sessions'),
     join(input.cwd, '.pi', 'subagents'),
   ];
-  if (input.sessionFile)
+  if (input.sessionFile) {
     trees.push(join(dirname(input.sessionFile), 'subagent-artifacts'));
-  if (env.PI_SUBAGENTS_TEMP_ROOT?.trim())
+  }
+  if (env.PI_SUBAGENTS_TEMP_ROOT?.trim()) {
     trees.push(resolve(env.PI_SUBAGENTS_TEMP_ROOT.trim()));
+  }
   return {trees, temp: [input.temp ?? tmpdir()]};
 }
 
@@ -73,7 +75,9 @@ async function real(path: string): Promise<string | undefined> {
 
 function inside(child: string, parent: string): string | undefined {
   const rel = relative(parent, child);
-  if (!rel || rel.startsWith('..') || isAbsolute(rel)) return undefined;
+  if (!rel || rel.startsWith('..') || isAbsolute(rel)) {
+    return undefined;
+  }
   // relative() already ignores case on Windows; compare keys too so a mixed-case path cannot slip past it.
   return pathKey(child).startsWith(`${pathKey(parent).replace(/\/$/, '')}/`)
     ? rel
@@ -93,19 +97,26 @@ export async function trustedPath(
     !path ||
     !isAbsolute(path) ||
     isUncOrDevice(path)
-  )
+  ) {
     return undefined;
+  }
   const target = await real(path);
-  if (!target || isUncOrDevice(target)) return undefined;
+  if (!target || isUncOrDevice(target)) {
+    return undefined;
+  }
   for (const root of roots.trees) {
     const base = (await real(root)) ?? resolve(root);
-    if (inside(target, base)) return target;
+    if (inside(target, base)) {
+      return target;
+    }
   }
   for (const root of roots.temp) {
     const base = (await real(root)) ?? resolve(root);
     const rel = inside(target, base);
     const [first, ...rest] = rel?.split(sep) ?? [];
-    if (first?.startsWith('pi-subagents-') && rest.length) return target;
+    if (first?.startsWith('pi-subagents-') && rest.length) {
+      return target;
+    }
   }
   return undefined;
 }

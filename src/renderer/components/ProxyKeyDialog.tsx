@@ -44,8 +44,11 @@ export function ProxyKeyDialog({
     try {
       const result = await trivium.saveProxyKey(item?.id, name, value, purpose);
       onChanged(result.status);
-      if (result.key) setCreated(result.key);
-      else onClose();
+      if (result.key) {
+        setCreated(result.key);
+      } else {
+        onClose();
+      }
     } catch (thrown) {
       setError(messageOf(thrown));
     } finally {
@@ -54,7 +57,9 @@ export function ProxyKeyDialog({
   };
 
   const remove = async () => {
-    if (!item) return;
+    if (!item) {
+      return;
+    }
     const ok = await askConfirm({
       title: t('Remove {name}?', {name: item.name}),
       message: t(
@@ -64,7 +69,9 @@ export function ProxyKeyDialog({
       ),
       confirmLabel: t('Remove'),
     });
-    if (!ok) return;
+    if (!ok) {
+      return;
+    }
     try {
       onChanged(await trivium.removeProxyKey(item.id));
       onClose();
@@ -74,7 +81,9 @@ export function ProxyKeyDialog({
   };
 
   const copy = async () => {
-    if (!created) return;
+    if (!created) {
+      return;
+    }
     await attempt(() => trivium.copyText(created));
     notify(t('Copied'), 'info');
   };

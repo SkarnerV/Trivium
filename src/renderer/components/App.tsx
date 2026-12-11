@@ -63,7 +63,9 @@ function WindowTitleBar({
 }) {
   const [maximized, setMaximized] = useState(false);
   useEffect(() => {
-    if (!IS_WINDOWS) return;
+    if (!IS_WINDOWS) {
+      return;
+    }
     void trivium.windowIsMaximized().then(setMaximized);
     return trivium.onWindowMaximized(setMaximized);
   }, []);
@@ -118,11 +120,12 @@ function Toast({notice}: {notice: Notice}) {
   const [clipped, setClipped] = useState(false);
   useLayoutEffect(() => {
     const element = text.current;
-    if (element && !expanded)
+    if (element && !expanded) {
       setClipped(
         element.scrollHeight > element.clientHeight + 1 ||
           element.scrollWidth > element.clientWidth + 1,
       );
+    }
   }, [notice.message, expanded]);
   return (
     <div
@@ -220,7 +223,9 @@ function goToNewTab(path: string): void {
   if (input) {
     input.focus();
     input.select();
-  } else openNewTab(path);
+  } else {
+    openNewTab(path);
+  }
 }
 
 /**
@@ -237,7 +242,9 @@ function toggleTerminal(path: string): void {
   const showing =
     state.panelTab[path] === 'terminal' && !state.changesHidden[path];
   showPanelView(path, 'terminal');
-  if (showing) focusTerminal(path);
+  if (showing) {
+    focusTerminal(path);
+  }
 }
 
 function useShortcuts() {
@@ -255,23 +262,32 @@ function useShortcuts() {
           state.page === 'main' && !state.overlay
             ? panelSession(state, ['code'])
             : undefined;
-        if (!path) return;
+        if (!path) {
+          return;
+        }
         event.preventDefault();
         toggleTerminal(path);
         return;
       }
-      if (!commandKey(event) || event.altKey) return;
-      if (event.key === ',') {
-        event.preventDefault();
-        if (state.page === 'settings') closeSettings();
-        else openSettings();
+      if (!commandKey(event) || event.altKey) {
         return;
       }
-      if (state.page !== 'main') return;
+      if (event.key === ',') {
+        event.preventDefault();
+        if (state.page === 'settings') {
+          closeSettings();
+        } else {
+          openSettings();
+        }
+        return;
+      }
+      if (state.page !== 'main') {
+        return;
+      }
       if (event.code === 'Backslash' && event.shiftKey) {
         toggleSplit();
       } else if (/^[1-3]$/.test(event.key) && !state.overlay) {
-        switchApp(APP_IDS[Number(event.key) - 1]!);
+        switchApp(APP_IDS[Number(event.key) - 1]);
       } else if (event.key === 'n') {
         openNewSession();
       } else if (event.key === 'k') {
@@ -313,8 +329,9 @@ function useDialogAlerts() {
         dialog.sessionPath === selected[app] ||
         split[app]?.includes(dialog.sessionPath) ||
         !views[dialog.sessionPath]
-      )
+      ) {
         continue;
+      }
       const session = sessions.find(s => s.path === dialog.sessionPath);
       notify(
         session
@@ -358,25 +375,36 @@ export function App() {
       : themeVars(app);
   const conversationWidth = useStore(s => s.settings?.conversationWidth);
   const widths: Record<string, string> = {};
-  if (conversationWidth !== undefined)
+  if (conversationWidth !== undefined) {
     widths['--conversation-width'] = conversationWidth
       ? `${conversationWidth}px`
       : 'none';
+  }
   // The thread's padding falls inside the width it shares with the message box, which insets its text from the box's
   // edges. At full width the two are as wide as the pane allows, so the thread needs twice the padding for the same inset.
-  if (conversationWidth === 0) widths['--thread-gutter'] = '48px';
-  if (sidebarWidth) widths['--sidebar-width'] = `${sidebarWidth}px`;
-  if (panelWidth) widths['--panel-width'] = `${panelWidth}px`;
-  if (splitWidth) widths['--split-width'] = `${splitWidth}px`;
+  if (conversationWidth === 0) {
+    widths['--thread-gutter'] = '48px';
+  }
+  if (sidebarWidth) {
+    widths['--sidebar-width'] = `${sidebarWidth}px`;
+  }
+  if (panelWidth) {
+    widths['--panel-width'] = `${panelWidth}px`;
+  }
+  if (splitWidth) {
+    widths['--split-width'] = `${splitWidth}px`;
+  }
   useEffect(() => {
     const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    if (favicon) favicon.href = appIconFilename(iconApp);
+    if (favicon) {
+      favicon.href = appIconFilename(iconApp);
+    }
     void trivium.setWindowIcon(iconApp).catch(console.error);
   }, [iconApp]);
   useEffect(() => {
     document.body.style.background = vars['--chrome']!;
     if (document.documentElement.classList.contains('windows')) {
-      void trivium.setWindowChrome(vars['--chrome']!).catch(console.error);
+      void trivium.setWindowChrome(vars['--chrome']).catch(console.error);
     }
   }, [vars['--chrome']]);
   if (page === 'memory') {

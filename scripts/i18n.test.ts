@@ -20,8 +20,9 @@ const SRC = join(import.meta.dirname, '..', 'src');
 function sources(dir: string): string[] {
   return readdirSync(dir, {withFileTypes: true}).flatMap(entry => {
     const path = join(dir, entry.name);
-    if (entry.isDirectory())
+    if (entry.isDirectory()) {
       return entry.name === 'locales' ? [] : sources(path);
+    }
     return /\.tsx?$/.test(entry.name) ? [path] : [];
   });
 }
@@ -45,10 +46,12 @@ function keysInSource(): Map<string, string> {
         ts.isStringLiteral(node) ||
         ts.isNoSubstitutionTemplateLiteral(node)
       ) {
-        if (node.text) keys.set(node.text, where);
-      } else if (ts.isParenthesizedExpression(node))
+        if (node.text) {
+          keys.set(node.text, where);
+        }
+      } else if (ts.isParenthesizedExpression(node)) {
         collect(node.expression, where);
-      else if (ts.isConditionalExpression(node)) {
+      } else if (ts.isConditionalExpression(node)) {
         collect(node.whenTrue, where);
         collect(node.whenFalse, where);
       } else if (
@@ -58,12 +61,14 @@ function keysInSource(): Map<string, string> {
       ) {
         collect(node.left, where);
         collect(node.right, where);
-      } else if (ts.isElementAccessExpression(node))
+      } else if (ts.isElementAccessExpression(node)) {
         collect(node.expression, where);
-      else if (ts.isObjectLiteralExpression(node)) {
-        for (const property of node.properties)
-          if (ts.isPropertyAssignment(property))
+      } else if (ts.isObjectLiteralExpression(node)) {
+        for (const property of node.properties) {
+          if (ts.isPropertyAssignment(property)) {
             collect(property.initializer, where);
+          }
+        }
       }
     };
     const visit = (node: ts.Node) => {
@@ -89,9 +94,11 @@ const placeholders = (text: string) =>
 test('every text the code translates has a translation in each language', () => {
   const missing: string[] = [];
   for (const [key, where] of keysInSource()) {
-    for (const [locale, table] of Object.entries(TABLES))
-      if (!(key in table))
+    for (const [locale, table] of Object.entries(TABLES)) {
+      if (!(key in table)) {
         missing.push(`${locale}: ${JSON.stringify(key)} (${where})`);
+      }
+    }
   }
   assert.deepEqual(missing, []);
 });
@@ -120,12 +127,13 @@ test('text the shared lists hand to t() has a translation in each language', () 
 
 test('the languages translate the same texts, with the same placeholders', () => {
   const [first, ...rest] = Object.entries(TABLES);
-  for (const [locale, table] of rest)
+  for (const [locale, table] of rest) {
     assert.deepEqual(
       Object.keys(table).sort(),
-      Object.keys(first![1]).sort(),
-      `${locale} and ${first![0]}`,
+      Object.keys(first[1]).sort(),
+      `${locale} and ${first[0]}`,
     );
+  }
   for (const [locale, table] of Object.entries(TABLES)) {
     for (const [key, value] of Object.entries(table)) {
       assert.deepEqual(

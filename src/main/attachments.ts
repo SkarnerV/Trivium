@@ -43,12 +43,13 @@ export class AttachmentStore {
     const infos: AttachmentInfo[] = [];
     for (const path of paths) {
       const stats = await stat(path);
-      if (stats.isDirectory())
+      if (stats.isDirectory()) {
         throw new Error(
           t('{name} is a folder. Attach files instead.', {
             name: basename(path),
           }),
         );
+      }
       const mimeType = await detectSupportedImageMimeTypeFromFile(path);
       if (mimeType || CONVERTIBLE_IMAGE.test(path)) {
         const bytes = await readFile(path);
@@ -63,19 +64,21 @@ export class AttachmentStore {
         );
         continue;
       }
-      if (stats.size > MAX_TEXT_BYTES)
+      if (stats.size > MAX_TEXT_BYTES) {
         throw new Error(
           t('{name} is larger than 1 MB. Attach a smaller file.', {
             name: basename(path),
           }),
         );
+      }
       const bytes = await readFile(path);
-      if (bytes.subarray(0, 8192).includes(0))
+      if (bytes.subarray(0, 8192).includes(0)) {
         throw new Error(
           t('{name} is not a text file or a supported image.', {
             name: basename(path),
           }),
         );
+      }
       const text = bytes.toString('utf8').replace(/^﻿/, '');
       const info: AttachmentInfo = {
         id: randomUUID(),
@@ -111,23 +114,27 @@ export class AttachmentStore {
     const hints: string[] = [];
     if (!INLINE_IMAGE_TYPES.has(type)) {
       const png = await convertToPng(bytes.toString('base64'), type);
-      if (!png)
+      if (!png) {
         throw new Error(
           t('{name} could not be converted to an image the model can read.', {
             name,
           }),
         );
+      }
       hints.push(`[Image converted from ${type} to ${png.mimeType}.]`);
       data = Buffer.from(png.data, 'base64');
       type = png.mimeType;
     }
     const resized = await resizeImage(new Uint8Array(data), type);
-    if (!resized)
+    if (!resized) {
       throw new Error(
         t('{name} is too large to send, even after resizing.', {name}),
       );
+    }
     const note = formatDimensionNote(resized);
-    if (note) hints.push(note);
+    if (note) {
+      hints.push(note);
+    }
     const image: ImageContent = {
       type: 'image',
       data: resized.data,
@@ -189,7 +196,9 @@ export class AttachmentStore {
   }
 
   drop(ids: string[]): void {
-    for (const id of ids) this.items.delete(id);
+    for (const id of ids) {
+      this.items.delete(id);
+    }
   }
 
   /**
@@ -201,7 +210,9 @@ export class AttachmentStore {
     const images: ImageContent[] = [];
     for (const id of ids) {
       const item = this.items.get(id);
-      if (!item) throw new Error(t('An attachment expired. Attach it again.'));
+      if (!item) {
+        throw new Error(t('An attachment expired. Attach it again.'));
+      }
       if (item.image) {
         images.push(item.image);
         prefix += `<file name="${item.label}">${item.hints.join('\n')}</file>\n`;

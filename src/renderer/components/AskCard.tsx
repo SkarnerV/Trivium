@@ -27,7 +27,7 @@ function SelectCard({
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => ref.current?.focus(), []);
   const pick = (index: number) =>
-    answer(request.id, {value: request.options[index]!});
+    answer(request.id, {value: request.options[index]});
   return (
     <div
       ref={ref}
@@ -35,17 +35,21 @@ function SelectCard({
       tabIndex={-1}
       onKeyDown={event => {
         const digit = Number(event.key);
-        if (digit >= 1 && digit <= Math.min(9, request.options.length))
+        if (digit >= 1 && digit <= Math.min(9, request.options.length)) {
           pick(digit - 1);
-        else if (event.key === 'ArrowDown')
+        } else if (event.key === 'ArrowDown') {
           setActive((active + 1) % request.options.length);
-        else if (event.key === 'ArrowUp')
+        } else if (event.key === 'ArrowUp') {
           setActive(
             (active - 1 + request.options.length) % request.options.length,
           );
-        else if (event.key === 'Enter') pick(active);
-        else if (event.key === 'Escape') answer(request.id, {cancelled: true});
-        else return;
+        } else if (event.key === 'Enter') {
+          pick(active);
+        } else if (event.key === 'Escape') {
+          answer(request.id, {cancelled: true});
+        } else {
+          return;
+        }
         event.preventDefault();
       }}
     >
@@ -82,10 +86,13 @@ function ConfirmCard({
       className="ask"
       tabIndex={-1}
       onKeyDown={event => {
-        if (event.key === 'Escape') answer(request.id, {confirmed: false});
-        else if (event.key === 'Enter' && commandKey(event))
+        if (event.key === 'Escape') {
+          answer(request.id, {confirmed: false});
+        } else if (event.key === 'Enter' && commandKey(event)) {
           answer(request.id, {confirmed: true});
-        else return;
+        } else {
+          return;
+        }
         event.preventDefault();
       }}
     >
@@ -138,13 +145,16 @@ function TextCard({
   useEffect(() => ref.current?.focus(), []);
   const submit = () => answer(request.id, {value});
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') answer(request.id, {cancelled: true});
-    else if (
+    if (event.key === 'Escape') {
+      answer(request.id, {cancelled: true});
+    } else if (
       event.key === 'Enter' &&
       (commandKey(event) || request.kind === 'input')
-    )
+    ) {
       submit();
-    else return;
+    } else {
+      return;
+    }
     event.preventDefault();
   };
   return (
@@ -186,7 +196,11 @@ function TextCard({
 }
 
 export function AskCard({request}: {request: DialogRequest}) {
-  if (request.kind === 'select') return <SelectCard request={request} />;
-  if (request.kind === 'confirm') return <ConfirmCard request={request} />;
+  if (request.kind === 'select') {
+    return <SelectCard request={request} />;
+  }
+  if (request.kind === 'confirm') {
+    return <ConfirmCard request={request} />;
+  }
   return <TextCard request={request} />;
 }

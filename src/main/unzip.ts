@@ -25,16 +25,20 @@ export async function unzip(file: string, dir: string): Promise<void> {
       break;
     }
   }
-  if (end < 0) throw new Error(t("That file isn't a zip archive."));
+  if (end < 0) {
+    throw new Error(t("That file isn't a zip archive."));
+  }
   const count = zip.readUInt16LE(end + 10);
-  if (count > MAX_ENTRIES)
+  if (count > MAX_ENTRIES) {
     throw new Error(t('That archive has too many files for a skill.'));
+  }
   let at = zip.readUInt32LE(end + 16);
   let total = 0;
   const root = resolve(dir);
   for (let index = 0; index < count; index++) {
-    if (zip.readUInt32LE(at) !== 0x02014b50)
+    if (zip.readUInt32LE(at) !== 0x02014b50) {
       throw new Error(t('That zip archive is damaged.'));
+    }
     const method = zip.readUInt16LE(at + 10);
     const compressed = zip.readUInt32LE(at + 20);
     const size = zip.readUInt32LE(at + 24);
@@ -47,28 +51,34 @@ export async function unzip(file: string, dir: string): Promise<void> {
       .replace(/\\/g, '/');
     at += 46 + nameLength + extraLength + commentLength;
     // macOS adds resource forks under __MACOSX; they are not part of the skill.
-    if (name.startsWith('__MACOSX/')) continue;
+    if (name.startsWith('__MACOSX/')) {
+      continue;
+    }
     const target = resolve(root, name);
-    if (target !== root && !target.startsWith(root + sep))
+    if (target !== root && !target.startsWith(root + sep)) {
       throw new Error(t('That archive has files that point outside it.'));
+    }
     if (name.endsWith('/')) {
       await mkdir(target, {recursive: true});
       continue;
     }
     total += size;
-    if (total > MAX_BYTES)
+    if (total > MAX_BYTES) {
       throw new Error(t('That archive is too large for a skill.'));
+    }
     const start =
       local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
     const data = zip.subarray(start, start + compressed);
     let contents: Buffer;
-    if (method === 0) contents = data;
-    else if (method === 8)
+    if (method === 0) {
+      contents = data;
+    } else if (method === 8) {
       contents = inflateRawSync(data, {maxOutputLength: MAX_BYTES});
-    else
+    } else {
       throw new Error(
         t("That zip archive uses a compression Trivium can't read."),
       );
+    }
     await mkdir(dirname(target), {recursive: true});
     await writeFile(target, contents);
   }

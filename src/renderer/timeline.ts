@@ -19,7 +19,9 @@ export function blocksOf(steps: Step[]): Block[] {
   for (const step of steps) {
     if (step.tool === 'note') {
       const text = (step.content ?? step.target).trim();
-      if (text) blocks.push({kind: 'note', id: step.id, text});
+      if (text) {
+        blocks.push({kind: 'note', id: step.id, text});
+      }
       continue;
     }
     if (step.subagent) {
@@ -27,8 +29,11 @@ export function blocksOf(steps: Step[]): Block[] {
       continue;
     }
     const last = blocks.at(-1);
-    if (last?.kind === 'steps') last.steps.push(step);
-    else blocks.push({kind: 'steps', id: step.id, steps: [step]});
+    if (last?.kind === 'steps') {
+      last.steps.push(step);
+    } else {
+      blocks.push({kind: 'steps', id: step.id, steps: [step]});
+    }
   }
   return blocks;
 }

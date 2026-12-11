@@ -66,13 +66,17 @@ const TYPES: Record<string, string> = {
 /** How the panel shows a file: by its extension, else text unless its first bytes look binary. */
 export function readerKind(name: string, head: Uint8Array): ReaderKind {
   const known = KINDS.find(([pattern]) => pattern.test(name));
-  if (known) return known[1];
+  if (known) {
+    return known[1];
+  }
   return looksBinary(head) ? 'binary' : 'text';
 }
 
 /** A NUL byte, or bytes that are not UTF-8, mean the file is not text. */
 export function looksBinary(head: Uint8Array): boolean {
-  if (head.includes(0)) return true;
+  if (head.includes(0)) {
+    return true;
+  }
   try {
     // The sniffed bytes may end partway through a character.
     new TextDecoder('utf-8', {fatal: true}).decode(
@@ -88,10 +92,14 @@ export function looksBinary(head: Uint8Array): boolean {
 function trimPartial(bytes: Uint8Array): number {
   let end = bytes.length;
   for (let back = 1; back <= 3 && back <= bytes.length; back++) {
-    const byte = bytes[bytes.length - back]!;
-    if ((byte & 0xc0) === 0x80) continue;
+    const byte = bytes[bytes.length - back];
+    if ((byte & 0xc0) === 0x80) {
+      continue;
+    }
     const width = byte >= 0xf0 ? 4 : byte >= 0xe0 ? 3 : byte >= 0xc0 ? 2 : 1;
-    if (width > back) end = bytes.length - back;
+    if (width > back) {
+      end = bytes.length - back;
+    }
     break;
   }
   return end;
@@ -145,12 +153,16 @@ export async function resolveRequest(
     return undefined;
   }
   // A NUL or a backslash has no business in a URL path, and would be read differently on disk.
-  if (decoded.includes('\0') || decoded.includes('\\')) return undefined;
+  if (decoded.includes('\0') || decoded.includes('\\')) {
+    return undefined;
+  }
   const target = resolve(
     root,
     `.${decoded.startsWith('/') ? decoded : `/${decoded}`}`,
   );
-  if (!isInside(root, target)) return undefined;
+  if (!isInside(root, target)) {
+    return undefined;
+  }
   try {
     const real = await realpath(target);
     return isInside(root, real) ? real : undefined;
@@ -212,14 +224,18 @@ export class ReaderStore {
 
   close(id: string): void {
     const entry = this.entries.get(id);
-    if (!entry) return;
+    if (!entry) {
+      return;
+    }
     clearTimeout(entry.timer);
     entry.watcher?.close();
     this.entries.delete(id);
   }
 
   dispose(): void {
-    for (const id of [...this.entries.keys()]) this.close(id);
+    for (const id of [...this.entries.keys()]) {
+      this.close(id);
+    }
   }
 
   /** Serves a trivium-file request: only files inside the token's root, never a listing. */
@@ -227,10 +243,14 @@ export class ReaderStore {
     const url = new URL(request.url);
     const entry = this.entries.get(url.host);
     const file = entry && (await resolveRequest(entry.root, url.pathname));
-    if (!entry || !file) return new Response('Not found', {status: 404});
+    if (!entry || !file) {
+      return new Response('Not found', {status: 404});
+    }
     try {
       const info = await stat(file);
-      if (!info.isFile()) return new Response('Not found', {status: 404});
+      if (!info.isFile()) {
+        return new Response('Not found', {status: 404});
+      }
       return new Response(await readFile(file), {
         headers: {
           'Content-Type': contentType(file),
@@ -250,7 +270,9 @@ export class ReaderStore {
     try {
       const name = basename(entry.file);
       entry.watcher = watch(dirname(entry.file), (_event, changed) => {
-        if (changed && changed.toString() !== name) return;
+        if (changed && changed.toString() !== name) {
+          return;
+        }
         clearTimeout(entry.timer);
         entry.timer = setTimeout(
           () => this.entries.has(entry.id) && this.onChange(entry.id),
@@ -266,14 +288,17 @@ export class ReaderStore {
 
   private require(id: string): Entry {
     const entry = this.entries.get(id);
-    if (!entry) throw new Error(t('That file is no longer open.'));
+    if (!entry) {
+      throw new Error(t('That file is no longer open.'));
+    }
     return entry;
   }
 
   private async describe(entry: Entry): Promise<ReaderFile> {
     const info = await stat(entry.file).catch(() => undefined);
-    if (!info?.isFile())
+    if (!info?.isFile()) {
       throw new Error(t('{file} is gone.', {file: entry.rel}));
+    }
     const head = await readHead(entry.file, Math.min(info.size, SNIFF_BYTES));
     const kind = readerKind(entry.file, head);
     const base: ReaderFile = {
@@ -295,7 +320,9 @@ export class ReaderStore {
       base.url = `${READER_SCHEME}://${entry.id}/${path}?v=${Math.round(info.mtimeMs)}`;
     }
     // A page's text is its source view.
-    if (kind === 'binary' || kind === 'image' || kind === 'pdf') return base;
+    if (kind === 'binary' || kind === 'image' || kind === 'pdf') {
+      return base;
+    }
     const {text, truncated} = await readText(entry.file, info.size);
     return {...base, text, truncated};
   }
@@ -322,8 +349,9 @@ async function readText(
   file: string,
   size: number,
 ): Promise<{text: string; truncated: boolean}> {
-  if (size <= MAX_TEXT_BYTES)
+  if (size <= MAX_TEXT_BYTES) {
     return {text: await readFile(file, 'utf8'), truncated: false};
+  }
   const head = await readHead(file, MAX_TEXT_BYTES);
   const text = new TextDecoder().decode(head.subarray(0, trimPartial(head)));
   const cut = text.lastIndexOf('\n');

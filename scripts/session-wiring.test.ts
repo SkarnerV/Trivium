@@ -95,7 +95,7 @@ test('a Code session requires the child permission gate, for native children onl
     },
   ]);
   assert.equal(
-    code.registered[0]!.requireForAllRunners,
+    code.registered[0].requireForAllRunners,
     undefined,
     'external CLI agents must keep launching',
   );
@@ -117,7 +117,6 @@ test('a Code session requires the child permission gate, for native children onl
 });
 
 test('a failure to register or to bind leaves no half-built session and no registration behind', async () => {
-  const failing = binder();
   let undone = 0;
   let bound = false;
   await assert.rejects(
@@ -125,9 +124,9 @@ test('a failure to register or to bind leaves no half-built session and no regis
       app: 'code',
       sessionId: 's1',
       gatePath: '/missing.mjs',
-      register: (() => {
+      register: () => {
         throw new Error('Required child extension file does not exist');
-      }) as unknown as typeof failing.register,
+      },
       bind: async () => {
         bound = true;
       },

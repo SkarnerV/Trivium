@@ -25,8 +25,9 @@ function toolTarget(args: Record<string, unknown>): string {
     'phrase',
   ]) {
     const value = args[key];
-    if (typeof value === 'string' && value.trim())
-      return value.trim().split('\n')[0]!.slice(0, 160);
+    if (typeof value === 'string' && value.trim()) {
+      return value.trim().split('\n')[0].slice(0, 160);
+    }
   }
   const json = JSON.stringify(args);
   return json === '{}' ? '' : json.slice(0, 160);
@@ -61,11 +62,12 @@ export function sessionMarkdown(
     if (message.role === 'user') {
       const {prompt, attachments} = splitAttachments(message.content);
       lines.push('', `## You${time}`, '', prompt.trim());
-      if (attachments?.length)
+      if (attachments?.length) {
         lines.push(
           '',
           `Attached: ${attachments.map(item => item.name).join(', ')}`,
         );
+      }
       speaker = 'user';
     } else if (message.role === 'compactionSummary') {
       lines.push('', '---', '', `*Conversation compacted above${time}*`);
@@ -78,9 +80,13 @@ export function sessionMarkdown(
           (part.type === 'text' && part.text?.trim()) ||
           part.type === 'toolCall',
       );
-      if (!parts.length) continue;
+      if (!parts.length) {
+        continue;
+      }
       // One heading for the agent's whole turn, however many messages it took.
-      if (speaker !== 'assistant') lines.push('', `## Assistant${time}`);
+      if (speaker !== 'assistant') {
+        lines.push('', `## Assistant${time}`);
+      }
       for (const part of parts) {
         if (part.type === 'text') {
           lines.push('', part.text!.trim());

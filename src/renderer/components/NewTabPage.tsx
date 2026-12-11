@@ -38,13 +38,27 @@ const VIEW_NAMES: Record<PanelView, string> = {
 };
 
 function viewIcon(name: PanelView, size: number): ReactNode {
-  if (name === 'git') return <BranchIcon size={size} />;
-  if (name === 'files') return <FolderIcon size={size} />;
-  if (name === 'services') return <ServerIcon size={size} />;
-  if (name === 'terminal') return <TerminalIcon size={size} />;
-  if (name === 'browser') return <BrowserIcon size={size} />;
-  if (name === 'review') return <PenIcon size={size} />;
-  if (name === 'preview') return <EyeIcon size={size} />;
+  if (name === 'git') {
+    return <BranchIcon size={size} />;
+  }
+  if (name === 'files') {
+    return <FolderIcon size={size} />;
+  }
+  if (name === 'services') {
+    return <ServerIcon size={size} />;
+  }
+  if (name === 'terminal') {
+    return <TerminalIcon size={size} />;
+  }
+  if (name === 'browser') {
+    return <BrowserIcon size={size} />;
+  }
+  if (name === 'review') {
+    return <PenIcon size={size} />;
+  }
+  if (name === 'preview') {
+    return <EyeIcon size={size} />;
+  }
   return <PlusIcon size={size} />;
 }
 
@@ -64,9 +78,15 @@ const shortAddress = (url: string) =>
 
 /** Where a closed file was, from the project's folder when it is in it. */
 function whereClosed(tab: ClosedTab, cwd: string): string {
-  if (tab.kind === 'view') return t('View');
-  if (tab.kind === 'browser') return t('Browser');
-  if (tab.web) return t('Preview');
+  if (tab.kind === 'view') {
+    return t('View');
+  }
+  if (tab.kind === 'browser') {
+    return t('Browser');
+  }
+  if (tab.web) {
+    return t('Preview');
+  }
   const path = tab.path.replace(/\\/g, '/');
   const root = cwd.replace(/\\/g, '/').replace(/\/$/, '');
   const rel = path.toLowerCase().startsWith(`${root.toLowerCase()}/`)
@@ -83,9 +103,13 @@ type Result =
 
 /** A web address typed in full, such as https://example.com or www.example.com, to open in the Browser. */
 function webAddress(text: string): string | undefined {
-  if (/\s/.test(text)) return undefined;
+  if (/\s/.test(text)) {
+    return undefined;
+  }
   const typed = /^www\./i.test(text) ? `https://${text}` : text;
-  if (!/^https?:\/\/[^/]+\.[^/]+/i.test(typed)) return undefined;
+  if (!/^https?:\/\/[^/]+\.[^/]+/i.test(typed)) {
+    return undefined;
+  }
   try {
     return new URL(typed).href;
   } catch {
@@ -156,14 +180,18 @@ export function NewTabBody({view}: {view: SessionView}) {
     );
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'ArrowDown')
+    if (event.key === 'ArrowDown') {
       setPicked(Math.min(current + 1, results.length - 1));
-    else if (event.key === 'ArrowUp') setPicked(Math.max(current - 1, 0));
-    else if (event.key === 'Enter' && results[current]) go(results[current]);
-    else if (event.key === 'Escape' && query) {
+    } else if (event.key === 'ArrowUp') {
+      setPicked(Math.max(current - 1, 0));
+    } else if (event.key === 'Enter' && results[current]) {
+      go(results[current]);
+    } else if (event.key === 'Escape' && query) {
       setQuery('');
       event.stopPropagation();
-    } else return;
+    } else {
+      return;
+    }
     event.preventDefault();
   };
 

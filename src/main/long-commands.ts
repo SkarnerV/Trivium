@@ -56,7 +56,9 @@ function elapsed(ms: number): string {
   const seconds = Math.round(ms / 1000);
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
-  if (hours) return `${hours}h ${minutes}m`;
+  if (hours) {
+    return `${hours}h ${minutes}m`;
+  }
   return minutes ? `${minutes}m ${seconds % 60}s` : `${seconds}s`;
 }
 
@@ -124,8 +126,9 @@ export function commandNotice(message: {
   customType?: unknown;
   details?: unknown;
 }): SubagentNotice | undefined {
-  if (message.role !== 'custom' || message.customType !== COMMAND_ENDED)
+  if (message.role !== 'custom' || message.customType !== COMMAND_ENDED) {
     return undefined;
+  }
   const details = (message.details ?? {}) as {
     command?: string;
     status?: SubagentNotice['status'];

@@ -150,7 +150,9 @@ export function detachedRuns(
 ): {runId: string; timeoutMs?: number}[] {
   const info = record(details);
   // A background launch has a run folder to read instead.
-  if (typeof info.asyncId === 'string') return [];
+  if (typeof info.asyncId === 'string') {
+    return [];
+  }
   const ids = list<ResultLike>(info.results).flatMap(result =>
     isDetached(result) ? [str(result.runId) || str(info.runId)] : [],
   );
@@ -166,11 +168,18 @@ function childStatus(
   toolStatus: Step['status'],
 ): SubagentChild['status'] {
   const reported = str(progress?.status);
-  if (isDetached(result)) return 'running';
-  if (reported === 'failed') return 'error';
-  if (reported === 'completed') return 'done';
-  if (toolStatus === 'running')
+  if (isDetached(result)) {
+    return 'running';
+  }
+  if (reported === 'failed') {
+    return 'error';
+  }
+  if (reported === 'completed') {
+    return 'done';
+  }
+  if (toolStatus === 'running') {
     return reported === 'pending' ? 'pending' : 'running';
+  }
   // The call has ended, so a child it still calls running was cut short or detached.
   const exitCode = num(result?.exitCode);
   return result?.error ||
@@ -189,7 +198,9 @@ export function childSessionFile(
   runId: string,
   index: number,
 ): string | undefined {
-  if (!parentSessionFile || !/^[\w.-]+$/.test(runId)) return undefined;
+  if (!parentSessionFile || !/^[\w.-]+$/.test(runId)) {
+    return undefined;
+  }
   return join(
     dirname(parentSessionFile),
     basename(parentSessionFile, '.jsonl'),
@@ -297,13 +308,17 @@ export function subagentOf(
         : childSessionFile(parentSessionFile, runId, position),
     );
     // A single child's receipt names the run it goes on in only once, for the whole call.
-    if (made.detached) made.runId ||= runId || undefined;
+    if (made.detached) {
+      made.runId ||= runId || undefined;
+    }
     children.push(made);
   }
   // A single child's progress may leave out what the call already said.
   if (children.length === 1 && typeof args.agent === 'string') {
-    children[0]!.task ||= str(args.task);
-    if (children[0]!.agent === 'agent') children[0]!.agent = args.agent;
+    children[0].task ||= str(args.task);
+    if (children[0].agent === 'agent') {
+      children[0].agent = args.agent;
+    }
   }
   if (!children.length && typeof args.agent === 'string') {
     children.push({
@@ -404,8 +419,9 @@ export function subagentOf(
       if (
         !existing.label &&
         !merged.some(item => item.steps === existing.steps)
-      )
+      ) {
         merged.push(existing);
+      }
     }
     children.splice(0, children.length, ...merged);
   }
@@ -420,16 +436,23 @@ export function subagentOf(
         num(entry.durationMs) !== undefined,
     );
     item.durationMs ??= num(completed?.durationMs);
-    if (queued && item.status === 'pending') item.queued = true;
-    if (args.worktree === true) item.worktree = true;
+    if (queued && item.status === 'pending') {
+      item.queued = true;
+    }
+    if (args.worktree === true) {
+      item.worktree = true;
+    }
     if (
       toolStatus === 'error' &&
       item.status === 'running' &&
       !background &&
       !item.detached
-    )
+    ) {
       item.status = 'stopped';
-    if (item.current?.tool === 'contact_supervisor') item.waitingOn = 'main';
+    }
+    if (item.current?.tool === 'contact_supervisor') {
+      item.waitingOn = 'main';
+    }
     item.role ??= /^(worker|delegate)$|writer$/.test(item.agent)
       ? 'mutation'
       : item.agent === 'reviewer'
@@ -484,16 +507,18 @@ export function describeSubagent(
       : typeof args.workflow === 'string'
         ? `workflow ${args.workflow}`
         : 'workflow';
-  if (subagent.background)
+  if (subagent.background) {
     return {
       target,
       meta: status === 'error' ? 'failed' : 'background',
       tone: status === 'error' ? 'error' : 'plain',
     };
+  }
   const failed = children.filter(item => item.status === 'error').length;
   // Left running: its result comes later, as a background one does.
-  if (status !== 'error' && !failed && children.some(item => item.detached))
+  if (status !== 'error' && !failed && children.some(item => item.detached)) {
     return {target, meta: 'background', tone: 'plain'};
+  }
   if (status === 'error' || failed) {
     return {
       target,
@@ -526,7 +551,9 @@ function questionOf(message: {
   const details = record(message.details);
   const id = str(details.requestId) || str(details.id);
   const runId = str(details.runId);
-  if (!id || !runId || details.expectsReply === false) return undefined;
+  if (!id || !runId || details.expectsReply === false) {
+    return undefined;
+  }
   const interview =
     details.interview === undefined
       ? ''
@@ -548,7 +575,9 @@ export function supervisorReply(
   args: Record<string, unknown>,
   details: unknown,
 ): {request: string; message: string} | undefined {
-  if (name !== SUPERVISOR_TOOL || args.action !== 'reply') return undefined;
+  if (name !== SUPERVISOR_TOOL || args.action !== 'reply') {
+    return undefined;
+  }
   // A reply to the only question pending may leave out which; the result says.
   const request = str(record(details).replyTo) || str(args.replyTo);
   return request ? {request, message: str(args.message)} : undefined;
@@ -561,10 +590,12 @@ export function noticeOf(message: {
   content?: unknown;
   details?: unknown;
 }): SubagentNotice | undefined {
-  if (message.role === 'custom' && message.customType === SUPERVISOR_REQUEST)
+  if (message.role === 'custom' && message.customType === SUPERVISOR_REQUEST) {
     return questionOf(message);
-  if (message.role !== 'custom' || message.customType !== 'subagent-notify')
+  }
+  if (message.role !== 'custom' || message.customType !== 'subagent-notify') {
     return commandNotice(message);
+  }
   const content =
     typeof message.content === 'string'
       ? message.content
@@ -591,9 +622,10 @@ export function noticeOf(message: {
   // A workflow's receipt sits right under the header, before the result.
   while (
     lines.length &&
-    (!lines[0]!.trim() || lines[0]!.startsWith('Workflow receipt: '))
-  )
+    (!lines[0].trim() || lines[0].startsWith('Workflow receipt: '))
+  ) {
     lines.shift();
+  }
   const end = lines.findIndex(line => TRAILER.test(line));
   const sessionFile = /^Session(?: file)?: (.+\.jsonl)\s*$/m.exec(content)?.[1];
   const durations = runs
@@ -635,8 +667,9 @@ export function sessionUsage(
     if (
       entry.type === 'thinking_level_change' &&
       typeof entry.thinkingLevel === 'string'
-    )
+    ) {
       thinking = entry.thinkingLevel;
+    }
     const message =
       entry.type === 'message'
         ? (entry.message as {
@@ -651,8 +684,9 @@ export function sessionUsage(
       !message.usage ||
       !message.provider ||
       !message.model
-    )
+    ) {
       continue;
+    }
     const num = (value: unknown) => (typeof value === 'number' ? value : 0);
     const usage = message.usage;
     const used =
@@ -662,8 +696,9 @@ export function sessionUsage(
         num(usage.cacheRead) +
         num(usage.cacheWrite);
     const window = contextWindow(message.provider, message.model);
-    if (used && window)
+    if (used && window) {
       context = Math.min(100, Math.round((used / window) * 100));
+    }
   }
   return {
     thinking: thinking && thinking !== 'off' ? thinking : undefined,
@@ -708,8 +743,9 @@ export function subagentRpc(
         data?: unknown;
         error?: {message?: unknown};
       };
-      if (reply?.success === true) done(reply.data);
-      else
+      if (reply?.success === true) {
+        done(reply.data);
+      } else {
         fail(
           new Error(
             typeof reply?.error?.message === 'string'
@@ -717,6 +753,7 @@ export function subagentRpc(
               : 'pi-subagents refused the request.',
           ),
         );
+      }
     });
     bus.emit(SUBAGENT_RPC.request, {
       version: SUBAGENT_RPC.version,
@@ -748,12 +785,16 @@ export function stopTarget(
   const wanted = resolve(sessionFile);
   for (const step of steps) {
     const subagent = step.subagent;
-    if (!subagent?.asyncId) continue;
+    if (!subagent?.asyncId) {
+      continue;
+    }
     const index = subagent.children.findIndex(
       child => child.sessionFile && resolve(child.sessionFile) === wanted,
     );
     const child = subagent.children[index];
-    if (!child) continue;
+    if (!child) {
+      continue;
+    }
     // A background launch step ends at once, so its run must still go too, as the host last read it.
     const unfinished =
       child.status !== 'done' &&
@@ -763,7 +804,9 @@ export function stopTarget(
       unfinished &&
       (!subagent.background ||
         (subagent.backgroundState ?? 'running') === 'running');
-    if (!working) return undefined;
+    if (!working) {
+      return undefined;
+    }
     // A workflow names its children; a background run's only child is the whole run.
     const workflow = child.childId !== undefined;
     const childId =
@@ -791,8 +834,9 @@ export function requestBackgroundStop(
   now = Date.now(),
 ): string {
   const control = join(asyncDir, 'control');
-  if (existsSync(join(control, 'stop-inbox-closed.json')))
+  if (existsSync(join(control, 'stop-inbox-closed.json'))) {
     throw new Error('The run is already stopping.');
+  }
   const dir = join(control, 'stop-requests');
   mkdirSync(dir, {recursive: true});
   const file = join(

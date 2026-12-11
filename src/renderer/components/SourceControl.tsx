@@ -93,7 +93,9 @@ function uncertainTag(change: FileChange | undefined): string | undefined {
 /** What to add before undoing files that may hold the user's own edits. */
 function uncertainWarning(changes: (FileChange | undefined)[]): string | false {
   const doubtful = changes.filter(change => change?.uncertain);
-  if (!doubtful.length) return false;
+  if (!doubtful.length) {
+    return false;
+  }
   return doubtful.length === 1 && changes.length === 1
     ? t(
         'It changed while a subagent or a background command was working, so it may include your own edits, and they would be lost too.',
@@ -213,7 +215,9 @@ function usePaneContent(
   }>();
   const key = picked ? `${JSON.stringify(picked)}:${mode}` : '';
   useEffect(() => {
-    if (!picked || picked.kind === 'session') return;
+    if (!picked || picked.kind === 'session') {
+      return;
+    }
     let live = true;
     const load = async () => {
       if (picked.kind === 'commit') {
@@ -240,7 +244,9 @@ function usePaneContent(
         rel: picked.rel,
         area: picked.area,
       });
-      if (mode === 'changes' || !listed) return {diff};
+      if (mode === 'changes' || !listed) {
+        return {diff};
+      }
       return {diff, file: await trivium.projectFile(view.path, listed.path)};
     };
     load().then(
@@ -288,19 +294,25 @@ export function SourceControlBody({
     setBusy(label);
     const next = await attempt(() => trivium.gitAction(view.path, action));
     setBusy(undefined);
-    if (next === undefined) return false;
+    if (next === undefined) {
+      return false;
+    }
     setState(s => ({git: {...s.git, [view.path]: next}}));
     return true;
   };
 
   const openMenu = (button: HTMLElement, entries: MenuEntry[]) => {
-    if (Date.now() - closed.current < 300) return;
+    if (Date.now() - closed.current < 300) {
+      return;
+    }
     const rect = button.getBoundingClientRect();
     setMenu({x: rect.right, y: rect.bottom + 6, entries});
   };
 
-  if (git === undefined) return <div className="sc-body" />;
-  if (git === null)
+  if (git === undefined) {
+    return <div className="sc-body" />;
+  }
+  if (git === null) {
     return (
       <NoRepository
         view={view}
@@ -311,6 +323,7 @@ export function SourceControlBody({
         busy={Boolean(busy)}
       />
     );
+  }
 
   const files = git.files;
   const conflicts = files.filter(file => file.area === 'conflicted');
@@ -337,7 +350,7 @@ export function SourceControlBody({
     const ok = await askConfirm({
       title:
         list.length === 1
-          ? t('Discard changes to {file}?', {file: baseName(list[0]!.rel)})
+          ? t('Discard changes to {file}?', {file: baseName(list[0].rel)})
           : t("Discard {n} files' changes?", {n: list.length}),
       message: sentences(
         list.some(file => file.area === 'untracked')
@@ -349,11 +362,12 @@ export function SourceControlBody({
       ),
       confirmLabel: t('Discard'),
     });
-    if (ok)
+    if (ok) {
       await run(t('Discarding'), {
         kind: 'discard',
         files: list.map(({rel, area}) => ({rel, area})),
       });
+    }
   };
   const stage = (list: GitFile[]) =>
     run(t('Staging'), {
@@ -370,7 +384,9 @@ export function SourceControlBody({
 
   const nothing = !files.length;
   const commit = async (options: {amend?: boolean; push?: boolean} = {}) => {
-    if (!message.trim() && !options.amend) return;
+    if (!message.trim() && !options.amend) {
+      return;
+    }
     const ok = await run(
       options.push ? t('Committing and pushing') : t('Committing'),
       {
@@ -382,13 +398,17 @@ export function SourceControlBody({
         linkSession,
       },
     );
-    if (ok) setMessage('');
+    if (ok) {
+      setMessage('');
+    }
   };
   const draft = async () => {
     setBusy(t('Drafting'));
     const text = await attempt(() => trivium.gitDraftMessage(view.path));
     setBusy(undefined);
-    if (text) setMessage(text);
+    if (text) {
+      setMessage(text);
+    }
   };
 
   const commitMenu: MenuEntry[] = [
@@ -894,7 +914,9 @@ function NoRepository({
       ),
       confirmLabel: t('Revert'),
     });
-    if (!ok) return;
+    if (!ok) {
+      return;
+    }
     setReverting(true);
     const next = await attempt(() =>
       trivium.revertChanges(view.path, [target.path]),

@@ -18,7 +18,9 @@ export function showInSplit(
   focused: string | undefined,
   path: string,
 ): Split | undefined {
-  if (!split || split.includes(path)) return split;
+  if (!split || split.includes(path)) {
+    return split;
+  }
   const next: Split = [...split];
   next[focused === split[1] ? 1 : 0] = path;
   return next;
@@ -34,9 +36,13 @@ export function placeInSplit(
   path: string,
   side?: 0 | 1,
 ): Split | undefined {
-  if (split?.includes(path)) return split;
+  if (split?.includes(path)) {
+    return split;
+  }
   if (!split) {
-    if (!focused || focused === path) return undefined;
+    if (!focused || focused === path) {
+      return undefined;
+    }
     return side === 0 ? [path, focused] : [focused, path];
   }
   const next: Split = [...split];
@@ -59,18 +65,24 @@ export function withoutSessions(
     AppId,
     string | undefined,
   ][]) {
-    if (path && !gone(path)) nextSelected[app] = path;
+    if (path && !gone(path)) {
+      nextSelected[app] = path;
+    }
   }
   for (const [app, pair] of Object.entries(split) as [
     AppId,
     Split | undefined,
   ][]) {
-    if (!pair) continue;
+    if (!pair) {
+      continue;
+    }
     const left = pair.filter(path => !gone(path));
     if (left.length === 2 && pair[0] !== pair[1]) {
       nextSplit[app] = pair;
       // The selected session is always one of the two.
-      if (!pair.includes(nextSelected[app] ?? '')) nextSelected[app] = pair[0];
+      if (!pair.includes(nextSelected[app] ?? '')) {
+        nextSelected[app] = pair[0];
+      }
     } else if (left.length && !nextSelected[app]) {
       nextSelected[app] = left[0];
     }

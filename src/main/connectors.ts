@@ -86,7 +86,9 @@ const messageOf = (error: unknown) =>
 
 /** The `mcpServers` of an mcp.json as written, before pi checks or changes anything. */
 function rawServers(path: string): Json {
-  if (!existsSync(path)) return {};
+  if (!existsSync(path)) {
+    return {};
+  }
   const parsed: unknown = JSON.parse(
     readFileSync(path, 'utf8').replace(/^﻿/, ''),
   );
@@ -106,10 +108,12 @@ export function entryFor(input: ConnectorInput, previous: Json = {}): Json {
     'url',
     'headers',
     'description',
-  ])
+  ]) {
     delete kept[key];
-  if (input.transport === 'http') delete kept.cwd;
-  else {
+  }
+  if (input.transport === 'http') {
+    delete kept.cwd;
+  } else {
     delete kept.oauth;
     delete kept.auth;
   }
@@ -149,23 +153,30 @@ export function parseImport(json: string, name?: string): Json {
       );
     }
   }
-  if (!isRecord(parsed))
+  if (!isRecord(parsed)) {
     throw new Error(
       t("Paste a JSON object: an mcpServers block, or one server's entry."),
     );
-  if (isRecord(parsed.mcpServers)) return parsed.mcpServers;
-  if (isRecord(parsed.servers)) return parsed.servers;
+  }
+  if (isRecord(parsed.mcpServers)) {
+    return parsed.mcpServers;
+  }
+  if (isRecord(parsed.servers)) {
+    return parsed.servers;
+  }
   if ('command' in parsed || 'url' in parsed || 'type' in parsed) {
-    if (!name)
+    if (!name) {
       throw new Error(t("That is one server's entry. Give it a name."));
+    }
     return {[name]: parsed};
   }
   return parsed;
 }
 
 function stateOf(listed: ListedServer): ConnectorInfo['state'] {
-  if (listed.state === 'connected' || listed.state === 'needs-auth')
+  if (listed.state === 'connected' || listed.state === 'needs-auth') {
     return listed.state;
+  }
   return listed.state === 'disabled' ? undefined : 'failed';
 }
 
@@ -263,10 +274,11 @@ export class ConnectorStore {
       log: line => output.push(line),
       error: line => problems.push(line),
     });
-    if (!output.length)
+    if (!output.length) {
       throw new Error(
         problems.join('\n') || t("pi couldn't check the MCP servers."),
       );
+    }
     const report = JSON.parse(output.join('\n')) as {servers: ListedServer[]};
     this.listed = new Map(report.servers.map(server => [server.name, server]));
     this.checked = Date.now();
@@ -290,8 +302,9 @@ export class ConnectorStore {
       );
     }
     const raw = rawServers(this.path);
-    if (name !== previousName && raw[name] !== undefined)
+    if (name !== previousName && raw[name] !== undefined) {
       throw new Error(t('A server called “{name}” exists already.', {name}));
+    }
     const entry = entryFor(
       input,
       previousName && isRecord(raw[previousName]) ? raw[previousName] : {},
@@ -310,7 +323,9 @@ export class ConnectorStore {
   ): Promise<{view: ConnectorsView; added: string[]}> {
     const entries = parseImport(json, name?.trim() || undefined);
     const added = Object.keys(entries);
-    if (!added.length) throw new Error(t('There are no servers in that JSON.'));
+    if (!added.length) {
+      throw new Error(t('There are no servers in that JSON.'));
+    }
     const raw = rawServers(this.path);
     const taken = added.filter(entry => raw[entry] !== undefined);
     if (taken.length) {
@@ -350,8 +365,9 @@ export class ConnectorStore {
     exposure: McpExposure,
   ): Promise<ConnectorsView> {
     const entry = rawServers(this.path)[name];
-    if (!isRecord(entry))
+    if (!isRecord(entry)) {
       throw new Error(`${this.path} has no server called “${name}”.`);
+    }
     const toolExposure: Json = {
       ...(isRecord(entry.toolExposure) ? entry.toolExposure : {}),
     };
@@ -363,10 +379,13 @@ export class ConnectorStore {
         {...entry, toolExposure} as unknown as McpServerConfig,
         tool,
       ) !== exposure
-    )
+    ) {
       toolExposure[tool] = exposure;
+    }
     const next: Json = {...entry, toolExposure};
-    if (!Object.keys(toolExposure).length) delete next.toolExposure;
+    if (!Object.keys(toolExposure).length) {
+      delete next.toolExposure;
+    }
     await this.write({[name]: next});
     return this.view();
   }
@@ -398,7 +417,9 @@ export class ConnectorStore {
       log: () => {},
       error: line => problems.push(line),
     });
-    if (code !== 0) throw new Error(problems.join('\n') || fallback);
+    if (code !== 0) {
+      throw new Error(problems.join('\n') || fallback);
+    }
   }
 
   /** Checks every entry as pi will read it before writing any, so one bad entry adds nothing. */
@@ -407,14 +428,18 @@ export class ConnectorStore {
       [configModule(), serversModule()],
     );
     for (const [name, entry] of Object.entries(entries)) {
-      if (!SERVER_NAME.test(name))
+      if (!SERVER_NAME.test(name)) {
         throw new Error(
           `“${name}” can't be a server name. Use only letters, digits, - and _.`,
         );
+      }
       const valid = validateMcpServerConfig(name, entry);
-      if (typeof valid === 'string') throw new Error(valid);
+      if (typeof valid === 'string') {
+        throw new Error(valid);
+      }
     }
-    for (const [name, entry] of Object.entries(entries))
+    for (const [name, entry] of Object.entries(entries)) {
       addMcpServerConfig(this.path, name, entry as McpServerConfig);
+    }
   }
 }

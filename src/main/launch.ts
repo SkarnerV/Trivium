@@ -66,8 +66,9 @@ async function contained(
   const real = await realpath(path).catch(() => {
     throw new Error(`${what} ${path} doesn't exist.`);
   });
-  if (!isWithin(workspace, real))
+  if (!isWithin(workspace, real)) {
     throw new Error(`${what} ${path} is outside the project folder.`);
+  }
   return real;
 }
 
@@ -142,25 +143,30 @@ export class LaunchManager {
 
   private session(path: string): LaunchSession {
     const session = this.host.session(path);
-    if (!session?.eligible)
+    if (!session?.eligible) {
       throw new Error('Launch is for Code sessions with a project folder.');
+    }
     return session;
   }
 
   private blocked(session: LaunchSession): string | undefined {
-    if (this.shuttingDown) return 'Trivium is quitting.';
-    if (this.host.trustDenied(session.cwd))
+    if (this.shuttingDown) {
+      return 'Trivium is quitting.';
+    }
+    if (this.host.trustDenied(session.cwd)) {
       return 'This project is not trusted, so Launch is off.';
+    }
     return undefined;
   }
 
   private async read(workspace: string) {
     const file = join(workspace, TASKS_FILE);
-    if (!existsSync(file))
+    if (!existsSync(file)) {
       return {
         missing: true as const,
         launchJson: existsSync(join(workspace, '.vscode', 'launch.json')),
       };
+    }
     const real = await contained(workspace, file, 'tasks.json');
     return {
       tasks: readTasks(parseJsonc(await readFile(real, 'utf8')), workspace),
@@ -172,11 +178,13 @@ export class LaunchManager {
     const session = this.session(path);
     const file = TASKS_FILE.split(sep).join('/');
     const blocked = this.blocked(session);
-    if (blocked) return {file, tasks: [], hidden: 0, blocked};
+    if (blocked) {
+      return {file, tasks: [], hidden: 0, blocked};
+    }
     const workspace = await realpath(session.cwd);
     try {
       const read = await this.read(workspace);
-      if ('missing' in read)
+      if ('missing' in read) {
         return {
           file,
           tasks: [],
@@ -184,6 +192,7 @@ export class LaunchManager {
           missing: true,
           launchJson: read.launchJson,
         };
+      }
       return {
         file,
         hidden: read.tasks.hidden,
@@ -205,13 +214,14 @@ export class LaunchManager {
         })),
       };
     } catch (error) {
-      if (error instanceof TasksFileError)
+      if (error instanceof TasksFileError) {
         return {
           file,
           tasks: [],
           hidden: 0,
           error: {message: error.message, ...error.position},
         };
+      }
       return {
         file,
         tasks: [],
@@ -230,7 +240,9 @@ export class LaunchManager {
   async prepare(path: string, label: string): Promise<LaunchPlan> {
     const session = this.session(path);
     const blocked = this.blocked(session);
-    if (blocked) throw new Error(blocked);
+    if (blocked) {
+      throw new Error(blocked);
+    }
     const workspace = await realpath(session.cwd);
     const read = await this.read(workspace);
     if ('missing' in read) {
@@ -241,8 +253,12 @@ export class LaunchManager {
       );
     }
     const entry = read.tasks.apps.find(task => task.label === label);
-    if (!entry) throw new Error(`There's no task called "${label}" to launch.`);
-    if (entry.error || !entry.app) throw new Error(`${label}: ${entry.error}`);
+    if (!entry) {
+      throw new Error(`There's no task called "${label}" to launch.`);
+    }
+    if (entry.error || !entry.app) {
+      throw new Error(`${label}: ${entry.error}`);
+    }
     const app = entry.app;
     app.cwd = await contained(workspace, app.cwd, 'options.cwd');
     const hashes = new Map<string, string>();
@@ -257,17 +273,20 @@ export class LaunchManager {
       const envFile = entry.infra.envFile
         ? await contained(workspace, entry.infra.envFile, 'envFile')
         : undefined;
-      if (envFile) hashes.set(envFile, await digest(envFile));
+      if (envFile) {
+        hashes.set(envFile, await digest(envFile));
+      }
       const project = projectName(
         await realpath(this.triviumDir).catch(() => this.triviumDir),
-        dirname(files[0]!),
+        dirname(files[0]),
         workspace,
       );
       const conflict = this.infra.conflict(project, files);
-      if (conflict)
+      if (conflict) {
         throw new Error(
           `${conflict.label} is running with other Compose files. Stop it in the Services panel before launching ${label}.`,
         );
+      }
       infra = {...entry.infra, files, envFile, project};
     }
     const id = randomUUID();
@@ -297,8 +316,11 @@ export class LaunchManager {
         running: this.infra.get(infra.project)?.state === 'running',
       },
     };
-    for (const [key, old] of this.plans)
-      if (old.expires < Date.now()) this.plans.delete(key);
+    for (const [key, old] of this.plans) {
+      if (old.expires < Date.now()) {
+        this.plans.delete(key);
+      }
+    }
     this.plans.set(id, {
       plan,
       app,
@@ -323,33 +345,43 @@ export class LaunchManager {
   async start(id: string): Promise<void> {
     const entry = this.plans.get(id);
     this.plans.delete(id);
-    if (!entry || entry.expires < Date.now())
+    if (!entry || entry.expires < Date.now()) {
       throw new Error('This launch is out of date. Run Launch again.');
+    }
     const {plan} = entry;
     const key = `${plan.sessionPath}\0${plan.label}`;
-    if (this.shuttingDown) throw new Error('Trivium is quitting.');
-    if (this.deleted.has(plan.sessionPath))
+    if (this.shuttingDown) {
+      throw new Error('Trivium is quitting.');
+    }
+    if (this.deleted.has(plan.sessionPath)) {
       throw new Error('This session is being deleted.');
-    if (this.pending.has(key))
+    }
+    if (this.pending.has(key)) {
       throw new Error(`${plan.label} is already starting.`);
+    }
     const old = this.services.launched(plan.sessionPath, plan.label);
-    if (old && !plan.restart)
+    if (old && !plan.restart) {
       throw new Error(`${plan.label} is already running. Stop it first.`);
+    }
     const session = this.session(plan.sessionPath);
-    if (this.host.trustDenied(session.cwd))
+    if (this.host.trustDenied(session.cwd)) {
       throw new Error('This project is not trusted, so Launch is off.');
+    }
     const pending: Pending = {cancelled: false};
     this.pending.set(key, pending);
     try {
       for (const [file, hash] of entry.hashes) {
         const now = await digest(file).catch(() => undefined);
-        if (now !== hash)
+        if (now !== hash) {
           throw new Error(
             `Not launched: ${relative(entry.workspace, file).split(sep).join('/')} changed while the confirmation was open. Run Launch again.`,
           );
+        }
       }
       // A restart stops the running app only now that the new one is cleared to start.
-      if (old) await this.services.stop(old);
+      if (old) {
+        await this.services.stop(old);
+      }
     } catch (error) {
       this.pending.delete(key);
       throw error;
@@ -424,14 +456,16 @@ export class LaunchManager {
   ): void {
     const current = this.apps.get(key);
     // A restart's old app, ending after the new one is on its way: it says nothing about the new one.
-    if (current && current.serviceId !== serviceId) return;
+    if (current && current.serviceId !== serviceId) {
+      return;
+    }
     if (
       exit.stopped ||
       (exit.code === 0 && !exit.error) ||
       this.deleted.has(plan.sessionPath)
-    )
+    ) {
       this.apps.delete(key);
-    else {
+    } else {
       this.apps.set(key, {
         sessionPath: plan.sessionPath,
         label: plan.label,
@@ -470,17 +504,29 @@ export class LaunchManager {
    */
   async sessionDeleted(path: string): Promise<void> {
     this.deleted.add(path);
-    for (const [key, pending] of this.pending)
-      if (key.startsWith(`${path}\0`)) pending.cancelled = true;
-    for (const key of [...this.apps.keys()])
-      if (key.startsWith(`${path}\0`)) this.apps.delete(key);
-    for (const [id, plan] of this.plans)
-      if (plan.plan.sessionPath === path) this.plans.delete(id);
+    for (const [key, pending] of this.pending) {
+      if (key.startsWith(`${path}\0`)) {
+        pending.cancelled = true;
+      }
+    }
+    for (const key of [...this.apps.keys()]) {
+      if (key.startsWith(`${path}\0`)) {
+        this.apps.delete(key);
+      }
+    }
+    for (const [id, plan] of this.plans) {
+      if (plan.plan.sessionPath === path) {
+        this.plans.delete(id);
+      }
+    }
     for (const info of this.infra.list()) {
-      if (!info.holders.includes(path)) continue;
+      if (!info.holders.includes(path)) {
+        continue;
+      }
       try {
-        if (await this.infra.release(info.project, path))
+        if (await this.infra.release(info.project, path)) {
           await this.infra.stop(info.project, DELETE_DOWN_MS);
+        }
       } catch {
         this.notice(
           `${info.label} could not be stopped. Run this when Docker is back:`,
@@ -504,7 +550,9 @@ export class LaunchManager {
   /** Quitting is under way: nothing new starts and what was starting is cancelled. */
   shutdown(): void {
     this.shuttingDown = true;
-    for (const pending of this.pending.values()) pending.cancelled = true;
+    for (const pending of this.pending.values()) {
+      pending.cancelled = true;
+    }
     this.plans.clear();
     this.emit();
   }
@@ -536,12 +584,15 @@ export class LaunchManager {
   ): Promise<string> {
     const key = `${path}\0${label}`;
     const running = this.services.launched(path, label);
-    if (running && !options.restart)
+    if (running && !options.restart) {
       return `${label} is already running. Ask with restart to start it again.\n\n${this.describe(path, label)}`;
-    if (this.pending.has(key))
+    }
+    if (this.pending.has(key)) {
       return `${label} is already starting. Its progress shows in the Services panel.`;
-    if (options.signal?.aborted)
+    }
+    if (options.signal?.aborted) {
       throw new Error('The request was stopped before anything was launched.');
+    }
     const plan = await this.prepare(path, label);
     plan.restart = !!running;
     await this.start(plan.id);
@@ -559,8 +610,9 @@ export class LaunchManager {
     let settleAt: number | undefined;
     while (!signal?.aborted && Date.now() < until) {
       const app = this.apps.get(key);
-      if (app?.state === 'not_started')
+      if (app?.state === 'not_started') {
         return `${label} was not started: ${app.reason ?? 'its infrastructure did not come up'}. The Services panel shows the startup output and container logs.`;
+      }
       if (app?.state === 'exited') {
         const how =
           app.exitCode === null || app.exitCode === undefined
@@ -571,8 +623,9 @@ export class LaunchManager {
       const live = this.services.launched(path, label);
       if (live && app?.state !== 'waiting' && app?.state !== 'starting') {
         settleAt ??= Date.now() + SETTLE_MS;
-        if (Date.now() >= settleAt)
+        if (Date.now() >= settleAt) {
           return `${label} is running.\n\n${this.describe(path, label)}`;
+        }
       } else if (!app && !live && !this.pending.has(key)) {
         return `${label} started and ended on its own, without an error.`;
       }
@@ -586,7 +639,9 @@ export class LaunchManager {
     const service = (this.services.list()[path] ?? []).find(
       entry => entry.launch === label,
     );
-    if (!service) return `${label} is not running.`;
+    if (!service) {
+      return `${label} is not running.`;
+    }
     const lines = [
       service.url ? `Address: ${service.url}` : undefined,
       service.ports.length ? `Ports: ${service.ports.join(', ')}` : undefined,
@@ -603,8 +658,9 @@ export class LaunchManager {
     const key = `${path}\0${label}`;
     const id = this.services.launched(path, label);
     if (!id) {
-      if (this.apps.has(key) && !this.pending.has(key))
+      if (this.apps.has(key) && !this.pending.has(key)) {
         this.dismiss(path, label);
+      }
       return `${label} is not running.`;
     }
     const project = this.apps.get(key)?.project;
@@ -616,11 +672,15 @@ export class LaunchManager {
   /** What can be launched in the session, and what is running, for the agent. */
   async status(path: string): Promise<string> {
     const list = await this.list(path);
-    if (list.blocked) return list.blocked;
-    if (list.error)
+    if (list.blocked) {
+      return list.blocked;
+    }
+    if (list.error) {
       return `${list.file} has a mistake: ${list.error.message}${list.error.line ? ` (line ${list.error.line})` : ''}`;
-    if (list.missing || !list.tasks.length)
+    }
+    if (list.missing || !list.tasks.length) {
       return `Nothing is set up to launch: ${list.file} has no shell tasks.`;
+    }
     const lines = list.tasks.map(task => {
       const key = `${path}\0${task.label}`;
       const app = this.apps.get(key);

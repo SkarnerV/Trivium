@@ -10,13 +10,7 @@
       "count": 1
     },
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 15
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 14
-    },
-    "curly": {
-      "count": 13
+      "count": 1
     }
   },
   "scripts/agents.test.ts": {
@@ -151,27 +145,18 @@
       "count": 19
     },
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 8
+      "count": 1
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 2
     },
     "@typescript-eslint/require-await": {
       "count": 10
-    },
-    "curly": {
-      "count": 20
     }
   },
   "scripts/editor.test.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 4
-    },
-    "curly": {
-      "count": 1
     }
   },
   "scripts/export.test.ts": {
@@ -190,21 +175,12 @@
       "count": 22
     },
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 18
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 11
+      "count": 7
     }
   },
   "scripts/graph.test.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 8
-    },
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 22
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 22
     }
   },
   "scripts/grouping.test.ts": {
@@ -294,15 +270,6 @@
   "scripts/i18n.test.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 5
-    },
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
-    },
-    "curly": {
-      "count": 9
     }
   },
   "scripts/launch.test.ts": {
@@ -379,10 +346,7 @@
       "count": 17
     },
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 23
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 22
+      "count": 1
     },
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 3
@@ -448,9 +412,6 @@
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 6
-    },
-    "curly": {
-      "count": 2
     },
     "trivium-ts/no-double-assertion": {
       "count": 2
@@ -572,19 +533,13 @@
       "count": 47
     },
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 72
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 68
+      "count": 4
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 10
     },
     "@typescript-eslint/require-await": {
       "count": 27
-    },
-    "curly": {
-      "count": 12
     },
     "trivium-ts/no-double-assertion": {
       "count": 5
@@ -596,9 +551,6 @@
     },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 7
-    },
-    "curly": {
-      "count": 1
     }
   },
   "scripts/real/harness.ts": {
@@ -611,9 +563,6 @@
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 3
     },
-    "curly": {
-      "count": 5
-    },
     "trivium-ts/no-double-assertion": {
       "count": 1
     }
@@ -622,16 +571,8 @@
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
-    "curly": {
-      "count": 1
-    },
     "no-empty": {
       "count": 2
-    }
-  },
-  "scripts/real/live.ts": {
-    "curly": {
-      "count": 1
     }
   },
   "scripts/real/model-server.ts": {
@@ -674,11 +615,6 @@
       "count": 1
     }
   },
-  "scripts/runtime.mjs": {
-    "curly": {
-      "count": 3
-    }
-  },
   "scripts/services.test.ts": {
     "@typescript-eslint/array-type": {
       "count": 2
@@ -694,9 +630,6 @@
     },
     "@typescript-eslint/restrict-plus-operands": {
       "count": 4
-    },
-    "curly": {
-      "count": 2
     }
   },
   "scripts/session-wiring.test.ts": {
@@ -706,23 +639,14 @@
     "@typescript-eslint/no-floating-promises": {
       "count": 3
     },
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
-    },
     "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     },
     "@typescript-eslint/require-await": {
       "count": 3
     },
     "trivium-ts/no-double-assertion": {
-      "count": 2
+      "count": 1
     }
   },
   "scripts/skills.test.ts": {
@@ -734,14 +658,6 @@
     },
     "@typescript-eslint/require-await": {
       "count": 1
-    },
-    "curly": {
-      "count": 1
-    }
-  },
-  "scripts/smoke-packaged.mjs": {
-    "curly": {
-      "count": 2
     }
   },
   "scripts/snapshots.test.ts": {
@@ -752,11 +668,6 @@
   "scripts/split.test.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 8
-    }
-  },
-  "scripts/start.mjs": {
-    "curly": {
-      "count": 1
     }
   },
   "scripts/subagents.test.ts": {
@@ -786,17 +697,8 @@
     "@typescript-eslint/no-floating-promises": {
       "count": 6
     },
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 4
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 4
-    },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
-    },
-    "curly": {
-      "count": 6
     },
     "trivium-ts/no-double-assertion": {
       "count": 1
@@ -834,16 +736,7 @@
     "@typescript-eslint/no-floating-promises": {
       "count": 14
     },
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
     "@typescript-eslint/require-await": {
-      "count": 5
-    },
-    "curly": {
       "count": 5
     }
   },
@@ -865,12 +758,6 @@
     "@typescript-eslint/no-floating-promises": {
       "count": 7
     },
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
     "@typescript-eslint/no-unsafe-return": {
       "count": 1
     }
@@ -881,9 +768,6 @@
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
-    },
-    "curly": {
-      "count": 2
     },
     "trivium-ts/no-double-assertion": {
       "count": 1
@@ -918,15 +802,7 @@
       "count": 2
     }
   },
-  "src/main/apps.ts": {
-    "curly": {
-      "count": 2
-    }
-  },
   "src/main/attachments.ts": {
-    "curly": {
-      "count": 8
-    },
     "no-irregular-whitespace": {
       "count": 1
     }
@@ -934,9 +810,6 @@
   "src/main/auth.ts": {
     "@typescript-eslint/consistent-type-definitions": {
       "count": 1
-    },
-    "curly": {
-      "count": 7
     }
   },
   "src/main/background-runs.ts": {
@@ -944,9 +817,6 @@
       "count": 1
     },
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
     "@typescript-eslint/no-unsafe-member-access": {
@@ -954,9 +824,6 @@
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 5
-    },
-    "curly": {
-      "count": 24
     }
   },
   "src/main/browser-input.ts": {
@@ -964,13 +831,7 @@
       "count": 1
     },
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
-    },
-    "curly": {
-      "count": 19
     }
   },
   "src/main/browser-snapshot.ts": {
@@ -1006,14 +867,8 @@
     "@typescript-eslint/no-explicit-any": {
       "count": 2
     },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 2
-    },
-    "curly": {
-      "count": 9
     }
   },
   "src/main/browser.ts": {
@@ -1054,9 +909,6 @@
   "src/main/builtin-packages.ts": {
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
-    },
-    "curly": {
-      "count": 4
     }
   },
   "src/main/changes.ts": {
@@ -1065,15 +917,9 @@
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
-    },
-    "curly": {
-      "count": 43
     }
   },
   "src/main/child-permissions.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 1
     },
@@ -1082,17 +928,11 @@
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
-    },
-    "curly": {
-      "count": 1
     }
   },
   "src/main/compose.ts": {
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 2
-    },
-    "curly": {
-      "count": 18
     }
   },
   "src/main/connectors.ts": {
@@ -1101,9 +941,6 @@
     },
     "@typescript-eslint/unbound-method": {
       "count": 5
-    },
-    "curly": {
-      "count": 18
     },
     "no-irregular-whitespace": {
       "count": 1
@@ -1118,9 +955,6 @@
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 5
-    },
-    "curly": {
-      "count": 38
     }
   },
   "src/main/delegation-hooks.ts": {
@@ -1130,14 +964,8 @@
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
-    },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 3
-    },
-    "curly": {
-      "count": 9
     }
   },
   "src/main/dialogs.ts": {
@@ -1149,9 +977,6 @@
     },
     "@typescript-eslint/require-await": {
       "count": 1
-    },
-    "curly": {
-      "count": 5
     }
   },
   "src/main/dispatch.ts": {
@@ -1188,21 +1013,10 @@
       "count": 1
     },
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
-    },
-    "curly": {
-      "count": 4
     },
     "no-control-regex": {
       "count": 1
-    }
-  },
-  "src/main/extension-paths.ts": {
-    "curly": {
-      "count": 7
     }
   },
   "src/main/git.ts": {
@@ -1256,9 +1070,6 @@
       "count": 4
     },
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
     },
     "@typescript-eslint/no-unsafe-argument": {
@@ -1272,9 +1083,6 @@
     },
     "@typescript-eslint/switch-exhaustiveness-check": {
       "count": 1
-    },
-    "curly": {
-      "count": 128
     }
   },
   "src/main/launch-config.ts": {
@@ -1294,20 +1102,6 @@
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
-    },
-    "curly": {
-      "count": 5
-    }
-  },
-  "src/main/launch.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "curly": {
-      "count": 44
     }
   },
   "src/main/limits.ts": {
@@ -1316,17 +1110,11 @@
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 2
-    },
-    "curly": {
-      "count": 15
     }
   },
   "src/main/long-commands.ts": {
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
-    },
-    "curly": {
-      "count": 2
     }
   },
   "src/main/main.ts": {
@@ -1347,9 +1135,6 @@
     },
     "@typescript-eslint/restrict-template-expressions": {
       "count": 1
-    },
-    "curly": {
-      "count": 63
     }
   },
   "src/main/memory.ts": {
@@ -1375,20 +1160,6 @@
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 2
-    },
-    "curly": {
-      "count": 4
-    }
-  },
-  "src/main/permission-gate.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
-    },
-    "curly": {
-      "count": 37
     }
   },
   "src/main/plantuml.ts": {
@@ -1409,17 +1180,8 @@
     "@typescript-eslint/naming-convention": {
       "count": 43
     },
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 3
-    },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 5
-    },
-    "curly": {
-      "count": 44
     }
   },
   "src/main/proxy.ts": {
@@ -1448,15 +1210,6 @@
   "src/main/reader.ts": {
     "@typescript-eslint/array-type": {
       "count": 1
-    },
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "curly": {
-      "count": 15
     }
   },
   "src/main/services.ts": {
@@ -1485,17 +1238,11 @@
   "src/main/settings.ts": {
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
-    },
-    "curly": {
-      "count": 2
     }
   },
   "src/main/skills.ts": {
     "@typescript-eslint/consistent-type-definitions": {
       "count": 1
-    },
-    "curly": {
-      "count": 19
     }
   },
   "src/main/snapshots.ts": {
@@ -1506,26 +1253,12 @@
       "count": 19
     }
   },
-  "src/main/subagent-commands.ts": {
-    "curly": {
-      "count": 20
-    }
-  },
   "src/main/subagents.ts": {
     "@typescript-eslint/array-type": {
       "count": 1
     },
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 5
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 5
-    },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 8
-    },
-    "curly": {
-      "count": 29
     }
   },
   "src/main/terminals.ts": {
@@ -1534,9 +1267,6 @@
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
-    },
-    "curly": {
-      "count": 18
     }
   },
   "src/main/transcript.ts": {
@@ -1557,11 +1287,6 @@
     },
     "curly": {
       "count": 32
-    }
-  },
-  "src/main/unzip.ts": {
-    "curly": {
-      "count": 9
     }
   },
   "src/main/updater.ts": {
@@ -1590,38 +1315,14 @@
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 3
-    },
-    "curly": {
-      "count": 12
     }
   },
   "src/main/windows-branding.ts": {
     "@typescript-eslint/prefer-promise-reject-errors": {
       "count": 1
-    },
-    "curly": {
-      "count": 4
-    }
-  },
-  "src/main/work-modes.ts": {
-    "curly": {
-      "count": 4
-    }
-  },
-  "src/main/writer-lock.ts": {
-    "curly": {
-      "count": 10
-    }
-  },
-  "src/renderer/agents.ts": {
-    "curly": {
-      "count": 1
     }
   },
   "src/renderer/components/AddExtensionDialog.tsx": {
-    "curly": {
-      "count": 5
-    },
     "jsx-a11y/no-static-element-interactions": {
       "count": 1
     },
@@ -1631,16 +1332,10 @@
   },
   "src/renderer/components/App.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 6
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
+      "count": 4
     },
     "better-tailwindcss/no-unnecessary-whitespace": {
       "count": 1
-    },
-    "curly": {
-      "count": 16
     },
     "i18next/no-literal-string": {
       "count": 1
@@ -1656,15 +1351,6 @@
     }
   },
   "src/renderer/components/AskCard.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "curly": {
-      "count": 14
-    },
     "jsx-a11y/no-static-element-interactions": {
       "count": 2
     },
@@ -1682,9 +1368,6 @@
     "@typescript-eslint/prefer-promise-reject-errors": {
       "count": 1
     },
-    "curly": {
-      "count": 9
-    },
     "react-hooks/refs": {
       "count": 2
     }
@@ -1696,9 +1379,6 @@
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
     },
-    "curly": {
-      "count": 14
-    },
     "react-hooks/exhaustive-deps": {
       "count": 3
     },
@@ -1709,16 +1389,8 @@
       "count": 2
     }
   },
-  "src/renderer/components/ChangesPanel.tsx": {
-    "curly": {
-      "count": 4
-    }
-  },
   "src/renderer/components/Clamp.tsx": {
     "better-tailwindcss/no-unknown-classes": {
-      "count": 1
-    },
-    "curly": {
       "count": 1
     },
     "trivium-ui/no-inline-style": {
@@ -1778,9 +1450,6 @@
     "@typescript-eslint/array-type": {
       "count": 1
     },
-    "curly": {
-      "count": 4
-    },
     "i18next/no-literal-string": {
       "count": 7
     },
@@ -1800,9 +1469,6 @@
     },
     "better-tailwindcss/no-concatenated-classes": {
       "count": 2
-    },
-    "curly": {
-      "count": 10
     },
     "jsx-a11y/no-noninteractive-element-interactions": {
       "count": 2
@@ -1856,9 +1522,6 @@
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
     },
-    "curly": {
-      "count": 6
-    },
     "i18next/no-literal-string": {
       "count": 2
     },
@@ -1889,9 +1552,6 @@
   "src/renderer/components/DiffView.tsx": {
     "better-tailwindcss/no-concatenated-classes": {
       "count": 1
-    },
-    "curly": {
-      "count": 2
     },
     "react/no-array-index-key": {
       "count": 2
@@ -1929,9 +1589,6 @@
   "src/renderer/components/FileRow.tsx": {
     "better-tailwindcss/no-concatenated-classes": {
       "count": 1
-    },
-    "curly": {
-      "count": 3
     }
   },
   "src/renderer/components/FilesPanel.tsx": {
@@ -1947,9 +1604,6 @@
     "better-tailwindcss/no-unknown-classes": {
       "count": 2
     },
-    "curly": {
-      "count": 12
-    },
     "react-hooks/exhaustive-deps": {
       "count": 1
     },
@@ -1958,20 +1612,11 @@
     }
   },
   "src/renderer/components/HistoryPanel.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
     "better-tailwindcss/no-concatenated-classes": {
       "count": 7
     },
     "better-tailwindcss/no-unnecessary-whitespace": {
       "count": 2
-    },
-    "curly": {
-      "count": 3
     },
     "react-hooks/exhaustive-deps": {
       "count": 1
@@ -1984,9 +1629,6 @@
     }
   },
   "src/renderer/components/ImageTile.tsx": {
-    "curly": {
-      "count": 3
-    },
     "jsx-a11y/click-events-have-key-events": {
       "count": 1
     },
@@ -2036,9 +1678,6 @@
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     },
-    "curly": {
-      "count": 2
-    },
     "jsx-a11y/no-static-element-interactions": {
       "count": 1
     },
@@ -2079,12 +1718,6 @@
     "@typescript-eslint/array-type": {
       "count": 1
     },
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 2
     },
@@ -2093,9 +1726,6 @@
     },
     "better-tailwindcss/no-unnecessary-whitespace": {
       "count": 1
-    },
-    "curly": {
-      "count": 14
     },
     "i18next/no-literal-string": {
       "count": 1
@@ -2116,9 +1746,6 @@
   "src/renderer/components/ModelList.tsx": {
     "better-tailwindcss/no-unnecessary-whitespace": {
       "count": 1
-    },
-    "curly": {
-      "count": 6
     }
   },
   "src/renderer/components/ModelSelect.tsx": {
@@ -2148,9 +1775,6 @@
     "better-tailwindcss/no-unknown-classes": {
       "count": 2
     },
-    "curly": {
-      "count": 10
-    },
     "jsx-a11y/no-noninteractive-element-interactions": {
       "count": 1
     },
@@ -2161,9 +1785,6 @@
   "src/renderer/components/NewTabPage.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
-    },
-    "curly": {
-      "count": 16
     },
     "i18next/no-literal-string": {
       "count": 1
@@ -2176,9 +1797,6 @@
     "better-tailwindcss/no-unknown-classes": {
       "count": 1
     },
-    "curly": {
-      "count": 6
-    },
     "react-hooks/exhaustive-deps": {
       "count": 1
     },
@@ -2187,15 +1805,6 @@
     }
   },
   "src/renderer/components/Overlays.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
-    },
-    "curly": {
-      "count": 10
-    },
     "i18next/no-literal-string": {
       "count": 1
     },
@@ -2211,16 +1820,10 @@
   },
   "src/renderer/components/PanelTabs.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 2
-    },
-    "curly": {
-      "count": 18
     },
     "i18next/no-literal-string": {
       "count": 1
@@ -2256,12 +1859,6 @@
     }
   },
   "src/renderer/components/PresetModelsDialog.tsx": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "curly": {
-      "count": 4
-    },
     "jsx-a11y/no-static-element-interactions": {
       "count": 1
     },
@@ -2270,9 +1867,6 @@
     }
   },
   "src/renderer/components/PreviewPanel.tsx": {
-    "curly": {
-      "count": 1
-    },
     "react-hooks/purity": {
       "count": 1
     },
@@ -2281,9 +1875,6 @@
     }
   },
   "src/renderer/components/ProxyKeyDialog.tsx": {
-    "curly": {
-      "count": 5
-    },
     "jsx-a11y/no-static-element-interactions": {
       "count": 1
     },
@@ -2298,9 +1889,6 @@
     "better-tailwindcss/no-concatenated-classes": {
       "count": 1
     },
-    "curly": {
-      "count": 4
-    },
     "jsx-a11y/no-noninteractive-element-interactions": {
       "count": 1
     },
@@ -2312,15 +1900,6 @@
     }
   },
   "src/renderer/components/ReviewPanel.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "curly": {
-      "count": 9
-    },
     "react-hooks/exhaustive-deps": {
       "count": 1
     },
@@ -2351,9 +1930,6 @@
   "src/renderer/components/SessionPane.tsx": {
     "better-tailwindcss/no-unknown-classes": {
       "count": 2
-    },
-    "curly": {
-      "count": 13
     },
     "react-hooks/refs": {
       "count": 5
@@ -2419,17 +1995,8 @@
     }
   },
   "src/renderer/components/Sidebar.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
     "better-tailwindcss/no-unnecessary-whitespace": {
       "count": 2
-    },
-    "curly": {
-      "count": 8
     },
     "jsx-a11y/no-noninteractive-element-interactions": {
       "count": 2
@@ -2445,9 +2012,6 @@
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     },
-    "curly": {
-      "count": 6
-    },
     "i18next/no-literal-string": {
       "count": 1
     },
@@ -2462,17 +2026,8 @@
     "@typescript-eslint/array-type": {
       "count": 1
     },
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
     "better-tailwindcss/no-concatenated-classes": {
       "count": 2
-    },
-    "curly": {
-      "count": 12
     },
     "react-hooks/exhaustive-deps": {
       "count": 1
@@ -2481,9 +2036,6 @@
   "src/renderer/components/Steps.tsx": {
     "better-tailwindcss/no-unknown-classes": {
       "count": 1
-    },
-    "curly": {
-      "count": 7
     },
     "react-hooks/set-state-in-effect": {
       "count": 1
@@ -2501,9 +2053,6 @@
     },
     "better-tailwindcss/no-unknown-classes": {
       "count": 1
-    },
-    "curly": {
-      "count": 7
     },
     "jsx-a11y/no-noninteractive-element-interactions": {
       "count": 1
@@ -2533,9 +2082,6 @@
     },
     "better-tailwindcss/no-unnecessary-whitespace": {
       "count": 4
-    },
-    "curly": {
-      "count": 19
     },
     "react/no-array-index-key": {
       "count": 1
@@ -2582,9 +2128,6 @@
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
     },
-    "curly": {
-      "count": 19
-    },
     "jsx-a11y/no-static-element-interactions": {
       "count": 1
     },
@@ -2621,26 +2164,15 @@
       "count": 1
     }
   },
-  "src/renderer/format.ts": {
-    "curly": {
-      "count": 16
-    }
-  },
   "src/renderer/graph.ts": {
     "@typescript-eslint/array-type": {
       "count": 2
     },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
-    },
-    "curly": {
-      "count": 1
     }
   },
   "src/renderer/hooks.ts": {
-    "curly": {
-      "count": 1
-    },
     "react-hooks/set-state-in-effect": {
       "count": 1
     }
@@ -2653,16 +2185,10 @@
   "src/renderer/icons.tsx": {
     "@typescript-eslint/consistent-type-definitions": {
       "count": 1
-    },
-    "curly": {
-      "count": 2
     }
   },
   "src/renderer/main.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
-    },
-    "curly": {
       "count": 2
     }
   },
@@ -2672,27 +2198,10 @@
     },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
-    },
-    "curly": {
-      "count": 17
-    }
-  },
-  "src/renderer/preview.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "curly": {
-      "count": 8
     }
   },
   "src/renderer/provider-logos.ts": {
     "@typescript-eslint/array-type": {
-      "count": 1
-    },
-    "curly": {
       "count": 1
     }
   },
@@ -2702,33 +2211,14 @@
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 2
-    },
-    "curly": {
-      "count": 6
     }
   },
   "src/renderer/store.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 3
-    },
-    "curly": {
-      "count": 112
-    }
-  },
-  "src/renderer/timeline.ts": {
-    "curly": {
-      "count": 3
-    }
-  },
-  "src/renderer/transition.ts": {
-    "curly": {
-      "count": 1
     }
   },
   "src/shared/agent-counts.ts": {
@@ -2745,28 +2235,11 @@
   "src/shared/connectors.ts": {
     "@typescript-eslint/array-type": {
       "count": 1
-    },
-    "curly": {
-      "count": 7
     }
   },
   "src/shared/i18n.ts": {
     "@typescript-eslint/array-type": {
       "count": 1
-    },
-    "curly": {
-      "count": 5
-    }
-  },
-  "src/shared/packages.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "curly": {
-      "count": 6
     }
   },
   "src/shared/protocol.ts": {
@@ -2786,9 +2259,6 @@
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 2
-    },
-    "curly": {
-      "count": 8
     }
   },
   "src/shared/work-modes.ts": {

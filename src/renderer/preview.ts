@@ -41,7 +41,9 @@ export function filePath(text: string): string | undefined {
     /^((?:\.{1,2}[\\/]|~[\\/]|[A-Za-z]:[\\/]|\/)?(?:[\w@.+-]+[\\/])*[\w@+-][\w@.+-]*\.[A-Za-z][A-Za-z0-9]{0,7})(?::\d+(?::\d+)?)?$/.exec(
       text.trim(),
     );
-  if (!match || /^[a-z][a-z0-9+.-]*:\/\//i.test(text)) return undefined;
+  if (!match || /^[a-z][a-z0-9+.-]*:\/\//i.test(text)) {
+    return undefined;
+  }
   return match[1];
 }
 
@@ -59,27 +61,39 @@ export function parseTable(
   let cell = '';
   let quoted = false;
   for (let i = 0; i < text.length; i++) {
-    const char = text[i]!;
+    const char = text[i];
     if (quoted) {
-      if (char !== '"') cell += char;
-      else if (text[i + 1] === '"') {
+      if (char !== '"') {
+        cell += char;
+      } else if (text[i + 1] === '"') {
         cell += '"';
         i++;
-      } else quoted = false;
-    } else if (char === '"' && cell === '') quoted = true;
-    else if (char === separator) {
+      } else {
+        quoted = false;
+      }
+    } else if (char === '"' && cell === '') {
+      quoted = true;
+    } else if (char === separator) {
       row.push(cell);
       cell = '';
     } else if (char === '\n' || char === '\r') {
-      if (char === '\r' && text[i + 1] === '\n') i++;
+      if (char === '\r' && text[i + 1] === '\n') {
+        i++;
+      }
       row.push(cell);
       rows.push(row);
       row = [];
       cell = '';
       // The header row and `limit` more.
-      if (rows.length > limit) return {rows, more: i < text.length - 1};
-    } else cell += char;
+      if (rows.length > limit) {
+        return {rows, more: i < text.length - 1};
+      }
+    } else {
+      cell += char;
+    }
   }
-  if (cell || row.length) rows.push([...row, cell]);
+  if (cell || row.length) {
+    rows.push([...row, cell]);
+  }
   return {rows, more: false};
 }

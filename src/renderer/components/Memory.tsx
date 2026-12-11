@@ -143,21 +143,25 @@ export function MemoryPage() {
       if (
         event.key === 'Escape' &&
         !document.querySelector('.scrim, .dd.open, .mem-edit')
-      )
+      ) {
         closeSettings();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   useEffect(() => {
-    if (!undo) return;
+    if (!undo) {
+      return;
+    }
     const timer = setTimeout(() => setUndo(undefined), 8000);
     return () => clearTimeout(timer);
   }, [undo]);
 
   const go = (next: Section) => {
-    if (!sameSection(section, next))
+    if (!sameSection(section, next)) {
       transition('section', () => setSection(next));
+    }
   };
   const deleted = (id: string, text: string) => {
     setUndo({id, text});
@@ -406,7 +410,7 @@ interface RowActions {
 
 function EntryRow({entry, actions}: {entry: MemoryEntry; actions: RowActions}) {
   const [editing, setEditing] = useState(false);
-  if (editing)
+  if (editing) {
     return (
       <EntryForm
         actions={actions}
@@ -414,10 +418,14 @@ function EntryRow({entry, actions}: {entry: MemoryEntry; actions: RowActions}) {
         done={() => setEditing(false)}
       />
     );
+  }
   const remove = async () => {
     const id = await attempt(() => trivium.memoryDelete(actions.target, entry));
-    if (id) actions.onDeleted(id, entry.text);
-    else actions.reload();
+    if (id) {
+      actions.onDeleted(id, entry.text);
+    } else {
+      actions.reload();
+    }
   };
   const moveUp = async () => {
     await attempt(() => trivium.memoryMoveToTop(actions.target, entry));
@@ -495,10 +503,14 @@ function EntryForm({
   const [busy, setBusy] = useState(false);
   const field = useRef<HTMLTextAreaElement & HTMLInputElement>(null);
   useEffect(() => {
-    if (entry) field.current?.focus();
+    if (entry) {
+      field.current?.focus();
+    }
   }, [entry]);
   const save = async () => {
-    if (!text.trim() || busy) return;
+    if (!text.trim() || busy) {
+      return;
+    }
     setBusy(true);
     const picked = (category || undefined) as MemoryCategory | undefined;
     try {
@@ -507,7 +519,9 @@ function EntryForm({
         : await trivium.memoryAdd(actions.target, picked, text);
       setError(result.error);
       if (!result.error) {
-        if (!entry) setText('');
+        if (!entry) {
+          setText('');
+        }
         done?.();
         actions.reload();
       }
@@ -626,13 +640,15 @@ function FilePage({
 }) {
   const [file, setFile] = useState<MemoryFile>();
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState(FILTERS[0]!);
+  const [filter, setFilter] = useState(FILTERS[0]);
   useEffect(() => {
     void attempt(() => trivium.memoryFile(target)).then(
       next => next && setFile(next),
     );
   }, [version]);
-  if (!file) return null;
+  if (!file) {
+    return null;
+  }
   const actions: RowActions = {target, reload, onDeleted, canMoveUp: true};
   const shown = file.entries.filter(
     entry => filter.match(entry.category) && matches(entry, query),
@@ -831,12 +847,15 @@ function dayLabel(date: string, now = new Date()): string {
     day: 'numeric',
     month: 'long',
   });
-  if (date === localDate(now)) return `${t('Today')} · ${label}`;
+  if (date === localDate(now)) {
+    return `${t('Today')} · ${label}`;
+  }
   if (
     date ===
     localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))
-  )
+  ) {
     return `${t('Yesterday')} · ${label}`;
+  }
   return label;
 }
 
@@ -856,7 +875,9 @@ function DailyPage({
       next => next && setDays(next),
     );
   }, [version]);
-  if (!days) return null;
+  if (!days) {
+    return null;
+  }
   const shown = days
     .map(day => ({
       day,
@@ -953,7 +974,9 @@ function DeletedPage({
       next => next && setList(next),
     );
   }, [version]);
-  if (!list) return null;
+  if (!list) {
+    return null;
+  }
   return (
     <>
       <Header

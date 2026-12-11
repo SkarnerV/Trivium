@@ -19,7 +19,9 @@ import {THEMES} from '../theme.ts';
 import {t, tx} from '../i18n.tsx';
 
 function preview(text: string): {source?: string; error?: string} {
-  if (!text.trim()) return {};
+  if (!text.trim()) {
+    return {};
+  }
   try {
     return {source: packageSource(text)};
   } catch (error) {
@@ -60,7 +62,9 @@ export function AddExtensionDialog({
 
   /** Installs and reports success; the dialog stays open for a recommendation, so several can be added. */
   const run = async (text: string, closeAfter: boolean) => {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     const resolved = packageSource(text);
     setBusy(resolved);
     setFailed(undefined);
@@ -69,7 +73,9 @@ export function AddExtensionDialog({
       onAdded(details);
       setInstalled(new Set(details.packages.map(packageName)));
       notify(t('Installed {name}', {name: packageName(resolved)}), 'info');
-      if (closeAfter) onClose();
+      if (closeAfter) {
+        onClose();
+      }
     } catch (thrown) {
       // Electron prefixes errors from the main process with the channel name; show only pi's message.
       const message = thrown instanceof Error ? thrown.message : String(thrown);
@@ -85,7 +91,9 @@ export function AddExtensionDialog({
   };
   const install = () => source && void run(value, true);
   const restore = async (name: string) => {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(`npm:${name}`);
     try {
       await onRestore(name);
@@ -97,7 +105,9 @@ export function AddExtensionDialog({
 
   const pickLocal = async () => {
     const details = await attempt(() => trivium.addExtension(app));
-    if (!details) return;
+    if (!details) {
+      return;
+    }
     onAdded(details);
     onClose();
   };

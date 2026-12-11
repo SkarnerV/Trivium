@@ -51,8 +51,11 @@ const isBlob = (
 /** Resolves a tool path the way pi's edit and write tools do: strip a leading @, expand ~, then resolve against cwd. */
 export function resolveToolPath(path: string, cwd: string): string {
   let value = path.startsWith('@') ? path.slice(1) : path;
-  if (value === '~') value = homedir();
-  else if (value.startsWith('~/')) value = join(homedir(), value.slice(2));
+  if (value === '~') {
+    value = homedir();
+  } else if (value.startsWith('~/')) {
+    value = join(homedir(), value.slice(2));
+  }
   return isAbsolute(value) ? value : resolve(cwd, value);
 }
 
@@ -86,10 +89,13 @@ function diffLines(rel: string, before: string, after: string): DiffLine[] {
     for (const raw of hunk.lines) {
       const mark = raw[0];
       const text = raw.slice(1);
-      if (mark === '+') lines.push({kind: 'add', newNo: newNo++, text});
-      else if (mark === '-') lines.push({kind: 'del', oldNo: oldNo++, text});
-      else if (mark === ' ')
+      if (mark === '+') {
+        lines.push({kind: 'add', newNo: newNo++, text});
+      } else if (mark === '-') {
+        lines.push({kind: 'del', oldNo: oldNo++, text});
+      } else if (mark === ' ') {
         lines.push({kind: 'ctx', oldNo: oldNo++, newNo: newNo++, text});
+      }
     }
   }
   return lines;
@@ -187,7 +193,9 @@ export class ChangeTracker {
   }
 
   private async load(): Promise<void> {
-    if (!existsSync(this.file)) return;
+    if (!existsSync(this.file)) {
+      return;
+    }
     try {
       const saved = JSON.parse(await readFile(this.file, 'utf8')) as {
         files: Record<string, Baseline>;
@@ -196,12 +204,17 @@ export class ChangeTracker {
         uncertain?: string[];
       };
       this.since = saved.since ?? null;
-      for (const path of Array.isArray(saved.uncertain) ? saved.uncertain : [])
+      for (const path of Array.isArray(saved.uncertain)
+        ? saved.uncertain
+        : []) {
         this.uncertain.add(path);
-      for (const [path, content] of Object.entries(saved.files))
+      }
+      for (const [path, content] of Object.entries(saved.files)) {
         this.baselines.set(path, content);
-      for (const [path, dirs] of Object.entries(saved.dirs))
+      }
+      for (const [path, dirs] of Object.entries(saved.dirs)) {
         this.createdDirs.set(path, dirs);
+      }
     } catch {
       // A damaged file only loses the undo point; the files themselves are untouched.
     }
@@ -232,7 +245,9 @@ export class ChangeTracker {
             .map(baseline => baseline.blob),
         );
         for (const name of await readdir(this.blobs).catch(() => [])) {
-          if (!named.has(name)) await rm(join(this.blobs, name), {force: true});
+          if (!named.has(name)) {
+            await rm(join(this.blobs, name), {force: true});
+          }
         }
       });
     return this.saving;
@@ -242,8 +257,12 @@ export class ChangeTracker {
   async capture(toolPath: string): Promise<void> {
     await this.loaded;
     const path = resolveToolPath(toolPath, this.cwd);
-    if (this.baselines.has(path)) return;
-    if (!this.baselines.size) this.since = await readHead(this.cwd);
+    if (this.baselines.has(path)) {
+      return;
+    }
+    if (!this.baselines.size) {
+      this.since = await readHead(this.cwd);
+    }
     const before = await readOrNull(path);
     this.baselines.set(path, before);
     if (before === null) {
@@ -252,9 +271,12 @@ export class ChangeTracker {
         let dir = dirname(path);
         !existsSync(dir) && dir !== dirname(dir);
         dir = dirname(dir)
-      )
+      ) {
         missing.push(dir);
-      if (missing.length) this.createdDirs.set(path, missing);
+      }
+      if (missing.length) {
+        this.createdDirs.set(path, missing);
+      }
     }
     await this.save();
   }
@@ -266,7 +288,9 @@ export class ChangeTracker {
   beforeCommand(): Promise<void> {
     const step = this.commands.then(async () => {
       await this.loaded;
-      if (this.delegations) return;
+      if (this.delegations) {
+        return;
+      }
       const [, dirty] = await Promise.all([
         this.shadow.sync(),
         readDirty(this.cwd),
@@ -308,7 +332,9 @@ export class ChangeTracker {
       this.shadow.changed(),
       readDirty(this.cwd),
     ]);
-    if (!changed?.length) return false;
+    if (!changed?.length) {
+      return false;
+    }
     const {dirty: before, at} = this.before;
     const known = new Set([...this.baselines.keys()].map(pathKey));
     const dirtyBefore = before && new Set([...before.files].map(pathKey));
@@ -328,13 +354,17 @@ export class ChangeTracker {
     if (doubtful) {
       const again = new Set(changed.map(change => pathKey(change.path)));
       for (const path of this.baselines.keys()) {
-        if (this.uncertain.has(path) || !again.has(pathKey(path))) continue;
+        if (this.uncertain.has(path) || !again.has(pathKey(path))) {
+          continue;
+        }
         this.uncertain.add(path);
         doubted++;
       }
     }
     if (!mine.length) {
-      if (doubted) await this.save();
+      if (doubted) {
+        await this.save();
+      }
       return doubted > 0;
     }
     const contents = await this.shadow.contents(
@@ -348,20 +378,26 @@ export class ChangeTracker {
       let baseline: Baseline;
       if (change.status === 'added') {
         // Only a file: a link or a folder has nothing of its own to show or remove.
-        if (!(await lstat(change.path).catch(() => undefined))?.isFile())
+        if (!(await lstat(change.path).catch(() => undefined))?.isFile()) {
           continue;
+        }
         baseline = null;
       } else {
         const bytes = contents.get(change.rel);
         // Too large to have been kept. In a repository git still lists it.
-        if (!bytes) continue;
+        if (!bytes) {
+          continue;
+        }
         baseline = await this.baselineOf(bytes);
       }
       // The session's changes are counted from the commit before the command, which may have committed.
-      if (!this.baselines.size)
+      if (!this.baselines.size) {
         this.since = before ? before.head : await readHead(this.cwd);
+      }
       this.baselines.set(change.path, baseline);
-      if (doubtful) this.uncertain.add(change.path);
+      if (doubtful) {
+        this.uncertain.add(change.path);
+      }
       if (baseline === null) {
         // A folder made since the snapshot was made for this file, or for others the command wrote.
         const made: string[] = [];
@@ -371,14 +407,20 @@ export class ChangeTracker {
           dir = dirname(dir)
         ) {
           const born = (await stat(dir).catch(() => undefined))?.birthtimeMs;
-          if (born === undefined || born < at) break;
+          if (born === undefined || born < at) {
+            break;
+          }
           made.push(dir);
         }
-        if (made.length) this.createdDirs.set(change.path, made);
+        if (made.length) {
+          this.createdDirs.set(change.path, made);
+        }
       }
       recorded++;
     }
-    if (recorded || doubted) await this.save();
+    if (recorded || doubted) {
+      await this.save();
+    }
     return recorded + doubted > 0;
   }
 
@@ -387,12 +429,15 @@ export class ChangeTracker {
     const binary = bytes.subarray(0, BINARY_PROBE).includes(0);
     if (!binary && bytes.length <= MAX_INLINE_BYTES) {
       const text = bytes.toString('utf8');
-      if (Buffer.from(text, 'utf8').equals(bytes)) return text;
+      if (Buffer.from(text, 'utf8').equals(bytes)) {
+        return text;
+      }
     }
     const blob = createHash('sha256').update(bytes).digest('hex');
     await mkdir(this.blobs, {recursive: true});
-    if (!existsSync(join(this.blobs, blob)))
+    if (!existsSync(join(this.blobs, blob))) {
       await writeFile(join(this.blobs, blob), bytes, {mode: 0o600});
+    }
     return {blob, binary};
   }
 
@@ -405,8 +450,12 @@ export class ChangeTracker {
       stat(path).catch(() => undefined),
       stat(join(this.blobs, blob)).catch(() => undefined),
     ]);
-    if (!now?.isFile()) return null;
-    if (!kept || now.size !== kept.size) return false;
+    if (!now?.isFile()) {
+      return null;
+    }
+    if (!kept || now.size !== kept.size) {
+      return false;
+    }
     const [a, b] = await Promise.all([
       readFile(path),
       readFile(join(this.blobs, blob)),
@@ -422,7 +471,9 @@ export class ChangeTracker {
       const shown = rel.startsWith('..') ? path : rel;
       if (isBlob(before)) {
         const same = await this.matchesBlob(path, before.blob);
-        if (same) continue;
+        if (same) {
+          continue;
+        }
         changes.push({
           path,
           rel: shown,
@@ -437,7 +488,9 @@ export class ChangeTracker {
         continue;
       }
       const after = await readOrNull(path);
-      if (after === before) continue;
+      if (after === before) {
+        continue;
+      }
       const status =
         before === null ? 'added' : after === null ? 'deleted' : 'modified';
       // A command can leave a binary file where an edit never would.
@@ -483,11 +536,12 @@ export class ChangeTracker {
     path: string,
   ): Promise<{segments: ReviewSegment[]; after: string | null}> {
     await this.loaded;
-    if (!this.baselines.has(path))
+    if (!this.baselines.has(path)) {
       throw new Error(t('This session did not change that file.'));
+    }
     const baseline = this.baselines.get(path);
     // Only a command leaves one of these, and only Code runs commands, which shows a diff instead of this.
-    if (isBlob(baseline))
+    if (isBlob(baseline)) {
       throw new Error(
         t(
           baseline.binary
@@ -495,6 +549,7 @@ export class ChangeTracker {
             : 'This file is too large to show a diff.',
         ),
       );
+    }
     const before = baseline ?? '';
     const after = await readOrNull(path);
     const segments: ReviewSegment[] = [];
@@ -505,8 +560,11 @@ export class ChangeTracker {
         segments.push({kind: 'same', text: part.value});
       } else if (last?.kind === 'change' && !(part.removed && last.ins)) {
         // A removal followed by an addition is one replacement.
-        if (part.added) last.ins += part.value;
-        else last.del += part.value;
+        if (part.added) {
+          last.ins += part.value;
+        } else {
+          last.del += part.value;
+        }
       } else {
         segments.push({
           kind: 'change',
@@ -561,8 +619,11 @@ export class ChangeTracker {
       const text = build(segment =>
         segment === change ? segment.del : segment.ins,
       );
-      if (after === null && !text) await rm(path, {force: true});
-      else await writeFile(path, text);
+      if (after === null && !text) {
+        await rm(path, {force: true});
+      } else {
+        await writeFile(path, text);
+      }
     }
     return this.review(path);
   }
@@ -584,9 +645,13 @@ export class ChangeTracker {
    */
   async dropCommitted(): Promise<boolean> {
     await this.loaded;
-    if (!this.baselines.size) return false;
+    if (!this.baselines.size) {
+      return false;
+    }
     const head = await readHead(this.cwd);
-    if (!head || head === this.since) return false;
+    if (!head || head === this.since) {
+      return false;
+    }
     // A commit that is gone, as after a rebase and a clean-up, only means nothing more is learned this time.
     const committed = new Set(
       (await committedSince(this.cwd, this.since, head).catch(() => [])).map(
@@ -609,17 +674,23 @@ export class ChangeTracker {
     await this.loaded;
     for (const path of paths ??
       [...this.baselines.keys()].filter(path => !this.uncertain.has(path))) {
-      if (!this.baselines.has(path)) continue;
+      if (!this.baselines.has(path)) {
+        continue;
+      }
       const before = this.baselines.get(path)!;
       if (before === null) {
         await rm(path, {force: true});
         // Remove folders the agent created for this file, unless something else now lives there.
-        for (const dir of this.createdDirs.get(path) ?? [])
+        for (const dir of this.createdDirs.get(path) ?? []) {
           await rmdir(dir).catch(() => {});
+        }
       } else {
         await mkdir(dirname(path), {recursive: true});
-        if (isBlob(before)) await copyFile(join(this.blobs, before.blob), path);
-        else await writeFile(path, before);
+        if (isBlob(before)) {
+          await copyFile(join(this.blobs, before.blob), path);
+        } else {
+          await writeFile(path, before);
+        }
       }
       this.baselines.delete(path);
       this.createdDirs.delete(path);

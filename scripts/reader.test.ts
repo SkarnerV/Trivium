@@ -52,8 +52,9 @@ test('a path counts as inside its root, never a sibling that shares its name', (
   assert.equal(isInside(root, join(tmpdir(), 'shop-old', 'cart.ts')), false);
   assert.equal(isInside(root, join(root, '..', 'secret.txt')), false);
   assert.equal(isInside(root, join(root, '..file')), true);
-  if (process.platform === 'win32')
+  if (process.platform === 'win32') {
     assert.equal(isInside('C:\\Work\\Shop', 'c:\\work\\shop\\a.ts'), true);
+  }
 });
 
 test('requests stay inside the root, however the path is written', async () => {

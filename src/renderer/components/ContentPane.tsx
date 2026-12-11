@@ -43,7 +43,9 @@ export function SplitView({
     setHeight(value);
   };
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0) {
+      return;
+    }
     event.preventDefault();
     const handle = event.currentTarget;
     const list = handle.previousElementSibling as HTMLElement;
@@ -68,7 +70,9 @@ export function SplitView({
     handle.addEventListener('pointercancel', end);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') {
+      return;
+    }
     event.preventDefault();
     const list = event.currentTarget.previousElementSibling as HTMLElement;
     set(
@@ -142,7 +146,9 @@ export function ContentPane({
       className="content-pane"
       aria-label={title ?? name}
       onKeyDown={event => {
-        if (event.key === 'Escape' && !event.defaultPrevented) onClose();
+        if (event.key === 'Escape' && !event.defaultPrevented) {
+          onClose();
+        }
       }}
     >
       <div className="cp-head" title={title}>
@@ -188,11 +194,16 @@ export function changeMarks(
   const marks = new Map<number, 'add' | 'change'>();
   let removed = 0;
   for (const line of lines ?? []) {
-    if (line.kind === 'del') removed++;
-    else if (line.kind === 'add') {
+    if (line.kind === 'del') {
+      removed++;
+    } else if (line.kind === 'add') {
       marks.set(line.newNo!, removed > 0 ? 'change' : 'add');
-      if (removed > 0) removed--;
-    } else removed = 0;
+      if (removed > 0) {
+        removed--;
+      }
+    } else {
+      removed = 0;
+    }
   }
   return marks;
 }
@@ -205,13 +216,19 @@ export function FileText({
   file: ProjectFile;
   marks?: Map<number, 'add' | 'change'>;
 }) {
-  if (file.tooLarge)
+  if (file.tooLarge) {
     return <p className="diff-note">{t('This file is too large to show.')}</p>;
-  if (file.binary || file.text === null)
+  }
+  if (file.binary || file.text === null) {
     return <p className="diff-note">{t('Binary file.')}</p>;
-  if (!file.text) return <p className="diff-note">{t('Empty file.')}</p>;
+  }
+  if (!file.text) {
+    return <p className="diff-note">{t('Empty file.')}</p>;
+  }
   const rows = file.text.split(/\r?\n/);
-  if (rows.at(-1) === '') rows.pop();
+  if (rows.at(-1) === '') {
+    rows.pop();
+  }
   return (
     <div className="file-lines">
       {rows.map((row, index) => (

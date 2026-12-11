@@ -41,13 +41,19 @@ const held = new Map<string, Held>();
 let listening = false;
 
 function listen(): void {
-  if (listening) return;
+  if (listening) {
+    return;
+  }
   listening = true;
   trivium.onTerminal(event => {
     const entry = held.get(event.session);
-    if (!entry) return;
+    if (!entry) {
+      return;
+    }
     if (event.type === 'exit') {
-      if (event.id !== entry.id) return;
+      if (event.id !== entry.id) {
+        return;
+      }
       entry.exit = event.code;
       entry.term.write(
         `\r\n\x1b[2m${t('Process exited with code {code}. Press Enter to start a new shell.', {code: String(event.code)})}\x1b[0m\r\n`,
@@ -55,8 +61,11 @@ function listen(): void {
       entry.notify?.();
       return;
     }
-    if (!entry.id) entry.early.push(event);
-    else if (event.id === entry.id) draw(entry, event);
+    if (!entry.id) {
+      entry.early.push(event);
+    } else if (event.id === entry.id) {
+      draw(entry, event);
+    }
   });
 }
 
@@ -66,7 +75,9 @@ function draw(
   event: Extract<TerminalEvent, {type: 'data'}>,
 ): void {
   const end = event.at + event.data.length;
-  if (end <= entry.end) return;
+  if (end <= entry.end) {
+    return;
+  }
   entry.term.write(event.data.slice(Math.max(0, entry.end - event.at)));
   entry.end = end;
 }
@@ -132,7 +143,9 @@ async function create(session: string): Promise<Held> {
     document.fonts.load(`${FONT_SIZE}px "Geist Mono"`).catch(() => []),
   ]);
   const existing = held.get(session);
-  if (existing) return existing;
+  if (existing) {
+    return existing;
+  }
   const term = new Terminal({
     allowProposedApi: false,
     cursorBlink: true,
@@ -157,7 +170,9 @@ async function create(session: string): Promise<Held> {
   held.set(session, entry);
   entry.stopFonts = remeasureOnFontLoad(entry);
   term.attachCustomKeyEventHandler(event => {
-    if (event.type !== 'keydown') return true;
+    if (event.type !== 'keydown') {
+      return true;
+    }
     const mod = IS_MAC ? event.metaKey : event.ctrlKey;
     // Ctrl+C copies while something is selected and interrupts otherwise; Ctrl+V pastes, as in Windows Terminal.
     if (
@@ -173,23 +188,29 @@ async function create(session: string): Promise<Held> {
       return false;
     }
     // The browser pastes on its own; xterm would also send Ctrl+V to the shell.
-    if (mod && !event.altKey && event.key.toLowerCase() === 'v') return false;
-    if (terminalAppKey(event, IS_MAC)) return false;
+    if (mod && !event.altKey && event.key.toLowerCase() === 'v') {
+      return false;
+    }
+    if (terminalAppKey(event, IS_MAC)) {
+      return false;
+    }
     // The shell has the key: the app's shortcuts on the window must not take it as well.
     event.stopPropagation();
     return true;
   });
   term.onData(data => {
     if (entry.exit !== undefined) {
-      if (data === '\r')
+      if (data === '\r') {
         void start(session, entry.element.dataset.cwd ?? '', true);
+      }
       return;
     }
     void trivium.terminalWrite(session, data);
   });
   term.onResize(({cols, rows}) => {
-    if (entry.id && entry.exit === undefined)
+    if (entry.id && entry.exit === undefined) {
       void trivium.terminalResize(session, cols, rows);
+    }
   });
   return entry;
 }
@@ -212,7 +233,9 @@ function drawWithWebgl(entry: Held): void {
 /** Starts the session's shell, or finds the one running, and draws its latest output. */
 function start(session: string, cwd: string, restart = false): Promise<void> {
   const entry = held.get(session)!;
-  if (entry.starting) return entry.starting;
+  if (entry.starting) {
+    return entry.starting;
+  }
   entry.starting = (async () => {
     try {
       if (restart) {
@@ -235,8 +258,11 @@ function start(session: string, cwd: string, restart = false): Promise<void> {
         entry.term.write(shot.text);
         entry.end = shot.end;
       }
-      for (const event of entry.early.splice(0))
-        if (event.id === shot.id) draw(entry, event);
+      for (const event of entry.early.splice(0)) {
+        if (event.id === shot.id) {
+          draw(entry, event);
+        }
+      }
       if (shot.exit !== undefined) {
         entry.term.write(
           `\r\n\x1b[2m${t('Process exited with code {code}. Press Enter to start a new shell.', {code: String(shot.exit)})}\x1b[0m\r\n`,
@@ -269,7 +295,9 @@ terminalHooks.close = closeTerminal;
 /** Starts a new shell in place of the session's one, ending what runs in it. */
 export function restartTerminal(session: string, cwd: string): void {
   const entry = held.get(session);
-  if (!entry) return;
+  if (!entry) {
+    return;
+  }
   void trivium
     .terminalKill(session)
     .catch(() => {})
@@ -296,7 +324,9 @@ export function TerminalBody({view}: {view: SessionView}) {
     let observer: ResizeObserver | undefined;
     let entry: Held | undefined;
     void create(session).then(made => {
-      if (gone || !host.current) return;
+      if (gone || !host.current) {
+        return;
+      }
       entry = made;
       entry.notify = () => rerender(n => n + 1);
       host.current.appendChild(entry.element);
@@ -306,7 +336,9 @@ export function TerminalBody({view}: {view: SessionView}) {
         drawWithWebgl(entry);
       }
       const fit = () => {
-        if (!host.current?.offsetWidth || !host.current.offsetHeight) return;
+        if (!host.current?.offsetWidth || !host.current.offsetHeight) {
+          return;
+        }
         try {
           entry!.fit.fit();
         } catch {
@@ -316,7 +348,9 @@ export function TerminalBody({view}: {view: SessionView}) {
       fit();
       observer = new ResizeObserver(fit);
       observer.observe(host.current);
-      if (!entry.id && !entry.starting) void start(session, cwd);
+      if (!entry.id && !entry.starting) {
+        void start(session, cwd);
+      }
       entry.term.focus();
       rerender(n => n + 1);
     });

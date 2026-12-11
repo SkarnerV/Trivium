@@ -18,7 +18,9 @@ import {liveVerb} from '../verbs.ts';
  */
 function LiveStep({step, now}: {step: Step; now: number}) {
   // A subagent call's rows already show what each agent is doing.
-  if (step.subagent) return null;
+  if (step.subagent) {
+    return null;
+  }
   const running = step.status === 'running';
   const prose = step.tool === 'think';
   const time = running && step.startedAt ? duration(now - step.startedAt) : '';
@@ -163,8 +165,9 @@ function StepRow({
 /** Steps by tool, in the order each tool was first used: "read 2 · edit 4 · bash 1". */
 export function tallyOf(steps: Step[]): string {
   const counts = new Map<string, number>();
-  for (const step of steps)
+  for (const step of steps) {
     counts.set(step.tool, (counts.get(step.tool) ?? 0) + 1);
+  }
   return [...counts].map(([tool, n]) => `${tool} ${n}`).join(' · ');
 }
 
@@ -187,7 +190,9 @@ export function Steps({
   const preview = usePreviewOpener();
   const now = useNow(live ? 1000 : 0);
   const blocks = blocksOf(run.steps);
-  if (!blocks.length && !live) return null;
+  if (!blocks.length && !live) {
+    return null;
+  }
   const groups = blocks.filter(block => block.kind === 'steps');
   const steps = blocks.flatMap(block =>
     block.kind === 'steps'
@@ -227,7 +232,9 @@ export function Steps({
   const toggle = (id: string) =>
     setOpened(before => {
       const next = new Set(before);
-      if (!next.delete(id)) next.add(id);
+      if (!next.delete(id)) {
+        next.add(id);
+      }
       return next;
     });
   return (
@@ -238,7 +245,9 @@ export function Steps({
         className="steps-toggle"
         aria-expanded={finished ? expanded : allOpen}
         onClick={() => {
-          if (finished) setExpanded(!expanded);
+          if (finished) {
+            setExpanded(!expanded);
+          }
           setOpened(
             !finished && allOpen
               ? new Set()
@@ -302,7 +311,7 @@ export function Steps({
       </button>
       {blocks.map(block => {
         // Once the answer is in, the agents it started stay in view, so they can still be opened.
-        if (block.kind === 'subagents')
+        if (block.kind === 'subagents') {
           return (
             <SubagentGroup
               key={block.id}
@@ -311,7 +320,10 @@ export function Steps({
               limit={block.id === limitedFanout ? run.limit : undefined}
             />
           );
-        if (finished && !expanded) return null;
+        }
+        if (finished && !expanded) {
+          return null;
+        }
         if (block.kind === 'note') {
           return (
             <div key={block.id} className="answer">

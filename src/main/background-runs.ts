@@ -100,15 +100,20 @@ export function stateFromStatus(
     status && typeof status === 'object' && !Array.isArray(status)
       ? (status as Record<string, unknown>)
       : undefined;
-  if (!record)
+  if (!record) {
     return evidence.launchedAt !== undefined &&
       evidence.now - evidence.launchedAt < LAUNCH_GRACE_MS
       ? 'running'
       : 'gone';
+  }
   const state = typeof record.state === 'string' ? record.state : '';
-  if (ENDED[state]) return ENDED[state]!;
+  if (ENDED[state]) {
+    return ENDED[state];
+  }
   const paused = state === 'paused';
-  if (!paused && !ACTIVE.has(state)) return 'gone';
+  if (!paused && !ACTIVE.has(state)) {
+    return 'gone';
+  }
   const updated = [record.lastUpdate, record.startedAt].find(
     (value): value is number =>
       typeof value === 'number' && Number.isFinite(value),
@@ -139,7 +144,9 @@ export function stateFromStatus(
       ? 'running'
       : 'stopped';
   }
-  if (!fresh || (pid !== undefined && !evidence.alive(pid))) return 'gone';
+  if (!fresh || (pid !== undefined && !evidence.alive(pid))) {
+    return 'gone';
+  }
   return 'running';
 }
 
@@ -167,11 +174,14 @@ export async function readRunStatus(
     !dir ||
     basename(dir) !== id ||
     basename(dirname(dir)) !== 'async-subagent-runs'
-  )
+  ) {
     return null;
+  }
   try {
     const file = join(dir, 'status.json');
-    if ((await stat(file)).size > 1024 * 1024) return null;
+    if ((await stat(file)).size > 1024 * 1024) {
+      return null;
+    }
     return JSON.parse(await readFile(file, 'utf8'));
   } catch {
     return null;
@@ -277,16 +287,18 @@ export class BackgroundRuns {
     for (const step of runs.flatMap(run => run.steps)) {
       for (const child of step.subagent?.children ?? []) {
         // It lived in the process that started it, which is gone with the session that was open then.
-        if (child.detached && child.runId && !this.runs.has(child.runId))
+        if (child.detached && child.runId && !this.runs.has(child.runId)) {
           this.runs.set(child.runId, {state: 'gone'});
+        }
       }
       const id = step.subagent?.background ? step.subagent.asyncId : undefined;
-      if (id && !answered.has(id) && !this.runs.has(id))
+      if (id && !answered.has(id) && !this.runs.has(id)) {
         this.runs.set(id, {
           asyncDir: step.subagent!.asyncDir,
           state: 'running',
           writer: this.writerIn(step),
         });
+      }
     }
     await this.refresh();
     this.schedule();
@@ -302,16 +314,20 @@ export class BackgroundRuns {
   ): Promise<void> {
     for (const id of ids) {
       const run = typeof id === 'string' ? this.runs.get(id) : undefined;
-      if (!run) continue;
+      if (!run) {
+        continue;
+      }
       const status = statuses.get(id as string);
       if (
         status === 'paused' &&
         run.asyncDir &&
         (await this.readState(id as string, run)) === 'running'
-      )
+      ) {
         continue;
-      if (run.state === 'running' || run.goneAt !== undefined)
+      }
+      if (run.state === 'running' || run.goneAt !== undefined) {
         run.state = NOTICED[status ?? 'completed'] ?? 'done';
+      }
       run.goneAt = undefined;
       run.unreportedSince = undefined;
       await this.close(run);
@@ -334,14 +350,18 @@ export class BackgroundRuns {
 
   /** A run still going that may change files, as the writer lock names it. */
   liveWriter(): string | undefined {
-    for (const [id, run] of this.runs)
-      if (run.state === 'running' && run.writer)
+    for (const [id, run] of this.runs) {
+      if (run.state === 'running' && run.writer) {
         return `${run.writer} (run ${id})`;
+      }
+    }
     return undefined;
   }
 
   private writerIn(step: Step): string | undefined {
-    if (!this.writerOf) return undefined;
+    if (!this.writerOf) {
+      return undefined;
+    }
     let input: unknown;
     try {
       input = JSON.parse(step.input ?? '');
@@ -355,7 +375,9 @@ export class BackgroundRuns {
 
   private async readState(id: string, run: Tracked): Promise<BackgroundState> {
     const now = this.now();
-    if (run.until !== undefined) return now < run.until ? 'running' : 'gone';
+    if (run.until !== undefined) {
+      return now < run.until ? 'running' : 'gone';
+    }
     const status = run.asyncDir ? await this.read(run.asyncDir, id) : null;
     return stateFromStatus(status, {
       now,
@@ -387,7 +409,9 @@ export class BackgroundRuns {
       if (run.state === 'running' || this.rechecked(run)) {
         const state = await this.readState(id, run);
         if (state !== run.state) {
-          if (state === 'gone') run.goneAt = now;
+          if (state === 'gone') {
+            run.goneAt = now;
+          }
           // Its window closed when it seemed gone; what it edits from here on is its own again.
           const revived = run.state === 'gone' && state === 'running';
           run.state = state;
@@ -428,17 +452,23 @@ export class BackgroundRuns {
   dispose(): void {
     this.disposed = true;
     clearTimeout(this.timer);
-    for (const run of this.runs.values()) run.window = undefined;
+    for (const run of this.runs.values()) {
+      run.window = undefined;
+    }
   }
 
   private async close(run: Tracked): Promise<void> {
-    if (run.window === undefined) return;
+    if (run.window === undefined) {
+      return;
+    }
     run.window = undefined;
     await this.closeWindow().catch(() => {});
   }
 
   private schedule(): void {
-    if (!this.poll || this.disposed || this.timer) return;
+    if (!this.poll || this.disposed || this.timer) {
+      return;
+    }
     if (
       ![...this.runs.values()].some(
         run =>
@@ -446,12 +476,17 @@ export class BackgroundRuns {
           run.window !== undefined ||
           this.rechecked(run),
       )
-    )
+    ) {
       return;
+    }
     this.timer = setTimeout(async () => {
       this.timer = undefined;
-      if (this.disposed) return;
-      if (await this.refresh().catch(() => false)) this.onChange();
+      if (this.disposed) {
+        return;
+      }
+      if (await this.refresh().catch(() => false)) {
+        this.onChange();
+      }
       this.schedule();
     }, POLL_MS);
     this.timer.unref?.();
@@ -483,7 +518,9 @@ export class AgentCountWatch {
 
   changed(counts: {running: number; waiting: number}): boolean {
     const key = `${counts.running}:${counts.waiting}`;
-    if (key === this.last) return false;
+    if (key === this.last) {
+      return false;
+    }
     this.last = key;
     return true;
   }
@@ -500,7 +537,9 @@ export function markBackground(runs: Run[], background: BackgroundRuns): Run[] {
           : child,
       );
     }
-    if (!subagent?.background || !subagent.asyncId) continue;
+    if (!subagent?.background || !subagent.asyncId) {
+      continue;
+    }
     const state = background.state(subagent.asyncId);
     // A launch the host has no record of (its details had no asyncDir) cannot show it is alive.
     subagent.backgroundState = state ?? 'gone';

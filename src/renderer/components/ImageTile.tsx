@@ -23,7 +23,9 @@ async function save(path: string, image: TranscriptImage): Promise<void> {
   const saved = await attempt(() =>
     trivium.saveImage(path, image.id, image.name),
   );
-  if (saved) notify(t('Saved {name}', {name: image.name}), 'info');
+  if (saved) {
+    notify(t('Saved {name}', {name: image.name}), 'info');
+  }
 }
 
 /** A transcript image as a thumbnail; hovering shows Download and Preview. */
@@ -35,7 +37,9 @@ export function ImageTile({
   size?: 'small' | 'large';
 }) {
   const path = useStore(s => s.selected[s.app]);
-  if (!path) return null;
+  if (!path) {
+    return null;
+  }
   const preview = () => setState({preview: {path, image}});
   return (
     <div className={`image-tile ${size}`} title={image.name}>
@@ -153,7 +157,9 @@ export function ImageLightbox() {
   const [src, setSrc] = useState<string>();
   useEffect(() => {
     setSrc(undefined);
-    if (!preview) return;
+    if (!preview) {
+      return;
+    }
     let current = true;
     void attempt(() => trivium.imageData(preview.path, preview.image.id)).then(
       data => current && data && setSrc(data),

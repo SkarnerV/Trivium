@@ -60,23 +60,28 @@ export function launchTool(
       executionMode: 'sequential',
       async execute(_id, params, signal) {
         const launcher = host();
-        if (!launcher) throw new Error("Launch isn't available here.");
+        if (!launcher) {
+          throw new Error("Launch isn't available here.");
+        }
         const path = sessionPath();
         let text: string;
-        if (params.action === 'status') text = await launcher.status(path);
-        else {
+        if (params.action === 'status') {
+          text = await launcher.status(path);
+        } else {
           const task = params.task?.trim();
-          if (!task)
+          if (!task) {
             throw new Error(
               `Say which task to ${params.action}. Use action status to list them.`,
             );
-          if (params.action === 'stop')
+          }
+          if (params.action === 'stop') {
             text = await launcher.stopApp(path, task);
-          else
+          } else {
             text = await launcher.request(path, task, {
               restart: params.action === 'restart',
               signal,
             });
+          }
         }
         return {content: [{type: 'text', text}], details: undefined};
       },

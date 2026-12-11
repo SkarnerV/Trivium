@@ -49,9 +49,13 @@ export function startsChild(
   toolName: string,
   input: Record<string, unknown>,
 ): boolean {
-  if (toolName !== 'subagent') return false;
+  if (toolName !== 'subagent') {
+    return false;
+  }
   const action = subagentAction(input);
-  if (action) return STARTS.has(action);
+  if (action) {
+    return STARTS.has(action);
+  }
   return (
     launchesSubagents(toolName, input) ||
     ['agent', 'workflow', 'tasks', 'chain'].some(
@@ -70,20 +74,27 @@ export function writerOf(
   input: Record<string, unknown>,
   cwd: string,
 ): string | undefined {
-  if (!startsChild(toolName, input)) return undefined;
+  if (!startsChild(toolName, input)) {
+    return undefined;
+  }
   const action = subagentAction(input);
-  if (action) return `the run that ${action} starts`;
+  if (action) {
+    return `the run that ${action} starts`;
+  }
   if (
     ['workflow', 'tasks', 'chain'].some(
       name => subagentFields(input, name).length > 0,
     )
-  )
+  ) {
     return 'a workflow';
+  }
   const agent =
     subagentFields(input, 'agent')
       .find((value): value is string => typeof value === 'string')
       ?.trim() ?? '';
-  if (!READERS.has(agent)) return agent || 'an unnamed agent';
+  if (!READERS.has(agent)) {
+    return agent || 'an unnamed agent';
+  }
   const [folder] = subagentFields(input, 'cwd');
   const base =
     typeof folder === 'string' && folder.trim()
@@ -110,8 +121,12 @@ export function writerLock(options: {
     const writing = new Set<string>();
     const held = async (): Promise<string | undefined> => {
       const [call] = starting.values();
-      if (call) return call;
-      if (!options.background.liveWriter()) return undefined;
+      if (call) {
+        return call;
+      }
+      if (!options.background.liveWriter()) {
+        return undefined;
+      }
       // It may have ended since it was last looked at.
       await options.background.refresh().catch(() => false);
       return options.background.liveWriter();
@@ -122,14 +137,18 @@ export function writerLock(options: {
         event,
         ctx: ExtensionContext,
       ): Promise<ToolCallEventResult | undefined> => {
-        if (!options.orchestrator()) return undefined;
+        if (!options.orchestrator()) {
+          return undefined;
+        }
         const input = (event.input ?? {}) as Record<string, unknown>;
         const writer = writerOf(event.toolName, input, ctx?.cwd ?? '');
         const writes =
           event.toolName === 'edit' ||
           event.toolName === 'write' ||
           options.changing(event);
-        if (!writer && !writes) return undefined;
+        if (!writer && !writes) {
+          return undefined;
+        }
         const live = await held();
         if (live) {
           return {

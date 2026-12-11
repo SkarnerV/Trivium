@@ -22,10 +22,15 @@ export function dirName(rel: string): string {
 
 /** What a diff says when it has no lines to show. */
 export function emptyNote(status: GitFile['status'], binary = false): string {
-  if (binary) return t('Binary file.');
-  if (status === 'deleted') return t('File deleted.');
-  if (status === 'renamed' || status === 'copied' || status === 'typechange')
+  if (binary) {
+    return t('Binary file.');
+  }
+  if (status === 'deleted') {
+    return t('File deleted.');
+  }
+  if (status === 'renamed' || status === 'copied' || status === 'typechange') {
     return t('No changes to the content.');
+  }
   return t('Empty file.');
 }
 

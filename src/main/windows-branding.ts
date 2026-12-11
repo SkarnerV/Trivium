@@ -32,10 +32,14 @@ interface Registration {
 }
 
 function shortcutsIn(directory: string): string[] {
-  if (!existsSync(directory)) return [];
+  if (!existsSync(directory)) {
+    return [];
+  }
   return readdirSync(directory, {withFileTypes: true}).flatMap(entry => {
     const path = join(directory, entry.name);
-    if (entry.isDirectory()) return shortcutsIn(path);
+    if (entry.isDirectory()) {
+      return shortcutsIn(path);
+    }
     return entry.isFile() && entry.name.toLowerCase().endsWith('.lnk')
       ? [path]
       : [];
@@ -93,7 +97,9 @@ export function registerWindowsShortcuts(
   for (const path of new Set([canonical, ...owned])) {
     // Remove only the old default-named Start Menu entry with our exact application identity.
     // User-created/pinned aliases are repaired in place instead.
-    if (path === legacy) continue;
+    if (path === legacy) {
+      continue;
+    }
     const current = read(path);
     if (
       current &&
@@ -103,8 +109,9 @@ export function registerWindowsShortcuts(
       current.args === desired.args &&
       current.iconIndex === 0 &&
       current.appUserModelId === APP_USER_MODEL_ID
-    )
+    ) {
       continue;
+    }
     if (
       !shell.writeShortcutLink(
         path,

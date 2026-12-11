@@ -133,7 +133,7 @@ test('porcelain v2 status gives the branch, upstream and each file once per area
       },
     ],
   );
-  assert.equal(status.files[0]!.path, join('/work/shop', 'src/cart.ts'));
+  assert.equal(status.files[0].path, join('/work/shop', 'src/cart.ts'));
   assert.equal(status.truncated, false);
 });
 
@@ -318,7 +318,7 @@ test('a merge conflict is listed once, and its diff shows the markers against HE
       status?.files.map(({rel, area}) => `${area} ${rel}`),
       ['conflicted README.md'],
     );
-    const diff = await readGitDiff(status!.root, {
+    const diff = await readGitDiff(status.root, {
       rel: 'README.md',
       area: 'conflicted',
     });
@@ -428,8 +428,8 @@ test("history lines give each commit's parents, author, time and subject", () =>
     refs: [],
     subject: 'Merge fix',
   });
-  assert.deepEqual(commits[1]!.parents, []);
-  assert.deepEqual(commits[1]!.refs, [{name: 'v1', kind: 'tag'}]);
+  assert.deepEqual(commits[1].parents, []);
+  assert.deepEqual(commits[1].refs, [{name: 'v1', kind: 'tag'}]);
 });
 
 test("a commit's files take their counts from the numstat records, renames and binary files too", () => {
@@ -473,8 +473,8 @@ test("history reads a real repository's branches, a merge's parents and the file
     const history = await readGitHistory(join(repo, 'src'), 10);
     assert.equal(history.more, false);
     const [merge, ...rest] = history.commits;
-    assert.equal(merge!.parents.length, 2);
-    assert.deepEqual(merge!.refs, [
+    assert.equal(merge.parents.length, 2);
+    assert.deepEqual(merge.refs, [
       {name: 'main', kind: 'branch', current: true},
       {name: 'v1', kind: 'tag'},
     ]);
@@ -502,7 +502,7 @@ test("history reads a real repository's branches, a merge's parents and the file
     // The first commit has no parent to compare with, and a merge compares with its first.
     assert.equal((await readGitCommit(repo, first.id)).files.length, 3);
     assert.deepEqual(
-      (await readGitCommit(repo, merge!.id)).files.map(file => file.rel).sort(),
+      (await readGitCommit(repo, merge.id)).files.map(file => file.rel).sort(),
       ['README.md', 'new name.txt'],
     );
 
@@ -610,8 +610,8 @@ test("a commit names its session in a trailer, which the commit's details read b
       all: true,
     });
     const [top] = (await readGitHistory(repo, 1)).commits;
-    assert.equal(top!.subject, 'Describe the shop');
-    const detail = await readGitCommit(repo, top!.id);
+    assert.equal(top.subject, 'Describe the shop');
+    const detail = await readGitCommit(repo, top.id);
     assert.equal(detail.session, 'abc-123');
     assert.equal(detail.body, 'It sells things.');
     assert.equal(sessionOfMessage('Fix\n\nTrivium-Session: xyz\n'), 'xyz');
@@ -694,10 +694,10 @@ test("a file reads as text, or says it is binary, and a commit's version reads b
     const [first] = (await readGitHistory(repo, 1)).commits;
     writeFileSync(join(repo, 'README.md'), '# Changed\n');
     assert.equal(
-      (await readFileAtCommit(repo, first!.id, 'README.md')).text,
+      (await readFileAtCommit(repo, first.id, 'README.md')).text,
       '# Shop\n',
     );
-    await assert.rejects(readFileAtCommit(repo, first!.id, 'missing.txt'));
+    await assert.rejects(readFileAtCommit(repo, first.id, 'missing.txt'));
     await assert.rejects(readFileAtCommit(repo, 'HEAD', 'README.md'));
   } finally {
     cleanup();

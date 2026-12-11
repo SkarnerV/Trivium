@@ -189,7 +189,9 @@ export function PreviewBody({
 }
 
 function FileView({file, source}: {file: ReaderFile; source: boolean}) {
-  if (source && file.text !== undefined) return <TextView text={file.text} />;
+  if (source && file.text !== undefined) {
+    return <TextView text={file.text} />;
+  }
   switch (file.kind) {
     case 'web':
       // A local service's page, on its own origin, so it can keep its storage and reach its own server.

@@ -82,34 +82,48 @@ export function skillSource(
   dir: string,
   shipped: string[] = [],
 ): SkillSource {
-  if (inside(dir, skill.filePath)) return 'App';
-  if (shipped.some(folder => inside(folder, skill.filePath))) return 'Trivium';
-  if (skill.sourceInfo?.origin === 'package') return 'Package';
-  if (skill.sourceInfo?.scope === 'project') return 'Project';
+  if (inside(dir, skill.filePath)) {
+    return 'App';
+  }
+  if (shipped.some(folder => inside(folder, skill.filePath))) {
+    return 'Trivium';
+  }
+  if (skill.sourceInfo?.origin === 'package') {
+    return 'Package';
+  }
+  if (skill.sourceInfo?.scope === 'project') {
+    return 'Project';
+  }
   return 'Global';
 }
 
 /** Why pi would refuse or warn about a skill's name, or nothing when it's fine. */
 export function nameProblem(name: string): string | undefined {
-  if (!name) return t('Give the skill a name.');
-  if (name.length > MAX_NAME)
+  if (!name) {
+    return t('Give the skill a name.');
+  }
+  if (name.length > MAX_NAME) {
     return t("A skill's name can be at most {n} characters.", {n: MAX_NAME});
-  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name))
+  }
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name)) {
     return t(
       "Use lowercase letters, digits and single hyphens in a skill's name, such as release-notes.",
     );
+  }
   return undefined;
 }
 
 function descriptionProblem(description: unknown): string | undefined {
-  if (typeof description !== 'string' || !description.trim())
+  if (typeof description !== 'string' || !description.trim()) {
     return t(
       'A skill needs a description: pi only loads skills that say when to use them.',
     );
-  if (description.length > MAX_DESCRIPTION)
+  }
+  if (description.length > MAX_DESCRIPTION) {
     return t("A skill's description can be at most {n} characters.", {
       n: MAX_DESCRIPTION,
     });
+  }
   return undefined;
 }
 
@@ -132,7 +146,9 @@ export function checkSkillText(text: string): void {
     );
   }
   const problem = descriptionProblem(frontmatter.description);
-  if (problem) throw new Error(problem);
+  if (problem) {
+    throw new Error(problem);
+  }
 }
 
 async function writeAtomic(file: string, text: string): Promise<void> {
@@ -147,10 +163,13 @@ export async function createSkill(
 ): Promise<string> {
   const name = draft.name.trim();
   const problem = nameProblem(name) ?? descriptionProblem(draft.description);
-  if (problem) throw new Error(problem);
+  if (problem) {
+    throw new Error(problem);
+  }
   const folder = join(dir, name);
-  if (existsSync(folder))
+  if (existsSync(folder)) {
     throw new Error(t('This mode already has a skill named {name}.', {name}));
+  }
   await mkdir(folder, {recursive: true});
   const file = join(folder, 'SKILL.md');
   await writeAtomic(file, skillText({...draft, name}));
@@ -168,10 +187,11 @@ export async function saveSkill(path: string, text: string): Promise<void> {
 
 /** What deleting a skill removes: the folder of a SKILL.md, which holds its scripts and references, or the lone .md file. */
 export function skillTarget(path: string, dir: string): string {
-  if (!inside(dir, path))
+  if (!inside(dir, path)) {
     throw new Error(
       t("Only skills in this mode's own folder can be deleted here."),
     );
+  }
   const folder = dirname(path);
   return basename(path) === 'SKILL.md' && resolve(folder) !== resolve(dir)
     ? folder
@@ -201,7 +221,9 @@ const ARCHIVE = /\.(zip|skill)$/i;
 
 /** The folder with the SKILL.md: this one, or its only subfolder that has one, as a zip of a skill's folder holds. */
 async function skillFolder(dir: string): Promise<string | undefined> {
-  if (existsSync(join(dir, 'SKILL.md'))) return dir;
+  if (existsSync(join(dir, 'SKILL.md'))) {
+    return dir;
+  }
   const entries = await readdir(dir, {withFileTypes: true});
   const found = entries.filter(
     entry =>
@@ -209,10 +231,11 @@ async function skillFolder(dir: string): Promise<string | undefined> {
       !entry.name.startsWith('.') &&
       existsSync(join(dir, entry.name, 'SKILL.md')),
   );
-  if (found.length > 1)
+  if (found.length > 1) {
     throw new Error(
       t('That holds {n} skills. Add them one at a time.', {n: found.length}),
     );
+  }
   return found[0] && join(dir, found[0].name);
 }
 
@@ -248,10 +271,11 @@ export async function findSkill(path: string): Promise<FoundSkill> {
       );
     }
     const lone = !info.isDirectory() && !ARCHIVE.test(path);
-    if (!lone && !folder)
+    if (!lone && !folder) {
       throw new Error(
         t("There's no SKILL.md in {name}.", {name: basename(path)}),
       );
+    }
     const file = folder ? join(folder, 'SKILL.md') : path;
     const text = await readFile(file, 'utf8');
     checkSkillText(text);
@@ -263,7 +287,9 @@ export async function findSkill(path: string): Promise<FoundSkill> {
         ? declared
         : slug(declared || fallback);
     const problem = nameProblem(name);
-    if (problem) throw new Error(problem);
+    if (problem) {
+      throw new Error(problem);
+    }
     return {
       name,
       description: String(frontmatter.description).trim(),
@@ -286,16 +312,18 @@ export async function addSkill(
   found: FoundSkill,
   replace?: (path: string) => Promise<void>,
 ): Promise<string> {
-  if (inside(dir, found.file))
+  if (inside(dir, found.file)) {
     throw new Error(
       t("{name} is already in this mode's folder.", {name: found.name}),
     );
+  }
   const target = join(dir, found.name);
   if (existsSync(target)) {
-    if (!replace)
+    if (!replace) {
       throw new Error(
         t('This mode already has a skill named {name}.', {name: found.name}),
       );
+    }
     await replace(target);
   }
   const {folder} = found;

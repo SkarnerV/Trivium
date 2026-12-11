@@ -39,14 +39,17 @@ export function splitCommand(line: string): string[] {
   for (let index = 0; index < line.length; index++) {
     const char = line[index];
     if (quote) {
-      if (char === quote) quote = undefined;
-      else if (
+      if (char === quote) {
+        quote = undefined;
+      } else if (
         char === '\\' &&
         quote === '"' &&
         (line[index + 1] === '"' || line[index + 1] === '\\')
-      )
+      ) {
         word += line[++index];
-      else word += char;
+      } else {
+        word += char;
+      }
     } else if (char === '"' || char === "'") {
       quote = char;
       started = true;
@@ -54,7 +57,9 @@ export function splitCommand(line: string): string[] {
       word += line[++index];
       started = true;
     } else if (/\s/.test(char)) {
-      if (started) words.push(word);
+      if (started) {
+        words.push(word);
+      }
       word = '';
       started = false;
     } else {
@@ -62,7 +67,9 @@ export function splitCommand(line: string): string[] {
       started = true;
     }
   }
-  if (started) words.push(word);
+  if (started) {
+    words.push(word);
+  }
   return words;
 }
 
@@ -84,15 +91,18 @@ export function parsePairs(
 ): Record<string, string> {
   const pairs: Record<string, string> = {};
   for (const line of text.split(/\r?\n/)) {
-    if (!line.trim()) continue;
+    if (!line.trim()) {
+      continue;
+    }
     const at = line.indexOf(separator);
     const key = at < 0 ? '' : line.slice(0, at).trim();
-    if (!key)
+    if (!key) {
       throw new Error(
         separator === '='
           ? `“${line.trim()}” needs the form NAME=value.`
           : `“${line.trim()}” needs the form Name: value.`,
       );
+    }
     pairs[key] = line.slice(at + 1).trim();
   }
   return pairs;

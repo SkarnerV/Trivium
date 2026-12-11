@@ -59,8 +59,11 @@ export class WorkModeIndex {
     try {
       const saved: unknown = JSON.parse(readFileSync(file, 'utf8'));
       if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
-        for (const [id, mode] of Object.entries(saved))
-          if (isWorkMode(mode)) this.modes[id] = mode;
+        for (const [id, mode] of Object.entries(saved)) {
+          if (isWorkMode(mode)) {
+            this.modes[id] = mode;
+          }
+        }
       }
     } catch {
       /* Missing or damaged preferences never change a session's behavior. */
@@ -91,8 +94,9 @@ export class WorkModeIndex {
     inProject: boolean,
     setting: unknown,
   ): Promise<void> {
-    if (app === 'code' && inProject && isWorkMode(setting))
+    if (app === 'code' && inProject && isWorkMode(setting)) {
       await this.set(id, setting);
+    }
   }
 
   /** A fork works as the session it came from. */
@@ -109,7 +113,9 @@ export class WorkModeIndex {
   }
 
   async reopened(id: string, mode: WorkModeId | undefined): Promise<void> {
-    if (mode) await this.set(id, mode);
+    if (mode) {
+      await this.set(id, mode);
+    }
   }
 
   private save(): Promise<void> {

@@ -65,8 +65,9 @@ test("the shell is told it runs in a color terminal, and not that it is Electron
 
 test('the buffer keeps the latest output from the start of a line, and counts all of it', () => {
   const buffer = new TerminalBuffer(100);
-  for (let i = 0; i < 50; i++)
+  for (let i = 0; i < 50; i++) {
     buffer.append(`line ${String(i).padStart(2, '0')}\n`);
+  }
   assert.equal(buffer.end, 50 * 8);
   assert.ok(buffer.kept.length <= 125);
   assert.ok(buffer.kept.startsWith('line '));
@@ -87,9 +88,15 @@ function fakePty(options: IPtyForkOptions) {
       exits.push(listener),
     write(text: string) {
       this.written.push(text);
-      if (text === 'exit\r')
-        for (const listener of exits) listener({exitCode: 3});
-      else for (const listener of data) listener(text);
+      if (text === 'exit\r') {
+        for (const listener of exits) {
+          listener({exitCode: 3});
+        }
+      } else {
+        for (const listener of data) {
+          listener(text);
+        }
+      }
     },
     resize(cols: number, rows: number) {
       this.cols = cols;
@@ -127,7 +134,7 @@ test('one terminal per session: opening it again finds it, with its output so fa
     assert.equal(again.text, 'hello');
     assert.equal(again.end, 5);
     assert.equal(ptys.length, 1);
-    assert.deepEqual([ptys[0]!.cols, ptys[0]!.rows], [120, 40]);
+    assert.deepEqual([ptys[0].cols, ptys[0].rows], [120, 40]);
 
     // Once the shell exits, it stays exited until a restart is asked for.
     manager.write('s1', 'exit\r');
@@ -144,9 +151,9 @@ test('one terminal per session: opening it again finds it, with its output so fa
     assert.equal(ptys.length, 2);
 
     manager.kill('s1');
-    assert.equal(ptys[1]!.killed, true);
+    assert.equal(ptys[1].killed, true);
     manager.write('s1', 'ignored');
-    assert.deepEqual(ptys[1]!.written, []);
+    assert.deepEqual(ptys[1].written, []);
     assert.throws(
       () => manager.open('s2', join(cwd, 'missing'), 80, 24),
       /doesn't exist/,
@@ -178,8 +185,9 @@ test(
           : 'echo trivium-$((6*7))\r',
       );
       const deadline = Date.now() + 20_000;
-      while (!output().includes('trivium-42') && Date.now() < deadline)
+      while (!output().includes('trivium-42') && Date.now() < deadline) {
         await new Promise(resolve => setTimeout(resolve, 100));
+      }
       assert.match(output(), /trivium-42/);
     } finally {
       manager.dispose();

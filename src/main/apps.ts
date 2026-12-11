@@ -82,8 +82,11 @@ const DEFAULT_TOOLS = ['read', 'bash', 'edit', 'write'];
 function resolveTools(changes: string[] | undefined): string[] {
   const tools = new Set(DEFAULT_TOOLS);
   for (const change of changes ?? []) {
-    if (change.startsWith('-')) tools.delete(change.slice(1));
-    else tools.add(change.replace(/^\+/, ''));
+    if (change.startsWith('-')) {
+      tools.delete(change.slice(1));
+    } else {
+      tools.add(change.replace(/^\+/, ''));
+    }
   }
   return [...tools];
 }

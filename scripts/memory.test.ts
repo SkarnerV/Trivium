@@ -121,7 +121,7 @@ test('deleting keeps a recovery record pify can read, and Undo puts the entry ba
       '# Memory\n\n<!-- 2026-10-26 12:23:09 [01a17672] -->\n- First\n- [failure] Second\n- Third\n',
     );
     const [first, second] = (await store.file({kind: 'global'})).entries;
-    const id = await store.delete({kind: 'global'}, first!);
+    const id = await store.delete({kind: 'global'}, first);
     // The pi-memory stamp above the entry goes with it.
     assert.equal(
       readFileSync(globalFile, 'utf8'),
@@ -139,7 +139,7 @@ test('deleting keeps a recovery record pify can read, and Undo puts the entry ba
       [[{where: 'Everywhere', category: undefined, text: 'First'}]],
     );
     // A page that read the file before the delete still finds Second where it moved to.
-    await store.delete({kind: 'global'}, second!);
+    await store.delete({kind: 'global'}, second);
     assert.equal(readFileSync(globalFile, 'utf8'), '# Memory\n\n- Third\n');
     store.restore(id);
     assert.equal(
@@ -177,7 +177,7 @@ test("editing keeps a log entry's time, and a changed entry is refused", async (
     assert.deepEqual(
       await store.edit(
         {kind: 'daily', date: '2026-10-20'},
-        entry!,
+        entry,
         'correction',
         'New',
       ),
@@ -190,7 +190,7 @@ test("editing keeps a log entry's time, and a changed entry is refused", async (
     await assert.rejects(
       store.edit(
         {kind: 'daily', date: '2026-10-20'},
-        entry!,
+        entry,
         undefined,
         'Again',
       ),
@@ -210,7 +210,7 @@ test('moving to the top puts an entry first, so it is the last to be cut', async
   try {
     writeFileSync(projectFile, '# Project memory\n\n- One\n- Two\n- Three\n');
     const entries = (await store.file({kind: 'project', cwd: project})).entries;
-    await store.moveToTop({kind: 'project', cwd: project}, entries[2]!);
+    await store.moveToTop({kind: 'project', cwd: project}, entries[2]);
     assert.equal(
       readFileSync(projectFile, 'utf8'),
       '# Project memory\n\n- Three\n- One\n- Two\n',
@@ -244,13 +244,13 @@ test("only today's and yesterday's logs load, and older failures pify recalls ar
       ],
     );
     assert.deepEqual(
-      days[2]!.file.entries.map(entry => [entry.loaded, entry.recalled]),
+      days[2].file.entries.map(entry => [entry.loaded, entry.recalled]),
       [
         [false, true],
         [false, undefined],
       ],
     );
-    assert.equal(days[0]!.file.entries[0]!.recalled, undefined);
+    assert.equal(days[0].file.entries[0].recalled, undefined);
   } finally {
     cleanup();
   }
@@ -324,7 +324,7 @@ test("the cut counts each \\r, as pify does, but not an entry's own line ending"
   const mixed = '# M\r\n\n- One\r\n- Two\n- Three';
   const end = mixed.indexOf('- Three') + '- Three'.length;
   assert.deepEqual(
-    [end, end - 1].map(limit => parseEntries(mixed, limit).entries[2]!.loaded),
+    [end, end - 1].map(limit => parseEntries(mixed, limit).entries[2].loaded),
     [true, false],
   );
 });
@@ -361,7 +361,7 @@ test('the Memory page counts and opens CRLF files of every kind', async () => {
     );
     const [day] = store.days(new Date(2026, 9, 26, 12));
     assert.deepEqual(
-      day!.file.entries.map(({time, category, text, recalled}) => [
+      day.file.entries.map(({time, category, text, recalled}) => [
         time,
         category,
         text,
@@ -426,26 +426,23 @@ test("editing a CRLF file changes only the entry's text", async () => {
     );
     const [first, second] = (await store.file(target)).entries;
     assert.deepEqual(
-      await store.edit(target, first!, 'correction', 'New\r\ntext'),
+      await store.edit(target, first, 'correction', 'New\r\ntext'),
       {},
     );
-    assert.deepEqual(
-      await store.edit(target, second!, undefined, 'Second'),
-      {},
-    );
+    assert.deepEqual(await store.edit(target, second, undefined, 'Second'), {});
     assert.equal(
       readFileSync(file, 'utf8'),
       '# Daily log 2026-10-20\r\n\r\n- 09:15 [correction] New text\r\n- 10:00 Second\n- 11:00 Three\n',
     );
     await assert.rejects(
-      store.edit(target, first!, undefined, 'Again'),
+      store.edit(target, first, undefined, 'Again'),
       /changed since the page loaded/,
     );
     // The last line, without an ending.
     writeFileSync(globalFile, '- One\r\n- Two');
     await store.edit(
       {kind: 'global'},
-      (await store.file({kind: 'global'})).entries[1]!,
+      (await store.file({kind: 'global'})).entries[1],
       undefined,
       'Last',
     );
@@ -467,9 +464,9 @@ test("an entry is still found after an editor changes the file's line endings", 
       writeFileSync(globalFile, before);
       const entries = (await store.file(target)).entries;
       writeFileSync(globalFile, after);
-      await store.edit(target, entries[0]!, undefined, 'Changed');
-      await store.delete(target, entries[1]!);
-      await store.moveToTop(target, entries[2]!);
+      await store.edit(target, entries[0], undefined, 'Changed');
+      await store.delete(target, entries[1]);
+      await store.moveToTop(target, entries[2]);
       const expected = '# M\n\n- Three\n- Changed\n';
       assert.equal(
         readFileSync(globalFile, 'utf8'),
@@ -524,7 +521,7 @@ test('deleting from a CRLF file records lines without \\r, and Undo puts back th
     );
     writeFileSync(globalFile, content);
     const [first, , third] = (await store.file({kind: 'global'})).entries;
-    const id = await store.delete({kind: 'global'}, first!);
+    const id = await store.delete({kind: 'global'}, first);
     assert.equal(
       readFileSync(globalFile, 'utf8'),
       crlf('# Memory\n\n- [failure] Second\n- Third'),
@@ -543,7 +540,7 @@ test('deleting from a CRLF file records lines without \\r, and Undo puts back th
     store.restore(id);
     assert.equal(readFileSync(globalFile, 'utf8'), content);
     // The last line, without an ending, leaves no lone "\r" behind.
-    const last = await store.delete({kind: 'global'}, third!);
+    const last = await store.delete({kind: 'global'}, third);
     assert.equal(
       readFileSync(globalFile, 'utf8'),
       crlf(`# Memory\n\n${STAMP_LINE}\n- First\n- [failure] Second`),
@@ -551,7 +548,7 @@ test('deleting from a CRLF file records lines without \\r, and Undo puts back th
     store.restore(last);
     assert.equal(readFileSync(globalFile, 'utf8'), content);
     // Undo follows a file saved with LF in between.
-    const again = await store.delete({kind: 'global'}, first!);
+    const again = await store.delete({kind: 'global'}, first);
     writeFileSync(globalFile, '# Memory\n\n- [failure] Second\n- Third\n');
     store.restore(again);
     assert.equal(
@@ -577,7 +574,7 @@ test("what pify's forget takes out of a CRLF file, with its \\r, is listed and r
       {file: globalFile, text: '- [insight] Forgotten\r'},
       {file: projectFile, text: '- Also\r'},
     ]);
-    assert.deepEqual(store.deleted()[0]!.items, [
+    assert.deepEqual(store.deleted()[0].items, [
       {where: 'Everywhere', category: 'insight', text: 'Forgotten'},
       {where: 'acme', category: undefined, text: 'Also'},
     ]);
@@ -596,7 +593,7 @@ test("what pify's forget takes out of a CRLF file, with its \\r, is listed and r
       entries.map(entry => entry.raw),
       ['- One', '- Two'],
     );
-    await store.moveToTop({kind: 'global'}, entries[1]!);
+    await store.moveToTop({kind: 'global'}, entries[1]);
     assert.equal(
       readFileSync(globalFile, 'utf8'),
       '# M\r\n\r\n- Two\r\n- One\r\n',

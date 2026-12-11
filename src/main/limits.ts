@@ -47,8 +47,12 @@ function statusOf(text: string): number | undefined {
 }
 
 function resetsIn(minutes: number): string {
-  if (minutes < 2) return t('It resets in a minute or so.');
-  if (minutes < 90) return t('It resets in about {n} minutes.', {n: minutes});
+  if (minutes < 2) {
+    return t('It resets in a minute or so.');
+  }
+  if (minutes < 90) {
+    return t('It resets in about {n} minutes.', {n: minutes});
+  }
   return t('It resets in about {n} hours.', {n: Math.round(minutes / 60)});
 }
 
@@ -153,9 +157,12 @@ function deepseek(
   provider: string,
   status: number | undefined,
 ): LimitNotice | undefined {
-  if (!provider.startsWith('deepseek') && !/deepseek/i.test(text))
+  if (!provider.startsWith('deepseek') && !/deepseek/i.test(text)) {
     return undefined;
-  if (status !== 402 && !/insufficient.?balance/i.test(text)) return undefined;
+  }
+  if (status !== 402 && !/insufficient.?balance/i.test(text)) {
+    return undefined;
+  }
   return {
     message: t(
       'Your DeepSeek balance has run out. Top it up, or pick another model to keep going.',
@@ -182,7 +189,9 @@ function zai(
     (zaiProvider || /z\.ai|bigmodel|glm coding plan/i.test(text)
       ? zaiCodeFromText(text)
       : undefined);
-  if (!code) return undefined;
+  if (!code) {
+    return undefined;
+  }
   const china =
     provider === 'zai-coding-cn' ||
     provider.startsWith('bigmodel') ||
@@ -271,13 +280,27 @@ function zai(
 
 /** The code behind Z.ai's wording, for messages that carry the text without the JSON. */
 function zaiCodeFromText(text: string): string | undefined {
-  if (/insufficient balance or no resource package/i.test(text)) return '1113';
-  if (/weekly\/monthly limit exhausted/i.test(text)) return '1310';
-  if (/past 5 hours.*insufficient balance/is.test(text)) return '1316';
-  if (/past 7 days.*insufficient balance/is.test(text)) return '1317';
-  if (/usage limit reached for/i.test(text)) return '1308';
-  if (/coding plan.*expired|package has expired/is.test(text)) return '1309';
-  if (/does not yet include access to/i.test(text)) return '1311';
+  if (/insufficient balance or no resource package/i.test(text)) {
+    return '1113';
+  }
+  if (/weekly\/monthly limit exhausted/i.test(text)) {
+    return '1310';
+  }
+  if (/past 5 hours.*insufficient balance/is.test(text)) {
+    return '1316';
+  }
+  if (/past 7 days.*insufficient balance/is.test(text)) {
+    return '1317';
+  }
+  if (/usage limit reached for/i.test(text)) {
+    return '1308';
+  }
+  if (/coding plan.*expired|package has expired/is.test(text)) {
+    return '1309';
+  }
+  if (/does not yet include access to/i.test(text)) {
+    return '1311';
+  }
   return undefined;
 }
 
@@ -287,8 +310,9 @@ function xiaomi(
   status: number | undefined,
   body: Body,
 ): LimitNotice | undefined {
-  if (!provider.startsWith('xiaomi') && !/xiaomimimo/i.test(text))
+  if (!provider.startsWith('xiaomi') && !/xiaomimimo/i.test(text)) {
     return undefined;
+  }
   const link = {
     label: t('Xiaomi MiMo console'),
     url: 'https://platform.xiaomimimo.com/',
@@ -302,7 +326,9 @@ function xiaomi(
       detail: text,
     };
   }
-  if (status !== 429) return undefined;
+  if (status !== 429) {
+    return undefined;
+  }
   if (/quota|token.?plan/i.test(body.message || text)) {
     return {
       message: sentences(
@@ -330,7 +356,9 @@ export function explainLimit(
   provider = '',
 ): LimitNotice | undefined {
   const text = error.trim();
-  if (!text) return undefined;
+  if (!text) {
+    return undefined;
+  }
   const body = bodyOf(text);
   const status = statusOf(text);
   const seen = `${text}\n${body.type}`;

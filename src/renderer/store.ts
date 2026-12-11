@@ -282,8 +282,12 @@ export function setState(
       // Preferences are a convenience; the app works without them.
     }
   }
-  if ('app' in next || 'selected' in next || 'split' in next) reportVisible();
-  for (const listener of listeners) listener();
+  if ('app' in next || 'selected' in next || 'split' in next) {
+    reportVisible();
+  }
+  for (const listener of listeners) {
+    listener();
+  }
 }
 
 let visibleKey: string | undefined;
@@ -295,7 +299,9 @@ function reportVisible(): void {
     state.selected[state.app],
   );
   const key = paths.join('\n');
-  if (key === visibleKey) return;
+  if (key === visibleKey) {
+    return;
+  }
   visibleKey = key;
   void trivium.setVisible(paths).catch(console.error);
 }
@@ -326,7 +332,7 @@ export function notify(
   const notice: Notice = {id: crypto.randomUUID(), message, level, copy};
   setState(s => ({notices: [...s.notices, notice]}));
   // A command to copy stays until it is dismissed.
-  if (!copy)
+  if (!copy) {
     noticeTimers.set(
       notice.id,
       setTimeout(
@@ -334,6 +340,7 @@ export function notify(
         level === 'error' ? 8000 : 4000,
       ),
     );
+  }
 }
 
 /** Keeps a notice up until the user dismisses it, such as once they expand it to read. */
@@ -519,15 +526,19 @@ function handleEvent(event: HostEvent): void {
           Object.entries(s.views).filter(([path]) => !gone.has(path)),
         ),
       }));
-      for (const path of gone) recent.delete(path);
+      for (const path of gone) {
+        recent.delete(path);
+      }
       // The sessions on screen reload at once with the new setup.
       const {selected, split, app, page} = getState();
       const current = selected[app];
-      if (current && gone.has(current) && page === 'main')
+      if (current && gone.has(current) && page === 'main') {
         void loadSession(current, navigation);
+      }
       const beside = split[app]?.find(path => path !== current);
-      if (beside && gone.has(beside) && page === 'main')
+      if (beside && gone.has(beside) && page === 'main') {
         void loadBeside(beside);
+      }
       break;
     }
   }
@@ -554,7 +565,9 @@ async function arrive<T>(
   return {
     result,
     arrived: () => {
-      if (!--arriving) recent.clear();
+      if (!--arriving) {
+        recent.clear();
+      }
     },
   };
 }
@@ -584,8 +597,9 @@ function showStatus(status: SessionStatus): void {
   const {path, rev, running, compacting, context, queue, title} = status;
   if (
     rev <= Math.max(statusRevs.get(path) ?? 0, getState().views[path]?.rev ?? 0)
-  )
+  ) {
     return;
+  }
   statusRevs.set(path, rev);
   setState(s => ({
     sessions: s.sessions.map(session =>
@@ -609,14 +623,19 @@ function showStatus(status: SessionStatus): void {
  */
 function withView(s: State, view: SessionView): State['views'] {
   const known = s.views[view.path];
-  if (known && known.rev >= view.rev) return s.views;
+  if (known && known.rev >= view.rev) {
+    return s.views;
+  }
   let next = view;
   if (known && (statusRevs.get(view.path) ?? 0) > view.rev) {
     const {running, compacting, context, queue, title} = known;
     next = {...next, running, compacting, context, queue, title};
   }
-  for (const patch of recent.get(view.path)?.values() ?? [])
-    if (patch.rev > view.rev) next = patch.apply(next);
+  for (const patch of recent.get(view.path)?.values() ?? []) {
+    if (patch.rev > view.rev) {
+      next = patch.apply(next);
+    }
+  }
   return {...s.views, [view.path]: next};
 }
 
@@ -637,13 +656,17 @@ export async function prepareLaunch(
   label: string,
 ): Promise<void> {
   const plan = await attempt(() => trivium.prepareLaunch(path, label));
-  if (plan) setState({launchPlan: plan});
+  if (plan) {
+    setState({launchPlan: plan});
+  }
 }
 
 /** Runs the confirmed launch; it carries on in the background while its progress shows in Services. */
 export async function confirmLaunch(): Promise<void> {
   const plan = getState().launchPlan;
-  if (!plan) return;
+  if (!plan) {
+    return;
+  }
   setState(s => ({
     launchPlan: undefined,
     lastLaunch: {...s.lastLaunch, [plan.sessionPath]: plan.label},
@@ -651,13 +674,17 @@ export async function confirmLaunch(): Promise<void> {
   const started = await attempt(() =>
     trivium.startLaunch(plan.id).then(() => true),
   );
-  if (started) showPanelView(plan.sessionPath, 'services');
+  if (started) {
+    showPanelView(plan.sessionPath, 'services');
+  }
 }
 
 export function cancelLaunch(): void {
   const plan = getState().launchPlan;
   setState({launchPlan: undefined});
-  if (plan) void trivium.cancelLaunch(plan.id).catch(() => {});
+  if (plan) {
+    void trivium.cancelLaunch(plan.id).catch(() => {});
+  }
 }
 
 /** Stops a Compose project, asking first when other sessions use it too. */
@@ -685,7 +712,9 @@ export async function stopInfra(
       ),
       confirmLabel: t(others.length === 1 ? 'Stop for both' : 'Stop for all'),
     });
-    if (!ok) return;
+    if (!ok) {
+      return;
+    }
   }
   await attempt(() => trivium.stopInfra(info.project));
 }
@@ -710,8 +739,9 @@ export async function refreshGit(path: string): Promise<void> {
     // A folder git cannot read shows no git info, as one outside a repository does.
     git = null;
   }
-  if (JSON.stringify(git) !== JSON.stringify(state.git[path]))
+  if (JSON.stringify(git) !== JSON.stringify(state.git[path])) {
     setState(s => ({git: {...s.git, [path]: git}}));
+  }
 }
 
 /** More than this, and opening another file closes the one opened longest ago. */
@@ -720,13 +750,17 @@ const MAX_PREVIEWS = 6;
 /** Opens a file in a session's Preview panel and shows it there. Relative paths are from the session's project. */
 export async function openPreview(path: string, file: string): Promise<void> {
   const opened = await attempt(() => trivium.openReader(path, file));
-  if (opened) showPreview(path, opened);
+  if (opened) {
+    showPreview(path, opened);
+  }
 }
 
 /** Lets the user pick any file to preview. */
 export async function pickPreview(path: string): Promise<void> {
   const opened = await attempt(() => trivium.pickReaderFile(path));
-  if (opened) showPreview(path, opened);
+  if (opened) {
+    showPreview(path, opened);
+  }
 }
 
 /** Opens a local service's page in a session's Preview panel. */
@@ -750,8 +784,9 @@ let diagramTabs = 0;
 /** A short fingerprint of a diagram's source, so the same diagram opened again goes to its tab. */
 function fingerprint(text: string): string {
   let hash = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++)
+  for (let i = 0; i < text.length; i++) {
     hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
+  }
   return (hash >>> 0).toString(36);
 }
 
@@ -789,17 +824,21 @@ function showPreview(path: string, opened: ReaderFile, pick = true): void {
     : [...files, opened];
   const closing = same ? [same] : [];
   while (next.length > MAX_PREVIEWS) {
-    closing.push(next[0]!);
+    closing.push(next[0]);
     next = next.slice(1);
   }
-  for (const file of closing)
-    if (inMain(file.id)) void trivium.closeReader(file.id).catch(() => {});
+  for (const file of closing) {
+    if (inMain(file.id)) {
+      void trivium.closeReader(file.id).catch(() => {});
+    }
+  }
   transition('tab', () => {
     setState(s => ({
       previews: {...s.previews, [path]: {files: next, active: opened.id}},
     }));
-    if (pick) showPanelView(path, 'preview');
-    else {
+    if (pick) {
+      showPanelView(path, 'preview');
+    } else {
       setState(s => {
         const {[path]: _, ...panelTab} = s.panelTab;
         return {
@@ -820,12 +859,16 @@ function showPreview(path: string, opened: ReaderFile, pick = true): void {
  */
 export async function showDocument(path: string, file: string): Promise<void> {
   const opened = await trivium.openReader(path, file).catch(() => undefined);
-  if (opened) showPreview(path, opened, false);
+  if (opened) {
+    showPreview(path, opened, false);
+  }
 }
 
 /** Goes to the document a session is working on, once for each time it moves to another. */
 export function followDocument(path: string, file: string): void {
-  if (getState().followed[path] === file) return;
+  if (getState().followed[path] === file) {
+    return;
+  }
   setState(s => ({followed: {...s.followed, [path]: file}}));
   void showDocument(path, file);
 }
@@ -871,7 +914,7 @@ export function closePanelView(path: string, name: PanelView): void {
       panelTab: {
         ...s.panelTab,
         [path]:
-          showing === name ? next[Math.min(index, next.length - 1)]! : showing,
+          showing === name ? next[Math.min(index, next.length - 1)] : showing,
       },
     };
   });
@@ -890,7 +933,9 @@ export function selectPreview(path: string, id: string): void {
 
 /** Closes a file; the one beside it shows next. Closing the last one closes the Preview tab. */
 export function closePreview(path: string, id: string): void {
-  if (inMain(id)) void trivium.closeReader(id).catch(() => {});
+  if (inMain(id)) {
+    void trivium.closeReader(id).catch(() => {});
+  }
   setState(s => {
     const files = s.previews[path]?.files ?? [];
     const index = files.findIndex(file => file.id === id);
@@ -901,7 +946,9 @@ export function closePreview(path: string, id: string): void {
         : s.previews[path]?.active;
     return {previews: {...s.previews, [path]: {files: next, active}}};
   });
-  if (!getState().previews[path]?.files.length) closePanelView(path, 'preview');
+  if (!getState().previews[path]?.files.length) {
+    closePanelView(path, 'preview');
+  }
 }
 
 /**
@@ -918,17 +965,19 @@ export function closePanelTabs(path: string, keys: string[]): void {
     );
     let closed: ClosedTab | undefined;
     if (page) {
-      if (page.url !== 'about:blank')
+      if (page.url !== 'about:blank') {
         closed = {kind: 'browser', url: page.url, name: page.title || page.url};
+      }
       closeBrowserPage(path, page.id);
     } else if (file) {
-      if (file.kind !== 'diagram')
+      if (file.kind !== 'diagram') {
         closed = {
           kind: 'file',
           path: file.path,
           name: file.name,
           web: file.kind === 'web',
         };
+      }
       closePreview(path, file.id);
     } else if (key === 'newtab') {
       closeNewTab(path);
@@ -936,15 +985,18 @@ export function closePanelTabs(path: string, keys: string[]): void {
       closed = {kind: 'view', view: key as PanelView};
       closePanelView(path, key as PanelView);
       // Closing the Terminal tab ends its shell, as closing a terminal's tab does anywhere.
-      if (key === 'terminal') terminalHooks.close?.(path);
+      if (key === 'terminal') {
+        terminalHooks.close?.(path);
+      }
     }
-    if (closed)
+    if (closed) {
       setState(s => ({
         panelClosed: {
           ...s.panelClosed,
           [path]: withClosed(s.panelClosed[path], closed),
         },
       }));
+    }
   }
 }
 
@@ -997,13 +1049,18 @@ function setBrowserTabs(tabs: BrowserTab[]): void {
   setState(s => {
     const browserActive = {...s.browserActive};
     for (const [path, id] of Object.entries(browserActive)) {
-      if (tabs.some(tab => tab.id === id)) continue;
+      if (tabs.some(tab => tab.id === id)) {
+        continue;
+      }
       const before = pagesOf(s, path);
       const index = before.findIndex(tab => tab.id === id);
       const left = tabs.filter(tab => tab.session === path);
       const next = left[Math.min(Math.max(index, 0), left.length - 1)];
-      if (next) browserActive[path] = next.id;
-      else delete browserActive[path];
+      if (next) {
+        browserActive[path] = next.id;
+      } else {
+        delete browserActive[path];
+      }
     }
     return {browserTabs: tabs, browserActive};
   });
@@ -1025,7 +1082,9 @@ export async function openBrowserPage(
   const opened = await attempt(() =>
     trivium.browserOpen(path, url && url !== 'about:blank' ? url : undefined),
   );
-  if (!opened) return undefined;
+  if (!opened) {
+    return undefined;
+  }
   setState(s => ({
     browserTabs: s.browserTabs.some(tab => tab.id === opened.id)
       ? s.browserTabs
@@ -1039,7 +1098,9 @@ export async function openBrowserPage(
 export function closeBrowserPage(path: string, id: string): void {
   void trivium.browserClose(id).catch(() => {});
   setBrowserTabs(getState().browserTabs.filter(tab => tab.id !== id));
-  if (!pagesOf(getState(), path).length) closePanelView(path, 'browser');
+  if (!pagesOf(getState(), path).length) {
+    closePanelView(path, 'browser');
+  }
 }
 
 /** Closes the New tab, going back to the tab it was opened from while that is still open. It isn't remembered as closed. */
@@ -1052,8 +1113,9 @@ function closeNewTab(path: string): void {
       !back ||
       s.changesHidden[path] ||
       !openViews(s, path).includes(back.view)
-    )
+    ) {
       return {panelBack};
+    }
     const files = s.previews[path]?.files ?? [];
     const preview =
       back.preview && files.some(file => file.id === back.preview)
@@ -1084,14 +1146,18 @@ export async function openFromNewTab(
     [key, view] = [tab.view, tab.view];
   } else if (tab.kind === 'browser') {
     const opened = await openBrowserPage(path, tab.url);
-    if (!opened) return;
+    if (!opened) {
+      return;
+    }
     [key, view] = [browserTabKey(opened.id), 'browser'];
   } else if (tab.web) {
     openWebPreview(path, tab.path);
     [key, view] = [fileTabKey(tab.path), 'preview'];
   } else {
     const opened = await attempt(() => trivium.openReader(path, tab.path));
-    if (!opened) return;
+    if (!opened) {
+      return;
+    }
     showPreview(path, opened);
     [key, view] = [fileTabKey(opened.path), 'preview'];
     shown = {...tab, path: opened.path};
@@ -1121,17 +1187,24 @@ export async function openFromNewTab(
 /** Opens the last closed tab again, where it was when the order remembers it. */
 export function reopenPanelTab(path: string): void {
   const last = getState().panelClosed[path]?.at(-1);
-  if (!last) return;
+  if (!last) {
+    return;
+  }
   setState(s => ({
     panelClosed: {
       ...s.panelClosed,
       [path]: (s.panelClosed[path] ?? []).slice(0, -1),
     },
   }));
-  if (last.kind === 'view') showPanelView(path, last.view);
-  else if (last.kind === 'browser') void openBrowserPage(path, last.url);
-  else if (last.web) openWebPreview(path, last.path);
-  else void openPreview(path, last.path);
+  if (last.kind === 'view') {
+    showPanelView(path, last.view);
+  } else if (last.kind === 'browser') {
+    void openBrowserPage(path, last.url);
+  } else if (last.web) {
+    openWebPreview(path, last.path);
+  } else {
+    void openPreview(path, last.path);
+  }
 }
 
 /** Keeps the order the user dragged a session's panel tabs into. */
@@ -1162,12 +1235,18 @@ export async function reloadPreview(id: string): Promise<void> {
     const page = Object.values(state.previews)
       .flatMap(open => open.files)
       .find(f => f.id === id);
-    if (page) replacePreview(id, {...page, mtime: Date.now()});
+    if (page) {
+      replacePreview(id, {...page, mtime: Date.now()});
+    }
     return;
   }
-  if (!inMain(id)) return;
+  if (!inMain(id)) {
+    return;
+  }
   const file = await trivium.reloadReader(id).catch(() => undefined);
-  if (file) replacePreview(id, file);
+  if (file) {
+    replacePreview(id, file);
+  }
 }
 
 export async function setPreviewScripts(
@@ -1175,12 +1254,16 @@ export async function setPreviewScripts(
   on: boolean,
 ): Promise<void> {
   const file = await attempt(() => trivium.setReaderScripts(id, on));
-  if (file) replacePreview(id, file);
+  if (file) {
+    replacePreview(id, file);
+  }
 }
 
 export async function refreshSessions(): Promise<SessionSummary[] | undefined> {
   const sessions = await attempt(() => trivium.listSessions());
-  if (sessions) setState({sessions});
+  if (sessions) {
+    setState({sessions});
+  }
   return sessions;
 }
 
@@ -1197,7 +1280,9 @@ export function openSession(path: string): Promise<void> {
 /** Loads a session and shows it if `ticket` is still the latest move; a reload passes the current one. */
 async function loadSession(path: string, ticket: number): Promise<void> {
   const {result: view, arrived} = await arrive(() => trivium.openSession(path));
-  if (!view) return arrived();
+  if (!view) {
+    return arrived();
+  }
   if (ticket !== navigation) {
     putView(view);
     return arrived();
@@ -1231,10 +1316,14 @@ async function loadSession(path: string, ticket: number): Promise<void> {
         session.path === path ? {...session, unread: false} : session,
       ),
     }));
-    if (placed) arrived();
+    if (placed) {
+      arrived();
+    }
     void sendNextQueued(path);
     // Unloaded again before it could show.
-    if (!getState().views[path]) void loadSession(path, ticket);
+    if (!getState().views[path]) {
+      void loadSession(path, ticket);
+    }
   };
   // Reloading the session already on screen is not a switch.
   const shown =
@@ -1242,8 +1331,11 @@ async function loadSession(path: string, ticket: number): Promise<void> {
     before.app === view.app &&
     before.selected[view.app] === path &&
     before.views[path];
-  if (shown) show();
-  else transition(before.app === view.app ? 'session' : 'app', show);
+  if (shown) {
+    show();
+  } else {
+    transition(before.app === view.app ? 'session' : 'app', show);
+  }
   void refreshModels();
 }
 
@@ -1259,7 +1351,9 @@ function withSplit(
 /** Loads a session for the half of the split that is not focused, without moving focus to it. */
 async function loadBeside(path: string): Promise<void> {
   const {result: view, arrived} = await arrive(() => trivium.openSession(path));
-  if (view) putView(view);
+  if (view) {
+    putView(view);
+  }
   arrived();
 }
 
@@ -1267,7 +1361,9 @@ async function loadBeside(path: string): Promise<void> {
 function loadSplit(app: AppId): void {
   const {split, selected, views} = getState();
   const beside = split[app]?.find(path => path !== selected[app]);
-  if (beside && !views[beside]) void loadBeside(beside);
+  if (beside && !views[beside]) {
+    void loadBeside(beside);
+  }
 }
 
 /**
@@ -1283,10 +1379,16 @@ export async function openInSplit(path: string, side?: 0 | 1): Promise<void> {
     app === before.app && before.page === 'main'
       ? placeInSplit(before.split[app], before.selected[app], path, side)
       : undefined;
-  if (!app || !pair) return openSession(path);
+  if (!app || !pair) {
+    return openSession(path);
+  }
   const ticket = ++navigation;
-  if (!before.views[path]) await loadBeside(path);
-  if (!getState().views[path] || ticket !== navigation) return;
+  if (!before.views[path]) {
+    await loadBeside(path);
+  }
+  if (!getState().views[path] || ticket !== navigation) {
+    return;
+  }
   transition('session', () => {
     setState(s => ({
       selected: {...s.selected, [app]: path},
@@ -1297,22 +1399,27 @@ export async function openInSplit(path: string, side?: 0 | 1): Promise<void> {
         session.path === path ? {...session, unread: false} : session,
       ),
     }));
-    if (!getState().views[path]) void loadSession(path, ticket);
+    if (!getState().views[path]) {
+      void loadSession(path, ticket);
+    }
   });
 }
 
 /** Makes one half of the split the one the keyboard, the sidebar and the side panel act on. */
 export function focusPane(path: string): void {
   const {app, selected, split} = getState();
-  if (selected[app] !== path && split[app]?.includes(path))
+  if (selected[app] !== path && split[app]?.includes(path)) {
     setState(s => ({selected: {...s.selected, [app]: path}}));
+  }
 }
 
 /** Closes one half of the split; the other session fills the card. */
 export function closePane(path: string): void {
   const {app, split} = getState();
   const other = split[app]?.find(item => item !== path);
-  if (!other) return;
+  if (!other) {
+    return;
+  }
   transition('session', () =>
     setState(s => ({
       split: withSplit(s.split, app, undefined),
@@ -1325,7 +1432,9 @@ export function closePane(path: string): void {
 export function toggleSplit(): void {
   const {app, selected, split, sessions} = getState();
   const focused = selected[app];
-  if (!focused) return;
+  if (!focused) {
+    return;
+  }
   const beside = split[app]?.find(path => path !== focused);
   if (beside) {
     closePane(beside);
@@ -1335,13 +1444,17 @@ export function toggleSplit(): void {
     session =>
       session.app === app && session.path !== focused && !session.archived,
   );
-  if (latest) void openInSplit(latest.path);
+  if (latest) {
+    void openInSplit(latest.path);
+  }
 }
 
 export async function refreshModels(): Promise<void> {
   // Extensions can register providers when a session starts, so the list can grow.
   const models = await attempt(() => trivium.listModels());
-  if (models) setState({models});
+  if (models) {
+    setState({models});
+  }
 }
 
 /** Starts a session and shows it. `draft` goes into its message box, unsent. */
@@ -1369,7 +1482,7 @@ export async function startSession(
   // Here from the start, so what its first message sets off before the switch is not missed.
   setState(keep);
   arrived();
-  if (ticket === navigation)
+  if (ticket === navigation) {
     transition(getState().app === input.app ? 'session' : 'app', () =>
       setState(s => ({
         selected: {...s.selected, [input.app]: view.path},
@@ -1382,6 +1495,7 @@ export async function startSession(
         overlay: null,
       })),
     );
+  }
   void refreshSessions();
   void refreshModels();
   return view;
@@ -1401,7 +1515,9 @@ function setQueue(
   setState(s => {
     const {[path]: list = [], ...rest} = s.queued;
     const next = update(list);
-    if (next.length) return {queued: {...rest, [path]: next}};
+    if (next.length) {
+      return {queued: {...rest, [path]: next}};
+    }
     const {[path]: _, ...held} = s.held;
     return {queued: rest, held};
   });
@@ -1433,25 +1549,31 @@ export function unqueueMessage(
   const message = getState().queued[path]?.find(
     item => item.id === id && !item.sending,
   );
-  if (message) setQueue(path, list => list.filter(item => item.id !== id));
+  if (message) {
+    setQueue(path, list => list.filter(item => item.id !== id));
+  }
   return message;
 }
 
 export function deleteQueued(path: string, id: number): void {
   const message = unqueueMessage(path, id);
-  if (message?.attachments.length)
+  if (message?.attachments.length) {
     void trivium.dropAttachments(message.attachments.map(item => item.id));
+  }
 }
 
 /** Keeps what is queued now from going out when the current run ends, as when the user stops the run. */
 export function holdQueue(path: string): void {
-  if (getState().queued[path]?.length)
+  if (getState().queued[path]?.length) {
     setState(s => ({held: {...s.held, [path]: true}}));
+  }
 }
 
 /** Lets the queue go out again once the session is free. */
 export function resumeQueue(path: string): void {
-  if (!getState().held[path]) return;
+  if (!getState().held[path]) {
+    return;
+  }
   setState(s => {
     const {[path]: _, ...held} = s.held;
     return {held};
@@ -1469,12 +1591,17 @@ async function whileSending<T extends {status: SessionStatus}>(
   sending.set(path, (sending.get(path) ?? 0) + 1);
   try {
     const result = await attempt(send);
-    if (result) showStatus(result.status);
+    if (result) {
+      showStatus(result.status);
+    }
     return result;
   } finally {
     const left = sending.get(path)! - 1;
-    if (left) sending.set(path, left);
-    else sending.delete(path);
+    if (left) {
+      sending.set(path, left);
+    } else {
+      sending.delete(path);
+    }
   }
 }
 
@@ -1511,7 +1638,9 @@ export async function sendMessage(
   const outcome = await deliver(path, text, mode, attachments);
   if (outcome !== 'sent') {
     // Stop has held it, and the user may have let it go again since.
-    if (held && outcome === 'failed') holdQueue(path);
+    if (held && outcome === 'failed') {
+      holdQueue(path);
+    }
     returnMessage(path, {text, attachments});
   }
   void sendNextQueued(path);
@@ -1521,13 +1650,17 @@ export async function sendMessage(
 /** Sends a queued message now: into the running turn as a steer, or as the next prompt when nothing runs. */
 export async function sendQueuedNow(path: string, id: number): Promise<void> {
   const message = getState().queued[path]?.find(item => item.id === id);
-  if (!message || message.sending) return;
+  if (!message || message.sending) {
+    return;
+  }
   resumeQueue(path);
   const view = getState().views[path];
   // Compacting with no run to steer, it goes first once that is done.
-  if (view?.compacting && !view.running)
+  if (view?.compacting && !view.running) {
     setQueue(path, list => [message, ...list.filter(item => item.id !== id)]);
-  else await sendQueued(path, message, busy(path) ? 'steer' : 'prompt');
+  } else {
+    await sendQueued(path, message, busy(path) ? 'steer' : 'prompt');
+  }
 }
 
 /** Sends the first queued message when the session is open and free. Called whenever that may have become so. */
@@ -1541,8 +1674,9 @@ async function sendNextQueued(path: string): Promise<void> {
     held[path] ||
     sending.has(path) ||
     busy(path)
-  )
+  ) {
     return;
+  }
   await sendQueued(path, next, 'prompt');
 }
 
@@ -1562,11 +1696,13 @@ async function sendQueued(
     );
   mark(true);
   const outcome = await deliver(path, message.text, mode, message.attachments);
-  if (outcome === 'sent')
+  if (outcome === 'sent') {
     setQueue(path, list => list.filter(item => item.id !== message.id));
-  else {
+  } else {
     mark(false);
-    if (outcome === 'failed' && !busy(path)) holdQueue(path);
+    if (outcome === 'failed' && !busy(path)) {
+      holdQueue(path);
+    }
   }
   void sendNextQueued(path);
 }
@@ -1586,16 +1722,18 @@ export function joinText(
 
 /** What a message box holds once a draft has been put in it. */
 export function placeDraft(box: Draft, draft: Draft): Draft {
-  if (draft.place === 'after')
+  if (draft.place === 'after') {
     return {
       text: joinText(box.text, draft.text, '\n'),
       attachments: [...box.attachments, ...draft.attachments],
     };
-  if (draft.place === 'before')
+  }
+  if (draft.place === 'before') {
     return {
       text: joinText(draft.text, box.text, '\n\n'),
       attachments: [...draft.attachments, ...box.attachments],
     };
+  }
   return {text: draft.text, attachments: draft.attachments};
 }
 
@@ -1612,8 +1750,9 @@ export function keepUnsent(path: string, box: Draft): void {
 /** Puts a message that did not go out back in its session's box, in front of what the user has written since. */
 function returnMessage(path: string, {text, attachments}: Draft): void {
   if (deletedWhileSending.has(path)) {
-    if (attachments.length)
+    if (attachments.length) {
       void trivium.dropAttachments(attachments.map(item => item.id));
+    }
     return;
   }
   const waiting = getState().drafts[path];
@@ -1643,9 +1782,15 @@ export async function editMessage(
   if (result?.outcome === 'returned') {
     // The conversation went back before the send failed, and the message being edited went with it.
     returnMessage(path, result.draft);
-    if (result.error) notify(result.error);
-    if (held && result.error) holdQueue(path);
-  } else if (!result && held) holdQueue(path);
+    if (result.error) {
+      notify(result.error);
+    }
+    if (held && result.error) {
+      holdQueue(path);
+    }
+  } else if (!result && held) {
+    holdQueue(path);
+  }
   void sendNextQueued(path);
   return result !== undefined && result.outcome !== 'returned';
 }
@@ -1654,14 +1799,16 @@ export async function editMessage(
 export async function forkFrom(path: string, run: number): Promise<void> {
   const ticket = ++navigation;
   const {result, arrived} = await arrive(() => trivium.fork(path, run));
-  if (!result) return arrived();
+  if (!result) {
+    return arrived();
+  }
   const {view, draft} = result;
   setState(s => ({
     drafts: {...s.drafts, [view.path]: draft},
     views: withView(s, view),
   }));
   arrived();
-  if (ticket === navigation)
+  if (ticket === navigation) {
     transition('session', () =>
       setState(s => ({
         selected: {...s.selected, [view.app]: view.path},
@@ -1674,6 +1821,7 @@ export async function forkFrom(path: string, run: number): Promise<void> {
         overlay: null,
       })),
     );
+  }
   void refreshSessions();
 }
 
@@ -1691,7 +1839,9 @@ export function showPermissionMode(level: PermissionModeId): void {
 
 export function switchApp(app: AppId): void {
   const {app: current, page} = getState();
-  if (app === current && page === 'main') return;
+  if (app === current && page === 'main') {
+    return;
+  }
   const ticket = ++navigation;
   // Where a session starts belongs to the app it was opened in.
   transition(page === 'main' ? 'app' : 'page', () =>
@@ -1704,7 +1854,9 @@ export function switchApp(app: AppId): void {
     })),
   );
   const path = getState().selected[app];
-  if (path && !getState().views[path]) void loadSession(path, ticket);
+  if (path && !getState().views[path]) {
+    void loadSession(path, ticket);
+  }
   loadSplit(app);
 }
 
@@ -1729,10 +1881,14 @@ export function askConfirm(
 /** Moves sessions to the Trash and forgets them everywhere in the UI. */
 export async function deleteSessions(paths: string[]): Promise<void> {
   const deleted = await attempt(() => trivium.deleteSessions(paths));
-  if (!deleted?.length) return;
+  if (!deleted?.length) {
+    return;
+  }
   const gone = new Set(deleted);
   for (const path of gone) {
-    if (sending.has(path)) deletedWhileSending.add(path);
+    if (sending.has(path)) {
+      deletedWhileSending.add(path);
+    }
     statusRevs.delete(path);
     recent.delete(path);
   }
@@ -1740,7 +1896,9 @@ export async function deleteSessions(paths: string[]): Promise<void> {
     ...(getState().drafts[path]?.attachments ?? []),
     ...(getState().queued[path] ?? []).flatMap(message => message.attachments),
   ]);
-  if (left.length) void trivium.dropAttachments(left.map(item => item.id));
+  if (left.length) {
+    void trivium.dropAttachments(left.map(item => item.id));
+  }
   setState(s => ({
     drafts: Object.fromEntries(
       Object.entries(s.drafts).filter(([path]) => !gone.has(path)),
@@ -1796,7 +1954,9 @@ export async function archiveSessions(
   archived: boolean,
 ): Promise<void> {
   const moved = await attempt(() => trivium.archiveSessions(paths, archived));
-  if (!moved?.length) return;
+  if (!moved?.length) {
+    return;
+  }
   const changed = new Set(moved);
   setState(s => ({
     sessions: s.sessions.map(session =>
@@ -1806,13 +1966,14 @@ export async function archiveSessions(
       ? withoutSessions(s.split, s.selected, path => changed.has(path))
       : {}),
   }));
-  if (archived)
+  if (archived) {
     notify(
       moved.length === 1
         ? t('Session archived')
         : t('{n} sessions archived', {n: moved.length}),
       'info',
     );
+  }
 }
 
 /** Pins or unpins a project group ("app:cwd") or a session (its path) in the sidebar. */
@@ -1835,26 +1996,33 @@ export function openSettings(section?: SettingsSection): void {
       peek: false,
     }));
   const {page, settingsSection} = getState();
-  if (page !== 'settings') transition('page', update);
-  else if (section && section !== settingsSection)
+  if (page !== 'settings') {
+    transition('page', update);
+  } else if (section && section !== settingsSection) {
     transition('section', update);
-  else update();
+  } else {
+    update();
+  }
 }
 
 export function openMemory(): void {
-  if (getState().page !== 'memory')
+  if (getState().page !== 'memory') {
     transition('page', () =>
       setState({page: 'memory', overlay: null, peek: false}),
     );
+  }
 }
 
 /** Back to the session on screen, from Settings or Memory. */
 export function closeSettings(): void {
-  if (getState().page !== 'main')
+  if (getState().page !== 'main') {
     transition('page', () => setState({page: 'main'}));
+  }
   const {selected, app, views} = getState();
   const path = selected[app];
-  if (path && !views[path]) void loadSession(path, navigation);
+  if (path && !views[path]) {
+    void loadSession(path, navigation);
+  }
   loadSplit(app);
 }
 
@@ -1862,7 +2030,9 @@ export function closeSettings(): void {
 export async function installUpdate(): Promise<void> {
   const {update, sessions} = getState();
   const release = 'release' in update ? update.release : undefined;
-  if (!release) return;
+  if (!release) {
+    return;
+  }
   if (!release.installable) {
     await attempt(() => trivium.openExternal(release.url));
     return;
@@ -1934,24 +2104,38 @@ export async function updateSettings(
   patch: Partial<TriviumSettings>,
 ): Promise<void> {
   const next = await attempt(() => trivium.updateSettings(patch));
-  if (next) showSettings(next);
+  if (next) {
+    showSettings(next);
+  }
 }
 
 export async function init(): Promise<void> {
   trivium.onEvent(handleEvent);
   const settings = await attempt(() => trivium.getSettings());
-  if (settings) showSettings(settings);
+  if (settings) {
+    showSettings(settings);
+  }
   const services = await attempt(() => trivium.services());
-  if (services) setState({services});
+  if (services) {
+    setState({services});
+  }
   // Pages open before the window reloaded load again where they were.
   const pages = await attempt(() => trivium.browserTabs());
-  if (pages) setBrowserTabs(pages);
+  if (pages) {
+    setBrowserTabs(pages);
+  }
   const launch = await attempt(() => trivium.launchState());
-  if (launch) setState({launch});
+  if (launch) {
+    setState({launch});
+  }
   // A failed install from the last restart is reported before this page could hear of it.
   const update = await attempt(() => trivium.updateStatus());
-  if (update) setState({update});
-  if (update?.state === 'error') notify(update.message);
+  if (update) {
+    setState({update});
+  }
+  if (update?.state === 'error') {
+    notify(update.message);
+  }
   const sessions = await refreshSessions();
   // Forget remembered sessions that are gone or filed under another app, so switching apps never opens them.
   if (sessions) {
@@ -1975,8 +2159,9 @@ export async function init(): Promise<void> {
   await refreshModels();
   const {app, selected} = getState();
   const path = selected[app];
-  if (path && getState().sessions.some(session => session.path === path))
+  if (path && getState().sessions.some(session => session.path === path)) {
     await openSession(path);
+  }
   loadSplit(app);
 }
 

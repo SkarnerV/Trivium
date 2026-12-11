@@ -48,7 +48,9 @@ export function layoutGraph(
   for (const commit of commits) {
     const into: GraphLine[] = [];
     columns.forEach((column, lane) => {
-      if (column?.id !== commit.id) return;
+      if (column?.id !== commit.id) {
+        return;
+      }
       into.push({lane, color: column.color});
       columns[lane] = undefined;
     });

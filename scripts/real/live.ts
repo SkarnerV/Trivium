@@ -111,10 +111,11 @@ script(
 
 const windows = process.platform === 'win32';
 console.log(`Project: ${folders.project}\n`);
-for (const [name, value] of Object.entries(folders.env))
+for (const [name, value] of Object.entries(folders.env)) {
   console.log(
     windows ? `$env:${name} = "${value}"` : `export ${name}="${value}"`,
   );
+}
 console.log(
   `\nStart Trivium from that shell (npm start, or the packaged app), open the project, and send one of:\n${[
     ...model.scripts.keys(),

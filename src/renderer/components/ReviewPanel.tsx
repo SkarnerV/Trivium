@@ -24,14 +24,16 @@ function paragraphs(text: string): number {
 }
 
 function describe(change: Change): string {
-  if (!change.del.trim())
+  if (!change.del.trim()) {
     return t(
       paragraphs(change.ins) > 1 ? 'Added a section' : 'Added a paragraph',
     );
-  if (!change.ins.trim())
+  }
+  if (!change.ins.trim()) {
     return t(
       paragraphs(change.del) > 1 ? 'Removed a section' : 'Removed a paragraph',
     );
+  }
   const count = Math.max(paragraphs(change.del), paragraphs(change.ins));
   return count > 1
     ? t('Rewrote {n} paragraphs', {n: count})
@@ -40,8 +42,12 @@ function describe(change: Change): string {
 
 /** The change as running text: removed words struck through, added words underlined. */
 function InlineDiff({change}: {change: Change}) {
-  if (!change.del) return <p className="ins-only">{change.ins.trim()}</p>;
-  if (!change.ins) return <p className="del-only">{change.del.trim()}</p>;
+  if (!change.del) {
+    return <p className="ins-only">{change.ins.trim()}</p>;
+  }
+  if (!change.ins) {
+    return <p className="del-only">{change.del.trim()}</p>;
+  }
   const parts = diffWordsWithSpace(change.del.trim(), change.ins.trim());
   // A rewrite reads better as old text then new text than as interleaved fragments.
   const kept = parts
@@ -87,7 +93,9 @@ export function ReviewBody({
     : '';
 
   useEffect(() => {
-    if (!file) return;
+    if (!file) {
+      return;
+    }
     let current = true;
     void attempt(() => trivium.reviewFile(view.path, file.path)).then(
       next => current && next && setReview(next),
@@ -97,7 +105,9 @@ export function ReviewBody({
     };
   }, [view.path, version]);
 
-  if (!file) return null;
+  if (!file) {
+    return null;
+  }
   const shown = review?.path === file.path ? review : undefined;
 
   const resolve = async (change: Change, action: 'accept' | 'reject') => {
@@ -109,7 +119,9 @@ export function ReviewBody({
       }),
     );
     setBusy(false);
-    if (next) setReview(next);
+    if (next) {
+      setReview(next);
+    }
   };
 
   const resolveAll = async (action: 'accept' | 'reject') => {
@@ -122,7 +134,9 @@ export function ReviewBody({
         ),
         confirmLabel: t('Reject all'),
       });
-      if (!ok) return;
+      if (!ok) {
+        return;
+      }
     }
     setBusy(true);
     const next = await attempt(() =>
@@ -131,17 +145,18 @@ export function ReviewBody({
         : trivium.revertChanges(view.path, [file.path]),
     );
     setBusy(false);
-    if (next)
+    if (next) {
       setState(s =>
         s.views[view.path]
           ? {
               views: {
                 ...s.views,
-                [view.path]: {...s.views[view.path]!, changes: next},
+                [view.path]: {...s.views[view.path], changes: next},
               },
             }
           : {},
       );
+    }
   };
 
   const pending = shown?.pending ?? 0;

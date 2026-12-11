@@ -93,11 +93,15 @@ export function delegationHooks(options: {
         await changes.beforeSubagents();
         return undefined;
       }
-      if (!options.changing(event)) return undefined;
+      if (!options.changing(event)) {
+        return undefined;
+      }
       const refusal = handoffs.refusal?.(
         String((event.input as {command?: unknown}).command ?? ''),
       );
-      if (refusal) return {block: true, reason: refusal};
+      if (refusal) {
+        return {block: true, reason: refusal};
+      }
       snapshotted.add(event.toolCallId);
       await changes.beforeCommand();
       return undefined;
@@ -106,7 +110,7 @@ export function delegationHooks(options: {
       let report: string | undefined;
       if (event.toolName === 'subagent') {
         await handoffs.capture(event.details, {
-          input: (event.input ?? {}) as Record<string, unknown>,
+          input: event.input ?? {},
           cwd: ctx?.cwd ?? '',
         });
         report = handoffs.report?.(event.details);
@@ -117,29 +121,34 @@ export function delegationHooks(options: {
         const left = background.detached ? detachedRuns(details) : [];
         const writer = writerOf(
           event.toolName,
-          (event.input ?? {}) as Record<string, unknown>,
+          event.input ?? {},
           ctx?.cwd ?? '',
         );
-        if (typeof details?.asyncId === 'string')
+        if (typeof details?.asyncId === 'string') {
           background.launched(
             details.asyncId,
             typeof details.asyncDir === 'string' ? details.asyncDir : undefined,
             writer,
           );
-        else if (left.length) {
+        } else if (left.length) {
           for (const [index, run] of left.entries()) {
             // One window is open already, from the launch; each further child holds one of its own.
-            if (index) await changes.beforeSubagents();
+            if (index) {
+              await changes.beforeSubagents();
+            }
             background.detached!(run.runId, run.timeoutMs, writer);
           }
-        } else await options.afterSubagents();
+        } else {
+          await options.afterSubagents();
+        }
         await options.onChanges().catch(() => {});
       }
       if (
         snapshotted.delete(event.toolCallId) &&
         (await changes.afterCommand())
-      )
+      ) {
         await options.onChanges().catch(() => {});
+      }
       return report
         ? {
             content: [
@@ -150,11 +159,16 @@ export function delegationHooks(options: {
         : undefined;
     });
     pi.on('message_end', async event => {
-      if (event.message.role !== 'custom') return;
+      if (event.message.role !== 'custom') {
+        return;
+      }
       // A child began waiting for an answer, which shows on its row and in the session's counts.
-      if (event.message.customType === SUPERVISOR_REQUEST)
+      if (event.message.customType === SUPERVISOR_REQUEST) {
         await options.onNotice().catch(() => {});
-      if (event.message.customType !== 'subagent-notify') return;
+      }
+      if (event.message.customType !== 'subagent-notify') {
+        return;
+      }
       const details = event.message.details;
       await handoffs.capture(details, {input: {}, cwd: ''});
       await background.finished(noticeRunIds(details), noticeStatuses(details));

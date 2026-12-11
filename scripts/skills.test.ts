@@ -137,8 +137,9 @@ test('names and descriptions pi would refuse are caught before anything is writt
     'a--b',
     'a_b',
     'x'.repeat(65),
-  ])
+  ]) {
     assert.ok(nameProblem(name), name);
+  }
   await assert.rejects(
     createSkill(mode, {name: 'notes', description: '  ', body: ''}),
     /needs a description/,

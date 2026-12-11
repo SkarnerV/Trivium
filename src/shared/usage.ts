@@ -99,7 +99,9 @@ export function writingMs(
   durationMs: number | undefined,
   firstTokenMs: number | undefined,
 ): number | undefined {
-  if (durationMs === undefined) return undefined;
+  if (durationMs === undefined) {
+    return undefined;
+  }
   const writing =
     durationMs -
     (firstTokenMs !== undefined && firstTokenMs <= durationMs
@@ -165,7 +167,9 @@ export function calendar(report: UsageReport, weeks = 53): UsageCalendar {
   const totals = new Map<string, Tally>();
   for (const session of report.sessions) {
     for (const bucket of session.buckets) {
-      if (bucket.day < start || bucket.day > today) continue;
+      if (bucket.day < start || bucket.day > today) {
+        continue;
+      }
       const tally = totals.get(bucket.day) ?? empty();
       add(tally, bucket);
       totals.set(bucket.day, tally);
@@ -177,8 +181,12 @@ export function calendar(report: UsageReport, weeks = 53): UsageCalendar {
     .sort((a, b) => a - b);
   // By rank among the busy days, so the busiest is always darkest and one huge day doesn't wash out the rest.
   const levelOf = (tokens: number): CalendarDay['level'] => {
-    if (!tokens) return 0;
-    if (busy.length === 1) return 4;
+    if (!tokens) {
+      return 0;
+    }
+    if (busy.length === 1) {
+      return 4;
+    }
     return (1 +
       Math.floor(
         (3 * busy.indexOf(tokens)) / (busy.length - 1),
@@ -238,9 +246,13 @@ export function summarize(
     const tally = empty();
     let last = '';
     for (const bucket of session.buckets) {
-      if (bucket.day > today) continue;
+      if (bucket.day > today) {
+        continue;
+      }
       if (bucket.day < from) {
-        if (previous && before && bucket.day >= before) add(previous, bucket);
+        if (previous && before && bucket.day >= before) {
+          add(previous, bucket);
+        }
         continue;
       }
       add(tally, bucket);
@@ -253,9 +265,13 @@ export function summarize(
       };
       add(model.tally, bucket);
       models.set(key, model);
-      if (bucket.day > last) last = bucket.day;
+      if (bucket.day > last) {
+        last = bucket.day;
+      }
     }
-    if (!tally.responses) continue;
+    if (!tally.responses) {
+      continue;
+    }
     add(total, tally);
     add(apps.get(session.app) ?? apps.get('code')!, tally);
     sessions.push({session, last, tally});

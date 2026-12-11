@@ -36,7 +36,9 @@ const settled = (child: SubagentChild | undefined) =>
 /** A writer's handed-back changes, as `+113 −12 · 3 files`, once there are any. */
 function patchLine(child: SubagentChild | undefined): string {
   const handoff = child?.handoff;
-  if (!handoff?.changed) return '';
+  if (!handoff?.changed) {
+    return '';
+  }
   const files = handoff.filesChanged || handoff.files.length;
   return [
     `+${handoff.insertions} −${handoff.deletions}`,
@@ -71,13 +73,18 @@ function useSubagentSession(
     const read = async () => {
       try {
         const session = await trivium.subagentSession(parent, file);
-        if (stopped) return;
-        setState({session});
-        if (settled(session.child) && !session.missing && ++finalReads > 1)
+        if (stopped) {
           return;
+        }
+        setState({session});
+        if (settled(session.child) && !session.missing && ++finalReads > 1) {
+          return;
+        }
         timer = setTimeout(read, session.child ? 1000 : 3000);
       } catch (error) {
-        if (!stopped) setState({error: errorText(error)});
+        if (!stopped) {
+          setState({error: errorText(error)});
+        }
       }
     };
     void read();
@@ -136,8 +143,9 @@ export function SubagentThread({
     () => ({
       current: target.file,
       open: (next, newWindow) => {
-        if (place === 'drawer') openSubagent(parent, next, newWindow);
-        else
+        if (place === 'drawer') {
+          openSubagent(parent, next, newWindow);
+        } else {
           void trivium.openSubagentWindow({
             parent,
             file: next.file,
@@ -145,6 +153,7 @@ export function SubagentThread({
             app,
             crumb,
           });
+        }
       },
     }),
     [parent, target.file, place, app, crumb],
@@ -168,7 +177,9 @@ export function SubagentThread({
     const asked = await attempt(() =>
       trivium.stopSubagent(parent, target.file).then(() => true),
     );
-    if (!asked) setStopping(false);
+    if (!asked) {
+      setStopping(false);
+    }
   };
   return (
     <section

@@ -15,9 +15,9 @@ test('a straight history stays in one column', () => {
     rows.map(row => row.lane),
     [0, 0, 0],
   );
-  assert.deepEqual(rows[0]!.into, [], 'the newest commit has nothing above it');
-  assert.deepEqual(rows[1]!.into, [{lane: 0, color: 0}]);
-  assert.deepEqual(rows[2]!.out, [], 'the first commit has no parent');
+  assert.deepEqual(rows[0].into, [], 'the newest commit has nothing above it');
+  assert.deepEqual(rows[1].into, [{lane: 0, color: 0}]);
+  assert.deepEqual(rows[2].out, [], 'the first commit has no parent');
 });
 
 test("a branch runs beside its parent's line and joins at the commit it forked from", () => {
@@ -30,23 +30,19 @@ test("a branch runs beside its parent's line and joins at the commit it forked f
     commit('a'),
   ]);
   assert.equal(lanes, 2);
-  assert.equal(rows[1]!.lane, 1);
+  assert.equal(rows[1].lane, 1);
   assert.deepEqual(
-    rows[1]!.through.map(line => line.lane),
+    rows[1].through.map(line => line.lane),
     [0],
   );
-  assert.equal(
-    rows[2]!.lane,
-    1,
-    'the branch keeps its column down to the fork',
-  );
+  assert.equal(rows[2].lane, 1, 'the branch keeps its column down to the fork');
   assert.deepEqual(
-    rows[3]!.into.map(line => line.lane),
+    rows[3].into.map(line => line.lane),
     [0, 1],
   );
-  assert.equal(rows[3]!.lane, 0);
-  assert.deepEqual(rows[3]!.through, []);
-  assert.equal(rows[4]!.lane, 0);
+  assert.equal(rows[3].lane, 0);
+  assert.deepEqual(rows[3].through, []);
+  assert.equal(rows[4].lane, 0);
 });
 
 test('a merge opens a column for the branch it brought in, which ends at the fork', () => {
@@ -57,16 +53,16 @@ test('a merge opens a column for the branch it brought in, which ends at the for
     commit('b'),
   ]);
   assert.deepEqual(
-    rows[0]!.out.map(line => line.lane),
+    rows[0].out.map(line => line.lane),
     [0, 1],
   );
-  assert.notEqual(rows[0]!.out[0]!.color, rows[0]!.out[1]!.color);
-  assert.equal(rows[2]!.lane, 1);
+  assert.notEqual(rows[0].out[0].color, rows[0].out[1].color);
+  assert.equal(rows[2].lane, 1);
   assert.deepEqual(
-    rows[3]!.into.map(line => line.lane),
+    rows[3].into.map(line => line.lane),
     [0, 1],
   );
-  assert.deepEqual(rows[3]!.out, []);
+  assert.deepEqual(rows[3].out, []);
 });
 
 test("a merge's second parent shares a column already leading to it", () => {
@@ -78,7 +74,7 @@ test("a merge's second parent shares a column already leading to it", () => {
   ]);
   assert.equal(lanes, 2);
   assert.deepEqual(
-    rows[1]!.out.map(line => line.lane),
+    rows[1].out.map(line => line.lane),
     [1, 0],
   );
 });
@@ -97,7 +93,7 @@ test('a freed column is used again, keeping the graph narrow', () => {
 
 test('a parent past the end of the list leaves its line running', () => {
   const {rows} = layoutGraph([commit('b', 'a')]);
-  assert.deepEqual(rows[0]!.out, [{lane: 0, color: 0}]);
+  assert.deepEqual(rows[0].out, [{lane: 0, color: 0}]);
 });
 
 test('colors stay within the ones styles.css has', () => {
@@ -115,10 +111,10 @@ test('the lines below a commit are what ran past it and what leaves it, once eac
     commit('f'),
   ]);
   assert.deepEqual(
-    linesBelow(rows[1]!)
+    linesBelow(rows[1])
       .map(line => line.lane)
       .sort(),
     [0, 1],
   );
-  assert.deepEqual(linesBelow(rows[3]!), []);
+  assert.deepEqual(linesBelow(rows[3]), []);
 });

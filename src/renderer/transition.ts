@@ -21,6 +21,8 @@ export function transition(kind: TransitionKind, update: () => void): void {
   root.dataset.transition = kind;
   const view = document.startViewTransition(() => flushSync(update));
   void view.finished.finally(() => {
-    if (root.dataset.transition === kind) delete root.dataset.transition;
+    if (root.dataset.transition === kind) {
+      delete root.dataset.transition;
+    }
   });
 }

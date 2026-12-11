@@ -24,8 +24,11 @@ function changedFields(
   loaded: Row,
 ): PresetProviderChanges['edits'][number]['fields'] {
   const fields: Record<string, unknown> = {};
-  for (const field of FIELDS)
-    if (row[field] !== loaded[field]) fields[field] = row[field] ?? null;
+  for (const field of FIELDS) {
+    if (row[field] !== loaded[field]) {
+      fields[field] = row[field] ?? null;
+    }
+  }
   return fields;
 }
 
@@ -71,18 +74,22 @@ export function PresetModelsDialog({
       new Map(
         preset?.builtIn.map(model => [
           model.id,
-          {...model, on: true, builtIn: true} as Row,
+          {...model, on: true, builtIn: true},
         ]),
       ),
     [preset],
   );
 
   const save = async () => {
-    if (!preset) return;
+    if (!preset) {
+      return;
+    }
     setError(undefined);
     const edits = rows.flatMap(row => {
       const before = loaded.get(row.id);
-      if (!before) return [];
+      if (!before) {
+        return [];
+      }
       const fields = changedFields(row, before);
       return row.reset || Object.keys(fields).length
         ? [{id: row.id, reset: row.reset, fields}]

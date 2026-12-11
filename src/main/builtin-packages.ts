@@ -24,7 +24,9 @@ export interface BuiltInPackage {
 export function packageDir(name: string): string | undefined {
   for (const base of require.resolve.paths(name) ?? []) {
     const dir = join(base, name);
-    if (existsSync(join(dir, 'package.json'))) return dir;
+    if (existsSync(join(dir, 'package.json'))) {
+      return dir;
+    }
   }
   return undefined;
 }
@@ -78,7 +80,9 @@ export function dropClashingBuiltIns(
       isBuiltIn(extension.resolvedPath) &&
       [...extension.tools.keys()].some(tool => theirs.has(tool)),
   );
-  if (clashing.length === 0) return result;
+  if (clashing.length === 0) {
+    return result;
+  }
   const dropped = new Set(
     clashing.flatMap(extension => [extension.path, extension.resolvedPath]),
   );
@@ -118,8 +122,12 @@ export function legacyPermissionMode(agentDir: string): PermissionModeId {
       yoloMode?: unknown;
       permission?: {bash?: unknown};
     };
-    if (config.yoloMode === true) return 'bypass';
-    if (config.permission?.bash === 'ask') return 'ask';
+    if (config.yoloMode === true) {
+      return 'bypass';
+    }
+    if (config.permission?.bash === 'ask') {
+      return 'ask';
+    }
   } catch {
     // No config, or one Trivium can't read: the default.
   }

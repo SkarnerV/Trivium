@@ -99,7 +99,7 @@ test('migrates the old Electron-associated application identity in Start Menu an
   const alias = join(pinned, 'Trivium.lnk');
   const old = {
     target: options.executable,
-    appUserModelId: LEGACY_APP_USER_MODEL_IDS[0]!,
+    appUserModelId: LEGACY_APP_USER_MODEL_IDS[0],
   };
   save(canonical, old);
   save(alias, old);

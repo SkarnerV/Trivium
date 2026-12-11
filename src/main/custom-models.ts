@@ -64,7 +64,9 @@ const catalogProvider = (id: string) =>
 export const isBuiltIn = (id: string) => catalogProvider(id) !== undefined;
 
 function readConfig(path: string): Json {
-  if (!existsSync(path)) return {};
+  if (!existsSync(path)) {
+    return {};
+  }
   try {
     return obj(JSON.parse(readFileSync(path, 'utf8')));
   } catch {
@@ -83,7 +85,9 @@ function readModels(models: unknown): CustomModel[] {
     .map(obj)
     .flatMap((model): CustomModel[] => {
       const id = str(model.id);
-      if (!id) return [];
+      if (!id) {
+        return [];
+      }
       return [
         {
           id,
@@ -108,8 +112,9 @@ export function readCustomProviders(agentDir: string): CustomProvider[] {
   return Object.entries(obj(config.providers)).flatMap(([id, value]) => {
     const entry = obj(value);
     const api = entry.api as CustomApi;
-    if (isBuiltIn(id) || !str(entry.baseUrl) || !CUSTOM_APIS.includes(api))
+    if (isBuiltIn(id) || !str(entry.baseUrl) || !CUSTOM_APIS.includes(api)) {
       return [];
+    }
     const models = readModels(entry.models);
     const apiKey =
       typeof entry.apiKey === 'string' && entry.apiKey !== NO_KEY
@@ -129,18 +134,21 @@ export function readCustomProviders(agentDir: string): CustomProvider[] {
 }
 
 function validate(provider: CustomProvider): void {
-  if (!/^[a-z0-9][a-z0-9._-]*$/i.test(provider.id))
+  if (!/^[a-z0-9][a-z0-9._-]*$/i.test(provider.id)) {
     throw new Error(
       'The ID can use letters, digits, dots, dashes and underscores.',
     );
-  if (isBuiltIn(provider.id))
+  }
+  if (isBuiltIn(provider.id)) {
     throw new Error(
       t("“{id}” is one of pi's own providers. Choose another ID.", {
         id: provider.id,
       }),
     );
-  if (!CUSTOM_APIS.includes(provider.api))
+  }
+  if (!CUSTOM_APIS.includes(provider.api)) {
     throw new Error(`Unknown API: ${provider.api}`);
+  }
   validateUrl(provider.baseUrl);
   validateModels(provider.models);
 }
@@ -152,16 +160,20 @@ function validateUrl(baseUrl: string): void {
   } catch {
     throw new Error(t("The base URL isn't a valid URL."));
   }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:')
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
     throw new Error(t('The base URL must start with http:// or https://.'));
+  }
 }
 
 function validateModels(models: CustomModel[]): void {
   const seen = new Set<string>();
   for (const model of models) {
-    if (!model.id.trim()) throw new Error(t('Every model needs an ID.'));
-    if (seen.has(model.id))
+    if (!model.id.trim()) {
+      throw new Error(t('Every model needs an ID.'));
+    }
+    if (seen.has(model.id)) {
       throw new Error(t('{id} is listed twice.', {id: model.id}));
+    }
     seen.add(model.id);
   }
 }
@@ -205,12 +217,15 @@ export async function saveCustomProvider(
   const path = modelsPath(agentDir);
   const config = readConfig(path);
   const providers = {...obj(config.providers)};
-  if (provider.id !== previousId && provider.id in providers)
+  if (provider.id !== previousId && provider.id in providers) {
     throw new Error(
       t('models.json already has a provider called “{id}”.', {id: provider.id}),
     );
+  }
   const previous = obj(providers[previousId ?? provider.id]);
-  if (previousId) delete providers[previousId];
+  if (previousId) {
+    delete providers[previousId];
+  }
   const previousModels = modelsById(previous.models);
   providers[provider.id] = {
     ...previous,
@@ -232,7 +247,9 @@ export async function removeCustomProvider(
   const path = modelsPath(agentDir);
   const config = readConfig(path);
   const providers = {...obj(config.providers)};
-  if (!(id in providers)) return;
+  if (!(id in providers)) {
+    return;
+  }
   delete providers[id];
   await writeConfig(path, {...config, providers});
 }
@@ -258,8 +275,9 @@ const describeModel = (model: Model<Api>): CustomModel => ({
 /** The API most of the provider's models speak, which models added to it speak too. */
 function mainApi(models: readonly Model<Api>[]): string | undefined {
   const counts = new Map<string, number>();
-  for (const model of models)
+  for (const model of models) {
     counts.set(model.api, (counts.get(model.api) ?? 0) + 1);
+  }
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
@@ -271,8 +289,9 @@ export function readPresetProvider(
 ): Omit<PresetProvider, 'hidden'> & {mainApi?: string} {
   const base = catalogProvider(id);
   const provider = runtime.getProvider(id);
-  if (!base || !provider)
+  if (!base || !provider) {
     throw new Error(t("{id} isn't one of pi's own providers.", {id}));
+  }
   const entry = obj(obj(readConfig(modelsPath(agentDir)).providers)[id]);
   const added = modelsById(entry.models);
   const overrides = obj(entry.modelOverrides);
@@ -304,15 +323,17 @@ export async function fetchPresetModels(
   baseUrl: string,
 ): Promise<CustomModel[]> {
   const preset = readPresetProvider(agentDir, runtime, id);
-  if (!preset.api)
+  if (!preset.api) {
     throw new Error(
       t("Trivium can't ask {name} for its models. Add them by ID instead.", {
         name: preset.name,
       }),
     );
+  }
   const result = await runtime.getAuth(id);
-  if (!result)
+  if (!result) {
     throw new Error(t('Log in to {name} first.', {name: preset.name}));
+  }
   const headers = Object.fromEntries(
     Object.entries(result.auth.headers ?? {}).filter(
       (header): header is [string, string] => header[1] !== null,
@@ -340,17 +361,20 @@ export async function savePresetProvider(
 ): Promise<void> {
   const preset = readPresetProvider(agentDir, runtime, id);
   const baseUrl = changes.baseUrl.trim().replace(/\/+$/, '');
-  if (baseUrl) validateUrl(baseUrl);
+  if (baseUrl) {
+    validateUrl(baseUrl);
+  }
   validateModels(changes.added);
   const catalogIds = new Set(preset.builtIn.map(model => model.id));
   const taken = changes.added.find(model => catalogIds.has(model.id));
-  if (taken)
+  if (taken) {
     throw new Error(
       t("{id} is one of {name}'s own models already.", {
         id: taken.id,
         name: preset.name,
       }),
     );
+  }
 
   const path = modelsPath(agentDir);
   const config = readConfig(path);
@@ -359,25 +383,46 @@ export async function savePresetProvider(
   const previousModels = modelsById(previous.models);
   const overrides = {...obj(previous.modelOverrides)};
   for (const edit of changes.edits) {
-    if (!catalogIds.has(edit.id)) continue;
+    if (!catalogIds.has(edit.id)) {
+      continue;
+    }
     const override = {...obj(overrides[edit.id])};
-    if (edit.reset) for (const key of EDITED_KEYS) delete override[key];
+    if (edit.reset) {
+      for (const key of EDITED_KEYS) {
+        delete override[key];
+      }
+    }
     const set = (key: string, value: unknown) => {
-      if (value === undefined) delete override[key];
-      else override[key] = value;
+      if (value === undefined) {
+        delete override[key];
+      } else {
+        override[key] = value;
+      }
     };
     const {name, contextWindow, maxTokens, images, reasoning} = edit.fields;
-    if (name !== undefined) set('name', name?.trim() || undefined);
-    if (contextWindow !== undefined) set('contextWindow', num(contextWindow));
-    if (maxTokens !== undefined) set('maxTokens', num(maxTokens));
-    if (images !== undefined)
+    if (name !== undefined) {
+      set('name', name?.trim() || undefined);
+    }
+    if (contextWindow !== undefined) {
+      set('contextWindow', num(contextWindow));
+    }
+    if (maxTokens !== undefined) {
+      set('maxTokens', num(maxTokens));
+    }
+    if (images !== undefined) {
       set(
         'input',
         images === null ? undefined : images ? ['text', 'image'] : ['text'],
       );
-    if (reasoning !== undefined) set('reasoning', reasoning ?? undefined);
-    if (Object.keys(override).length) overrides[edit.id] = override;
-    else delete overrides[edit.id];
+    }
+    if (reasoning !== undefined) {
+      set('reasoning', reasoning ?? undefined);
+    }
+    if (Object.keys(override).length) {
+      overrides[edit.id] = override;
+    } else {
+      delete overrides[edit.id];
+    }
   }
   const entry = Object.fromEntries(
     Object.entries({
@@ -395,8 +440,11 @@ export async function savePresetProvider(
     }).filter(([, value]) => value !== undefined),
   );
   // pi rejects an entry for a built-in provider that changes nothing.
-  if (Object.keys(entry).length) providers[id] = entry;
-  else delete providers[id];
+  if (Object.keys(entry).length) {
+    providers[id] = entry;
+  } else {
+    delete providers[id];
+  }
   await writeConfig(path, {...config, providers});
 }
 
@@ -406,7 +454,9 @@ export async function resolveKey(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<string> {
   const key = apiKey.trim();
-  if (!key || key === NO_KEY) return '';
+  if (!key || key === NO_KEY) {
+    return '';
+  }
   if (key.startsWith('!')) {
     const {stdout} = await promisify(exec)(key.slice(1), {
       timeout: 10_000,
@@ -466,10 +516,14 @@ export function parseListing(api: CustomApi, body: unknown): CustomModel[] {
       '',
     );
     // A ChatGPT plan lists models it keeps out of its own model picker too.
-    if (!id || entry.visibility === 'hide') return [];
+    if (!id || entry.visibility === 'hide') {
+      return [];
+    }
     // Gemini lists embedding and other models too; only those that chat are any use here.
     const methods = strings(entry.supportedGenerationMethods);
-    if (methods && !methods.includes('generatecontent')) return [];
+    if (methods && !methods.includes('generatecontent')) {
+      return [];
+    }
     const top = obj(entry.top_provider);
     const architecture = obj(entry.architecture);
     const capabilities = obj(entry.capabilities);
@@ -556,20 +610,22 @@ async function describeLocal(
   if (
     root === baseUrl.trim().replace(/\/+$/, '') ||
     models.some(model => model.contextWindow)
-  )
+  ) {
     return models;
+  }
   try {
     const studio = parseListing(
       'openai-completions',
       await getJson(`${root}/api/v0/models`, {headers}),
     );
     const byId = new Map(studio.map(model => [model.id, model]));
-    if (studio.length)
+    if (studio.length) {
       return models.map(model => ({
         ...model,
         ...byId.get(model.id),
         name: model.name,
       }));
+    }
   } catch {
     // Not LM Studio.
   }
@@ -634,8 +690,9 @@ export async function fetchModels(
     );
   }
   const models = parseListing(endpoint.api, body);
-  if (!models.length)
+  if (!models.length) {
     throw new Error(t('{url} answered, but listed no models.', {url}));
+  }
   // Only a local server has the APIs beside /v1 that describe its models.
   return !auth &&
     (endpoint.api === 'openai-completions' ||

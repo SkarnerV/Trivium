@@ -13,7 +13,9 @@ function describeSource(
   status: ReturnType<ModelRuntime['getProviderAuthStatus']>,
   oauth: boolean,
 ): string {
-  if (!status.configured) return 'Not set up';
+  if (!status.configured) {
+    return 'Not set up';
+  }
   switch (status.source) {
     case 'stored':
       return oauth ? 'Logged in' : 'Key saved in pi';
@@ -45,15 +47,17 @@ export function listProviders(
     const status = runtime.getProviderAuthStatus(provider.id);
     const oauth = runtime.isUsingOAuth(provider.id);
     const logins: ProviderInfo['logins'] = [];
-    if (auth.oauth)
+    if (auth.oauth) {
       logins.push({
         type: 'oauth',
         label:
           auth.oauth.loginLabel ??
           t('Log in with {name}', {name: auth.oauth.name}),
       });
-    if (auth.apiKey?.login)
+    }
+    if (auth.apiKey?.login) {
       logins.push({type: 'api_key', label: t('Enter API key')});
+    }
     return {
       id: provider.id,
       name: provider.name,
@@ -122,16 +126,23 @@ export class LoginFlow {
         error: abort.signal.aborted ? undefined : message,
       });
     } finally {
-      if (this.abort === abort) this.abort = undefined;
+      if (this.abort === abort) {
+        this.abort = undefined;
+      }
     }
   }
 
   answer(id: string, value: string | undefined): void {
     const resolve = this.pending.get(id);
-    if (!resolve) return;
+    if (!resolve) {
+      return;
+    }
     this.pending.delete(id);
-    if (value === undefined) this.cancel();
-    else resolve(value);
+    if (value === undefined) {
+      this.cancel();
+    } else {
+      resolve(value);
+    }
   }
 
   cancel(): void {

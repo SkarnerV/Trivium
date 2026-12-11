@@ -35,10 +35,14 @@ const sameFile = (a: string, b: string): boolean =>
  */
 export function routeSpawn(target: SpawnTarget, host: NodeHost): SpawnTarget {
   const {command, options} = target;
-  if (options.shell) return target;
+  if (options.shell) {
+    return target;
+  }
   const isSelf = sameFile(command, host.execPath);
   const isBareNode = /^node(\.exe)?$/i.test(command) && !host.hasNode();
-  if (!isSelf && !isBareNode) return target;
+  if (!isSelf && !isBareNode) {
+    return target;
+  }
   return {
     command: host.execPath,
     options: {
@@ -105,8 +109,9 @@ function piPackageRoot(): string | undefined {
       existsSync(manifest) &&
       JSON.parse(readFileSync(manifest, 'utf8')).name ===
         '@earendil-works/pi-coding-agent'
-    )
+    ) {
       return dir;
+    }
   }
   return undefined;
 }
@@ -129,8 +134,9 @@ export function installNodeHost(): void {
     'spawnSync',
     'execFile',
     'execFileSync',
-  ] as const)
+  ] as const) {
     cp[name] = wrap(cp[name], host);
+  }
   Object.assign(cp.execFile, {[promisify.custom]: promisified(cp.execFile)});
   syncBuiltinESMExports();
   process.env.PI_SUBAGENTS_PI_CODING_AGENT_PACKAGE_ROOT ??= piPackageRoot();

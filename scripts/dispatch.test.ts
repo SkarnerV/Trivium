@@ -60,8 +60,9 @@ class FakeSession {
     message: unknown,
     options: {triggerTurn?: boolean},
   ): Promise<void> {
-    if (options?.triggerTurn && !this.isStreaming)
+    if (options?.triggerTurn && !this.isStreaming) {
       await this._startRun({messageType: 'custom', message});
+    }
   }
   async _startRun(trigger: unknown, onStarted?: () => void): Promise<void> {
     this.starts.push(trigger);
@@ -69,7 +70,9 @@ class FakeSession {
     try {
       await undefined;
       onStarted?.();
-      if (!this.accepts) throw new Error('already processing');
+      if (!this.accepts) {
+        throw new Error('already processing');
+      }
       this.agent.signal = new AbortController().signal;
       await this.run();
     } finally {
@@ -94,11 +97,15 @@ class FakeSession {
 
   /** As pi does: extensions hear, then listeners, then what was put off gets its turn. */
   settle(): void {
-    for (const listener of this.listeners) listener({type: 'agent_settled'});
+    for (const listener of this.listeners) {
+      listener({type: 'agent_settled'});
+    }
     this._isEmittingAgentSettled = false;
     const actions = this._deferredSettledActions.splice(0);
     void (async () => {
-      for (const action of actions) await action();
+      for (const action of actions) {
+        await action();
+      }
     })();
   }
 }
@@ -226,13 +233,19 @@ test('while extensions hear that a run settled the message waits, and its failur
       send('hello', {mode: 'steer'}),
       send('again', {mode: 'steer'}),
     ];
-    for (const promise of sent) promise.catch(() => {});
-    assert.ok(await pending(sent[0]!));
+    for (const promise of sent) {
+      promise.catch(() => {});
+    }
+    assert.ok(await pending(sent[0]));
     assert.deepEqual(session.prompts, []);
     session.settle();
-    if (fails)
-      for (const promise of sent) await assert.rejects(promise, /No API key/);
-    else assert.deepEqual(await Promise.all(sent), ['started', 'queued']);
+    if (fails) {
+      for (const promise of sent) {
+        await assert.rejects(promise, /No API key/);
+      }
+    } else {
+      assert.deepEqual(await Promise.all(sent), ['started', 'queued']);
+    }
     assert.deepEqual(session.prompts, ['hello', 'again']);
     assert.deepEqual(errors, []);
   }
@@ -324,12 +337,17 @@ test('compaction inside a run takes messages as the run does', async () => {
 test('a command is taken once a run it asked for starts, or when it is done; other runs are none of its business', async () => {
   const handler = gate();
   const {session, send, dispatcher} = open(async (text, options) => {
-    if (text === '/plan alone') await handler.opened;
-    else if (text === '/plan run') {
-      void (session.prompt as Prompt)('the plan', {});
+    if (text === '/plan alone') {
       await handler.opened;
-    } else await session._startRun({messageType: 'user', prompt: text});
-    if (text.startsWith('/plan ')) options.preflightResult?.('handled');
+    } else if (text === '/plan run') {
+      void session.prompt('the plan', {});
+      await handler.opened;
+    } else {
+      await session._startRun({messageType: 'user', prompt: text});
+    }
+    if (text.startsWith('/plan ')) {
+      options.preflightResult?.('handled');
+    }
   });
   const ending = gate();
   session.run = () => ending.opened;
@@ -363,11 +381,15 @@ test('a command, or a message an extension deals with, is not done before what t
     const {session, send} = open(async (prompt, options) => {
       if (prompt !== text) {
         await hook.opened;
-        if (outcome === 'refused') throw new Error('No model selected');
-        if (outcome === 'queued') return options.preflightResult?.('queued');
+        if (outcome === 'refused') {
+          throw new Error('No model selected');
+        }
+        if (outcome === 'queued') {
+          return options.preflightResult?.('queued');
+        }
         return session._startRun({messageType: 'user', prompt});
       }
-      (session.prompt as Prompt)('sent by an extension', {}).catch(() => {});
+      session.prompt('sent by an extension', {}).catch(() => {});
       options.preflightResult?.('handled');
     });
     const sent = send(text);
@@ -379,19 +401,20 @@ test('a command, or a message an extension deals with, is not done before what t
 
 test('what extensions send while a run settles gets its turn, whatever becomes of what came before it', async () => {
   const {session} = open(async (text, options) => {
-    if (text === 'refused') throw new Error('No model selected');
+    if (text === 'refused') {
+      throw new Error('No model selected');
+    }
     options.preflightResult?.('handled');
   });
   session._isEmittingAgentSettled = true;
-  const sent = [
-    (session.prompt as Prompt)('refused', {}),
-    (session.prompt as Prompt)('fine', {}),
-  ];
-  for (const promise of sent) promise.catch(() => {});
+  const sent = [session.prompt('refused', {}), session.prompt('fine', {})];
+  for (const promise of sent) {
+    promise.catch(() => {});
+  }
   await tick();
   assert.deepEqual(session.prompts, []);
   session.settle();
-  await assert.rejects(sent[0]!, /No model/);
+  await assert.rejects(sent[0], /No model/);
   await sent[1];
   assert.deepEqual(session.prompts, ['refused', 'fine']);
 });
@@ -410,7 +433,9 @@ test("Stop gives back a message that has reached no run, and keeps one that is p
     // What pi has may still be dealt with by the extension that looks at it.
     assert.equal(await pending(sent), !settling);
     hook.open();
-    if (settling) session.settle();
+    if (settling) {
+      session.settle();
+    }
     assert.equal(await sent, 'stopped');
     await tick();
     assert.deepEqual(
@@ -445,10 +470,10 @@ test("Stop keeps a message past pi's hooks from joining a run that goes on", asy
 test('a message that was dealt with before Stop stays so', async () => {
   const hook = gate();
   const {session, dispatcher, send} = open(async (text, options) => {
-    if (text === 'sent by an extension')
+    if (text === 'sent by an extension') {
       await hook.opened.then(() => session._startRun({}));
-    else {
-      (session.prompt as Prompt)('sent by an extension', {}).catch(() => {});
+    } else {
+      session.prompt('sent by an extension', {}).catch(() => {});
       options.preflightResult?.('handled');
     }
   });
@@ -470,18 +495,24 @@ test('closing the session gives back every message still on its way, and none re
     });
     session._isEmittingAgentSettled = settling;
     const sent = [send('hello'), send('/plan')];
-    for (const promise of sent) promise.catch(() => {});
+    for (const promise of sent) {
+      promise.catch(() => {});
+    }
     await tick();
     dispatcher.close();
-    for (const promise of sent) await assert.rejects(promise, /not open/);
+    for (const promise of sent) {
+      await assert.rejects(promise, /not open/);
+    }
     hook.open();
-    if (settling) session.settle();
+    if (settling) {
+      session.settle();
+    }
     await tick();
     assert.deepEqual(
       [session.starts, errors, dispatcher.busy, session.listeners.size],
       [[], [], false, 0],
     );
     await assert.rejects(send('late'), /not open/);
-    await assert.rejects((session.prompt as Prompt)('late', {}), /not open/);
+    await assert.rejects(session.prompt('late', {}), /not open/);
   }
 });

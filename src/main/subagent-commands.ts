@@ -57,16 +57,20 @@ class Found implements EmbeddedCommands {
 
   gate(value: unknown): void {
     const command = isObject(value) ? value.command : value;
-    if (typeof command === 'string' && command.trim())
+    if (typeof command === 'string' && command.trim()) {
       this.commands.push(command.trim());
-    else this.unknown ??= 'gate';
+    } else {
+      this.unknown ??= 'gate';
+    }
   }
 
   acceptance(value: unknown): void {
     let policy = value;
     if (typeof policy === 'string') {
       // A level such as "checked" names no command.
-      if (!/^\s*[{[]/.test(policy)) return;
+      if (!/^\s*[{[]/.test(policy)) {
+        return;
+      }
       try {
         policy = JSON.parse(policy);
       } catch {
@@ -74,7 +78,9 @@ class Found implements EmbeddedCommands {
         return;
       }
     }
-    if (!isObject(policy) || policy.verify === undefined) return;
+    if (!isObject(policy) || policy.verify === undefined) {
+      return;
+    }
     for (const entry of Array.isArray(policy.verify)
       ? policy.verify
       : [undefined]) {
@@ -82,9 +88,11 @@ class Found implements EmbeddedCommands {
         isObject(entry) &&
         typeof entry.command === 'string' &&
         entry.command.trim()
-      )
+      ) {
         this.commands.push(entry.command.trim());
-      else this.unknown ??= 'acceptance.verify';
+      } else {
+        this.unknown ??= 'acceptance.verify';
+      }
     }
   }
 }
@@ -145,7 +153,9 @@ export interface AgentDefinition {
 /** pi's agent folder, as pi resolves it; read here so the child gate's bundle does not need the whole SDK. */
 function agentDirectory(): string {
   const configured = process.env.PI_CODING_AGENT_DIR?.trim();
-  if (!configured) return join(homedir(), '.pi', 'agent');
+  if (!configured) {
+    return join(homedir(), '.pi', 'agent');
+  }
   return configured === '~' || /^~[\\/]/.test(configured)
     ? join(homedir(), configured.slice(1))
     : configured;
@@ -162,7 +172,9 @@ export function customAgents(cwd: string): AgentDefinition[] {
   ];
   for (let dir = resolve(cwd); ; dir = dirname(dir)) {
     folders.push(join(dir, '.pi', 'agents'), join(dir, '.agents'));
-    if (dir === dirname(dir)) break;
+    if (dir === dirname(dir)) {
+      break;
+    }
   }
   const found: AgentDefinition[] = [];
   let files = 0;
@@ -177,18 +189,23 @@ export function customAgents(cwd: string): AgentDefinition[] {
       const path = join(dir, name);
       if (!name.endsWith('.md')) {
         // Skills live in .agents/skills, and are not agents.
-        if (name !== 'skills' && !name.includes('.') && depth < 4)
+        if (name !== 'skills' && !name.includes('.') && depth < 4) {
           visit(path, depth + 1);
+        }
         continue;
       }
-      if (++files > MAX_AGENT_FILES) return;
+      if (++files > MAX_AGENT_FILES) {
+        return;
+      }
       const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/.exec(
         readText(path) ?? '',
       )?.[1];
       const named =
         frontmatter &&
         /^name:\s*["']?([^"'\r\n]+?)["']?\s*$/m.exec(frontmatter)?.[1];
-      if (!frontmatter || !named) continue;
+      if (!frontmatter || !named) {
+        continue;
+      }
       const aliases =
         /^aliases:\s*(.+)$/m
           .exec(frontmatter)?.[1]
@@ -197,7 +214,9 @@ export function customAgents(cwd: string): AgentDefinition[] {
       found.push({name: named, aliases, frontmatter});
     }
   };
-  for (const folder of new Set(folders)) visit(folder, 0);
+  for (const folder of new Set(folders)) {
+    visit(folder, 0);
+  }
   return found;
 }
 
@@ -217,7 +236,9 @@ function agentCommands(found: Found, agents: AgentDefinition[]): void {
       .exec(agent.frontmatter)?.[1]
       ?.trim();
     // None, or a level such as `checked`.
-    if (value === undefined || /^["']?[\w-]+["']?$/.test(value)) continue;
+    if (value === undefined || /^["']?[\w-]+["']?$/.test(value)) {
+      continue;
+    }
     if (/^\{.*\}$/.test(value)) {
       try {
         found.acceptance(JSON.parse(value));
@@ -226,7 +247,9 @@ function agentCommands(found: Found, agents: AgentDefinition[]): void {
         // Written as YAML, which this does not read.
       }
     }
-    if (/verify/.test(agent.frontmatter)) found.unknown ??= agent.name;
+    if (/verify/.test(agent.frontmatter)) {
+      found.unknown ??= agent.name;
+    }
   }
 }
 
@@ -251,14 +274,21 @@ export function embeddedCommands(
           continue;
         }
       }
-      if (isObject(value)) found.acceptance(value.acceptance);
+      if (isObject(value)) {
+        found.acceptance(value.acceptance);
+      }
     }
     return found;
   }
-  if (action && !STARTING_ACTIONS.has(action)) return found;
-  for (const gate of subagentFields(input, 'gate')) found.gate(gate);
-  for (const acceptance of subagentFields(input, 'acceptance'))
+  if (action && !STARTING_ACTIONS.has(action)) {
+    return found;
+  }
+  for (const gate of subagentFields(input, 'gate')) {
+    found.gate(gate);
+  }
+  for (const acceptance of subagentFields(input, 'acceptance')) {
     found.acceptance(acceptance);
+  }
   const [folder] = subagentFields(input, 'cwd');
   const base =
     typeof folder === 'string' && folder.trim()
@@ -276,7 +306,9 @@ export function embeddedCommands(
   }
   // A script, a resumed run or a list of steps picks its own agents, so every custom agent's commands count.
   agentCommands(found, custom);
-  if (workflow === undefined) return found;
+  if (workflow === undefined) {
+    return found;
+  }
   // Only a script file can be read here: `true` is a block of the reply, and any other name an installed workflow.
   const path =
     typeof workflow === 'string' && /[\\/]/.test(workflow)
@@ -289,10 +321,11 @@ export function embeddedCommands(
       ? {commands: [], unknown: 'workflow'}
       : scriptCommands(script);
   found.commands.push(...read.commands);
-  if (read.unknown)
+  if (read.unknown) {
     found.unknown ??=
       typeof workflow === 'string' && workflow !== 'true'
         ? workflow
         : 'workflow';
+  }
   return found;
 }

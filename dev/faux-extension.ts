@@ -308,12 +308,15 @@ function fauxCall(
   tool: string,
   arg: string,
 ): {args: Record<string, string>; result: string} {
-  if (tool === 'bash') return {args: {command: arg}, result: 'ok'};
-  if (tool === 'grep')
+  if (tool === 'bash') {
+    return {args: {command: arg}, result: 'ok'};
+  }
+  if (tool === 'grep') {
     return {
       args: {pattern: arg},
       result: 'src/auth/session.ts:12\nsrc/auth/refresh.ts:40',
     };
+  }
   return {args: {path: arg}, result: `// ${arg}\nexport {};`};
 }
 
@@ -389,7 +392,7 @@ class FauxChildSession {
   /** Writes the calls made so far, and the answer once the child is done. */
   advance(done: number, finished: boolean): void {
     while (this.written < done) {
-      const [tool, arg] = this.child.calls[this.written]!;
+      const [tool, arg] = this.child.calls[this.written];
       const {args, result} = fauxCall(tool, arg);
       const id = `call-${this.written}`;
       const say =
@@ -452,7 +455,7 @@ function fauxDetails(
         },
         finalOutput: finished ? child.output : '',
         ...(finished && sessions[index]
-          ? {sessionFile: sessions[index]!.file}
+          ? {sessionFile: sessions[index].file}
           : {}),
       },
       progress: {
@@ -557,7 +560,7 @@ const WRITERS: FauxChild[] = [
       'Banner added. The worktree was kept because its patch could not be captured.',
     pace: 2000,
   },
-  {...REVIEWERS[1]!, label: 'tests', pace: 900},
+  {...REVIEWERS[1], label: 'tests', pace: 900},
 ];
 
 /** Two background children: the researcher reports back; the worker's run ends without a notice reaching here. */
@@ -597,9 +600,11 @@ const LIMIT_REPLY: Step = () =>
   });
 
 function orchestratorStory(scenario: string): Step[] {
-  if (/background/i.test(scenario)) return BACKGROUND_STORY;
+  if (/background/i.test(scenario)) {
+    return BACKGROUND_STORY;
+  }
   return [
-    SUBAGENT_STORY[0]!,
+    SUBAGENT_STORY[0],
     () =>
       fauxAssistantMessage(
         [
@@ -672,7 +677,7 @@ async function orchestratorFanout(
   const limited = scenario.includes('limit');
   const children = eight
     ? Array.from({length: 8}, (_, index) => ({
-        ...REVIEWERS[index % REVIEWERS.length]!,
+        ...REVIEWERS[index % REVIEWERS.length],
         label: `review-${index + 1}`,
         pace: 900 + index * 150,
       }))
@@ -695,9 +700,11 @@ async function orchestratorFanout(
   const artifacts = join(dir, 'artifacts');
   const manifests: {path: string; value: object}[] = [];
   for (const [index, child] of children.entries()) {
-    if (eight || index > 1) continue;
+    if (eight || index > 1) {
+      continue;
+    }
     const file = index === 0 ? 'src/api/refresh.ts' : 'src/web/banner.tsx';
-    const runDir = runDirs[index]!;
+    const runDir = runDirs[index];
     const branch = `pi-subagents/${child.label}-faux-s0-t0`;
     const worktree = join(dir, `kept-${child.label}`);
     await mkdir(join(runDir, 'worktree-diffs', 'step-0'), {recursive: true});
@@ -824,12 +831,14 @@ async function orchestratorFanout(
   const sessions = parentFile
     ? children.map(
         (child, index) =>
-          new FauxChildSession(parentFile, childRuns[index]!, 0, child, cwd),
+          new FauxChildSession(parentFile, childRuns[index], 0, child, cwd),
       )
     : [];
   const started = Date.now();
   for (;;) {
-    if (signal?.aborted) throw new Error('Stopped');
+    if (signal?.aborted) {
+      throw new Error('Stopped');
+    }
     const elapsed = Date.now() - started;
     const {finished, details} = fauxDetails(
       children,
@@ -845,11 +854,11 @@ async function orchestratorFanout(
       artifactPaths: {
         inputPath: join(
           artifacts,
-          `${childRuns[index]}_${children[index]!.agent}_input.md`,
+          `${childRuns[index]}_${children[index].agent}_input.md`,
         ),
         outputPath: join(
           artifacts,
-          `${childRuns[index]}_${children[index]!.agent}_output.md`,
+          `${childRuns[index]}_${children[index].agent}_output.md`,
         ),
       },
       ...(finished && (eight ? index === 6 : index === 2)
@@ -881,7 +890,7 @@ async function orchestratorFanout(
             ? 'queued'
             : 'running',
         children: children.map((child, index) => {
-          const progress = details.progress[index]!;
+          const progress = details.progress[index];
           return {
             childId: child.label,
             runId: childRuns[index],
@@ -891,7 +900,7 @@ async function orchestratorFanout(
               elapsed < 1800
                 ? 'pending'
                 : finished
-                  ? results[index]!.exitCode
+                  ? results[index].exitCode
                     ? 'failed'
                     : 'completed'
                   : progress.status,
@@ -911,7 +920,7 @@ async function orchestratorFanout(
           runId: childRuns[index],
           agent: child.agent,
           status: finished ? 'completed' : 'running',
-          artifactPaths: [runDirs[index]!],
+          artifactPaths: [runDirs[index]],
         })),
       },
     };
@@ -939,8 +948,9 @@ async function orchestratorFanout(
       },
     ];
     if (finished) {
-      for (const {path, value} of manifests)
+      for (const {path, value} of manifests) {
         await writeFile(path, JSON.stringify(value));
+      }
       return {content, details: snapshot};
     }
     update?.({content, details: snapshot});
@@ -1154,10 +1164,16 @@ export default function (pi: ExtensionAPI) {
       .filter(m => m.role === 'assistant').length;
     // pi hands a custom message to the model as a user message.
     const prompt = textOf(context.messages[lastUser]?.content);
-    if (prompt.includes('Background task completed')) return NOTICE_REPLY();
+    if (prompt.includes('Background task completed')) {
+      return NOTICE_REPLY();
+    }
     const ended = /Background command [^"\\]*/.exec(prompt)?.[0];
-    if (ended) return fauxAssistantMessage(fauxText(`Done. ${ended}`));
-    if (/diagram/i.test(prompt)) return DIAGRAM_REPLY();
+    if (ended) {
+      return fauxAssistantMessage(fauxText(`Done. ${ended}`));
+    }
+    if (/diagram/i.test(prompt)) {
+      return DIAGRAM_REPLY();
+    }
     // "launch", "restart" or "stop" the app, in Code: the launch tool, then what it said.
     const launching =
       app === 'code' &&
@@ -1206,8 +1222,8 @@ export default function (pi: ExtensionAPI) {
         ? orchestratorStory(prompt)
         : /subagent/i.test(prompt)
           ? SUBAGENT_STORY
-          : coded || scripts[app]!;
-    return story[Math.min(step, story.length - 1)]!();
+          : coded || scripts[app];
+    return story[Math.min(step, story.length - 1)]();
   };
   core.setResponses(Array.from({length: 200}, () => respond));
 
@@ -1275,7 +1291,7 @@ export default function (pi: ExtensionAPI) {
       ),
     }),
     execute: async (_id, params, signal, update, ctx) => {
-      if (params.workflow && params.options?.scenario)
+      if (params.workflow && params.options?.scenario) {
         return orchestratorFanout(
           _id,
           params.options.scenario,
@@ -1284,6 +1300,7 @@ export default function (pi: ExtensionAPI) {
           ctx?.sessionManager?.getSessionFile(),
           ctx?.cwd,
         );
+      }
       // Tests call the tool without a session; then no child sessions are written.
       const parentFile = ctx?.sessionManager?.getSessionFile();
       const runId = `faux${Date.now().toString(36)}`;
@@ -1305,8 +1322,9 @@ export default function (pi: ExtensionAPI) {
           if (
             existsSync(requests) &&
             readdirSync(requests).some(name => name.endsWith('.json'))
-          )
+          ) {
             void stop();
+          }
         }, 250);
         watch.unref?.();
         const stop = async () => {
@@ -1407,7 +1425,9 @@ export default function (pi: ExtensionAPI) {
           )
         : [];
       for (;;) {
-        if (signal?.aborted) throw new Error('Stopped');
+        if (signal?.aborted) {
+          throw new Error('Stopped');
+        }
         const {finished, details} = fauxDetails(
           children,
           Date.now() - started,
@@ -1419,7 +1439,9 @@ export default function (pi: ExtensionAPI) {
           .map(result => result.finalOutput)
           .filter(Boolean)
           .join('\n\n');
-        if (finished) return {content: [{type: 'text', text}], details};
+        if (finished) {
+          return {content: [{type: 'text', text}], details};
+        }
         update?.({
           content: [{type: 'text', text: text || '(running...)'}],
           details,

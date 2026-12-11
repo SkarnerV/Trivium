@@ -11,11 +11,14 @@ export function DiffView({
   tooLarge: boolean;
   empty: string;
 }) {
-  if (tooLarge)
+  if (tooLarge) {
     return (
       <p className="diff-note">{t('This file is too large to show a diff.')}</p>
     );
-  if (!lines.length) return <p className="diff-note">{empty}</p>;
+  }
+  if (!lines.length) {
+    return <p className="diff-note">{empty}</p>;
+  }
   return (
     <div className="diff-lines">
       {lines.map((line, index) =>

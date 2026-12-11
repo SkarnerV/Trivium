@@ -34,14 +34,17 @@ export class SettingsStore {
   constructor(file: string) {
     this.file = file;
     this.value = structuredClone(DEFAULTS);
-    if (!existsSync(file)) return;
+    if (!existsSync(file)) {
+      return;
+    }
     try {
       const saved = JSON.parse(
         readFileSync(file, 'utf8'),
       ) as Partial<TriviumSettings>;
       this.value = {...this.value, ...saved, apps: {...this.value.apps}};
-      for (const id of APP_IDS)
+      for (const id of APP_IDS) {
         this.value.apps[id] = {...emptyApp(), ...saved.apps?.[id]};
+      }
     } catch {
       // Fall back to defaults; the next save rewrites the file.
     }

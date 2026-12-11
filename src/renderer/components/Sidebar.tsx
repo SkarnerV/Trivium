@@ -103,7 +103,7 @@ export function confirmDelete(sessions: SessionSummary[], what: string): void {
   const running = sessions.filter(session => session.running);
   if (running.length) {
     notify(
-      t('Stop “{title}” before deleting it.', {title: running[0]!.title}),
+      t('Stop “{title}” before deleting it.', {title: running[0].title}),
       'warning',
     );
     return;
@@ -140,13 +140,17 @@ export function confirmDelete(sessions: SessionSummary[], what: string): void {
         ? t('Delete session')
         : t('Delete {n} sessions', {n: sessions.length}),
   }).then(ok => {
-    if (ok) void deleteSessions(sessions.map(session => session.path));
+    if (ok) {
+      void deleteSessions(sessions.map(session => session.path));
+    }
   });
 }
 
 async function exportSession(session: SessionSummary): Promise<void> {
   const saved = await attempt(() => trivium.exportSession(session.path));
-  if (saved) notify(t('Exported to {path}', {path: saved}), 'info');
+  if (saved) {
+    notify(t('Exported to {path}', {path: saved}), 'info');
+  }
 }
 
 async function copySessionId(session: SessionSummary): Promise<void> {
@@ -154,7 +158,9 @@ async function copySessionId(session: SessionSummary): Promise<void> {
     await trivium.copyText(session.id);
     return true;
   });
-  if (copied) notify(t('Session ID copied'), 'info');
+  if (copied) {
+    notify(t('Session ID copied'), 'info');
+  }
 }
 
 function sessionMenu(
@@ -374,11 +380,12 @@ function archiveProject(app: AppId, group: ProjectGroup): void {
       n === 1 ? t('Archive session') : t('Archive {n} sessions', {n}),
     safe: true,
   }).then(ok => {
-    if (ok)
+    if (ok) {
       void archiveSessions(
         group.sessions.map(session => session.path),
         true,
       );
+    }
   });
 }
 
@@ -607,12 +614,16 @@ function SidebarToggle({rail = false}: {rail?: boolean}) {
       aria-expanded={!folded}
       title={t(folded ? 'Sessions · click to keep open' : 'Fold sidebar')}
       onMouseEnter={() => {
-        if (!folded) return;
+        if (!folded) {
+          return;
+        }
         cancelPeekClose();
         setState({peek: true});
       }}
       onMouseLeave={() => {
-        if (folded) schedulePeekClose();
+        if (folded) {
+          schedulePeekClose();
+        }
       }}
       onClick={() => {
         cancelPeekClose();
@@ -740,7 +751,9 @@ function updateLabel(
 function UpdateRow() {
   const update = useStore(s => s.update);
   const label = updateLabel(update);
-  if (!label) return null;
+  if (!label) {
+    return null;
+  }
   return (
     <button
       type="button"
@@ -766,7 +779,9 @@ function UpdateRow() {
 function UpdateRailButton() {
   const update = useStore(s => s.update);
   const label = updateLabel(update);
-  if (!label) return null;
+  if (!label) {
+    return null;
+  }
   const text = label.busy ? `${label.title}, ${label.detail}` : label.title;
   return (
     <button

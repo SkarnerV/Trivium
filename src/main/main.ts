@@ -106,11 +106,14 @@ let window: BrowserWindow | undefined;
 
 app.setName('Trivium');
 // A separate home is a separate copy: its window state and storage stay with it, not the real profile.
-if (process.env.TRIVIUM_HOME)
+if (process.env.TRIVIUM_HOME) {
   app.setPath('userData', join(triviumDir, 'electron'));
+}
 // Before any session loads its extensions.
 installNodeHost();
-if (process.platform === 'win32') app.setAppUserModelId(APP_USER_MODEL_ID);
+if (process.platform === 'win32') {
+  app.setAppUserModelId(APP_USER_MODEL_ID);
+}
 // The Preview panel's pages load from this scheme. Standard, so a page's relative links resolve; it must be
 // declared before the app is ready.
 protocol.registerSchemesAsPrivileged([
@@ -126,8 +129,9 @@ const settings = new SettingsStore(join(triviumDir, 'settings.json'));
 const credentials = new CredentialStore(process.env, savedEnvironment());
 credentials.capture(settings.get().credentials);
 // Trivium used to ship pi-permission-system; its own gate starts in the mode closest to the policy that one ran.
-if (!settings.get().permissionMode)
+if (!settings.get().permissionMode) {
   void settings.update({permissionMode: legacyPermissionMode(getAgentDir())});
+}
 
 /** Menus, dialogs and notifications from this process speak the language the window does. */
 function applyLanguage(): void {
@@ -137,8 +141,9 @@ function applyLanguage(): void {
 }
 
 function send(event: HostEvent): void {
-  if (window && !window.isDestroyed())
+  if (window && !window.isDestroyed()) {
     window.webContents.send('trivium:event', event);
+  }
 }
 
 /** A system notification, only while the window is in the background. Clicking it opens the session. */
@@ -147,9 +152,12 @@ function alert(kind: 'done' | 'waiting', path: string, body: string): void {
   if (
     (kind === 'done' ? !prefs.notifyDone : !prefs.notifyWaiting) ||
     !Notification.isSupported()
-  )
+  ) {
     return;
-  if (window?.isFocused()) return;
+  }
+  if (window?.isFocused()) {
+    return;
+  }
   const notification = new Notification({
     title: t(kind === 'done' ? 'Run finished' : 'Waiting for your answer'),
     body,
@@ -163,18 +171,21 @@ function alert(kind: 'done' | 'waiting', path: string, body: string): void {
 }
 
 function emit(event: HostEvent): void {
-  if (event.type === 'dialog')
+  if (event.type === 'dialog') {
     alert('waiting', event.request.sessionPath, event.request.title);
-  if (event.type === 'dialog' || event.type === 'dialog_closed')
+  }
+  if (event.type === 'dialog' || event.type === 'dialog_closed') {
     host.refreshAttention();
+  }
   send(event);
 }
 
 const broker = new DialogBroker(emit);
 const terminals = new TerminalManager({
   send: event => {
-    if (window && !window.isDestroyed())
+    if (window && !window.isDestroyed()) {
       window.webContents.send('trivium:terminal', event);
+    }
   },
 });
 const browser = new BrowserManager({
@@ -237,7 +248,9 @@ const launcher: LaunchManager = new LaunchManager({
 /** A preview at most 320×240, twice the size it shows at. JPEG keeps it small; PNG keeps transparency. */
 function thumbnail(data: string, mimeType: string): string | undefined {
   const image = nativeImage.createFromBuffer(Buffer.from(data, 'base64'));
-  if (image.isEmpty()) return undefined;
+  if (image.isEmpty()) {
+    return undefined;
+  }
   const {width, height} = image.getSize();
   const scale = Math.min(1, 320 / width, 240 / height);
   const small = image.resize({
@@ -357,7 +370,9 @@ function handle<T extends unknown[], R>(
 function openSubagentWindow(input: SubagentWindowInput): void {
   // Refuses a file that isn't one of this session's subagents.
   host.subagentSession(input.parent, input.file);
-  if (!APP_IDS.includes(input.app)) throw new Error('Invalid app.');
+  if (!APP_IDS.includes(input.app)) {
+    throw new Error('Invalid app.');
+  }
   const open = subagentWindows.get(input.file);
   if (open && !open.isDestroyed()) {
     open.show();
@@ -385,7 +400,9 @@ function openSubagentWindow(input: SubagentWindowInput): void {
     },
   });
   child.webContents.setWindowOpenHandler(({url}) => {
-    if (/^https?:/.test(url)) void shell.openExternal(url);
+    if (/^https?:/.test(url)) {
+      void shell.openExternal(url);
+    }
     return {action: 'deny'};
   });
   child.webContents.on('will-navigate', event => event.preventDefault());
@@ -394,8 +411,9 @@ function openSubagentWindow(input: SubagentWindowInput): void {
   );
   child.once('ready-to-show', () => child.show());
   child.on('closed', () => {
-    if (subagentWindows.get(input.file) === child)
+    if (subagentWindows.get(input.file) === child) {
       subagentWindows.delete(input.file);
+    }
   });
   subagentWindows.set(input.file, child);
   const crumb =
@@ -406,13 +424,18 @@ function openSubagentWindow(input: SubagentWindowInput): void {
 }
 
 function setAppIcon(id: AppId): void {
-  if (!APP_IDS.includes(id)) throw new Error('Invalid app.');
+  if (!APP_IDS.includes(id)) {
+    throw new Error('Invalid app.');
+  }
   const icon = join(
     assets,
     appIconFilename(id, process.platform === 'win32' ? 'ico' : 'png'),
   );
-  if (process.platform === 'darwin') app.dock?.setIcon(icon);
-  else window?.setIcon(icon);
+  if (process.platform === 'darwin') {
+    app.dock?.setIcon(icon);
+  } else {
+    window?.setIcon(icon);
+  }
   if (process.platform === 'win32') {
     window?.setAppDetails({
       appId: APP_USER_MODEL_ID,
@@ -430,16 +453,24 @@ function setAppIcon(id: AppId): void {
 function registerIpc(): void {
   handle('trivium:setWindowIcon', setAppIcon);
   handle('trivium:setWindowChrome', (color: string) => {
-    if (process.platform !== 'win32') return;
-    if (typeof color !== 'string' || !/^#[\da-f]{6}$/i.test(color))
+    if (process.platform !== 'win32') {
+      return;
+    }
+    if (typeof color !== 'string' || !/^#[\da-f]{6}$/i.test(color)) {
       throw new Error('Invalid window color.');
+    }
     window?.setBackgroundColor(color);
   });
   handle('trivium:windowMinimize', () => window?.minimize());
   handle('trivium:windowToggleMaximize', () => {
-    if (!window) return false;
-    if (window.isMaximized()) window.unmaximize();
-    else window.maximize();
+    if (!window) {
+      return false;
+    }
+    if (window.isMaximized()) {
+      window.unmaximize();
+    } else {
+      window.maximize();
+    }
     return window.isMaximized();
   });
   handle('trivium:windowClose', () => window?.close());
@@ -478,7 +509,9 @@ function registerIpc(): void {
     'trivium:editMessage',
     async (path: string, run: number, text: string) => {
       const result = await host.editMessage(path, run, text);
-      if (result?.outcome !== 'returned') return result;
+      if (result?.outcome !== 'returned') {
+        return result;
+      }
       const {prompt, files, ...rest} = result;
       return {
         ...rest,
@@ -503,7 +536,9 @@ function registerIpc(): void {
         mode,
         ids?.length ? attachments.build(ids) : undefined,
       );
-      if (ids?.length && result.outcome !== 'stopped') attachments.drop(ids);
+      if (ids?.length && result.outcome !== 'stopped') {
+        attachments.drop(ids);
+      }
       return result;
     },
   );
@@ -565,7 +600,9 @@ function registerIpc(): void {
   handle(
     'trivium:showSession',
     (path: string) => {
-      if (!window) return;
+      if (!window) {
+        return;
+      }
       window.show();
       window.focus();
       send({type: 'focus_session', path});
@@ -577,7 +614,9 @@ function registerIpc(): void {
     if (patch.credentials) {
       credentials.capture(next.credentials);
     }
-    if (patch.textSize) window?.webContents.setZoomFactor(next.textSize);
+    if (patch.textSize) {
+      window?.webContents.setZoomFactor(next.textSize);
+    }
     if (patch.language) {
       applyLanguage();
       setMenu();
@@ -603,7 +642,9 @@ function registerIpc(): void {
       filters: [{name: 'Extensions', extensions: ['ts', 'js', 'mjs']}],
     });
     const path = result.canceled ? undefined : result.filePaths[0];
-    if (!path) return undefined;
+    if (!path) {
+      return undefined;
+    }
     const current = settings.app(id);
     if (!current.added.includes(path)) {
       await settings.update({
@@ -620,8 +661,9 @@ function registerIpc(): void {
     return host.describeApp(id);
   });
   const setPermissionMode = async (level: PermissionModeId) => {
-    if (!isPermissionMode(level))
+    if (!isPermissionMode(level)) {
       throw new Error(`Unknown permission mode: ${level}`);
+    }
     await settings.update({permissionMode: level});
   };
   handle(
@@ -672,8 +714,9 @@ function registerIpc(): void {
   handle('trivium:revealFile', (file: string) => {
     const target = String(file);
     // Explorer and Finder say nothing about a file that isn't there.
-    if (!existsSync(target))
+    if (!existsSync(target)) {
       throw new Error(t('{file} is gone.', {file: basename(target)}));
+    }
     shell.showItemInFolder(target);
   });
   handle('trivium:deleteSkill', (id: AppId, path: string) =>
@@ -692,11 +735,15 @@ function registerIpc(): void {
         {name: 'pi session file', extensions: ['jsonl']},
       ],
     });
-    if (result.canceled || !result.filePath) return undefined;
+    if (result.canceled || !result.filePath) {
+      return undefined;
+    }
     // The session file itself, which pi can open again, or a readable copy of the conversation.
-    if (/\.jsonl$/i.test(result.filePath))
+    if (/\.jsonl$/i.test(result.filePath)) {
       await copyFile(path, result.filePath);
-    else await writeFile(result.filePath, sessionMarkdown(info));
+    } else {
+      await writeFile(result.filePath, sessionMarkdown(info));
+    }
     return result.filePath;
   });
   handle('trivium:copyText', (text: string) => clipboard.writeText(text), true);
@@ -842,7 +889,9 @@ function registerIpc(): void {
   handle('trivium:openPath', async (path: string) => {
     mkdirSync(path, {recursive: true});
     const error = await shell.openPath(path);
-    if (error) throw new Error(error);
+    if (error) {
+      throw new Error(error);
+    }
   });
   handle('trivium:memoryOverview', () => memory.overview());
   handle('trivium:memoryFile', (target: MemoryTarget) => memory.file(target));
@@ -919,7 +968,9 @@ function registerIpc(): void {
   handle('trivium:clearProxyLog', () => proxy.log.clear());
   handle('trivium:openFile', async (file: string) => {
     const error = await shell.openPath(file);
-    if (error) throw new Error(error);
+    if (error) {
+      throw new Error(error);
+    }
   });
   handle('trivium:readChangedFile', (path: string, file: string) =>
     host.readChangedFile(path, file),
@@ -935,7 +986,9 @@ function registerIpc(): void {
       properties: ['openFile'],
     });
     const file = result.filePaths[0];
-    if (result.canceled || !file) return undefined;
+    if (result.canceled || !file) {
+      return undefined;
+    }
     // A file the user picked may come from anywhere; its page loads only from its own folder.
     const target = await host
       .previewTarget(path, file)
@@ -962,7 +1015,9 @@ function registerIpc(): void {
         title: t('Save image'),
         defaultPath: join(app.getPath('downloads'), basename(name)),
       });
-      if (result.canceled || !result.filePath) return false;
+      if (result.canceled || !result.filePath) {
+        return false;
+      }
       await writeFile(result.filePath, Buffer.from(image.data, 'base64'));
       return true;
     },
@@ -983,7 +1038,9 @@ function registerIpc(): void {
             : {name: t('SVG image'), extensions: ['svg']},
         ],
       });
-      if (result.canceled || !result.filePath) return undefined;
+      if (result.canceled || !result.filePath) {
+        return undefined;
+      }
       await writeFile(
         result.filePath,
         png ? Buffer.from(String(data), 'base64') : String(data),
@@ -1076,8 +1133,9 @@ function registerIpc(): void {
   handle(
     'trivium:openExternal',
     async (url: string) => {
-      if (!/^https?:\/\//i.test(url))
+      if (!/^https?:\/\//i.test(url)) {
         throw new Error('Only web addresses open in the browser.');
+      }
       await shell.openExternal(url);
     },
     true,
@@ -1130,7 +1188,9 @@ function registerIpc(): void {
     }
     // Without VS Code, the file opens in its default app.
     const error = await shell.openPath(target);
-    if (error) throw new Error(error);
+    if (error) {
+      throw new Error(error);
+    }
   });
 }
 
@@ -1140,18 +1200,22 @@ function registerIpc(): void {
  * Windows may leave behind the others, so to the user nothing seems to happen.
  */
 async function vsCodeCommand(): Promise<string | undefined> {
-  if (process.platform !== 'win32' && process.platform !== 'darwin')
+  if (process.platform !== 'win32' && process.platform !== 'darwin') {
     return undefined;
+  }
   const info = await app
     .getApplicationInfoForProtocol('vscode://')
     .catch(() => undefined);
-  if (!info?.path) return undefined;
+  if (!info?.path) {
+    return undefined;
+  }
   const command =
     process.platform === 'darwin'
       ? join(info.path, 'Contents', 'Resources', 'app', 'bin', 'code')
       : info.path;
-  if (process.platform === 'win32' && !/\.exe$/i.test(command))
+  if (process.platform === 'win32' && !/\.exe$/i.test(command)) {
     return undefined;
+  }
   return existsSync(command) ? command : undefined;
 }
 
@@ -1178,15 +1242,18 @@ function reloadOnRebuild(target: BrowserWindow): void {
     if (
       !file ||
       !['renderer.js', 'preload.cjs', 'index.html', 'styles.css'].includes(file)
-    )
+    ) {
       return;
+    }
     changed.add(file);
     // One save can write a file several times; act once it settles.
     clearTimeout(timer);
     timer = setTimeout(() => {
       const styleOnly = [...changed].every(name => name === 'styles.css');
       changed.clear();
-      if (target.isDestroyed()) return;
+      if (target.isDestroyed()) {
+        return;
+      }
       console.log(styleOnly ? '[dev] updated styles' : '[dev] reloaded window');
       if (styleOnly) {
         void target.webContents
@@ -1247,15 +1314,20 @@ function createWindow(): void {
     if (
       params.partition !== BROWSER_PARTITION ||
       !/^(https?:|about:blank$)/i.test(params.src)
-    )
+    ) {
       event.preventDefault();
+    }
   });
   window.webContents.setWindowOpenHandler(({url}) => {
-    if (/^https?:/.test(url)) void shell.openExternal(url);
+    if (/^https?:/.test(url)) {
+      void shell.openExternal(url);
+    }
     return {action: 'deny'};
   });
   window.webContents.on('will-navigate', (event, url) => {
-    if (url !== page) event.preventDefault();
+    if (url !== page) {
+      event.preventDefault();
+    }
   });
   // A previewed page stays on Trivium's files, whose random tokens it cannot guess, or on a local service's
   // pages; other web links open in the browser.
@@ -1264,15 +1336,20 @@ function createWindow(): void {
       event.isMainFrame ||
       event.url.startsWith(`${READER_SCHEME}://`) ||
       isLocalPage(event.url)
-    )
+    ) {
       return;
+    }
     event.preventDefault();
-    if (/^https?:/.test(event.url)) void shell.openExternal(event.url);
+    if (/^https?:/.test(event.url)) {
+      void shell.openExternal(event.url);
+    }
   });
   window.once('ready-to-show', () => window?.show());
   // Closing the window quits on Windows and Linux; say first that the services will stop.
   window.on('close', event => {
-    if (process.platform === 'darwin' || stopConfirmed || !running()) return;
+    if (process.platform === 'darwin' || stopConfirmed || !running()) {
+      return;
+    }
     event.preventDefault();
     void confirmStop().then(ok => ok && window?.close());
   });
@@ -1294,37 +1371,47 @@ function createWindow(): void {
     );
     window.webContents.once('did-finish-load', () => {
       // TRIVIUM_EVAL runs a script in the page first, to put the UI into the state being checked.
-      if (process.env.TRIVIUM_EVAL)
+      if (process.env.TRIVIUM_EVAL) {
         void window?.webContents
           .executeJavaScript(process.env.TRIVIUM_EVAL)
           .catch(console.error);
+      }
       setTimeout(
         async () => {
           const image = await window?.webContents.capturePage();
-          if (image) writeFileSync(capture, image.toPNG());
+          if (image) {
+            writeFileSync(capture, image.toPNG());
+          }
           // The page capture leaves out the native window buttons; tests capture this rectangle of the screen.
           const bounds = window?.getBounds();
-          if (bounds)
+          if (bounds) {
             console.log(
               `[bounds] ${bounds.x},${bounds.y},${bounds.width},${bounds.height}`,
             );
+          }
         },
         Number(process.env.TRIVIUM_CAPTURE_DELAY ?? 3000),
       );
     });
   }
-  if (process.env.TRIVIUM_DEV) reloadOnRebuild(window);
+  if (process.env.TRIVIUM_DEV) {
+    reloadOnRebuild(window);
+  }
   // Development aid: scripts that drive the app through the main process's inspector reach the browser tool here.
-  if (process.env.TRIVIUM_DEV)
+  if (process.env.TRIVIUM_DEV) {
     Object.assign(globalThis, {
       triviumMain: {browser, runBrowserAction, window: () => window},
     });
+  }
   void window.loadURL(page);
   window.on('closed', () => {
     window = undefined;
     // A subagent's window belongs to the main one; it would otherwise keep the app open with nothing to return to.
-    for (const child of subagentWindows.values())
-      if (!child.isDestroyed()) child.close();
+    for (const child of subagentWindows.values()) {
+      if (!child.isDestroyed()) {
+        child.close();
+      }
+    }
   });
 }
 
@@ -1368,7 +1455,9 @@ app.whenReady().then(async () => {
         icon: portableLauncher ?? join(assets, appIconFilename('code', 'ico')),
         packaged: !process.defaultApp && app.isPackaged,
       });
-      if (repaired.length) await refreshWindowsIcons();
+      if (repaired.length) {
+        await refreshWindowsIcons();
+      }
     } catch (error) {
       console.error('Could not refresh Windows application branding:', error);
     }
@@ -1403,7 +1492,9 @@ app.whenReady().then(async () => {
       console.error('Could not start the update check:', error),
     );
   app.on('activate', () => {
-    if (!window) createWindow();
+    if (!window) {
+      createWindow();
+    }
   });
 });
 
@@ -1463,12 +1554,16 @@ async function askAndStop(): Promise<boolean> {
       'Quitting stops them, such as dev servers and watchers your sessions started. To keep one, run it yourself outside Trivium.',
     ),
   });
-  if (response !== 0) return false;
+  if (response !== 0) {
+    return false;
+  }
   launcher.shutdown();
   await services.stopAll().catch(() => {});
   for (;;) {
     const left = await launcher.stopInfraForQuit(QUIT_DOCKER_MS);
-    if (!left.length) break;
+    if (!left.length) {
+      break;
+    }
     const {response: choice} = await showBox({
       type: 'warning',
       buttons: [t('Retry'), t('Quit anyway'), t('Cancel')],
@@ -1480,7 +1575,9 @@ async function askAndStop(): Promise<boolean> {
         {names: left.join(', ')},
       ),
     });
-    if (choice === 1) break;
+    if (choice === 1) {
+      break;
+    }
     if (choice === 2) {
       launcher.resume();
       return false;
@@ -1491,13 +1588,17 @@ async function askAndStop(): Promise<boolean> {
 }
 
 app.on('before-quit', event => {
-  if (stopConfirmed || !running()) return;
+  if (stopConfirmed || !running()) {
+    return;
+  }
   event.preventDefault();
   void confirmStop().then(ok => ok && app.quit());
 });
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
+  if (process.platform !== 'darwin') {
+    app.quit();
+  }
 });
 
 // Cleanup is synchronous, so it runs here without holding up the quit.

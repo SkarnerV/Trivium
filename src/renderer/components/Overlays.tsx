@@ -47,7 +47,9 @@ export function SearchOverlay() {
     [sessions, query],
   );
   const pick = (session: SessionSummary | undefined) => {
-    if (session) void openSession(session.path);
+    if (session) {
+      void openSession(session.path);
+    }
   };
   return (
     <div
@@ -71,13 +73,17 @@ export function SearchOverlay() {
             setActive(0);
           }}
           onKeyDown={event => {
-            if (event.key === 'Escape') close();
-            else if (event.key === 'ArrowDown')
+            if (event.key === 'Escape') {
+              close();
+            } else if (event.key === 'ArrowDown') {
               setActive(Math.min(active + 1, results.length - 1));
-            else if (event.key === 'ArrowUp')
+            } else if (event.key === 'ArrowUp') {
               setActive(Math.max(active - 1, 0));
-            else if (event.key === 'Enter') pick(results[active]);
-            else return;
+            } else if (event.key === 'Enter') {
+              pick(results[active]);
+            } else {
+              return;
+            }
             event.preventDefault();
           }}
         />
@@ -123,7 +129,9 @@ export function ArchivedPanel() {
   // On the window, because focus leaves the panel with each row that goes. Esc in the delete dialog answers that first.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) close();
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        close();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -181,13 +189,9 @@ export function ArchivedPanel() {
                       <span
                         className="service-dot"
                         role="img"
-                        aria-label={serviceCount(
-                          services[session.path]!.length,
-                        )}
+                        aria-label={serviceCount(services[session.path].length)}
                         title={t('{services} running', {
-                          services: serviceCount(
-                            services[session.path]!.length,
-                          ),
+                          services: serviceCount(services[session.path].length),
                         })}
                       />
                     )}
@@ -257,7 +261,9 @@ export function ConfirmDialog() {
   const request = useStore(s => s.confirm);
   const confirmButton = useRef<HTMLButtonElement>(null);
   useEffect(() => confirmButton.current?.focus(), [request]);
-  if (!request) return null;
+  if (!request) {
+    return null;
+  }
   return (
     <div
       className="scrim"
@@ -320,7 +326,9 @@ export function StartingSessionDialog() {
   );
   const allowButton = useRef<HTMLButtonElement>(null);
   useEffect(() => allowButton.current?.focus(), [request?.id]);
-  if (!request) return null;
+  if (!request) {
+    return null;
+  }
   if (request.kind !== 'confirm') {
     return (
       <div className="scrim">
@@ -399,7 +407,9 @@ export function TrustDialog() {
   const request = useStore(s => s.trust[0]);
   const trustButton = useRef<HTMLButtonElement>(null);
   useEffect(() => trustButton.current?.focus(), [request?.id]);
-  if (!request) return null;
+  if (!request) {
+    return null;
+  }
   const answer = (choice: TrustChoice) => {
     setState(s => ({trust: s.trust.filter(item => item.id !== request.id)}));
     void attempt(() => trivium.answerTrust(request.id, choice));

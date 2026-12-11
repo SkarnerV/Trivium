@@ -222,15 +222,20 @@ function rateLimited(
     requests,
     fetch: async (url, init) => {
       requests.push(`${init?.method ?? 'GET'} ${url}`);
-      if (url.includes('api.github.com'))
+      if (url.includes('api.github.com')) {
         return new Response('', {status: input.status ?? 403});
-      if (url.endsWith('releases.atom'))
+      }
+      if (url.endsWith('releases.atom')) {
         return new Response(
           `<link href="https://github.com/SkarnerV/Trivium/releases/tag/${tag}"/>`,
         );
-      if (input.asset) return new Response(null, {status: input.asset});
-      if (init?.method === 'HEAD')
+      }
+      if (input.asset) {
+        return new Response(null, {status: input.asset});
+      }
+      if (init?.method === 'HEAD') {
         return new Response(null, {headers: {'content-length': '10'}});
+      }
       return new Response((input.body ?? new Uint8Array(10)).slice());
     },
   };
@@ -297,7 +302,7 @@ test("a download that doesn't match the release's checksum is not installed", as
   const body = new Uint8Array(10);
   const release = {
     ...RELEASE,
-    assets: [{...RELEASE.assets[0]!, digest: 'sha256:0000'}],
+    assets: [{...RELEASE.assets[0], digest: 'sha256:0000'}],
   };
   const {updater: instance} = updater(release, {
     fetch: async url =>
@@ -369,12 +374,13 @@ test(
       assert.equal(readFileSync(join(target, 'notes.txt'), 'utf8'), 'mine');
       assert.equal(existsSync(staging), false);
       assert.equal(existsSync(join(target, '.trivium-previous')), false);
-      for (let i = 0; i < 50 && !existsSync(started); i++)
+      for (let i = 0; i < 50 && !existsSync(started); i++) {
         spawnSync('powershell.exe', [
           '-NoProfile',
           '-Command',
           'Start-Sleep -Milliseconds 100',
         ]);
+      }
       assert.equal(existsSync(started), true);
     } finally {
       rmSync(root, {recursive: true, force: true});

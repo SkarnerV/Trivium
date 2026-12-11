@@ -23,7 +23,9 @@ const variable = (target: Target) => VARIABLES[target];
 const growsRight = (target: Target) => target !== 'panel';
 
 function limits(target: Target, box: HTMLElement): [number, number] {
-  if (target === 'sidebar') return [SIDEBAR_MIN, SIDEBAR_MAX];
+  if (target === 'sidebar') {
+    return [SIDEBAR_MIN, SIDEBAR_MAX];
+  }
   if (target === 'split') {
     const room =
       box.parentElement?.getBoundingClientRect().width ?? window.innerWidth;
@@ -51,7 +53,9 @@ function save(target: Target, width: number | undefined): void {
  */
 export function Resizer({target}: {target: Target}) {
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0) {
+      return;
+    }
     event.preventDefault();
     const handle = event.currentTarget;
     const box = handle.parentElement!;
@@ -78,7 +82,9 @@ export function Resizer({target}: {target: Target}) {
       handle.removeEventListener('pointerup', end);
       handle.removeEventListener('pointercancel', end);
       document.body.classList.remove('resizing');
-      if (width !== startWidth) save(target, Math.round(width));
+      if (width !== startWidth) {
+        save(target, Math.round(width));
+      }
     };
     handle.addEventListener('pointermove', move);
     handle.addEventListener('pointerup', end);
@@ -93,7 +99,9 @@ export function Resizer({target}: {target: Target}) {
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+      return;
+    }
     event.preventDefault();
     const box = event.currentTarget.parentElement!;
     const [min, max] = limits(target, box);

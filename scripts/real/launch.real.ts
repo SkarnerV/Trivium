@@ -156,8 +156,9 @@ test(
       } catch {}
       for (const volume of lines(
         docker('volume', 'ls', '-q', '--filter', label(project)),
-      ))
+      )) {
         docker('volume', 'rm', volume);
+      }
       rmSync(root, {recursive: true, force: true});
     }
   },

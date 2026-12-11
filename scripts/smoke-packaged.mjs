@@ -66,7 +66,9 @@ try {
       /** @param {Buffer} data */
       const read = data => {
         output += data.toString();
-        if (output.includes(marker)) finish();
+        if (output.includes(marker)) {
+          finish();
+        }
       };
       child.stdout.on('data', read);
       child.stderr.on('data', read);
@@ -89,7 +91,9 @@ try {
         {windowsHide: true, stdio: 'ignore'},
       );
       await new Promise(done => killer.once('exit', done));
-    } else child.kill('SIGTERM');
+    } else {
+      child.kill('SIGTERM');
+    }
     await stopped;
   }
   await rm(directory, {

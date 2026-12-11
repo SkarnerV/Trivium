@@ -70,8 +70,12 @@ export async function until<T>(
   const end = Date.now() + timeoutMs;
   for (;;) {
     const value = await read();
-    if (value) return value;
-    if (Date.now() > end) throw new Error(`Timed out waiting for ${what}`);
+    if (value) {
+      return value;
+    }
+    if (Date.now() > end) {
+      throw new Error(`Timed out waiting for ${what}`);
+    }
     await new Promise(done => setTimeout(done, 100));
   }
 }
@@ -110,8 +114,9 @@ export async function prepare(): Promise<Folders> {
   const home = join(dir, 'trivium');
   const project = join(dir, 'project');
   const temp = join(dir, 'temp');
-  for (const folder of [agentDir, home, join(project, 'src'), temp])
+  for (const folder of [agentDir, home, join(project, 'src'), temp]) {
     mkdirSync(folder, {recursive: true});
+  }
   const model = new ModelServer();
   const baseUrl = await model.start();
   const provider = {
@@ -211,11 +216,15 @@ export async function startReal(): Promise<Real> {
   let reply: ((request: DialogRequest) => string | undefined) | undefined;
   const emit = (event: HostEvent) => {
     events.push(event);
-    if (event.type !== 'dialog') return;
+    if (event.type !== 'dialog') {
+      return;
+    }
     const {request} = event;
     dialogs.push(request);
     const wanted = reply?.(request);
-    if (wanted === undefined || request.kind !== 'select') return;
+    if (wanted === undefined || request.kind !== 'select') {
+      return;
+    }
     const value = request.options.find(option => option.startsWith(wanted));
     setImmediate(() =>
       broker.answer(

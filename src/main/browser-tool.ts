@@ -212,15 +212,19 @@ function tabLine(tab: BrowserTab, current: string | undefined): string {
 function target(
   params: Params,
 ): {ref: string} | {x: number; y: number} | undefined {
-  if (params.ref) return {ref: params.ref};
-  if (params.x !== undefined && params.y !== undefined)
+  if (params.ref) {
+    return {ref: params.ref};
+  }
+  if (params.x !== undefined && params.y !== undefined) {
     return {x: params.x, y: params.y};
+  }
   return undefined;
 }
 
 function need<T>(value: T | undefined, what: string): T {
-  if (value === undefined || value === '')
+  if (value === undefined || value === '') {
     throw new Error(`This action needs ${what}.`);
+  }
   return value;
 }
 
@@ -306,8 +310,9 @@ async function runAction(
 
   let tab = browser.agentTab(session, params.tab);
   if (!tab) {
-    if (action !== 'navigate' || !params.url)
+    if (action !== 'navigate' || !params.url) {
       throw new Error('No Browser tab is open. Use open with a url first.');
+    }
     tab = await browser.openForAgent(session, 'about:blank', signal);
   }
   const id = tab.id;
@@ -415,8 +420,9 @@ async function runAction(
       }
       case 'type': {
         // Empty text empties the field.
-        if (params.text === undefined)
+        if (params.text === undefined) {
           throw new Error('This action needs text.');
+        }
         const text = params.text;
         const ref = need(params.ref, 'the ref of a field');
         const key = credentialKey(text);
@@ -472,8 +478,9 @@ async function runAction(
         );
       }
       case 'wait_for': {
-        if (params.text === undefined && params.gone === undefined)
+        if (params.text === undefined && params.gone === undefined) {
           throw new Error('wait_for needs text to wait for, or gone.');
+        }
         const seconds = Math.min(Math.max(params.timeout ?? 10, 0.5), 60);
         const met = await browser.waitFor(
           id,
@@ -487,10 +494,11 @@ async function runAction(
         ]
           .filter(Boolean)
           .join(' and ');
-        if (!met)
+        if (!met) {
           throw new Error(
             `Waited ${seconds}s for ${wanted}, but it didn't happen.`,
           );
+        }
         return withPage(browser, credentials, id, `Waited for ${wanted}.`);
       }
       case 'evaluate':
@@ -514,10 +522,11 @@ async function runAction(
                 height: Math.round(params.height),
               }
             : undefined;
-        if ((params.width || params.height) && !size)
+        if ((params.width || params.height) && !size) {
           throw new Error(
             "resize needs both width and height, or neither to go back to the panel's size.",
           );
+        }
         await browser.resize(id, size);
         return withPage(
           browser,
@@ -676,14 +685,15 @@ export function browserTool(
       executionMode: 'sequential',
       async execute(_id, params, signal, _onUpdate, ctx) {
         const manager = browser();
-        if (!manager) throw new Error("The browser isn't available here.");
+        if (!manager) {
+          throw new Error("The browser isn't available here.");
+        }
         const images = Boolean(ctx?.model?.input?.includes('image'));
-        const content = await runBrowserAction(
-          manager,
-          sessionPath(),
-          params as Params,
-          {images, signal, credentials},
-        );
+        const content = await runBrowserAction(manager, sessionPath(), params, {
+          images,
+          signal,
+          credentials,
+        });
         return {content, details: undefined};
       },
     };

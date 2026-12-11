@@ -66,8 +66,11 @@ function buildTree(tree: ProjectTree): Folder {
   for (const rel of tree.ignored) {
     const isFolder = rel.endsWith('/');
     const parts = rel.replace(/\/$/, '').split('/');
-    if (isFolder) folderAt(parts).ignored = true;
-    else folderAt(parts.slice(0, -1)).files.push(rel);
+    if (isFolder) {
+      folderAt(parts).ignored = true;
+    } else {
+      folderAt(parts.slice(0, -1)).files.push(rel);
+    }
   }
   return root;
 }
@@ -131,7 +134,9 @@ export function FilesBody({
     let live = true;
     trivium.projectFiles(view.path, ignored).then(
       next => {
-        if (!live) return;
+        if (!live) {
+          return;
+        }
         setTree(next);
         setError(undefined);
       },
@@ -150,11 +155,14 @@ export function FilesBody({
     const map = new Map<string, GitFile>();
     for (const file of git?.files ?? []) {
       const key = pathKey(file.path);
-      if (!key.startsWith(`${cwd}/`)) continue;
+      if (!key.startsWith(`${cwd}/`)) {
+        continue;
+      }
       const rel = file.path.replaceAll('\\', '/').slice(cwd.length + 1);
       const before = map.get(rel);
-      if (!before || RANK.indexOf(file.status) < RANK.indexOf(before.status))
+      if (!before || RANK.indexOf(file.status) < RANK.indexOf(before.status)) {
         map.set(rel, file);
+      }
     }
     return map;
   }, [git, cwd]);
@@ -162,8 +170,9 @@ export function FilesBody({
     const folders = new Set<string>();
     for (const rel of statusOf.keys()) {
       const parts = rel.split('/');
-      for (let i = 1; i < parts.length; i++)
+      for (let i = 1; i < parts.length; i++) {
         folders.add(parts.slice(0, i).join('/'));
+      }
     }
     return folders;
   }, [statusOf]);
@@ -173,7 +182,9 @@ export function FilesBody({
   const shownMode = hasChanges ? mode : 'file';
   const key = picked ? `${picked}:${shownMode}:${status?.area}` : '';
   useEffect(() => {
-    if (!picked) return;
+    if (!picked) {
+      return;
+    }
     let live = true;
     const load = async () => {
       const diff = status
@@ -181,7 +192,9 @@ export function FilesBody({
             .gitDiff(view.path, {rel: status.rel, area: status.area})
             .catch(() => undefined)
         : undefined;
-      if (shownMode === 'changes') return {diff};
+      if (shownMode === 'changes') {
+        return {diff};
+      }
       return {diff, file: await trivium.projectFile(view.path, picked)};
     };
     load().then(
@@ -197,8 +210,11 @@ export function FilesBody({
   const toggle = (path: string) =>
     setOpen(before => {
       const next = new Set(before);
-      if (next.has(path)) next.delete(path);
-      else next.add(path);
+      if (next.has(path)) {
+        next.delete(path);
+      } else {
+        next.add(path);
+      }
       return next;
     });
   const pick = (rel: string) => {
@@ -309,12 +325,15 @@ export function FilesBody({
           )}
         </div>,
       );
-      if (expanded) rows.push(...folderRows(child, depth + 1, faint));
+      if (expanded) {
+        rows.push(...folderRows(child, depth + 1, faint));
+      }
     }
     for (const rel of [...folder.files].sort((a, b) =>
       byName(baseOf(a), baseOf(b)),
-    ))
+    )) {
       rows.push(fileRow(rel, depth, undefined, dim));
+    }
     return rows;
   };
 

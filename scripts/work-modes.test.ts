@@ -50,8 +50,9 @@ test('the Orchestrator prompt asks for one forked writer, single calls and a ver
     ([text]) => text,
   );
   assert.equal(calls.length, 2);
-  for (const text of calls)
+  for (const text of calls) {
     assert.match(text, /async: true, options: \{[^}]*timeoutMs: \d+\}/);
+  }
   assert.doesNotMatch(ORCHESTRATOR_PROMPT, /async: false/);
   assert.match(
     ORCHESTRATOR_PROMPT,
@@ -73,8 +74,9 @@ test('the Orchestrator prompt asks for one forked writer, single calls and a ver
     /\.js\b/,
     /globalConcurrencyLimit/,
     /parallel/i,
-  ])
+  ]) {
     assert.doesNotMatch(ORCHESTRATOR_PROMPT, gone);
+  }
   assert.match(ORCHESTRATOR_PROMPT, /reviewer only once the writer has ended/);
   assert.match(
     ORCHESTRATOR_PROMPT,

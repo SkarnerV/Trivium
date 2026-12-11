@@ -91,7 +91,9 @@ export function providerLogo(id: string, name = ''): string | undefined {
   const svg =
     BY_ID[id] ??
     LOCAL.find(([pattern]) => pattern.test(id) || pattern.test(name))?.[1];
-  if (!svg) return undefined;
+  if (!svg) {
+    return undefined;
+  }
   let url = urls.get(svg);
   if (!url) {
     url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;

@@ -52,7 +52,8 @@ test('characters a URL would read differently are escaped in the path', () => {
 
 test("a line that isn't a positive number is left off", () => {
   const file = process.platform === 'win32' ? 'C:\\a.ts' : '/a.ts';
-  for (const line of [0, -3, Number.NaN])
+  for (const line of [0, -3, Number.NaN]) {
     assert.doesNotMatch(editorUrl(file, line), /:\d+$/);
+  }
   assert.match(editorUrl(file, 7.6), /:7$/);
 });

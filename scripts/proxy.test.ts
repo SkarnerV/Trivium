@@ -2949,7 +2949,7 @@ await test('a recorded request keeps what the app sent and got, and what went to
   assert.equal(upstream.eventCount, 1);
   assert.equal(upstream.events.text, '{"type":"raw","n":1}\n');
 
-  proxy.log.clear();
+  await proxy.log.clear();
   assert.deepEqual(proxy.log.list(), []);
 });
 
@@ -3008,7 +3008,7 @@ await test('a large body is kept only in part, and counted whole', async t => {
   assert.ok(body.size > 3 * 1024 * 1024);
 });
 
-await test('the log keeps the newest 200 requests and tells the app of each change', () => {
+await test('the log keeps the newest 200 requests and tells the app of each change', async () => {
   const changes: unknown[] = [];
   const log = new ProxyLog(change => changes.push(change));
   const fake = (n: number) => {
@@ -3035,7 +3035,7 @@ await test('the log keeps the newest 200 requests and tells the app of each chan
     {name: 'X-Api-Key', value: '…wxyz'},
   ]);
   assert.equal(changes.length, 410);
-  log.clear();
+  await log.clear();
   assert.equal(changes.at(-1), 'cleared');
 });
 
@@ -3061,6 +3061,58 @@ await test('a request still going tells the app it grew, a few times a second ra
   await new Promise(done => setTimeout(done, 400));
   // The end tells the rest; nothing is told after it.
   assert.equal(changes.length, ended);
+});
+
+await test('with a folder, ended requests outlast a restart until the log is cleared', async t => {
+  const dir = fs.mkdtempSync(join(tmpdir(), 'trivium-proxy-log-'));
+  t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+  const message = (path: string) => {
+    const request = new IncomingMessage(new Socket());
+    request.method = 'POST';
+    request.url = path;
+    request.rawHeaders = ['Authorization', 'Bearer abcdefghijklmnopqrstuvwxyz'];
+    return request;
+  };
+  const first = new ProxyLog(() => {}, dir);
+  await first.loaded;
+  const ended = first.begin(message('/v1/messages'));
+  ended.requestBody(
+    JSON.stringify({messages: [{role: 'user', content: 'Fix the build'}]}),
+  );
+  ended.respond(200, {'content-type': 'application/json'});
+  ended.write('{"ok":true}');
+  ended.end();
+  // Still going when Trivium quits: not saved.
+  first.begin(message('/v1/messages'));
+  await first.flushed();
+  assert.deepEqual(fs.readdirSync(dir), [`${ended.id}.json`]);
+  assert.doesNotMatch(
+    fs.readFileSync(join(dir, `${ended.id}.json`), 'utf8'),
+    /abcdefghijklmnop/,
+  );
+
+  const changes: unknown[] = [];
+  const second = new ProxyLog(change => changes.push(change), dir);
+  await second.loaded;
+  const [kept] = second.list();
+  assert.equal(second.list().length, 1);
+  assert.equal(kept?.id, ended.id);
+  assert.equal(kept?.state, 'done');
+  assert.equal(kept?.title, 'Fix the build');
+  // The id apps were sent still finds it.
+  assert.ok(ended.conversation);
+  assert.equal(kept?.conversation, ended.conversation);
+  const exchange = second.get(ended.id);
+  assert.equal(exchange?.response?.body.text, '{"ok":true}');
+  assert.deepEqual(exchange?.request.headers, [
+    {name: 'Authorization', value: 'Bearer …wxyz'},
+  ]);
+
+  await second.clear();
+  assert.deepEqual(fs.readdirSync(dir), []);
+  const third = new ProxyLog(() => {}, dir);
+  await third.loaded;
+  assert.deepEqual(third.list(), []);
 });
 
 await test('requests are grouped into conversations by their history, or by a grouping field', async t => {

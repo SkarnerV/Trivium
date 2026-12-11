@@ -175,7 +175,12 @@ export class Conversations {
   /** The newest request of each conversation, by the hash of its last message. */
   private tips = new Map<string, string>();
 
-  place(chain: readonly string[] | undefined, id?: string): Placement {
+  /** Places a request by `id`, else by its history; one that matches nothing starts `fresh`, or a new id. */
+  place(
+    chain: readonly string[] | undefined,
+    id?: string,
+    fresh?: string,
+  ): Placement {
     let conversation = id;
     let retry = false;
     let goesBack = false;
@@ -192,7 +197,7 @@ export class Conversations {
         goesBack = conversation !== undefined;
       }
     }
-    conversation ??= `conv_${randomBytes(9).toString('base64url')}`;
+    conversation ??= fresh ?? `conv_${randomBytes(9).toString('base64url')}`;
     const record = this.conversations.get(conversation) ?? {count: 0};
     this.conversations.set(conversation, record);
     record.count++;

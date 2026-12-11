@@ -193,6 +193,7 @@ const api: TriviumApi = {
   proxyLog: call('proxyLog') as TriviumApi['proxyLog'],
   proxyExchange: call('proxyExchange') as TriviumApi['proxyExchange'],
   clearProxyLog: call('clearProxyLog') as TriviumApi['clearProxyLog'],
+  clearLogs: call('clearLogs') as TriviumApi['clearLogs'],
   onEvent(listener) {
     const wrapped = (_event: unknown, payload: HostEvent) => listener(payload);
     ipcRenderer.on('trivium:event', wrapped);

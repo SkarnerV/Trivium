@@ -2052,6 +2052,14 @@ export default {
   'Developer tools': '开发者工具',
   'Clear browsing data…': '清除浏览数据…',
   'Clear browsing data?': '清除浏览数据？',
+  'Clear logs and caches?': '清除日志和缓存？',
+  "Recorded proxy requests, the logs of finished background commands, the usage cache and the Browser's cache are deleted. Sessions, settings, keys and sign-ins are kept. This can't be undone.":
+    '将删除记录的代理请求、已结束的后台命令日志、用量缓存和浏览器缓存。会话、设置、密钥和登录状态会保留。此操作无法撤销。',
+  'Logs and caches cleared': '日志和缓存已清除',
+  'Logs and caches': '日志和缓存',
+  'Proxy requests, background command logs, the usage cache and the Browser cache':
+    '代理请求、后台命令日志、用量缓存和浏览器缓存',
+  'Clear…': '清除…',
   'Every Browser tab is signed out of every site, and what pages stored and cached is deleted.':
     '所有“浏览器”标签页都会退出所有网站的登录，页面存储和缓存的数据也会被删除。',
   'Browsing data cleared': '已清除浏览数据',
@@ -2203,8 +2211,8 @@ export default {
   'Size': '大小',
   'No requests match.': '没有匹配的请求。',
   'Record requests': '记录请求',
-  'Turns on with the proxy. Keeps the last 200 model requests in memory, with their prompts and replies, until Trivium quits. Keys are masked.':
-    '随代理一起开启。在内存中保留最近 200 个模型请求及其提示词和回复，直到 Trivium 退出。密钥会被遮盖。',
+  'Turns on with the proxy. Keeps the last 200 model requests on this computer, with their prompts and replies, until you clear them. Keys are masked.':
+    '随代理一起开启。在本机保存最近 200 个模型请求及其提示词和回复，直到你清除它们。密钥会被遮盖。',
   'Find': '查找',
   'Find in {name}': '在{name}中查找',
   '{n} of {total}': '第 {n} 个，共 {total} 个',

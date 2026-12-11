@@ -213,6 +213,23 @@ function Item({
 
 const openFolder = (path: string) => void attempt(() => trivium.openPath(path));
 
+async function clearLogs(): Promise<void> {
+  const ok = await askConfirm({
+    title: t('Clear logs and caches?'),
+    message: t(
+      "Recorded proxy requests, the logs of finished background commands, the usage cache and the Browser's cache are deleted. Sessions, settings, keys and sign-ins are kept. This can't be undone.",
+    ),
+    confirmLabel: t('Clear'),
+  });
+  if (!ok) {
+    return;
+  }
+  const cleared = await attempt(() => trivium.clearLogs().then(() => true));
+  if (cleared) {
+    notify(t('Logs and caches cleared'), 'info');
+  }
+}
+
 /* General */
 
 function General() {
@@ -365,6 +382,20 @@ function General() {
         {folder(t('Agent folder'), info?.agentDir)}
         {folder(t('Session files'), info?.sessionsDir)}
         {folder(t('Trivium data'), info?.triviumDir)}
+        <Item
+          label={t('Logs and caches')}
+          hint={t(
+            'Proxy requests, background command logs, the usage cache and the Browser cache',
+          )}
+        >
+          <button
+            type="button"
+            className="s-btn"
+            onClick={() => void clearLogs()}
+          >
+            {t('Clear…')}
+          </button>
+        </Item>
       </Group>
     </>
   );
@@ -1231,7 +1262,7 @@ const agentPrompt = (base: string) =>
     '',
     'Notes:',
     '- Only model requests (chat completions and messages) are recorded, and only while Record requests is on.',
-    '- The log is in memory: it keeps the newest 200 requests until Trivium quits. An id no longer kept answers 404.',
+    '- The log keeps the newest 200 requests, across restarts of Trivium. An id no longer kept answers 404.',
     '- 401 means the key is missing, wrong or turned off.',
   ].join('\n');
 
@@ -1464,7 +1495,7 @@ function ApiProxy({
         <Item
           label={t('Record requests')}
           hint={t(
-            'Turns on with the proxy. Keeps the last 200 model requests in memory, with their prompts and replies, until Trivium quits. Keys are masked.',
+            'Turns on with the proxy. Keeps the last 200 model requests on this computer, with their prompts and replies, until you clear them. Keys are masked.',
           )}
         >
           <Switch

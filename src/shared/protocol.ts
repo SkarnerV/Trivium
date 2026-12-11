@@ -1806,10 +1806,12 @@ export interface TriviumApi {
   setProxyKeyEnabled(id: string, enabled: boolean): Promise<ProxyStatus>;
   removeProxyKey(id: string): Promise<ProxyStatus>;
   saveProxyAliases(aliases: ProxyAlias[]): Promise<ProxyStatus>;
-  /** The requests recorded since Trivium started or the log was cleared, newest first. */
+  /** The requests recorded and kept, saved ones included, newest first. */
   proxyLog(): Promise<ProxyExchangeSummary[]>;
   /** A recorded request in full, or undefined once it has been dropped. */
   proxyExchange(id: string): Promise<ProxyExchange | undefined>;
   clearProxyLog(): Promise<void>;
+  /** Deletes the proxy's request log, background command logs, the usage cache and the browser's cache. */
+  clearLogs(): Promise<void>;
   onEvent(listener: (event: HostEvent) => void): () => void;
 }

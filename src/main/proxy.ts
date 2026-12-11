@@ -1205,6 +1205,8 @@ export class ProxyService {
         return;
       }
       if (reading) {
+        // Requests saved before a restart are read back first.
+        await this.log.loaded;
         const [status, body] = this.readLog(request, path);
         return json(status, body);
       }

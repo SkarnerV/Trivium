@@ -3,6 +3,7 @@ import {
   readdir,
   readFile,
   rename,
+  rm,
   stat,
   writeFile,
 } from 'node:fs/promises';
@@ -265,6 +266,12 @@ export class UsageCounter {
       plans: [...providers].filter(isPlan),
       today: dayOf(now),
     };
+  }
+
+  /** Forgets what was counted; the next report counts every session again. */
+  async clearCache(): Promise<void> {
+    this.cache = undefined;
+    await rm(this.cacheFile, {force: true});
   }
 
   private async load(): Promise<Map<string, Counted>> {

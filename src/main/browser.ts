@@ -1007,6 +1007,11 @@ export class BrowserManager {
     for (const tab of this.tabsOf(session)) this.close(tab.id);
   }
 
+  /** Forgets what the pages cached, keeping sign-ins and what they stored. */
+  async clearCache(): Promise<void> {
+    await this.session().clearCache();
+  }
+
   /** Signs out of every site and forgets what the pages stored, cached and were told. */
   async clearData(): Promise<void> {
     const ses = this.session();

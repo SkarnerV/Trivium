@@ -22,6 +22,7 @@ import {
   net,
   Notification,
   protocol,
+  session as electronSession,
   shell,
 } from 'electron';
 import {APP_USER_MODEL_ID, appIconFilename} from '../shared/branding.ts';
@@ -298,12 +299,14 @@ const proxy = new ProxyService({
       host.runtime.streamSimple(model, context, options),
   },
   emit: status => send({type: 'proxy', status}),
-  log: new ProxyLog(change =>
-    send(
-      change === 'cleared'
-        ? {type: 'proxy_log_cleared'}
-        : {type: 'proxy_log', exchange: change},
-    ),
+  log: new ProxyLog(
+    change =>
+      send(
+        change === 'cleared'
+          ? {type: 'proxy_log_cleared'}
+          : {type: 'proxy_log', exchange: change},
+      ),
+    join(triviumDir, 'proxy-log'),
   ),
 });
 const updater = new Updater({
@@ -963,9 +966,25 @@ function registerIpc(): void {
   handle('trivium:saveProxyAliases', (aliases: ProxyAlias[]) =>
     proxy.saveAliases(aliases),
   );
-  handle('trivium:proxyLog', () => proxy.log.list());
-  handle('trivium:proxyExchange', (id: string) => proxy.log.get(String(id)));
+  handle('trivium:proxyLog', async () => {
+    await proxy.log.loaded;
+    return proxy.log.list();
+  });
+  handle('trivium:proxyExchange', async (id: string) => {
+    await proxy.log.loaded;
+    return proxy.log.get(String(id));
+  });
   handle('trivium:clearProxyLog', () => proxy.log.clear());
+  // Settings, keys, sessions, chats, sign-ins and change snapshots are left alone.
+  handle('trivium:clearLogs', async () => {
+    await Promise.all([
+      proxy.log.clear(),
+      services.clearLogs(),
+      usage.clearCache(),
+      browser.clearCache(),
+      electronSession.defaultSession.clearCache(),
+    ]);
+  });
   handle('trivium:openFile', async (file: string) => {
     const error = await shell.openPath(file);
     if (error) {

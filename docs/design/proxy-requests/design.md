@@ -16,12 +16,15 @@ the provider, and what came back on each side.
    sent, the body, the status and headers written back, and the body as written, SSE frames included. The
    provider's leg is what pi reports through `onPayload` (the body it sends), `onResponse` (status and headers)
    and `onProviderStreamEvent` (each parsed event, one JSON per line). Adapters that report no events say so.
-2. **On with the proxy, memory only.** **Record requests** is saved with the proxy's options and turns on
+2. **On with the proxy, saved on this computer.** **Record requests** is saved with the proxy's options and turns on
    whenever the proxy is turned on, so what apps send can be seen from the start. It can be switched off until
    the next time the proxy starts. Only requests that ask a model for a reply are recorded: `POST` to
    `/v1/chat/completions` or `/v1/messages`. Model lists, token counts, preflights and reads of the log are
    not. The log keeps the newest 200 requests and 64 MB in all, and up to 2 MB of
-   each body; the rest is counted, not kept. Nothing is written to disk and the log is gone when Trivium quits.
+   each body; the rest is counted, not kept. Each request is saved to
+   `~/.trivium/proxy-log/<id>.json` once it ends, read back when Trivium starts, and removed when it is dropped
+   from the log, cleared, or cleared with Settings › General › **Clear logs and caches**. Requests still going
+   when Trivium quits are not saved.
 3. **No secrets.** `Authorization`, `x-api-key` and similar headers keep only their scheme and last four
    characters. The provider's own key never reaches the log: pi adds it after the payload is seen.
 4. **Where.** Settings › API proxy gets a **Setup / Requests** switch in its header. **Record requests** is in

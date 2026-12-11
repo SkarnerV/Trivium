@@ -708,6 +708,17 @@ export class ServiceTracker {
     }
   }
 
+  /** Deletes the logs of commands that are no longer running. */
+  async clearLogs(): Promise<void> {
+    const names = await readdir(this.logDir).catch(() => [] as string[]);
+    const running = new Set([...this.background.keys()].map(id => `${id}.log`));
+    for (const name of names) {
+      if (!running.has(name)) {
+        await rm(join(this.logDir, name), {force: true}).catch(() => {});
+      }
+    }
+  }
+
   /** Finds services a crash left running, from the list saved before it. */
   async init(): Promise<void> {
     await this.sweepLogs();

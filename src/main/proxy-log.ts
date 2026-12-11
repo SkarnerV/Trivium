@@ -1,5 +1,14 @@
 import {randomUUID} from 'node:crypto';
+import {
+  mkdir,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import type {IncomingMessage, OutgoingHttpHeaders} from 'node:http';
+import {join} from 'node:path';
 import type {
   ProxyBody,
   ProxyExchange,
@@ -131,6 +140,15 @@ class Body {
     return this.kept;
   }
 
+  /** A body as it was saved. */
+  static from(view: ProxyBody): Body {
+    const body = new Body();
+    body.parts = [view.text];
+    body.kept = Buffer.byteLength(view.text);
+    body.size = view.size;
+    return body;
+  }
+
   view(): ProxyBody {
     return {
       text: this.parts.join(''),
@@ -150,21 +168,69 @@ interface Upstream {
   eventCount: number;
 }
 
+/** How a request is kept on disk: one file each, named by its id. */
+interface Saved {
+  version: 1;
+  started: number;
+  chain?: string[];
+  historyId?: string;
+  exchange: ProxyExchange;
+}
+
+const SAVED_VERSION = 1;
+
+/** Ids name files, so only those the log itself makes are read back. */
+const SAVED_FILE = /^[\w-]+\.json$/;
+
+function isSaved(value: unknown): value is Saved {
+  if (
+    !isRecord(value) ||
+    value.version !== SAVED_VERSION ||
+    typeof value.started !== 'number' ||
+    !isRecord(value.exchange)
+  ) {
+    return false;
+  }
+  const {exchange} = value;
+  return (
+    typeof exchange.id === 'string' &&
+    typeof exchange.at === 'number' &&
+    typeof exchange.size === 'number' &&
+    isRecord(exchange.request) &&
+    Array.isArray(exchange.request.headers)
+  );
+}
+
 /** What is known of a request so far. */
 class Entry {
   readonly summary: ProxyExchangeSummary;
   readonly client: string;
   readonly headers: ProxyHeader[];
-  readonly started = Date.now();
+  readonly started: number;
   firstByte?: number;
   body?: Body;
   response?: {status: number; headers: ProxyHeader[]; body: Body};
   upstream?: Upstream;
   /** Its history's hashes, kept so it can be grouped again once its body is cut short or gone. */
   chain?: string[];
+  /** The conversation its history put it in, so grouping it again, after a restart too, keeps the id apps were sent. */
+  historyId?: string;
 
-  constructor(request: IncomingMessage) {
-    this.summary = {
+  constructor(
+    summary: ProxyExchangeSummary,
+    client: string,
+    headers: ProxyHeader[],
+    started: number,
+  ) {
+    this.summary = summary;
+    this.client = client;
+    this.headers = headers;
+    this.started = started;
+  }
+
+  /** A request as it arrives. */
+  static of(request: IncomingMessage): Entry {
+    const summary: ProxyExchangeSummary = {
       id: randomUUID(),
       at: Date.now(),
       method: request.method ?? 'GET',
@@ -173,12 +239,47 @@ class Entry {
       stream: false,
       size: 0,
     };
-    this.client = request.socket.remoteAddress ?? '';
-    this.headers = requestHeaders(request);
     const agent = /^[^\s/]+/.exec(request.headers['user-agent'] ?? '')?.[0];
     if (agent) {
-      this.summary.agent = agent;
+      summary.agent = agent;
     }
+    return new Entry(
+      summary,
+      request.socket.remoteAddress ?? '',
+      requestHeaders(request),
+      Date.now(),
+    );
+  }
+
+  /** A request as it was saved. */
+  static restore({exchange, started, chain, historyId}: Saved): Entry {
+    const {client, firstByte, request, response, upstream, ...summary} =
+      exchange;
+    const entry = new Entry(summary, client, request.headers, started);
+    entry.firstByte = firstByte;
+    entry.body = request.body && Body.from(request.body);
+    entry.response = response && {
+      ...response,
+      body: Body.from(response.body),
+    };
+    entry.upstream = upstream && {
+      ...upstream,
+      payload: upstream.payload && Body.from(upstream.payload),
+      events: Body.from(upstream.events),
+    };
+    entry.chain = chain;
+    entry.historyId = historyId;
+    return entry;
+  }
+
+  save(): Saved {
+    return {
+      version: SAVED_VERSION,
+      started: this.started,
+      chain: this.chain,
+      historyId: this.historyId,
+      exchange: this.full(),
+    };
   }
 
   full(): ProxyExchange {
@@ -340,6 +441,7 @@ export class Recording {
         ? 'failed'
         : 'done';
     this.log.changed(this.entry);
+    this.log.ended(this.entry);
   }
 
   /** Counts what it keeps, and tells the app it grew, at most every GROWTH_MS while it is going. */
@@ -364,9 +466,10 @@ export class Recording {
 }
 
 /**
- * The requests the API proxy has answered while recording, in memory only, newest first. It keeps up to 200 of
- * them and 64 MB in all, dropping the oldest first, and up to 2 MB of each body. Credentials in headers are
- * masked; a provider's own credentials never reach it, since pi adds them after the payload is seen.
+ * The requests the API proxy has answered while recording, newest first. It keeps up to 200 of them and 64 MB in
+ * all, dropping the oldest first, and up to 2 MB of each body. Credentials in headers are masked; a provider's own
+ * credentials never reach it, since pi adds them after the payload is seen. Given a folder, it saves each request
+ * there once it ends, one file each, and reads them back when it starts, so the log outlasts a restart.
  */
 export class ProxyLog {
   private entries: Entry[] = [];
@@ -378,16 +481,27 @@ export class ProxyLog {
   private fields: string[] = [];
 
   private readonly emit: (change: ProxyExchangeSummary | 'cleared') => void;
+  private readonly dir?: string;
+  /** Reads and writes of the folder, one after another, so a file is never removed before it is written. */
+  private disk: Promise<void>;
+  /** Counts clears, so requests read back from before one are left out. */
+  private generation = 0;
+  /** Settles once the saved requests are read back. */
+  readonly loaded: Promise<void>;
 
   constructor(
     emit: (change: ProxyExchangeSummary | 'cleared') => void = () => {},
+    dir?: string,
   ) {
     this.emit = emit;
+    this.dir = dir;
+    this.loaded = dir ? this.load(dir) : Promise.resolve();
+    this.disk = this.loaded;
   }
 
   /** Starts recording a request. */
   begin(request: IncomingMessage): Recording {
-    const entry = new Entry(request);
+    const entry = Entry.of(request);
     this.entries.unshift(entry);
     this.trim();
     this.emit({...entry.summary});
@@ -410,12 +524,27 @@ export class ProxyLog {
       .map(entry => ({...entry.summary}));
   }
 
-  clear(): void {
+  /** Forgets every request, saved ones too. */
+  clear(): Promise<void> {
     this.entries = [];
     this.total = 0;
     this.conversations.clear();
     this.titles.clear();
+    this.generation++;
     this.emit('cleared');
+    const {dir} = this;
+    return dir
+      ? this.queue(async () => {
+          for (const name of await readdir(dir)) {
+            await rm(join(dir, name), {force: true});
+          }
+        })
+      : Promise.resolve();
+  }
+
+  /** Waits for what was saved to reach the disk. */
+  flushed(): Promise<void> {
+    return this.disk;
   }
 
   /** Changes Group requests by, and groups the requests still kept again, oldest first. */
@@ -424,6 +553,10 @@ export class ProxyLog {
       return;
     }
     this.fields = [...fields];
+    this.regroup();
+  }
+
+  private regroup(): void {
     this.conversations.clear();
     this.titles.clear();
     for (const entry of [...this.entries].reverse()) {
@@ -450,7 +583,10 @@ export class ProxyLog {
     if (!id && !entry.chain) {
       return;
     }
-    const placed = this.conversations.place(entry.chain, id);
+    const placed = this.conversations.place(entry.chain, id, entry.historyId);
+    if (!id) {
+      entry.historyId = placed.conversation;
+    }
     const title = body && firstMessage(body);
     if (title && !this.titles.has(placed.conversation)) {
       this.titles.set(placed.conversation, title);
@@ -467,6 +603,25 @@ export class ProxyLog {
     if (this.entries.includes(entry)) {
       this.emit({...entry.summary});
     }
+  }
+
+  /** @internal Saves a request that ended, if it is still kept. */
+  ended(entry: Entry): void {
+    const {dir} = this;
+    if (!dir || !this.entries.includes(entry)) {
+      return;
+    }
+    const saved = JSON.stringify(entry.save());
+    const file = join(dir, `${entry.summary.id}.json`);
+    void this.queue(async () => {
+      // It may have been dropped while waiting its turn.
+      if (!this.entries.includes(entry)) {
+        return;
+      }
+      await mkdir(dir, {recursive: true});
+      await writeFile(`${file}.tmp`, saved, {mode: 0o600});
+      await rename(`${file}.tmp`, file);
+    });
   }
 
   /** @internal Counts what a request keeps, dropping old ones past the limit. */
@@ -487,7 +642,66 @@ export class ProxyLog {
       const dropped = this.entries.pop();
       if (dropped) {
         this.total -= dropped.summary.size;
+        this.remove(dropped);
       }
     }
+  }
+
+  private remove(entry: Entry): void {
+    const {dir} = this;
+    if (dir) {
+      void this.queue(() =>
+        rm(join(dir, `${entry.summary.id}.json`), {force: true}),
+      );
+    }
+  }
+
+  /** Runs a step on the folder after the ones before it. A failed step costs only what it would have saved. */
+  private queue(step: () => Promise<unknown>): Promise<void> {
+    this.disk = this.disk.then(step).then(
+      () => {},
+      () => {},
+    );
+    return this.disk;
+  }
+
+  /** Reads back the saved requests, older than any that arrived meanwhile, and groups them all again. */
+  private async load(dir: string): Promise<void> {
+    const generation = this.generation;
+    const names = await readdir(dir).catch(() => [] as string[]);
+    const restored: Entry[] = [];
+    for (const name of names) {
+      const file = join(dir, name);
+      if (!SAVED_FILE.test(name)) {
+        // A write cut short by a quit.
+        if (name.endsWith('.tmp')) {
+          await rm(file, {force: true}).catch(() => {});
+        }
+        continue;
+      }
+      try {
+        const value: unknown = JSON.parse(await readFile(file, 'utf8'));
+        if (isSaved(value) && `${value.exchange.id}.json` === name) {
+          restored.push(Entry.restore(value));
+          continue;
+        }
+      } catch {
+        // Unreadable: dropped below like one of an older shape.
+      }
+      await rm(file, {force: true}).catch(() => {});
+    }
+    if (generation !== this.generation || !restored.length) {
+      return;
+    }
+    const known = new Set(this.entries.map(entry => entry.summary.id));
+    const older = restored
+      .filter(entry => !known.has(entry.summary.id))
+      .sort((a, b) => b.summary.at - a.summary.at);
+    this.entries.push(...older);
+    for (const entry of older) {
+      this.total += entry.summary.size;
+    }
+    this.trim();
+    this.regroup();
   }
 }

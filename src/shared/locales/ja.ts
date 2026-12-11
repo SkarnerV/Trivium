@@ -2156,6 +2156,14 @@ export default {
   'Developer tools': '開発者ツール',
   'Clear browsing data…': '閲覧データを消去…',
   'Clear browsing data?': '閲覧データを消去しますか？',
+  'Clear logs and caches?': 'ログとキャッシュを消去しますか？',
+  "Recorded proxy requests, the logs of finished background commands, the usage cache and the Browser's cache are deleted. Sessions, settings, keys and sign-ins are kept. This can't be undone.":
+    '記録したプロキシのリクエスト、終了したバックグラウンドコマンドのログ、使用量のキャッシュ、ブラウザーのキャッシュを削除します。セッション、設定、キー、サインインは残ります。元に戻すことはできません。',
+  'Logs and caches cleared': 'ログとキャッシュを消去しました',
+  'Logs and caches': 'ログとキャッシュ',
+  'Proxy requests, background command logs, the usage cache and the Browser cache':
+    'プロキシのリクエスト、バックグラウンドコマンドのログ、使用量のキャッシュ、ブラウザーのキャッシュ',
+  'Clear…': '消去…',
   'Every Browser tab is signed out of every site, and what pages stored and cached is deleted.':
     'すべての「ブラウザー」タブがすべてのサイトからサインアウトし、ページが保存・キャッシュしたデータは削除されます。',
   'Browsing data cleared': '閲覧データを消去しました',
@@ -2313,8 +2321,8 @@ export default {
   'Size': 'サイズ',
   'No requests match.': '一致するリクエストはありません。',
   'Record requests': 'リクエストを記録',
-  'Turns on with the proxy. Keeps the last 200 model requests in memory, with their prompts and replies, until Trivium quits. Keys are masked.':
-    'プロキシをオンにすると一緒にオンになります。モデルへのリクエストを直近 200 件、プロンプトと返答ごとメモリに保持し、Trivium の終了時に消去します。キーは伏せられます。',
+  'Turns on with the proxy. Keeps the last 200 model requests on this computer, with their prompts and replies, until you clear them. Keys are masked.':
+    'プロキシをオンにすると一緒にオンになります。モデルへのリクエストを直近 200 件、プロンプトと返答ごとこのコンピューターに保存し、消去するまで保持します。キーは伏せられます。',
   'Find': '検索',
   'Find in {name}': '{name}内を検索',
   '{n} of {total}': '{total} 件中 {n} 件目',

@@ -4,6 +4,18 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-11
+
+### Added
+
+- **Proxy requests survive restarts.** Finished API proxy requests are saved to `~/.trivium/proxy-log/` and read back when Trivium starts, keeping the same limits as in memory (newest 200 requests, 64 MB total, up to 2 MB per body) with header credentials masked. Conversations keep the id their history first gave them across restarts and grouping changes.
+- **Clear logs and caches from Storage.** Settings → General → Storage adds a Logs and caches row with Clear… behind a confirmation. It removes the proxy request log, logs of finished background commands, the usage cache, and the Browser and app HTTP caches while keeping sessions, settings, keys, sign-ins, chats, change snapshots and update downloads.
+
+### Changed
+
+- **The proxy Requests view shows what was said first.** Request and Provider request show the turn's new messages, prior message count, system prompt and tools (for OpenAI Chat Completions and Anthropic Messages); Response and Provider response show the assembled text, thinking, tool calls and stop reason, filling in live as responses stream. Raw headers and bodies fold underneath, the request list and open tab scroll independently, and color-coded status tags highlight successes, failures, retries and live or tool-calling requests.
+- **Agents can read the proxy request log without a key unless one is required.** The `/trivium/v1/` log routes follow the same admission rules as model routes: a key is required only when Require a key is on, and otherwise local callers (or listeners on the network when LAN access is on) are admitted directly. The copyable agent prompt in Setup matches this setting.
+
 ## [0.20.0] - 2026-12-10
 
 ### Added

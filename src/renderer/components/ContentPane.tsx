@@ -1,113 +1,14 @@
-import {
-  type KeyboardEvent,
-  type PointerEvent,
-  type ReactNode,
-  useRef,
-  useState,
-} from 'react';
+import {type ReactNode, useRef} from 'react';
 import type {DiffLine, ProjectFile} from '../../shared/protocol.ts';
 import {t} from '../i18n.tsx';
 import {CloseIcon} from '../icons.tsx';
+import {SelectionMention} from './SelectionMention.tsx';
 
-/** The list keeps at least this much height, and so does the pane below it. */
-const MIN_LIST = 96;
-const MIN_PANE = 120;
-const STEP = 24;
-
-/** The list's height, shared by the tabs that split, so it stays where the user left it. */
-let savedHeight: number | undefined;
-
-/**
- * A list above and what was picked from it below, in one tab. The line between them drags to give either more
- * room, or moves with the arrow keys; double-click puts it back. Without a pane the list has the whole height.
- */
-export function SplitView({
-  list,
-  pane,
-  label,
-}: {
-  list: ReactNode;
-  pane?: ReactNode;
-  label: string;
-}) {
-  const box = useRef<HTMLDivElement>(null);
-  const [height, setHeight] = useState<number | undefined>(savedHeight);
-  const clamp = (value: number) => {
-    const total = box.current?.getBoundingClientRect().height ?? 600;
-    return Math.round(
-      Math.min(Math.max(MIN_LIST, value), Math.max(MIN_LIST, total - MIN_PANE)),
-    );
-  };
-  const set = (value: number | undefined) => {
-    savedHeight = value;
-    setHeight(value);
-  };
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) {
-      return;
-    }
-    event.preventDefault();
-    const handle = event.currentTarget;
-    const list = handle.previousElementSibling as HTMLElement;
-    const startY = event.clientY;
-    const start = list.getBoundingClientRect().height;
-    let next = start;
-    handle.setPointerCapture(event.pointerId);
-    document.body.classList.add('resizing-rows');
-    const move = (moved: globalThis.PointerEvent) => {
-      next = clamp(start + moved.clientY - startY);
-      list.style.flexBasis = `${next}px`;
-    };
-    const end = () => {
-      handle.removeEventListener('pointermove', move);
-      handle.removeEventListener('pointerup', end);
-      handle.removeEventListener('pointercancel', end);
-      document.body.classList.remove('resizing-rows');
-      set(next);
-    };
-    handle.addEventListener('pointermove', move);
-    handle.addEventListener('pointerup', end);
-    handle.addEventListener('pointercancel', end);
-  };
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') {
-      return;
-    }
-    event.preventDefault();
-    const list = event.currentTarget.previousElementSibling as HTMLElement;
-    set(
-      clamp(
-        list.getBoundingClientRect().height +
-          (event.key === 'ArrowDown' ? STEP : -STEP),
-      ),
-    );
-  };
+/** A tab's list, with the whole height of the tab. */
+export function ListView({list}: {list: ReactNode}) {
   return (
-    <div className="split-view" ref={box}>
-      <div
-        className={`split-list${pane ? ' has-pane' : ''}`}
-        style={pane && height ? {flexBasis: height} : undefined}
-      >
-        {list}
-      </div>
-      {pane && (
-        <>
-          <div
-            className="split-handle"
-            role="separator"
-            aria-orientation="horizontal"
-            aria-label={t('Resize {name}', {name: label})}
-            title={t('Drag to resize')}
-            tabIndex={0}
-            onPointerDown={onPointerDown}
-            onKeyDown={onKeyDown}
-            onDoubleClick={() => set(undefined)}
-          >
-            <span />
-          </div>
-          <div className="split-pane">{pane}</div>
-        </>
-      )}
+    <div className="split-view">
+      <div className="split-list">{list}</div>
     </div>
   );
 }
@@ -115,8 +16,9 @@ export function SplitView({
 export type PaneMode = 'changes' | 'file';
 
 /**
- * What was picked from a list, below it: its name and folder, a switch between its changes and the whole file when
- * it has both, its actions, and its lines. Escape closes it.
+ * A file picked from a list, in a tab of its own: its name and folder, a switch between its changes and the whole file when
+ * it has both, its actions, and its lines. Escape closes it. With `mention`, lines selected in it can be mentioned in
+ * that session's message box, by the file's path from its project.
  */
 export function ContentPane({
   name,
@@ -128,6 +30,7 @@ export function ContentPane({
   onMode,
   actions,
   onClose,
+  mention,
   children,
 }: {
   name: string;
@@ -139,8 +42,10 @@ export function ContentPane({
   onMode?: (mode: PaneMode) => void;
   actions?: ReactNode;
   onClose: () => void;
+  mention?: {session: string; rel: string};
   children: ReactNode;
 }) {
+  const body = useRef<HTMLDivElement>(null);
   return (
     <section
       className="content-pane"
@@ -182,7 +87,21 @@ export function ContentPane({
           <CloseIcon size={12} />
         </button>
       </div>
-      <div className="cp-body">{children}</div>
+      {/* Selected lines show in a soft tint of the accent that keeps the text's own color, rather than the system's. */}
+      <div
+        className="cp-body selection:bg-accent/20 selection:text-ink"
+        ref={body}
+        data-select-area
+      >
+        {children}
+      </div>
+      {mention && (
+        <SelectionMention
+          body={body}
+          session={mention.session}
+          rel={mention.rel}
+        />
+      )}
     </section>
   );
 }
@@ -235,6 +154,7 @@ export function FileText({
         <div
           key={index}
           className={`file-line${marks?.has(index + 1) ? ` is-${marks.get(index + 1)}` : ''}`}
+          data-line={index + 1}
         >
           <span className="no">{index + 1}</span>
           <span className="text">{row || ' '}</span>

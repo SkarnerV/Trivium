@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   CLOSED_TABS,
+  detailTabKey,
   fileTabKey,
   localAddress,
   matchFiles,
@@ -191,6 +192,25 @@ test('preview is a tab per file while it has files, and one tab without', () => 
     ['git', fileTabKey('/p/a.ts'), fileTabKey('/p/b.ts'), 'newtab'],
   );
   assert.deepEqual(panelKeys(['git', 'preview'], []), ['git', 'preview']);
+});
+
+void test('a file picked in Files or Source Control is a tab of its own, the same each time it is picked', () => {
+  const picked = detailTabKey({kind: 'project', rel: 'src/a.ts'});
+  const staged = detailTabKey({
+    kind: 'change',
+    rel: 'src/a.ts',
+    area: 'staged',
+  });
+  assert.equal(picked, detailTabKey({kind: 'project', rel: 'src/a.ts'}));
+  assert.notEqual(
+    staged,
+    detailTabKey({kind: 'change', rel: 'src/a.ts', area: 'unstaged'}),
+  );
+  assert.deepEqual(
+    panelKeys(['git', 'files', 'detail'], [], [], [picked, staged]),
+    ['git', 'files', picked, staged],
+  );
+  assert.deepEqual(panelKeys(['detail'], [], [], []), ['detail']);
 });
 
 test('the New tab becomes what it opens, in its place; one open already keeps its own', () => {

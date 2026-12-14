@@ -161,7 +161,12 @@ export function PreviewBody({
     );
   }
   return (
-    <div className="preview-body" role="tabpanel" aria-label={file.rel}>
+    <div
+      className="preview-body"
+      role="tabpanel"
+      aria-label={file.rel}
+      data-select-area
+    >
       {file.kind === 'html' && !file.scripts && !source && (
         <div className="preview-strip" role="status">
           <ShieldIcon size={14} />

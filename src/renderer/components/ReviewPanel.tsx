@@ -214,7 +214,7 @@ export function ReviewBody({
           ))}
         </div>
       )}
-      <div className="review-scroll">
+      <div className="review-scroll" data-select-area>
         <article className="doc answer">
           {shown?.segments.map((segment, index) =>
             segment.kind === 'same' ? (

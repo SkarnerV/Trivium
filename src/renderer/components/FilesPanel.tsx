@@ -15,13 +15,22 @@ import {
   FolderIcon,
   FolderOpenIcon,
 } from '../icons.tsx';
-import {attempt, errorText, setState, trivium} from '../store.ts';
+import {detailTabKey} from '../panels.ts';
+import {
+  attempt,
+  closeDetail,
+  errorText,
+  openDetail,
+  setState,
+  trivium,
+  useStore,
+} from '../store.ts';
 import {
   changeMarks,
   ContentPane,
   FileText,
   type PaneMode,
-  SplitView,
+  ListView,
 } from './ContentPane.tsx';
 import {DiffView} from './DiffView.tsx';
 import {emptyNote} from './FileRow.tsx';
@@ -103,9 +112,46 @@ const LETTER: Partial<Record<GitFile['status'], string>> = {
   untracked: 'U',
 };
 
+/** Git's status by the file's path from the project folder; git's own paths are from the repository's top folder. */
+function useStatusOf(
+  view: SessionView,
+  git: GitStatus | null | undefined,
+): Map<string, GitFile> {
+  const cwd = pathKey(view.cwd).replace(/\/$/, '');
+  return useMemo(() => {
+    const map = new Map<string, GitFile>();
+    for (const file of git?.files ?? []) {
+      const key = pathKey(file.path);
+      if (!key.startsWith(`${cwd}/`)) {
+        continue;
+      }
+      const rel = file.path.replaceAll('\\', '/').slice(cwd.length + 1);
+      const before = map.get(rel);
+      if (!before || RANK.indexOf(file.status) < RANK.indexOf(before.status)) {
+        map.set(rel, file);
+      }
+    }
+    return map;
+  }, [git, cwd]);
+}
+
+/** Puts `@file` in the session's message box. */
+function mention(view: SessionView, rel: string): void {
+  setState(s => ({
+    drafts: {
+      ...s.drafts,
+      [view.path]: {text: `@${rel} `, attachments: [], place: 'after'},
+    },
+  }));
+}
+
+function openInEditor(view: SessionView, rel: string): void {
+  void attempt(() => trivium.openInEditor(`${view.cwd}/${rel}`));
+}
+
 /**
  * The Code panel's Files tab: every file in the session's project as a tree, with git's status on changed files and
- * a dot on folders that hold some, a filter by name, and the picked file below the tree, in the same tab.
+ * a dot on folders that hold some, and a filter by name. A picked file opens in a tab of its own.
  */
 export function FilesBody({
   view,
@@ -119,14 +165,13 @@ export function FilesBody({
   const [error, setError] = useState<string>();
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const [query, setQuery] = useState('');
-  const [picked, setPicked] = useState<string>();
-  const [mode, setMode] = useState<PaneMode>('file');
-  const [shown, setShown] = useState<{
-    key: string;
-    file?: ProjectFile;
-    diff?: GitDiff;
-    error?: string;
-  }>();
+  const picked = useStore(s => {
+    const details = s.details[view.path];
+    const shown = details?.tabs.find(
+      tab => detailTabKey(tab) === details.active,
+    );
+    return shown?.kind === 'project' ? shown.rel : undefined;
+  });
 
   // Listed again when git sees new changes or the session's edits change, so new files show up.
   const version = `${JSON.stringify(git?.files.map(file => file.rel))}:${view.changes.length}`;
@@ -149,23 +194,7 @@ export function FilesBody({
 
   const root = useMemo(() => (tree ? buildTree(tree) : undefined), [tree]);
 
-  // Git's status by the file's path from the project folder; git's own paths are from the repository's top folder.
-  const cwd = pathKey(view.cwd).replace(/\/$/, '');
-  const statusOf = useMemo(() => {
-    const map = new Map<string, GitFile>();
-    for (const file of git?.files ?? []) {
-      const key = pathKey(file.path);
-      if (!key.startsWith(`${cwd}/`)) {
-        continue;
-      }
-      const rel = file.path.replaceAll('\\', '/').slice(cwd.length + 1);
-      const before = map.get(rel);
-      if (!before || RANK.indexOf(file.status) < RANK.indexOf(before.status)) {
-        map.set(rel, file);
-      }
-    }
-    return map;
-  }, [git, cwd]);
+  const statusOf = useStatusOf(view, git);
   const changedFolders = useMemo(() => {
     const folders = new Set<string>();
     for (const rel of statusOf.keys()) {
@@ -177,36 +206,6 @@ export function FilesBody({
     return folders;
   }, [statusOf]);
 
-  const status = picked ? statusOf.get(picked) : undefined;
-  const hasChanges = Boolean(status && status.status !== 'deleted');
-  const shownMode = hasChanges ? mode : 'file';
-  const key = picked ? `${picked}:${shownMode}:${status?.area}` : '';
-  useEffect(() => {
-    if (!picked) {
-      return;
-    }
-    let live = true;
-    const load = async () => {
-      const diff = status
-        ? await trivium
-            .gitDiff(view.path, {rel: status.rel, area: status.area})
-            .catch(() => undefined)
-        : undefined;
-      if (shownMode === 'changes') {
-        return {diff};
-      }
-      return {diff, file: await trivium.projectFile(view.path, picked)};
-    };
-    load().then(
-      result => live && setShown({key, ...result}),
-      (reason: unknown) => live && setShown({key, error: errorText(reason)}),
-    );
-    return () => {
-      live = false;
-    };
-  }, [view.path, key, git]);
-  const content = shown?.key === key ? shown : undefined;
-
   const toggle = (path: string) =>
     setOpen(before => {
       const next = new Set(before);
@@ -217,19 +216,7 @@ export function FilesBody({
       }
       return next;
     });
-  const pick = (rel: string) => {
-    setPicked(rel);
-    setMode('file');
-  };
-  const mention = (rel: string) =>
-    setState(s => ({
-      drafts: {
-        ...s.drafts,
-        [view.path]: {text: `@${rel} `, attachments: [], place: 'after'},
-      },
-    }));
-  const openInEditor = (rel: string) =>
-    void attempt(() => trivium.openInEditor(`${view.cwd}/${rel}`));
+  const pick = (rel: string) => openDetail(view.path, {kind: 'project', rel});
 
   const fileRow = (rel: string, depth: number, dir?: string, dim?: boolean) => {
     const change = statusOf.get(rel);
@@ -265,7 +252,7 @@ export function FilesBody({
               className="icon-btn sc-action"
               aria-label={t('Open in VS Code')}
               title={t('Open in VS Code')}
-              onClick={() => openInEditor(rel)}
+              onClick={() => openInEditor(view, rel)}
             >
               <ExternalIcon size={12} />
             </button>
@@ -276,7 +263,7 @@ export function FilesBody({
                 file: baseOf(rel),
               })}
               title={t('Mention in the message (@)')}
-              onClick={() => mention(rel)}
+              onClick={() => mention(view, rel)}
             >
               @
             </button>
@@ -436,67 +423,118 @@ export function FilesBody({
     </>
   );
 
-  const pane = picked && (
-    <ContentPane
-      name={baseOf(picked)}
-      dir={dirOf(picked)}
-      title={picked}
-      meta={
-        status && (
-          <span className={`tree-status is-${status.status}`}>
-            {LETTER[status.status]}
-          </span>
-        )
-      }
-      modes={hasChanges ? ['file', 'changes'] : undefined}
-      mode={shownMode}
-      onMode={setMode}
-      onClose={() => setPicked(undefined)}
-      actions={
-        <>
-          <button
-            type="button"
-            className="icon-btn sc-action"
-            aria-label={t('Mention {file} in the message', {
-              file: baseOf(picked),
-            })}
-            title={t('Mention in the message (@)')}
-            onClick={() => mention(picked)}
-          >
-            @
-          </button>
-          <button
-            type="button"
-            className="icon-btn sc-action"
-            aria-label={t('Open in VS Code')}
-            title={t('Open in VS Code')}
-            onClick={() => openInEditor(picked)}
-          >
-            <ExternalIcon size={13} />
-          </button>
-        </>
-      }
-    >
-      {content?.error ? (
-        <p className="diff-note">{content.error}</p>
-      ) : shownMode === 'changes' && content?.diff ? (
-        <DiffView
-          lines={content.diff.lines}
-          tooLarge={content.diff.tooLarge}
-          empty={emptyNote(status!.status, content.diff.binary)}
-        />
-      ) : shownMode === 'file' && content?.file ? (
-        <FileText
-          file={content.file}
-          marks={changeMarks(content.diff?.lines)}
-        />
-      ) : null}
-    </ContentPane>
+  return (
+    <div className="sc-body">
+      <ListView list={list} />
+    </div>
   );
+}
+
+/** A file picked in the Files tab, in a tab of its own: its lines, or what git sees changed in it, and its actions. */
+export function FileTabBody({
+  view,
+  git,
+  rel,
+}: {
+  view: SessionView;
+  git: GitStatus | null | undefined;
+  rel: string;
+}) {
+  const statusOf = useStatusOf(view, git);
+  const [mode, setMode] = useState<PaneMode>('file');
+  const [shown, setShown] = useState<{
+    key: string;
+    file?: ProjectFile;
+    diff?: GitDiff;
+    error?: string;
+  }>();
+  const status = statusOf.get(rel);
+  const hasChanges = Boolean(status && status.status !== 'deleted');
+  const shownMode = hasChanges ? mode : 'file';
+  const key = `${rel}:${shownMode}:${status?.area}`;
+  useEffect(() => {
+    let live = true;
+    const load = async () => {
+      const diff = status
+        ? await trivium
+            .gitDiff(view.path, {rel: status.rel, area: status.area})
+            .catch(() => undefined)
+        : undefined;
+      if (shownMode === 'changes') {
+        return {diff};
+      }
+      return {diff, file: await trivium.projectFile(view.path, rel)};
+    };
+    load().then(
+      result => live && setShown({key, ...result}),
+      (reason: unknown) => live && setShown({key, error: errorText(reason)}),
+    );
+    return () => {
+      live = false;
+    };
+  }, [view.path, rel, status, shownMode, key, git]);
+  const content = shown?.key === key ? shown : undefined;
 
   return (
     <div className="sc-body">
-      <SplitView label={t('Files')} list={list} pane={pane || undefined} />
+      <ContentPane
+        name={baseOf(rel)}
+        dir={dirOf(rel)}
+        title={rel}
+        meta={
+          status && (
+            <span className={`tree-status is-${status.status}`}>
+              {LETTER[status.status]}
+            </span>
+          )
+        }
+        modes={hasChanges ? ['file', 'changes'] : undefined}
+        mode={shownMode}
+        onMode={setMode}
+        onClose={() =>
+          closeDetail(view.path, detailTabKey({kind: 'project', rel}))
+        }
+        mention={{session: view.path, rel}}
+        actions={
+          <>
+            <button
+              type="button"
+              className="icon-btn sc-action"
+              aria-label={t('Mention {file} in the message', {
+                file: baseOf(rel),
+              })}
+              title={t('Mention in the message (@)')}
+              onClick={() => mention(view, rel)}
+            >
+              @
+            </button>
+            <button
+              type="button"
+              className="icon-btn sc-action"
+              aria-label={t('Open in VS Code')}
+              title={t('Open in VS Code')}
+              onClick={() => openInEditor(view, rel)}
+            >
+              <ExternalIcon size={13} />
+            </button>
+          </>
+        }
+      >
+        {content?.error ? (
+          <p className="diff-note">{content.error}</p>
+        ) : shownMode === 'changes' && content?.diff ? (
+          <DiffView
+            lines={content.diff.lines}
+            tooLarge={content.diff.tooLarge}
+            empty={emptyNote(status!.status, content.diff.binary)}
+          />
+        ) : shownMode === 'file' && content?.file ? (
+          <FileText
+            file={content.file}
+            marks={changeMarks(content.diff?.lines)}
+          />
+        ) : null}
+      </ContentPane>
     </div>
   );
 }

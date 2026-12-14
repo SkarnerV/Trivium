@@ -16,6 +16,8 @@
     "--ring-track": "Theme role, set by themeVars()",
     "--dot": "Theme role, set by themeVars()",
     "--progress": "A 0..1 fraction for progress bars and rings",
-    "--indent": "Nesting depth of a tree row, in levels"
+    "--indent": "Nesting depth of a tree row, in levels",
+    "--anchor-x": "Where a button that follows the text selection sits, from the window's left, in px",
+    "--anchor-y": "Where a button that follows the text selection sits, from the window's top, in px"
   }
 }

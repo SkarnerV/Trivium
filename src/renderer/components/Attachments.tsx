@@ -1,6 +1,8 @@
 import {useEffect, useRef, useState} from 'react';
-import type {AttachmentInfo} from '../../shared/protocol.ts';
-import {CloseIcon, FileIcon} from '../icons.tsx';
+import type {AttachmentInfo, LineMention} from '../../shared/protocol.ts';
+import {baseName} from '../format.ts';
+import {CloseIcon, CodeIcon, FileIcon} from '../icons.tsx';
+import {lineRanges} from '../select-area.ts';
 import {attempt, trivium} from '../store.ts';
 import {t} from '../i18n.tsx';
 
@@ -157,6 +159,65 @@ export function AttachmentChips({
         <div className="attach-chip loading">{t('Preparing…')}</div>
       )}
       {warning && <div className="attach-warning">{warning}</div>}
+    </div>
+  );
+}
+
+/**
+ * Lines mentioned in the message box, each one chip: the file and its line numbers, with the text on hover. Its
+ * button, or Backspace or Delete on it, takes the whole mention out.
+ */
+export function MentionChips({
+  items,
+  onRemove,
+}: {
+  items: LineMention[];
+  onRemove: (id: string) => void;
+}) {
+  if (!items.length) {
+    return null;
+  }
+  return (
+    <div className="attach-row">
+      {items.map(item => {
+        const lines = t(
+          item.lines.length === 1 ? 'Line {lines}' : 'Lines {lines}',
+          {
+            lines: lineRanges(item.lines),
+          },
+        );
+        return (
+          <div
+            key={item.id}
+            className="attach-chip"
+            title={`${item.rel}\n${item.text}`}
+          >
+            <span className="attach-icon">
+              <CodeIcon size={14} />
+            </span>
+            <span className="attach-text">
+              <span className="ellipsis">{baseName(item.rel)}</span>
+              <span className="attach-size">{lines}</span>
+            </span>
+            <button
+              type="button"
+              className="attach-remove"
+              aria-label={t('Remove {name}', {
+                name: `${baseName(item.rel)} ${lines}`,
+              })}
+              onClick={() => onRemove(item.id)}
+              onKeyDown={event => {
+                if (event.key === 'Backspace' || event.key === 'Delete') {
+                  event.preventDefault();
+                  onRemove(item.id);
+                }
+              }}
+            >
+              <CloseIcon size={10} />
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 }

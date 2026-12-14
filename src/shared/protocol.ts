@@ -822,9 +822,21 @@ export interface LaunchState {
 }
 
 /** What goes into a session's message box, unsent: such as an earlier message taken back to edit. */
+/** Lines of a file the user picked to mention, shown in the message box as one chip and sent as a quote. */
+export interface LineMention {
+  id: string;
+  /** The file's path from the session's project, or whole when outside it. */
+  rel: string;
+  /** Their numbers in the file as it is now. */
+  lines: number[];
+  text: string;
+}
+
 export interface Draft {
   text: string;
   attachments: AttachmentInfo[];
+  /** Lines mentioned, each a chip until the message goes out. */
+  mentions?: LineMention[];
   /** Goes after, or before, what is already in the message box, which keeps its text and attachments, instead of replacing it. */
   place?: 'after' | 'before';
 }

@@ -1815,6 +1815,10 @@ export default {
   'Mark as resolved': '标记为已解决',
   'Mention in the message (@)': '在消息中提及 (@)',
   'Mention {file} in the message': '在消息中提及 {file}',
+  'Mention lines {lines}': '提及第 {lines} 行',
+  'Mention line {lines}': '提及第 {lines} 行',
+  'Lines {lines}': '第 {lines} 行',
+  'Line {lines}': '第 {lines} 行',
   'Merge conflicts': '合并冲突',
   'Message (Ctrl+Enter to commit on {branch})':
     '提交信息（按 Ctrl+Enter 提交到 {branch}）',

@@ -33,7 +33,8 @@ import {
 } from '../store.ts';
 import {NEUTRAL, sectionTheme, themeVars} from '../theme.ts';
 import {panelFor, panelOpen} from '../panels.ts';
-import {commandKey, IS_WINDOWS} from '../platform.ts';
+import {commandKey, IS_MAC, IS_WINDOWS} from '../platform.ts';
+import {installSelectAll} from '../select-area.ts';
 import {t} from '../i18n.tsx';
 import {ChangesPanel} from './ChangesPanel.tsx';
 import {focusTerminal} from './TerminalPanel.tsx';
@@ -360,6 +361,7 @@ export function App() {
   const page = useStore(s => s.page);
   const section = useStore(s => s.settingsSection);
   useShortcuts();
+  useEffect(() => installSelectAll(IS_MAC), []);
   useDialogAlerts();
   const sectionApp =
     section === 'code' || section === 'research' || section === 'write'

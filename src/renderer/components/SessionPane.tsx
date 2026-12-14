@@ -727,7 +727,7 @@ export function SessionPane({
         <div className="thread-frame">
           <div className="scroller" ref={scroll.ref} onScroll={scroll.onScroll}>
             <div className="scroll-row">
-              <div className="thread">
+              <div className="thread" data-select-area>
                 <AgentSession.Provider value={agents ? view.path : undefined}>
                   <PreviewOpener.Provider value={preview}>
                     <PreviewSession.Provider value={preview && view.path}>

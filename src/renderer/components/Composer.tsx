@@ -14,6 +14,7 @@ import {isWorkMode, WORK_MODES} from '../../shared/work-modes.ts';
 import {OrchestrateIcon} from '../icons.tsx';
 import type {
   ContextInfo,
+  LineMention,
   PermissionSettings,
   SessionView,
 } from '../../shared/protocol.ts';
@@ -45,7 +46,8 @@ import {
   unqueueMessage,
   useStore,
 } from '../store.ts';
-import {AttachmentChips, useAttachments} from './Attachments.tsx';
+import {AttachmentChips, MentionChips, useAttachments} from './Attachments.tsx';
+import {withMentions} from '../select-area.ts';
 import {CommandMenu, useCommandMenu} from './CommandMenu.tsx';
 import {Dropdown, type DropdownOption} from './Dropdown.tsx';
 import {ModelMenu} from './ModelSelect.tsx';
@@ -402,6 +404,9 @@ export function Composer({
   const [text, setText] = useState(() =>
     draft && !draft.place ? draft.text : '',
   );
+  const [mentions, setMentions] = useState<LineMention[]>(() =>
+    draft && !draft.place ? (draft.mentions ?? []) : [],
+  );
   const ref = useRef<HTMLTextAreaElement>(null);
   const running = view.running;
   // Stopping a run also stops a compaction, including one started by /compact while nothing ran.
@@ -409,10 +414,21 @@ export function Composer({
   const menu = useCommandMenu(view.path, text, setText);
   const unsent = useRef(text);
   unsent.current = text;
+  const unsentMentions = useRef(mentions);
+  useEffect(() => {
+    unsentMentions.current = mentions;
+  }, [mentions]);
   // Keeps an unsent message for when the user comes back to this session.
   const files = useAttachments(attachments => {
-    if (!unsent.current.trim() && !attachments.length) return;
-    keepUnsent(view.path, {text: unsent.current, attachments});
+    const kept = unsentMentions.current;
+    if (!unsent.current.trim() && !attachments.length && !kept.length) {
+      return;
+    }
+    keepUnsent(view.path, {
+      text: unsent.current,
+      attachments,
+      ...(kept.length ? {mentions: kept} : {}),
+    });
   });
   useEffect(() => {
     if (!draft) return;
@@ -424,9 +440,15 @@ export function Composer({
       files.restore(
         items => placeDraft({text: '', attachments: items}, draft).attachments,
       );
+      setMentions(
+        current =>
+          placeDraft({text: '', attachments: [], mentions: current}, draft)
+            .mentions ?? [],
+      );
     } else {
       setText(draft.text);
       files.replace(draft.attachments);
+      setMentions(draft.mentions ?? []);
     }
     // One that came back on its own leaves the keyboard where the user has it.
     if (draft.place !== 'before') ref.current?.focus();
@@ -457,10 +479,11 @@ export function Composer({
   }, [view.path]);
 
   const send = async (mode: 'prompt' | 'steer') => {
-    const message = text.trim();
+    const message = withMentions(text.trim(), mentions);
     const attached = files.items;
     if (!message && !attached.length) return;
     setText('');
+    setMentions([]);
     files.take();
     // A message written while the session is busy waits above the box for the run to end.
     if (mode === 'prompt' && stoppable) {
@@ -496,6 +519,15 @@ export function Composer({
     } else if (event.key === 'Escape' && stoppable) {
       event.preventDefault();
       stop();
+    } else if (
+      event.key === 'Backspace' &&
+      mentions.length &&
+      event.currentTarget.selectionStart === 0 &&
+      event.currentTarget.selectionEnd === 0
+    ) {
+      // Backspace at the start of the box takes out the last mention, whole, as it would a character.
+      event.preventDefault();
+      setMentions(mentions.slice(0, -1));
     }
   };
 
@@ -534,6 +566,13 @@ export function Composer({
             files.addFiles([...event.dataTransfer.files]);
           }}
         >
+          <MentionChips
+            items={mentions}
+            onRemove={id => {
+              setMentions(list => list.filter(each => each.id !== id));
+              ref.current?.focus();
+            }}
+          />
           <AttachmentChips
             items={files.items}
             pending={files.pending}
@@ -601,7 +640,9 @@ export function Composer({
                 type="button"
                 className="round-btn"
                 aria-label={t('Send')}
-                disabled={!text.trim() && !files.items.length}
+                disabled={
+                  !text.trim() && !files.items.length && !mentions.length
+                }
                 onClick={() => void send('prompt')}
               >
                 <SendIcon />

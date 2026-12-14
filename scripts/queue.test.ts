@@ -698,6 +698,24 @@ test('a mention goes after what is in the box, and a draft in place of it', () =
   });
 });
 
+void test('mentioned lines join the box after its own, and a draft in its place brings only its own', () => {
+  const mention = (id: string) => ({id, rel: 'a.ts', lines: [1], text: 'x'});
+  const box = {text: 'why', attachments: [], mentions: [mention('1')]};
+  assert.deepEqual(
+    store.placeDraft(box, {
+      text: '',
+      attachments: [],
+      mentions: [mention('2')],
+      place: 'after',
+    }).mentions,
+    [mention('1'), mention('2')],
+  );
+  assert.deepEqual(
+    store.placeDraft(box, {text: 'forked', attachments: []}).mentions,
+    undefined,
+  );
+});
+
 test('a status older than the newest is passed over', () => {
   const path = open(true);
   store.setState({

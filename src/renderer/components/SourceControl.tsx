@@ -2,8 +2,6 @@ import {type ReactNode, useEffect, useRef, useState} from 'react';
 import type {
   FileChange,
   GitAction,
-  GitArea,
-  GitCommitFile,
   GitDiff,
   GitFile,
   GitHistoryCommit,
@@ -27,13 +25,23 @@ import {
   UndoIcon,
 } from '../icons.tsx';
 import {IS_WINDOWS} from '../platform.ts';
-import {askConfirm, attempt, errorText, setState, trivium} from '../store.ts';
+import {type DetailTab, detailTabKey} from '../panels.ts';
+import {
+  askConfirm,
+  attempt,
+  closeDetail,
+  errorText,
+  openDetail,
+  setState,
+  trivium,
+  useStore,
+} from '../store.ts';
 import {
   changeMarks,
   ContentPane,
   FileText,
   type PaneMode,
-  SplitView,
+  ListView,
 } from './ContentPane.tsx';
 import {ContextMenu, type MenuEntry} from './ContextMenu.tsx';
 import {DiffView} from './DiffView.tsx';
@@ -79,11 +87,19 @@ export function ChangeCount({changes}: {changes: FileChange[]}) {
   );
 }
 
-/** What is open in the pane below the lists: a changed file, a file of a commit, or one of this session's edits outside a repository. */
-type Picked =
-  | {kind: 'file'; rel: string; area: GitArea}
-  | {kind: 'commit'; id: string; short: string; file: GitCommitFile}
-  | {kind: 'session'; path: string};
+/** What Source Control opens in a tab: a changed file, a file of a commit, or one of this session's edits outside a repository. */
+type Picked = Exclude<DetailTab, {kind: 'project'}>;
+
+/** The file of this session's Source Control showing in its tab, if one is. */
+function usePicked(path: string): Picked | undefined {
+  return useStore(s => {
+    const details = s.details[path];
+    const shown = details?.tabs.find(
+      tab => detailTabKey(tab) === details.active,
+    );
+    return shown?.kind === 'project' ? undefined : shown;
+  });
+}
 
 /** Marks a file changed while a subagent or a background command worked: the edits may be the user's. */
 function uncertainTag(change: FileChange | undefined): string | undefined {
@@ -103,6 +119,14 @@ function uncertainWarning(changes: (FileChange | undefined)[]): string | false {
     : t(
         'Some changed while a subagent or a background command was working, so they may include your own edits, and those would be lost too.',
       );
+}
+
+/** A path as the agent reads it: from the project folder when it is inside, else whole. */
+function projectRel(cwd: string, path: string): string {
+  const root = `${pathKey(cwd).replace(/\/$/, '')}/`;
+  return pathKey(path).startsWith(root)
+    ? path.replaceAll('\\', '/').slice(root.length)
+    : path;
 }
 
 /** A file's row in a group, with its actions beside it, shown while the row is hovered or focused. */
@@ -204,7 +228,7 @@ function IconAction({
 function usePaneContent(
   view: SessionView,
   git: GitStatus | null | undefined,
-  picked: Picked | undefined,
+  picked: Picked,
   mode: PaneMode,
 ) {
   const [shown, setShown] = useState<{
@@ -213,9 +237,9 @@ function usePaneContent(
     file?: ProjectFile;
     error?: string;
   }>();
-  const key = picked ? `${JSON.stringify(picked)}:${mode}` : '';
+  const key = `${JSON.stringify(picked)}:${mode}`;
   useEffect(() => {
-    if (!picked || picked.kind === 'session') {
+    if (picked.kind === 'session') {
       return;
     }
     let live = true;
@@ -262,7 +286,7 @@ function usePaneContent(
 
 /**
  * The Code panel's Source Control tab, as VS Code has it: the branch and its sync, a commit message box, the staged
- * and unstaged files, and every branch's history. A picked file's diff opens below the lists, in the same tab.
+ * and unstaged files, and every branch's history. A picked file's diff opens in a tab of its own.
  * Outside a repository it lists this session's edits to review or revert, and offers to make one.
  */
 export function SourceControlBody({
@@ -272,8 +296,7 @@ export function SourceControlBody({
   view: SessionView;
   git: GitStatus | null | undefined;
 }) {
-  const [picked, setPicked] = useState<Picked>();
-  const [mode, setMode] = useState<PaneMode>('changes');
+  const picked = usePicked(view.path);
   const [busy, setBusy] = useState<string>();
   const [message, setMessage] = useState('');
   const [linkSession, setLinkSession] = useState(true);
@@ -283,12 +306,8 @@ export function SourceControlBody({
     entries: MenuEntry[];
   }>();
   const closed = useRef(0);
-  const shown = usePaneContent(view, git, picked, mode);
 
-  const pick = (next: Picked) => {
-    setPicked(next);
-    setMode('changes');
-  };
+  const pick = (next: Picked) => openDetail(view.path, next);
 
   const run = async (label: string, action: GitAction): Promise<boolean> => {
     setBusy(label);
@@ -317,8 +336,9 @@ export function SourceControlBody({
       <NoRepository
         view={view}
         picked={picked?.kind === 'session' ? picked.path : undefined}
-        onPick={path => pick({kind: 'session', path})}
-        onClose={() => setPicked(undefined)}
+        onPick={change =>
+          pick({kind: 'session', path: change.path, rel: change.rel})
+        }
         onInit={() => void run(t('Initializing'), {kind: 'init'})}
         busy={Boolean(busy)}
       />
@@ -335,16 +355,9 @@ export function SourceControlBody({
     view.changes.map(change => [pathKey(change.path), change]),
   );
   const isCurrent = (file: GitFile) =>
-    picked?.kind === 'file' &&
+    picked?.kind === 'change' &&
     picked.rel === file.rel &&
     picked.area === file.area;
-  const current =
-    picked?.kind === 'file'
-      ? files.find(file => file.rel === picked.rel && file.area === picked.area)
-      : undefined;
-  // A file committed, staged or reverted since it was picked has left its group, and the pane closes with it.
-  const open =
-    picked?.kind === 'commit' ? picked : current ? picked : undefined;
 
   const discard = async (list: GitFile[]) => {
     const ok = await askConfirm({
@@ -536,7 +549,7 @@ export function SourceControlBody({
               file={file}
               current={isCurrent(file)}
               onSelect={() =>
-                pick({kind: 'file', rel: file.rel, area: file.area})
+                pick({kind: 'change', rel: file.rel, area: file.area})
               }
               actions={
                 <>
@@ -580,7 +593,7 @@ export function SourceControlBody({
               current={isCurrent(file)}
               counts={counts.get(pathKey(file.path))}
               onSelect={() =>
-                pick({kind: 'file', rel: file.rel, area: file.area})
+                pick({kind: 'change', rel: file.rel, area: file.area})
               }
               actions={
                 <>
@@ -636,7 +649,7 @@ export function SourceControlBody({
             current={isCurrent(file)}
             counts={counts.get(pathKey(file.path))}
             onSelect={() =>
-              pick({kind: 'file', rel: file.rel, area: file.area})
+              pick({kind: 'change', rel: file.rel, area: file.area})
             }
             actions={
               <>
@@ -705,116 +718,6 @@ export function SourceControlBody({
     </>
   );
 
-  let pane: ReactNode;
-  if (open?.kind === 'file' && current) {
-    const hasFile = current.status !== 'deleted';
-    const shownMode = hasFile ? mode : 'changes';
-    const diff = shown?.diff;
-    pane = (
-      <ContentPane
-        name={baseName(current.rel)}
-        dir={dirName(current.rel)}
-        title={current.rel}
-        meta={
-          diff &&
-          (diff.adds > 0 || diff.dels > 0) && (
-            <span className="mono">
-              <span className="plus">+{diff.adds}</span>{' '}
-              <span className="minus">−{diff.dels}</span>
-            </span>
-          )
-        }
-        modes={hasFile ? ['changes', 'file'] : undefined}
-        mode={shownMode}
-        onMode={setMode}
-        onClose={() => setPicked(undefined)}
-        actions={
-          <>
-            {hasFile && (
-              <IconAction
-                label={t('Open in VS Code')}
-                onClick={() => openFile(current)}
-              >
-                <ExternalIcon size={13} />
-              </IconAction>
-            )}
-            {current.area === 'staged' ? (
-              <button
-                type="button"
-                className="sc-ghost is-accent"
-                disabled={Boolean(busy)}
-                onClick={() => void unstage([current])}
-              >
-                {t('Unstage')}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="sc-ghost is-accent"
-                disabled={Boolean(busy)}
-                onClick={() => void stage([current])}
-              >
-                {current.area === 'conflicted'
-                  ? t('Mark as resolved')
-                  : t('Stage')}
-              </button>
-            )}
-          </>
-        }
-      >
-        {shown?.error ? (
-          <p className="diff-note">{shown.error}</p>
-        ) : shownMode === 'file' && shown?.file ? (
-          <FileText file={shown.file} marks={changeMarks(shown.diff?.lines)} />
-        ) : shownMode === 'changes' && diff ? (
-          <DiffView
-            lines={diff.lines}
-            tooLarge={diff.tooLarge}
-            empty={emptyNote(current.status, diff.binary)}
-          />
-        ) : null}
-      </ContentPane>
-    );
-  } else if (open?.kind === 'commit') {
-    const {file} = open;
-    const hasFile = file.status !== 'deleted';
-    const shownMode = hasFile ? mode : 'changes';
-    pane = (
-      <ContentPane
-        name={baseName(file.rel)}
-        dir={dirName(file.rel)}
-        title={file.from ? `${file.from} → ${file.rel}` : file.rel}
-        meta={
-          <>
-            {t('in {commit}', {commit: open.short})}{' '}
-            {(file.adds > 0 || file.dels > 0) && (
-              <span className="mono">
-                <span className="plus">+{file.adds}</span>{' '}
-                <span className="minus">−{file.dels}</span>
-              </span>
-            )}
-          </>
-        }
-        modes={hasFile ? ['changes', 'file'] : undefined}
-        mode={shownMode}
-        onMode={setMode}
-        onClose={() => setPicked(undefined)}
-      >
-        {shown?.error ? (
-          <p className="diff-note">{shown.error}</p>
-        ) : shownMode === 'file' && shown?.file ? (
-          <FileText file={shown.file} />
-        ) : shownMode === 'changes' && shown?.diff ? (
-          <DiffView
-            lines={shown.diff.lines}
-            tooLarge={shown.diff.tooLarge}
-            empty={emptyNote(file.status, shown.diff.binary)}
-          />
-        ) : null}
-      </ContentPane>
-    );
-  }
-
   return (
     <div className="sc-body">
       <div className="sc-branch" title={git.root}>
@@ -863,7 +766,7 @@ export function SourceControlBody({
           <MoreIcon size={15} />
         </button>
       </div>
-      <SplitView label={t('Source Control')} list={list} pane={pane} />
+      <ListView list={list} />
       {menu && (
         <ContextMenu
           x={menu.x}
@@ -882,55 +785,60 @@ export function SourceControlBody({
 }
 
 /** Outside a repository: this session's edits, each with its diff and a revert, and a way to make the folder a repository. */
+/** Reverts one of this session's edits once the user confirms, saying while it works through `setReverting`. */
+async function revertChange(
+  view: SessionView,
+  target: FileChange,
+  setReverting: (reverting: boolean) => void,
+): Promise<void> {
+  const file = baseName(target.rel);
+  const ok = await askConfirm({
+    title: t('Revert {files}?', {files: file}),
+    message: sentences(
+      t(
+        target.status === 'added'
+          ? 'This session created {file}, so reverting deletes it.'
+          : '{file} goes back to how it was before this session changed it.',
+        {file},
+      ),
+      uncertainWarning([target]),
+    ),
+    confirmLabel: t('Revert'),
+  });
+  if (!ok) {
+    return;
+  }
+  setReverting(true);
+  const next = await attempt(() =>
+    trivium.revertChanges(view.path, [target.path]),
+  );
+  setReverting(false);
+  if (next) {
+    setState(s => {
+      const latest = s.views[view.path];
+      return latest
+        ? {views: {...s.views, [view.path]: {...latest, changes: next}}}
+        : {};
+    });
+  }
+}
+
 function NoRepository({
   view,
   picked,
   onPick,
-  onClose,
   onInit,
   busy,
 }: {
   view: SessionView;
   picked: string | undefined;
-  onPick: (path: string) => void;
-  onClose: () => void;
+  onPick: (change: FileChange) => void;
   onInit: () => void;
   busy: boolean;
 }) {
   const [reverting, setReverting] = useState(false);
-  const change = view.changes.find(each => each.path === picked);
-  const revert = async (target: FileChange) => {
-    const file = baseName(target.rel);
-    const ok = await askConfirm({
-      title: t('Revert {files}?', {files: file}),
-      message: sentences(
-        t(
-          target.status === 'added'
-            ? 'This session created {file}, so reverting deletes it.'
-            : '{file} goes back to how it was before this session changed it.',
-          {file},
-        ),
-        uncertainWarning([target]),
-      ),
-      confirmLabel: t('Revert'),
-    });
-    if (!ok) {
-      return;
-    }
-    setReverting(true);
-    const next = await attempt(() =>
-      trivium.revertChanges(view.path, [target.path]),
-    );
-    setReverting(false);
-    if (next) {
-      setState(s => {
-        const latest = s.views[view.path];
-        return latest
-          ? {views: {...s.views, [view.path]: {...latest, changes: next}}}
-          : {};
-      });
-    }
-  };
+  const revert = (target: FileChange) =>
+    revertChange(view, target, setReverting);
   const list = (
     <>
       <div className="sc-norepo">
@@ -957,7 +865,7 @@ function NoRepository({
                 rel={each.rel}
                 current={each.path === picked}
                 tag={uncertainTag(each)}
-                onSelect={() => onPick(each.path)}
+                onSelect={() => onPick(each)}
               >
                 {each.adds > 0 && <span className="plus">+{each.adds}</span>}
                 {each.dels > 0 && <span className="minus">−{each.dels}</span>}
@@ -981,34 +889,215 @@ function NoRepository({
       )}
     </>
   );
-  const pane = change && (
-    <ContentPane
-      name={baseName(change.rel)}
-      dir={dirName(change.rel)}
-      title={change.rel}
-      meta={<ChangeCount changes={[change]} />}
-      onClose={onClose}
-      actions={
-        <button
-          type="button"
-          className="sc-ghost"
-          disabled={reverting || view.running}
-          onClick={() => void revert(change)}
-        >
-          {t('Revert')}
-        </button>
-      }
-    >
-      <DiffView
-        lines={change.lines}
-        tooLarge={change.tooLarge}
-        empty={emptyNote(change.status, change.binary)}
-      />
-    </ContentPane>
-  );
   return (
     <div className="sc-body">
-      <SplitView label={t('Source Control')} list={list} pane={pane} />
+      <ListView list={list} />
+    </div>
+  );
+}
+
+/**
+ * A file picked in Source Control, in a tab of its own: its diff or its lines, with Stage or Unstage, or outside a
+ * repository one of this session's edits with Revert. A file that leaves git's list, as a commit or a discard takes
+ * it, closes its tab; one staged or unstaged from here shows where it went.
+ */
+export function ChangeTabBody({
+  view,
+  git,
+  tab,
+}: {
+  view: SessionView;
+  git: GitStatus | null | undefined;
+  tab: Picked;
+}) {
+  const [mode, setMode] = useState<PaneMode>('changes');
+  const [busy, setBusy] = useState(false);
+  const key = detailTabKey(tab);
+  const current =
+    tab.kind === 'change'
+      ? (git?.files.find(
+          file => file.rel === tab.rel && file.area === tab.area,
+        ) ?? git?.files.find(file => file.rel === tab.rel))
+      : undefined;
+  const change =
+    tab.kind === 'session'
+      ? view.changes.find(each => each.path === tab.path)
+      : undefined;
+  const picked: Picked =
+    tab.kind === 'change' && current
+      ? {kind: 'change', rel: current.rel, area: current.area}
+      : tab;
+  const shown = usePaneContent(view, git, picked, mode);
+  const gone =
+    tab.kind === 'change'
+      ? git !== undefined && !current
+      : tab.kind === 'session' && !change;
+  useEffect(() => {
+    if (gone) {
+      closeDetail(view.path, key);
+    }
+  }, [gone, view.path, key]);
+  const close = () => closeDetail(view.path, key);
+
+  const run = async (action: GitAction) => {
+    setBusy(true);
+    const next = await attempt(() => trivium.gitAction(view.path, action));
+    setBusy(false);
+    if (next !== undefined) {
+      setState(s => ({git: {...s.git, [view.path]: next}}));
+    }
+  };
+
+  if (tab.kind === 'session') {
+    return (
+      change && (
+        <div className="sc-body">
+          <ContentPane
+            name={baseName(change.rel)}
+            dir={dirName(change.rel)}
+            title={change.rel}
+            meta={<ChangeCount changes={[change]} />}
+            onClose={close}
+            mention={{session: view.path, rel: change.rel}}
+            actions={
+              <button
+                type="button"
+                className="sc-ghost"
+                disabled={busy || view.running}
+                onClick={() => void revertChange(view, change, setBusy)}
+              >
+                {t('Revert')}
+              </button>
+            }
+          >
+            <DiffView
+              lines={change.lines}
+              tooLarge={change.tooLarge}
+              empty={emptyNote(change.status, change.binary)}
+            />
+          </ContentPane>
+        </div>
+      )
+    );
+  }
+
+  if (tab.kind === 'commit') {
+    const {file} = tab;
+    const hasFile = file.status !== 'deleted';
+    const shownMode = hasFile ? mode : 'changes';
+    return (
+      <div className="sc-body">
+        <ContentPane
+          name={baseName(file.rel)}
+          dir={dirName(file.rel)}
+          title={file.from ? `${file.from} → ${file.rel}` : file.rel}
+          meta={
+            <>
+              {t('in {commit}', {commit: tab.short})}{' '}
+              {(file.adds > 0 || file.dels > 0) && (
+                <span className="mono">
+                  <span className="plus">+{file.adds}</span>{' '}
+                  <span className="minus">−{file.dels}</span>
+                </span>
+              )}
+            </>
+          }
+          modes={hasFile ? ['changes', 'file'] : undefined}
+          mode={shownMode}
+          onMode={setMode}
+          onClose={close}
+        >
+          {shown?.error ? (
+            <p className="diff-note">{shown.error}</p>
+          ) : shownMode === 'file' && shown?.file ? (
+            <FileText file={shown.file} />
+          ) : shownMode === 'changes' && shown?.diff ? (
+            <DiffView
+              lines={shown.diff.lines}
+              tooLarge={shown.diff.tooLarge}
+              empty={emptyNote(file.status, shown.diff.binary)}
+            />
+          ) : null}
+        </ContentPane>
+      </div>
+    );
+  }
+
+  if (!current) {
+    return null;
+  }
+  const hasFile = current.status !== 'deleted';
+  const shownMode = hasFile ? mode : 'changes';
+  const diff = shown?.diff;
+  const files = [{rel: current.rel, area: current.area}];
+  return (
+    <div className="sc-body">
+      <ContentPane
+        name={baseName(current.rel)}
+        dir={dirName(current.rel)}
+        title={current.rel}
+        meta={
+          diff &&
+          (diff.adds > 0 || diff.dels > 0) && (
+            <span className="mono">
+              <span className="plus">+{diff.adds}</span>{' '}
+              <span className="minus">−{diff.dels}</span>
+            </span>
+          )
+        }
+        modes={hasFile ? ['changes', 'file'] : undefined}
+        mode={shownMode}
+        onMode={setMode}
+        onClose={close}
+        mention={{session: view.path, rel: projectRel(view.cwd, current.path)}}
+        actions={
+          <>
+            {hasFile && (
+              <IconAction
+                label={t('Open in VS Code')}
+                onClick={() =>
+                  void attempt(() => trivium.openInEditor(current.path))
+                }
+              >
+                <ExternalIcon size={13} />
+              </IconAction>
+            )}
+            {current.area === 'staged' ? (
+              <button
+                type="button"
+                className="sc-ghost is-accent"
+                disabled={busy}
+                onClick={() => void run({kind: 'unstage', files})}
+              >
+                {t('Unstage')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="sc-ghost is-accent"
+                disabled={busy}
+                onClick={() => void run({kind: 'stage', files})}
+              >
+                {current.area === 'conflicted'
+                  ? t('Mark as resolved')
+                  : t('Stage')}
+              </button>
+            )}
+          </>
+        }
+      >
+        {shown?.error ? (
+          <p className="diff-note">{shown.error}</p>
+        ) : shownMode === 'file' && shown?.file ? (
+          <FileText file={shown.file} marks={changeMarks(shown.diff?.lines)} />
+        ) : shownMode === 'changes' && diff ? (
+          <DiffView
+            lines={diff.lines}
+            tooLarge={diff.tooLarge}
+            empty={emptyNote(current.status, diff.binary)}
+          />
+        ) : null}
+      </ContentPane>
     </div>
   );
 }

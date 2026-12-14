@@ -1,6 +1,12 @@
 import type {DiffLine} from '../../shared/protocol.ts';
 import {t} from '../i18n.tsx';
 
+const ROW = {
+  add: 'diff-line is-add',
+  del: 'diff-line is-del',
+  ctx: 'diff-line is-ctx',
+} as const;
+
 /** Diff lines with line numbers; `empty` is what to say when there are none. */
 export function DiffView({
   lines,
@@ -21,13 +27,19 @@ export function DiffView({
   }
   return (
     <div className="diff-lines">
-      {lines.map((line, index) =>
+      {lines.map(line =>
         line.kind === 'hunk' ? (
-          <div key={index} className="diff-hunk">
+          // A hunk's header names where it starts, so no two are the same.
+          <div key={`hunk:${line.text}`} className="diff-hunk">
             {line.text}
           </div>
         ) : (
-          <div key={index} className={`diff-line is-${line.kind}`}>
+          <div
+            key={`${line.kind}:${line.oldNo ?? ''}:${line.newNo ?? ''}`}
+            className={ROW[line.kind]}
+            // Lines of the file as it is now carry their number there; removed lines have none.
+            data-line={line.kind === 'del' ? undefined : line.newNo}
+          >
             <span className="no">
               {line.kind === 'del' ? line.oldNo : line.newNo}
             </span>

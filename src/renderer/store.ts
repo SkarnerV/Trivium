@@ -4,6 +4,7 @@ import type {
   AttachmentInfo,
   BrowserTab,
   Draft,
+  LineMention,
   TriviumApi,
   TriviumSettings,
   LoginEvent,
@@ -33,6 +34,8 @@ import type {PermissionModeId} from '../shared/permissions.ts';
 import {
   browserTabKey,
   type ClosedTab,
+  type DetailTab,
+  detailTabKey,
   fileTabKey,
   orderTabs,
   panelKeys,
@@ -104,6 +107,8 @@ export interface State {
   subagentShown: Record<string, SubagentTarget>;
   /** The files open in each session's Preview panel, oldest first, and the one showing. */
   previews: Record<string, {files: ReaderFile[]; active?: string}>;
+  /** The files picked in each session's Files and Source Control, each in a tab of its own, oldest first, and the one showing by its key. */
+  details: Record<string, {tabs: DetailTab[]; active?: string}>;
   /** Every page open in a Browser tab, in every session, oldest first, as main keeps them. */
   browserTabs: BrowserTab[];
   /** The page each session's Browser shows, by its id. */
@@ -241,6 +246,7 @@ let state: State = {
   panelBack: {},
   subagentShown: {},
   previews: {},
+  details: {},
   browserTabs: [],
   browserActive: {},
   followed: {},
@@ -951,9 +957,61 @@ export function closePreview(path: string, id: string): void {
   }
 }
 
+/** Opens a file picked in Files or Source Control in a tab of its own, or goes to its tab when it is open already. */
+export function openDetail(path: string, tab: DetailTab): void {
+  const key = detailTabKey(tab);
+  transition('tab', () => {
+    setState(s => {
+      const tabs = s.details[path]?.tabs ?? [];
+      let next = tabs.some(each => detailTabKey(each) === key)
+        ? tabs
+        : [...tabs, tab];
+      // As in Preview, more than this closes the one opened longest ago.
+      while (next.length > MAX_PREVIEWS) {
+        next = next.slice(1);
+      }
+      return {details: {...s.details, [path]: {tabs: next, active: key}}};
+    });
+    showPanelView(path, 'detail');
+  });
+}
+
+export function selectDetail(path: string, key: string): void {
+  transition('tab', () =>
+    setState(s => ({
+      details: {
+        ...s.details,
+        [path]: {tabs: s.details[path]?.tabs ?? [], active: key},
+      },
+    })),
+  );
+}
+
+/** Closes a picked file's tab; the one beside it shows next. Closing the last one closes the Detail view. */
+export function closeDetail(path: string, key: string): void {
+  const tabs = getState().details[path]?.tabs ?? [];
+  const index = tabs.findIndex(tab => detailTabKey(tab) === key);
+  if (index < 0) {
+    return;
+  }
+  setState(s => {
+    const next = tabs.filter((_, at) => at !== index);
+    const beside = next[Math.min(index, next.length - 1)];
+    const active =
+      s.details[path]?.active === key
+        ? beside && detailTabKey(beside)
+        : s.details[path]?.active;
+    return {details: {...s.details, [path]: {tabs: next, active}}};
+  });
+  if (!getState().details[path]?.tabs.length) {
+    closePanelView(path, 'detail');
+  }
+}
+
 /**
  * Closes panel tabs by key, as their close buttons, middle clicks and menu do: views by name, files by
- * `fileTabKey`. Each is remembered to open again, except a drawn diagram, which has no file to open.
+ * `fileTabKey`. Each is remembered to open again, except a drawn diagram, which has no file to open, and a file
+ * picked in Files or Source Control, which is picked there again.
  */
 export function closePanelTabs(path: string, keys: string[]): void {
   for (const key of keys) {
@@ -981,6 +1039,8 @@ export function closePanelTabs(path: string, keys: string[]): void {
       closePreview(path, file.id);
     } else if (key === 'newtab') {
       closeNewTab(path);
+    } else if (key.startsWith('detail:')) {
+      closeDetail(path, key);
     } else if (!key.startsWith('file:') && !key.startsWith('browser:')) {
       closed = {kind: 'view', view: key as PanelView};
       closePanelView(path, key as PanelView);
@@ -1006,6 +1066,7 @@ function shownKeys(s: State, path: string): string[] {
     openViews(s, path),
     (s.previews[path]?.files ?? []).map(file => file.path),
     pagesOf(s, path).map(page => page.id),
+    (s.details[path]?.tabs ?? []).map(detailTabKey),
   );
   return orderTabs(
     keys.map(key => ({key})),
@@ -1720,21 +1781,36 @@ export function joinText(
       : second;
 }
 
+/** Mentions of two drafts, the earlier first; none leaves the field out. */
+function joinMentions(
+  first: LineMention[] | undefined,
+  second?: LineMention[],
+): Pick<Draft, 'mentions'> {
+  const all = [...(first ?? []), ...(second ?? [])];
+  return all.length ? {mentions: all} : {};
+}
+
 /** What a message box holds once a draft has been put in it. */
 export function placeDraft(box: Draft, draft: Draft): Draft {
   if (draft.place === 'after') {
     return {
       text: joinText(box.text, draft.text, '\n'),
       attachments: [...box.attachments, ...draft.attachments],
+      ...joinMentions(box.mentions, draft.mentions),
     };
   }
   if (draft.place === 'before') {
     return {
       text: joinText(draft.text, box.text, '\n\n'),
       attachments: [...draft.attachments, ...box.attachments],
+      ...joinMentions(draft.mentions, box.mentions),
     };
   }
-  return {text: draft.text, attachments: draft.attachments};
+  return {
+    text: draft.text,
+    attachments: draft.attachments,
+    ...joinMentions(draft.mentions),
+  };
 }
 
 /** Keeps what a message box held when it went off screen, with any draft that came for it just then. */
@@ -1929,6 +2005,9 @@ export async function deleteSessions(paths: string[]): Promise<void> {
     ),
     panelBack: Object.fromEntries(
       Object.entries(s.panelBack).filter(([path]) => !gone.has(path)),
+    ),
+    details: Object.fromEntries(
+      Object.entries(s.details).filter(([path]) => !gone.has(path)),
     ),
     followed: Object.fromEntries(
       Object.entries(s.followed).filter(([path]) => !gone.has(path)),

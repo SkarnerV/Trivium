@@ -29,6 +29,7 @@ import {t} from '../i18n.tsx';
 const VIEW_NAMES: Record<PanelView, string> = {
   git: 'Source Control',
   files: 'Files',
+  detail: 'File',
   preview: 'Preview',
   services: 'Services',
   terminal: 'Terminal',

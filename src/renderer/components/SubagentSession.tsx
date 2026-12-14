@@ -242,7 +242,7 @@ export function SubagentThread({
       <div className="thread-frame">
         <div className="scroller" ref={scroll.ref} onScroll={scroll.onScroll}>
           <div className="scroll-row">
-            <div className="thread">
+            <div className="thread" data-select-area>
               <SubagentOpenerContext.Provider value={opener}>
                 {runs.map((run, index) => (
                   <RunBlock

@@ -1910,6 +1910,10 @@ export default {
   'Mark as resolved': '解決済みにする',
   'Mention in the message (@)': 'メッセージで言及 (@)',
   'Mention {file} in the message': 'メッセージで {file} に言及',
+  'Mention lines {lines}': '{lines} 行目に言及',
+  'Mention line {lines}': '{lines} 行目に言及',
+  'Lines {lines}': '{lines} 行目',
+  'Line {lines}': '{lines} 行目',
   'Merge conflicts': 'マージの競合',
   'Message (Ctrl+Enter to commit on {branch})':
     'メッセージ（Ctrl+Enter で {branch} にコミット）',

@@ -937,6 +937,17 @@ function registerIpc(): void {
       host.runtime.isUsingOAuth(provider),
     ),
   );
+  handle('trivium:modelPrice', (provider: string, model: string) => {
+    const cost = host.runtime.getModel(provider, model)?.cost;
+    return cost
+      ? {
+          input: cost.input,
+          output: cost.output,
+          cacheRead: cost.cacheRead,
+          cacheWrite: cost.cacheWrite,
+        }
+      : undefined;
+  });
   handle('trivium:proxyStatus', () => proxy.status());
   handle('trivium:setProxyEnabled', (on: boolean) =>
     proxy.setEnabled(Boolean(on)),

@@ -582,8 +582,16 @@ export default {
   'By model': 'モデル別',
   'Biggest sessions': '使用量の多いセッション',
   'Chat': 'チャット',
-  "Costs are estimates from pi's price list. Models used through a plan login, like a ChatGPT or GLM Coding Plan, show tokens only. Subagents count toward the session that started them, and deleted sessions no longer count.":
-    'コストは pi の料金表による推定です。ChatGPT や GLM Coding Plan などプランでログインして使うモデルはトークン数のみ表示します。サブエージェントは起動したセッションに含まれ、削除したセッションは集計されません。',
+  "Costs are estimates from pi's price list, or from the price you set for a model with its gear button. Models used through a plan login, like a ChatGPT or GLM Coding Plan, show tokens only until you set one. Subagents count toward the session that started them, and deleted sessions no longer count.":
+    'コストは pi の料金表、または歯車ボタンでモデルに設定した料金による推定です。ChatGPT や GLM Coding Plan などプランでログインして使うモデルは、料金を設定するまでトークン数のみ表示します。サブエージェントは起動したセッションに含まれ、削除したセッションは集計されません。',
+  'Cache write': 'キャッシュ書き込み',
+  'Price of {model}': '{model} の料金',
+  "Dollars per million tokens. Every reply from this model on this page is costed at this price instead of pi's.":
+    '100 万トークンあたりのドル。このページでは、このモデルのすべての応答を pi の料金ではなくこの料金で計算します。',
+  'Enter a price of 0 or more for each kind of token.':
+    'トークンの種類ごとに 0 以上の料金を入力してください。',
+  "Use pi's price": 'pi の料金を使う',
+  'Set the price of {model}': '{model} の料金を設定',
   'Settings sections': '設定のセクション',
   'Back to {mode}': '{mode} に戻る',
   'Settings': '設定',

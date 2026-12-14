@@ -181,6 +181,7 @@ const api: TriviumApi = {
   setMemoryConsent: call('setMemoryConsent') as TriviumApi['setMemoryConsent'],
   keepMemoryLocal: call('keepMemoryLocal') as TriviumApi['keepMemoryLocal'],
   usage: call('usage') as TriviumApi['usage'],
+  modelPrice: call('modelPrice') as TriviumApi['modelPrice'],
   proxyStatus: call('proxyStatus') as TriviumApi['proxyStatus'],
   setProxyEnabled: call('setProxyEnabled') as TriviumApi['setProxyEnabled'],
   saveProxyOptions: call('saveProxyOptions') as TriviumApi['saveProxyOptions'],

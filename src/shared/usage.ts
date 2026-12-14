@@ -1,6 +1,7 @@
 import {
   APP_IDS,
   type AppId,
+  type ModelPrice,
   type SessionUsage,
   type UsageBucket,
   type UsageReport,
@@ -72,6 +73,34 @@ function add(tally: Tally, bucket: UsageBucket | Tally): void {
   tally.firstTokens += bucket.firstTokens;
   tally.streamMs += bucket.streamMs;
   tally.streamed += bucket.streamed;
+}
+
+/** What a reply's tokens cost at a price given in dollars per million tokens. */
+const costAt = (price: ModelPrice, tokens: UsageBucket): number =>
+  (tokens.input * price.input +
+    tokens.output * price.output +
+    tokens.cacheRead * price.cacheRead +
+    tokens.cacheWrite * price.cacheWrite) /
+  1_000_000;
+
+/** The report with each model that has a price in `prices`, by "provider/model", costed at it instead of pi's. */
+export function reprice(
+  report: UsageReport,
+  prices: Record<string, ModelPrice>,
+): UsageReport {
+  if (!Object.keys(prices).length) {
+    return report;
+  }
+  return {
+    ...report,
+    sessions: report.sessions.map(session => ({
+      ...session,
+      buckets: session.buckets.map(bucket => {
+        const price = prices[`${bucket.provider}/${bucket.model}`];
+        return price ? {...bucket, cost: costAt(price, bucket)} : bucket;
+      }),
+    })),
+  };
 }
 
 /** Every token a tally counts, as pi's totalTokens does. */

@@ -543,8 +543,16 @@ export default {
   'By model': '按模型',
   'Biggest sessions': '用量最大的会话',
   'Chat': '聊天',
-  "Costs are estimates from pi's price list. Models used through a plan login, like a ChatGPT or GLM Coding Plan, show tokens only. Subagents count toward the session that started them, and deleted sessions no longer count.":
-    '费用是根据 pi 的价格表估算的。通过订阅登录使用的模型（如 ChatGPT 或 GLM Coding Plan）只显示 token。子 Agent 计入启动它们的会话，已删除的会话不再计入。',
+  "Costs are estimates from pi's price list, or from the price you set for a model with its gear button. Models used through a plan login, like a ChatGPT or GLM Coding Plan, show tokens only until you set one. Subagents count toward the session that started them, and deleted sessions no longer count.":
+    '费用是根据 pi 的价格表，或你通过齿轮按钮为模型设置的价格估算的。通过订阅登录使用的模型（如 ChatGPT 或 GLM Coding Plan）在设置价格前只显示 token。子 Agent 计入启动它们的会话，已删除的会话不再计入。',
+  'Cache write': '缓存写入',
+  'Price of {model}': '{model} 的价格',
+  "Dollars per million tokens. Every reply from this model on this page is costed at this price instead of pi's.":
+    '单位为美元 / 百万 token。本页中此模型的每次回复都按此价格计算，而不是 pi 的价格。',
+  'Enter a price of 0 or more for each kind of token.':
+    '请为每种 token 输入 0 或更高的价格。',
+  "Use pi's price": '使用 pi 的价格',
+  'Set the price of {model}': '设置 {model} 的价格',
   'Settings sections': '设置分区',
   'Back to {mode}': '返回{mode}',
   'Settings': '设置',

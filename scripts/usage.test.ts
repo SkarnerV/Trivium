@@ -15,11 +15,13 @@ import type {
   UsageReport,
 } from '../src/shared/protocol.ts';
 import {countReplies, UsageCounter} from '../src/main/usage.ts';
+import {tokens} from '../src/renderer/format.ts';
 import {
   addDays,
   calendar,
   dayOf,
   firstTokenOf,
+  reprice,
   speedOf,
   summarize,
   tokensOf,
@@ -449,4 +451,47 @@ test('the calendar is a year of Sunday-first weeks, shaded by rank, with active 
   assert.equal(streak, 3);
   assert.equal(calendar({...report, today: '2026-10-28'}).streak, 3);
   assert.equal(calendar({...report, today: '2026-10-29'}).streak, 0);
+});
+
+await test('a price set for a model costs its replies at that price, in place of what pi recorded', () => {
+  const report: UsageReport = {
+    today: '2026-10-27',
+    plans: [],
+    sessions: [
+      {
+        path: 'a',
+        title: 'A',
+        app: 'code',
+        cwd: '/p',
+        chat: false,
+        buckets: [
+          {
+            ...bucket('2026-10-27', 2_000_000, 'opus', 9),
+            output: 1_000_000,
+            cacheRead: 4_000_000,
+            cacheWrite: 500_000,
+          },
+          bucket('2026-10-27', 1_000_000, 'sonnet', 3),
+        ],
+      },
+    ],
+  };
+  assert.equal(reprice(report, {}), report);
+  const priced = reprice(report, {
+    'anthropic/opus': {input: 1, output: 10, cacheRead: 0.5, cacheWrite: 2},
+  });
+  const [opus, sonnet] = priced.sessions[0].buckets;
+  assert.equal(opus.cost, 2 + 10 + 2 + 1);
+  assert.equal(sonnet.cost, 3);
+  assert.equal(report.sessions[0].buckets[0].cost, 9);
+  assert.equal(summarize(priced, '7').total.cost, 18);
+});
+
+await test('token counts read in thousands, millions and billions', () => {
+  assert.equal(tokens(950), '950');
+  assert.equal(tokens(12_300), '12.3k');
+  assert.equal(tokens(2_500_000), '2.5M');
+  assert.equal(tokens(999_940_000), '999.9M');
+  assert.equal(tokens(999_950_000), '1B');
+  assert.equal(tokens(1_234_000_000), '1.2B');
 });

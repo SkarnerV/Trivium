@@ -885,6 +885,16 @@ export interface TriviumSettings {
   permissionMode?: PermissionModeId;
   /** Sites the browser tool may sign in to, by the names of the environment variables that hold the values. */
   credentials: CredentialSite[];
+  /** Prices set on the Usage page, by "provider/model". Each replaces pi's for every reply of its model counted there. */
+  modelPrices: Record<string, ModelPrice>;
+}
+
+/** What a model costs, in dollars per million tokens of each kind, as pi's price list gives it. */
+export interface ModelPrice {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
 }
 
 /** A site the browser tool may sign in to, and the environment variables holding what it fills in. Only names are saved. */
@@ -1787,6 +1797,8 @@ export interface TriviumApi {
   keepMemoryLocal(cwd: string): Promise<void>;
   /** Tokens and cost from every session on this computer. */
   usage(): Promise<UsageReport>;
+  /** pi's price for a model, or undefined when its catalog has none. */
+  modelPrice(provider: string, model: string): Promise<ModelPrice | undefined>;
   proxyStatus(): Promise<ProxyStatus>;
   /** Turns the API proxy on or off. On stays on across restarts. */
   setProxyEnabled(on: boolean): Promise<ProxyStatus>;

@@ -68,7 +68,10 @@ export function tokens(count: number): string {
   if (count < 999_500) {
     return `${Math.round(count / 1000)}k`;
   }
-  return `${(count / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  if (count < 999_950_000) {
+    return `${(count / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  }
+  return `${(count / 1_000_000_000).toFixed(1).replace(/\.0$/, '')}B`;
 }
 
 export function baseName(path: string): string {

@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import {
@@ -23,6 +24,7 @@ import type {
   ExtensionInfo,
   ExtensionSource,
   McpExposure,
+  ModelPrice,
   PermissionSettings,
   ProviderInfo,
   ProxyKeyInfo,
@@ -41,6 +43,7 @@ import {
   cacheShare,
   calendar,
   firstTokenOf,
+  reprice,
   speedOf,
   summarize,
   type Tally,
@@ -59,8 +62,10 @@ import {
   BackIcon,
   ChartIcon,
   Chevron,
+  CloseIcon,
   CopyIcon,
   FolderIcon,
+  GearIcon,
   InfoIcon,
   KeyboardIcon,
   KeyIcon,
@@ -3230,16 +3235,162 @@ function UsageCalendar({report}: {report: UsageReport}) {
   );
 }
 
+const PRICE_FIELDS = [
+  {key: 'input', label: 'Input'},
+  {key: 'output', label: 'Output'},
+  {key: 'cacheRead', label: 'Cache read'},
+  {key: 'cacheWrite', label: 'Cache write'},
+] as const;
+
+/** Sets the price the Usage page costs a model's replies at, in place of pi's. */
+function ModelPriceDialog({
+  provider,
+  model,
+  onClose,
+}: {
+  provider: string;
+  model: string;
+  onClose: () => void;
+}) {
+  const key = `${provider}/${model}`;
+  const prices = useStore(s => s.settings?.modelPrices);
+  const saved = prices?.[key];
+  const [listed, setListed] = useState<ModelPrice>();
+  /** What was typed, by field; a field left alone shows the saved price, or else pi's. */
+  const [typed, setTyped] = useState<Partial<Record<keyof ModelPrice, string>>>(
+    {},
+  );
+  const [error, setError] = useState<string>();
+  const first = useRef<HTMLInputElement>(null);
+  useEffect(() => first.current?.focus(), []);
+  useEffect(() => {
+    const escape = (event: KeyboardEvent) =>
+      event.key === 'Escape' && onClose();
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [onClose]);
+  useEffect(() => {
+    void attempt(() => trivium.modelPrice(provider, model)).then(setListed);
+  }, [provider, model]);
+  const shown = (field: keyof ModelPrice) =>
+    typed[field] ?? String((saved ?? listed)?.[field] ?? '');
+
+  const save = async () => {
+    const value = (field: keyof ModelPrice) => Number(shown(field) || 0);
+    const price: ModelPrice = {
+      input: value('input'),
+      output: value('output'),
+      cacheRead: value('cacheRead'),
+      cacheWrite: value('cacheWrite'),
+    };
+    if (Object.values(price).some(amount => !(amount >= 0))) {
+      setError(t('Enter a price of 0 or more for each kind of token.'));
+      return;
+    }
+    await updateSettings({modelPrices: {...prices, [key]: price}});
+    onClose();
+  };
+
+  const restorePi = async () => {
+    await updateSettings({
+      modelPrices: Object.fromEntries(
+        Object.entries(prices ?? {}).filter(([priced]) => priced !== key),
+      ),
+    });
+    onClose();
+  };
+
+  return (
+    <div className="scrim">
+      <div
+        className="modal cm"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="mp-title"
+      >
+        <div className="modal-head">
+          <h2 id="mp-title">{t('Price of {model}', {model})}</h2>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={t('Close')}
+            onClick={onClose}
+          >
+            <CloseIcon size={15} width={2} />
+          </button>
+        </div>
+        <p className="add-ext-intro">
+          {t(
+            "Dollars per million tokens. Every reply from this model on this page is costed at this price instead of pi's.",
+          )}
+        </p>
+        <div className="cm-grid">
+          {PRICE_FIELDS.map(({key: field, label}, index) => (
+            <label key={field} className="cm-field">
+              <span>{t(label)}</span>
+              <input
+                className="cm-input"
+                type="number"
+                min={0}
+                step="any"
+                inputMode="decimal"
+                ref={index === 0 ? first : undefined}
+                value={shown(field)}
+                placeholder="0"
+                onChange={event =>
+                  setTyped({...typed, [field]: event.target.value})
+                }
+                onKeyDown={event => event.key === 'Enter' && void save()}
+              />
+            </label>
+          ))}
+        </div>
+        {error && <div className="run-error">{error}</div>}
+        <div className="modal-foot">
+          {saved && (
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => void restorePi()}
+            >
+              {t("Use pi's price")}
+            </button>
+          )}
+          <span className="btn-row">
+            <button type="button" className="btn ghost" onClick={onClose}>
+              {t('Cancel')}
+            </button>
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => void save()}
+            >
+              {t('Save')}
+            </button>
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Usage() {
   const [report, setReport] = useState<UsageReport>();
+  const prices = useStore(s => s.settings?.modelPrices);
+  /** The model whose price is being set. */
+  const [pricing, setPricing] = useState<{provider: string; model: string}>();
   const [range, setRange] = useState<UsageRange>('30');
   const [metric, setMetric] = useState<'tokens' | 'cost'>('tokens');
   useEffect(() => {
     void attempt(() => trivium.usage()).then(setReport);
   }, []);
+  const priced = useMemo(
+    () => report && reprice(report, prices ?? {}),
+    [report, prices],
+  );
   const summary = useMemo(
-    () => report && summarize(report, range),
-    [report, range],
+    () => priced && summarize(priced, range),
+    [priced, range],
   );
   const header = (
     <PageHeader
@@ -3259,7 +3410,7 @@ function Usage() {
       }
     />
   );
-  if (!report || !summary) {
+  if (!priced || !summary) {
     return (
       <>
         {header}
@@ -3268,7 +3419,7 @@ function Usage() {
     );
   }
   const {total, previous} = summary;
-  const {plans} = report;
+  const {plans} = priced;
   const all = tokensOf(total);
   const before = previous && tokensOf(previous);
   const change = before
@@ -3321,7 +3472,7 @@ function Usage() {
           )}
         />
       </div>
-      {report.sessions.length > 0 && <UsageCalendar report={report} />}
+      {priced.sessions.length > 0 && <UsageCalendar report={priced} />}
       {all === 0 ? (
         <div className="s-card s-empty">
           {t(
@@ -3391,6 +3542,7 @@ function Usage() {
                 <span>{t('Input')}</span>
                 <span>{t('Output')}</span>
                 <span>{t('Cost')}</span>
+                <span className="w-7" />
               </span>
             }
           >
@@ -3411,6 +3563,15 @@ function Usage() {
                   providers={[provider]}
                   plans={plans}
                 />
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label={t('Set the price of {model}', {model})}
+                  title={t('Set the price of {model}', {model})}
+                  onClick={() => setPricing({provider, model})}
+                >
+                  <GearIcon size={15} />
+                </button>
               </div>
             ))}
           </Group>
@@ -3452,9 +3613,16 @@ function Usage() {
       )}
       <p className="s-foot">
         {t(
-          "Costs are estimates from pi's price list. Models used through a plan login, like a ChatGPT or GLM Coding Plan, show tokens only. Subagents count toward the session that started them, and deleted sessions no longer count.",
+          "Costs are estimates from pi's price list, or from the price you set for a model with its gear button. Models used through a plan login, like a ChatGPT or GLM Coding Plan, show tokens only until you set one. Subagents count toward the session that started them, and deleted sessions no longer count.",
         )}
       </p>
+      {pricing && (
+        <ModelPriceDialog
+          provider={pricing.provider}
+          model={pricing.model}
+          onClose={() => setPricing(undefined)}
+        />
+      )}
     </>
   );
 }

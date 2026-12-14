@@ -1,9 +1,7 @@
 import {type RefObject, useEffect, useState} from 'react';
-import {createPortal} from 'react-dom';
 import {t} from '../i18n.tsx';
 import {lineRanges, selectedLines} from '../select-area.ts';
 import {setState} from '../store.ts';
-import {portalRoot} from '../ui/portal.ts';
 import {styleVars} from '../ui/style-vars.ts';
 
 /** Room the button keeps from the edges of the lines' view. */
@@ -92,7 +90,8 @@ export function SelectionMention({
     shown.lines.length === 1 ? 'Mention line {lines}' : 'Mention lines {lines}',
     {lines: lineRanges(shown.lines)},
   );
-  return createPortal(
+  // Fixed to the window, but inside the panel, which carries the app's theme colors; a portal would sit outside them.
+  return (
     <button
       type="button"
       className={BUTTON}
@@ -130,7 +129,6 @@ export function SelectionMention({
     >
       <span aria-hidden="true">@</span>
       {label}
-    </button>,
-    portalRoot(),
+    </button>
   );
 }

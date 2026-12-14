@@ -147,7 +147,8 @@ export function AttachmentChips({
           </span>
           <button
             type="button"
-            className="attach-remove"
+            // The browser's own button padding would push the icon off the circle's centre.
+            className="attach-remove p-0"
             aria-label={t('Remove {name}', {name: item.name})}
             onClick={() => onRemove(item.id)}
           >
@@ -201,7 +202,7 @@ export function MentionChips({
             </span>
             <button
               type="button"
-              className="attach-remove"
+              className="attach-remove p-0"
               aria-label={t('Remove {name}', {
                 name: `${baseName(item.rel)} ${lines}`,
               })}

@@ -41,7 +41,9 @@ import {PreviewOpener, PreviewSession} from '../preview.ts';
 import {getLocale, t} from '../../shared/i18n.ts';
 import {writingMs} from '../../shared/usage.ts';
 import {AskCard} from './AskCard.tsx';
-import {AttachmentChips, useAttachments} from './Attachments.tsx';
+import {AttachmentChips, MentionChips, useAttachments} from './Attachments.tsx';
+import {useMentionTarget} from './SelectionMention.tsx';
+import {splitMentions, withMentions} from '../select-area.ts';
 import {panelKind, panelOpen, workingDocument} from '../panels.ts';
 import {Composer} from './Composer.tsx';
 import {serviceCount, useServices, useSessionInfra} from './ServicesPanel.tsx';
@@ -109,7 +111,11 @@ function MessageEditor({
   onCancel: () => void;
   onSend: (text: string, attachments: AttachmentInfo[]) => Promise<boolean>;
 }) {
-  const [text, setText] = useState(initial);
+  // The lines the message mentioned show as chips again, as they did in the message box.
+  const [split] = useState(() => splitMentions(initial));
+  const [text, setText] = useState(split.message);
+  const [mentions, setMentions] = useState(split.mentions);
+  useMentionTarget(path, setMentions);
   const [sending, setSending] = useState(false);
   // Until the message's own attachments are stored again, the edit can't go: it would leave them out.
   const [loaded, setLoaded] = useState(false);
@@ -150,18 +156,25 @@ function MessageEditor({
     !sending &&
     loaded &&
     !files.pending &&
-    (text.trim().length > 0 || files.items.length > 0);
+    (text.trim().length > 0 || files.items.length > 0 || mentions.length > 0);
   const send = async () => {
     if (!ready) {
       return;
     }
     setSending(true);
-    if (!(await onSend(text.trim(), files.items))) {
+    if (!(await onSend(withMentions(text.trim(), mentions), files.items))) {
       setSending(false);
     }
   };
   return (
     <div className="bubble-edit">
+      <MentionChips
+        items={mentions}
+        onRemove={id => {
+          setMentions(list => list.filter(each => each.id !== id));
+          ref.current?.focus();
+        }}
+      />
       <AttachmentChips
         items={files.items}
         pending={files.pending}
@@ -203,6 +216,15 @@ function MessageEditor({
           } else if (event.key === 'Escape') {
             event.preventDefault();
             onCancel();
+          } else if (
+            event.key === 'Backspace' &&
+            mentions.length &&
+            event.currentTarget.selectionStart === 0 &&
+            event.currentTarget.selectionEnd === 0
+          ) {
+            // As in the message box, Backspace at the start takes out the last mention, whole.
+            event.preventDefault();
+            setMentions(mentions.slice(0, -1));
           }
         }}
       />

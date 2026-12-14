@@ -4,6 +4,7 @@ import {
   isSelectAll,
   lineRanges,
   mentionText,
+  splitMentions,
   withMentions,
 } from '../src/renderer/select-area.ts';
 
@@ -58,4 +59,23 @@ void test('a message goes out with its mentions quoted first, each apart', () =>
   );
   assert.equal(withMentions('', [one]), '@a.ts:2\n```\nx\n```');
   assert.equal(withMentions('hi'), 'hi');
+});
+
+void test('a sent message comes apart into the mentions and text it went out with', () => {
+  const sent = [
+    {id: '1', rel: 'src/a:b.ts', lines: [2, 3, 4, 9], text: 'x\n\n```js'},
+    {id: '2', rel: 'b.ts', lines: [5], text: ''},
+  ];
+  for (const message of ['why?\n\nand this', '']) {
+    const split = splitMentions(withMentions(message, sent));
+    assert.equal(split.message, message);
+    assert.deepEqual(
+      split.mentions.map(({rel, lines, text}) => ({rel, lines, text})),
+      sent.map(({rel, lines, text}) => ({rel, lines, text})),
+    );
+  }
+  assert.deepEqual(splitMentions('@someone: hi'), {
+    mentions: [],
+    message: '@someone: hi',
+  });
 });

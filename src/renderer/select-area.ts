@@ -106,6 +106,37 @@ export function withMentions(
     .join('\n\n');
 }
 
+/** Line numbers from runs `lineRanges` wrote. */
+function lineNumbers(ranges: string): number[] {
+  return ranges.split(', ').flatMap(run => {
+    const [first, last = first] = run.split('-').map(Number);
+    return Array.from({length: last - first + 1}, (_, at) => first + at);
+  });
+}
+
+const MENTION =
+  /^@([^\n]+):(\d+(?:-\d+)?(?:, \d+(?:-\d+)?)*)\n(`{3,})\n([\s\S]*?)\n\3(?:\n\n|$)/;
+
+/** A sent message taken apart again, as `withMentions` put it together: its mentions, then what the user wrote. */
+export function splitMentions(sent: string): {
+  mentions: LineMention[];
+  message: string;
+} {
+  const mentions: LineMention[] = [];
+  let rest = sent;
+  for (let found = MENTION.exec(rest); found; found = MENTION.exec(rest)) {
+    const [whole, rel, ranges, , text] = found;
+    mentions.push({
+      id: crypto.randomUUID(),
+      rel,
+      lines: lineNumbers(ranges),
+      text,
+    });
+    rest = rest.slice(whole.length);
+  }
+  return {mentions, message: rest};
+}
+
 /**
  * The selected part of the lines in `body` that have a line number (`data-line`) in the current version of the
  * file, and those numbers. A diff's removed lines have none, and are left out.

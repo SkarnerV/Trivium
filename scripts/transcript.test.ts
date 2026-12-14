@@ -333,6 +333,20 @@ test("a sent message's attachments come back out to be sent again exactly as the
   assert.deepEqual(rebuilt.images, [image]);
 });
 
+void test('copied attachments outlive the ones they were copied from', () => {
+  const store = new AttachmentStore();
+  const [info] = store.fromMessage([{label: '/a.txt', text: 'hi'}]);
+  assert.ok(info);
+  const [copy, gone] = store.copies([info.id, 'gone']);
+  assert.ok(copy && !gone);
+  assert.notEqual(copy.id, info.id);
+  store.drop([info.id]);
+  assert.equal(
+    store.build([copy.id]).prefix,
+    '<file name="/a.txt">\nhi\n</file>\n',
+  );
+});
+
 test('each run knows how many later runs began with a user message', () => {
   const tracker = new RunTracker([
     {

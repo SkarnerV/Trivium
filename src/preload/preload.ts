@@ -28,6 +28,9 @@ const api: TriviumApi = {
   setVisible: call('setVisible') as TriviumApi['setVisible'],
   newSession: call('newSession') as TriviumApi['newSession'],
   editMessage: call('editMessage') as TriviumApi['editMessage'],
+  messageAttachments: call(
+    'messageAttachments',
+  ) as TriviumApi['messageAttachments'],
   fork: call('fork') as TriviumApi['fork'],
   deleteSessions: call('deleteSessions') as TriviumApi['deleteSessions'],
   archiveSessions: call('archiveSessions') as TriviumApi['archiveSessions'],

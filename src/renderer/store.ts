@@ -1843,17 +1843,28 @@ function returnMessage(path: string, {text, attachments}: Draft): void {
   setState(s => ({drafts: {...s.drafts, [path]: draft}}));
 }
 
-/** Sends a new version of an earlier message, which ends a hold on the queue. Resolves false when it could not be sent. */
+/**
+ * Sends a new version of an earlier message, which ends a hold on the queue, with `attachments` in place of the
+ * original's when given. Resolves false when it could not be sent.
+ */
 export async function editMessage(
   path: string,
   run: number,
   text: string,
+  attachments?: AttachmentInfo[],
 ): Promise<boolean> {
   const held = getState().held[path];
   // Before rather than after, so a stop meanwhile holds it again.
   resumeQueue(path);
   const result = await whileSending(path, () =>
-    trivium.editMessage(path, run, text),
+    attachments
+      ? trivium.editMessage(
+          path,
+          run,
+          text,
+          attachments.map(item => item.id),
+        )
+      : trivium.editMessage(path, run, text),
   );
   if (result?.outcome === 'returned') {
     // The conversation went back before the send failed, and the message being edited went with it.

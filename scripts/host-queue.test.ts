@@ -611,6 +611,33 @@ test('an edited message says its run started', async () => {
   assert.deepEqual(prompts(path), ['better']);
 });
 
+void test('an edit shows the files its message carried, and sends the ones it is given in their place', async () => {
+  const path = await open();
+  await host.send(path, 'first', 'prompt', {
+    prefix: '<file name="/notes.txt">\nhello\n</file>\n',
+    images: [],
+  });
+  await settled(path);
+  assert.deepEqual(
+    host.messageFiles(path, 0).map(file => [file.label, file.text]),
+    [['/notes.txt', 'hello']],
+  );
+  await host.editMessage(path, 0, 'better', {
+    prefix: '<file name="/other.txt">\nbye\n</file>\n',
+    images: [],
+  });
+  await settled(path);
+  assert.deepEqual(
+    host.messageFiles(path, 0).map(file => [file.label, file.text]),
+    [['/other.txt', 'bye']],
+  );
+
+  // Given none, it goes without the original's.
+  await host.editMessage(path, 0, 'plain', {prefix: '', images: []});
+  await settled(path);
+  assert.deepEqual(host.messageFiles(path, 0), []);
+});
+
 test('a new session shows at once, and its first message that fails is reported', async () => {
   const preparing = gate();
   handlers.before_agent_start = preparing.pass;

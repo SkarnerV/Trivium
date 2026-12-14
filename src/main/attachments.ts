@@ -195,6 +195,22 @@ export class AttachmentStore {
     return infos;
   }
 
+  /**
+   * Stored attachments again under new ids, such as an edit's that came back unsent: the editor drops its own
+   * when it closes, and the message box keeps these. Ones gone are left out.
+   */
+  copies(ids: string[]): AttachmentInfo[] {
+    return ids.flatMap(id => {
+      const item = this.items.get(id);
+      if (!item) {
+        return [];
+      }
+      const info = {...item.info, id: randomUUID()};
+      this.items.set(info.id, {...item, info});
+      return [info];
+    });
+  }
+
   drop(ids: string[]): void {
     for (const id of ids) {
       this.items.delete(id);

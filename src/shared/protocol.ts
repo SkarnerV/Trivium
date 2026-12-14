@@ -1503,7 +1503,11 @@ export interface TriviumApi {
     path: string,
     run: number,
     text: string,
+    /** The attachments the new version carries; left out, those the original carried. */
+    ids?: string[],
   ): Promise<EditResult | undefined>;
+  /** A run's message's files and images, stored again to edit with it. */
+  messageAttachments(path: string, run: number): Promise<AttachmentInfo[]>;
   /** Copies the conversation before one of a session's runs into a new session, with that run's message to edit. */
   fork(
     path: string,

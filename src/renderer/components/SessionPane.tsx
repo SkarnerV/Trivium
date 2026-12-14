@@ -1,6 +1,7 @@
 import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import type {
   AppId,
+  AttachmentInfo,
   LimitNotice,
   Run,
   SessionView,
@@ -17,6 +18,7 @@ import {
   FileIcon,
   ImageIcon,
   PanelRightIcon,
+  PaperclipIcon,
   PenIcon,
   ServerIcon,
 } from '../icons.tsx';
@@ -39,6 +41,7 @@ import {PreviewOpener, PreviewSession} from '../preview.ts';
 import {getLocale, t} from '../../shared/i18n.ts';
 import {writingMs} from '../../shared/usage.ts';
 import {AskCard} from './AskCard.tsx';
+import {AttachmentChips, useAttachments} from './Attachments.tsx';
 import {panelKind, panelOpen, workingDocument} from '../panels.ts';
 import {Composer} from './Composer.tsx';
 import {serviceCount, useServices, useSessionInfra} from './ServicesPanel.tsx';
@@ -89,24 +92,46 @@ function LimitCard({limit}: {limit: LimitNotice}) {
 }
 
 /**
- * Edits a sent message in place. Nothing changes until it is sent: then the conversation starts over from
- * this message, with the files and images it carried.
+ * Edits a sent message in place, its text and the files and images it carried, which can be taken out or added
+ * to as in the message box. Nothing changes until it is sent: then the conversation starts over from this
+ * message, with the files and images the edit has.
  */
 function MessageEditor({
+  path,
+  run,
   initial,
-  canSendEmpty,
   onCancel,
   onSend,
 }: {
+  path: string;
+  run: number;
   initial: string;
-  /** The message has attachments, so it can go without text. */
-  canSendEmpty: boolean;
   onCancel: () => void;
-  onSend: (text: string) => Promise<boolean>;
+  onSend: (text: string, attachments: AttachmentInfo[]) => Promise<boolean>;
 }) {
   const [text, setText] = useState(initial);
   const [sending, setSending] = useState(false);
+  // Until the message's own attachments are stored again, the edit can't go: it would leave them out.
+  const [loaded, setLoaded] = useState(false);
+  const files = useAttachments();
+  const {restore} = files;
   const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    let live = true;
+    void attempt(() => trivium.messageAttachments(path, run)).then(list => {
+      if (!live) {
+        if (list?.length) {
+          void trivium.dropAttachments(list.map(item => item.id));
+        }
+        return;
+      }
+      restore(list ?? []);
+      setLoaded(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [path, run, restore]);
   useLayoutEffect(() => {
     const area = ref.current;
     if (!area) {
@@ -121,24 +146,52 @@ function MessageEditor({
     area?.setSelectionRange(area.value.length, area.value.length);
   }, []);
   // The same text can go again: a retry, say after picking another model.
-  const ready = !sending && (text.trim().length > 0 || canSendEmpty);
+  const ready =
+    !sending &&
+    loaded &&
+    !files.pending &&
+    (text.trim().length > 0 || files.items.length > 0);
   const send = async () => {
     if (!ready) {
       return;
     }
     setSending(true);
-    if (!(await onSend(text.trim()))) {
+    if (!(await onSend(text.trim(), files.items))) {
       setSending(false);
     }
   };
   return (
     <div className="bubble-edit">
+      <AttachmentChips
+        items={files.items}
+        pending={files.pending}
+        onRemove={files.remove}
+      />
       <textarea
         ref={ref}
         rows={1}
         value={text}
         aria-label={t('Edit message')}
         onChange={event => setText(event.target.value)}
+        onDragOver={event => {
+          if (event.dataTransfer.types.includes('Files')) {
+            event.preventDefault();
+          }
+        }}
+        onDrop={event => {
+          if (!event.dataTransfer.types.includes('Files')) {
+            return;
+          }
+          event.preventDefault();
+          files.addFiles([...event.dataTransfer.files]);
+        }}
+        onPaste={event => {
+          const pasted = [...event.clipboardData.files];
+          if (pasted.length) {
+            event.preventDefault();
+            files.addFiles(pasted);
+          }
+        }}
         onKeyDown={event => {
           if (
             event.key === 'Enter' &&
@@ -154,6 +207,15 @@ function MessageEditor({
         }}
       />
       <div className="bubble-edit-foot">
+        <button
+          type="button"
+          className="icon-btn attach-btn"
+          aria-label={t('Attach files')}
+          title={t('Attach files or images')}
+          onClick={files.pick}
+        >
+          <PaperclipIcon />
+        </button>
         <span className="bubble-edit-hint">
           {t('Sending starts over from here. Files stay as they are.')}
         </span>
@@ -257,7 +319,8 @@ function UserMessage({
   const text = run.prompt.trim();
   return (
     <div className={`prompt${editing ? ' editing' : ''}`}>
-      {run.attachments?.length ? (
+      {/* While editing, the editor shows the attachments to change. */}
+      {run.attachments?.length && !editing ? (
         <div className="bubble-files">
           {run.attachments.map((file, i) =>
             file.id ? (
@@ -292,11 +355,12 @@ function UserMessage({
       ) : null}
       {editing ? (
         <MessageEditor
+          path={view.path}
+          run={index}
           initial={text}
-          canSendEmpty={Boolean(run.attachments?.length)}
           onCancel={() => setEditing(false)}
-          onSend={async next => {
-            const sent = await editMessage(view.path, index, next);
+          onSend={async (next, attachments) => {
+            const sent = await editMessage(view.path, index, next, attachments);
             if (sent) {
               setEditing(false);
             }

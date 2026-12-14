@@ -745,15 +745,23 @@ export class SessionHost {
     }
   }
 
+  /** The files and images a run's message carried, to edit with it. */
+  messageFiles(path: string, index: number): MessageFile[] {
+    const live = this.require(path);
+    return filesToEdit(this.userEntry(live, index).message.content);
+  }
+
   /**
    * Sends a new version of an earlier message: the conversation goes back to just before it, then the new
-   * text goes out with the files and images the original carried. pi keeps the replies that followed on
-   * their own branch of the session file. Files on disk stay as they are. Undefined when an extension refused.
+   * text goes out with `attached`, the files and images the edit carries, or without it those the original
+   * carried. pi keeps the replies that followed on their own branch of the session file. Files on disk stay
+   * as they are. Undefined when an extension refused.
    */
   async editMessage(
     path: string,
     index: number,
     text: string,
+    attached?: {prefix: string; images: ImageContent[]},
   ): Promise<SendResult | Unsent | undefined> {
     const live = this.require(path);
     return this.holding(live, async () => {
@@ -764,10 +772,10 @@ export class SessionHost {
         throw new Error(t('Stop the run before editing an earlier message.'));
       }
       const {content} = this.userEntry(live, index).message;
-      const original = attachmentsOf(content);
-      const attached =
-        original.prefix || original.images.length ? original : undefined;
-      if (!text.trim() && !attached) {
+      const carried = attached ?? attachmentsOf(content);
+      const files =
+        carried.prefix || carried.images.length ? carried : undefined;
+      if (!text.trim() && !files) {
         throw new Error(t('Write a message to send.'));
       }
       const result = await live.session.navigateTree(
@@ -787,7 +795,7 @@ export class SessionHost {
       this.scheduleList();
       let failure: unknown;
       try {
-        const sent = await this.sendTo(live, text, 'prompt', attached);
+        const sent = await this.sendTo(live, text, 'prompt', files);
         if (sent.outcome !== 'stopped') {
           return sent;
         }
@@ -796,11 +804,6 @@ export class SessionHost {
         failure = error;
       }
       // The message went with the conversation, so its files and images go back with the new text.
-      const {files} = messageFiles(content);
-      const tagged = files.filter(file => file.image).length;
-      const untagged = original.images
-        .slice(tagged)
-        .map((image): MessageFile => ({label: 'Image', image}));
       const error =
         failure === undefined
           ? undefined
@@ -811,7 +814,7 @@ export class SessionHost {
         outcome: 'returned',
         status: this.status(live),
         prompt: text,
-        files: [...files, ...untagged],
+        files: filesToEdit(content),
         error,
       };
     });
@@ -2952,4 +2955,14 @@ function gitError(error: unknown): string {
       .join('\n');
   }
   return error instanceof Error ? error.message : String(error);
+}
+
+/** The files and images a message carried, each once: images sent without a tag are named Image. */
+function filesToEdit(content: unknown): MessageFile[] {
+  const {files} = messageFiles(content);
+  const tagged = files.filter(file => file.image).length;
+  const untagged = attachmentsOf(content)
+    .images.slice(tagged)
+    .map((image): MessageFile => ({label: 'Image', image}));
+  return [...files, ...untagged];
 }

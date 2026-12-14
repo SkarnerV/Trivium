@@ -508,17 +508,35 @@ function registerIpc(): void {
         attachments: attachments.fromMessage(rewound.files),
       },
     };
+  // A message being edited shows its files and images stored again, to keep, take out or add to.
+  handle('trivium:messageAttachments', (path: string, run: number) =>
+    attachments.fromMessage(host.messageFiles(path, run)),
+  );
   handle(
     'trivium:editMessage',
-    async (path: string, run: number, text: string) => {
-      const result = await host.editMessage(path, run, text);
+    async (path: string, run: number, text: string, ids?: string[]) => {
+      const result = await host.editMessage(
+        path,
+        run,
+        text,
+        ids && attachments.build(ids),
+      );
       if (result?.outcome !== 'returned') {
+        if (ids?.length && result) {
+          attachments.drop(ids);
+        }
         return result;
       }
+      // Unsent, it goes back to the message box with the attachments the edit had.
       const {prompt, files, ...rest} = result;
       return {
         ...rest,
-        draft: {text: prompt, attachments: attachments.fromMessage(files)},
+        draft: {
+          text: prompt,
+          attachments: ids
+            ? attachments.copies(ids)
+            : attachments.fromMessage(files),
+        },
       };
     },
   );

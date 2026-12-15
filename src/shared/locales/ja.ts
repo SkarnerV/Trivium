@@ -141,7 +141,6 @@ export default {
   'New sessions start in': '新しいセッションの開始モード',
   '{title}, needs your answer': '{title}、回答が必要です',
   '{n} agents working': '{n} 個のエージェントが作業中',
-  '{mode} · a session needs you': '{mode} · 回答が必要なセッションがあります',
   '{adds} added · {dels} removed · {files} files · {branch}':
     '{adds} 行追加 · {dels} 行削除 · {files} ファイル · {branch}',
   'Timed out after {time}': '{time} でタイムアウト',
@@ -245,8 +244,8 @@ export default {
   'Shared with the pi CLI through {path}': '{path} を通じて pi CLI と共有',
   'Default model': 'デフォルトのモデル',
   'New sessions': '新しいセッション',
-  'Used when a mode has no model of its own':
-    'モードに独自のモデルがないときに使います',
+  'Used when Code has no model of its own':
+    'Code に独自のモデルがないときに使います',
   'Not set': '未設定',
   'Connected': '接続済み',
   'No provider is connected yet. Add one below to start a session.':
@@ -338,10 +337,6 @@ export default {
     '修正されるまで pi はこれらを読み込みません。',
   'Builds and fixes software, with a shell and a Changes panel to review every edit.':
     'シェルと「変更」パネルを使って、すべての編集を確認しながらソフトウェアを作り、直します。',
-  'Reads sources and writes notes without a shell, citing where each claim came from.':
-    'シェルを使わずに資料を読んでノートを書き、それぞれの主張の出典を示します。',
-  'Edits documents in your project in small, reviewable steps, keeping your voice.':
-    'プロジェクト内の文書を、確認しやすい小さなステップで、あなたの文体を保ちながら編集します。',
   "In this mode's folder": 'このモードのフォルダにあります',
   'Added to this mode from elsewhere': '別の場所からこのモードに追加',
   "Comes with Trivium. Remove it if this mode shouldn't have it; Add can bring it back.":
@@ -409,8 +404,6 @@ export default {
   'What should it do instead?': '代わりに何をすべきですか？',
   'Bypass permissions': '権限をバイパス',
   'Code': 'コード',
-  'Research': 'リサーチ',
-  'Write': 'ライティング',
   '{on} of {total} extensions on': '{total} 個の拡張機能のうち {on} 個がオン',
   '{n} prompts': '{n} 個のプロンプト',
   '{n} running': '{n} 件実行中',
@@ -443,10 +436,7 @@ export default {
   'Everything Trivium does from the keyboard.':
     'Trivium でキーボードからできること。',
   'Anywhere': 'どこでも',
-  'Switch to Code, Research or Write':
-    'コード、リサーチ、ライティングに切り替え',
   'New session': '新しいセッション',
-  'Search sessions in every mode': 'すべてのモードでセッションを検索',
   'Fold or unfold the sidebar': 'サイドバーを折りたたむ／展開する',
   'Open or close Settings': '設定を開く／閉じる',
   'Message box': 'メッセージ欄',
@@ -505,8 +495,8 @@ export default {
     'Trivium は GitHub で新しいリリースを確認します',
   'Status': '状態',
   "What's new": '新機能',
-  'A desktop workspace for coding, research and writing, built on pi.':
-    'pi をベースにした、コーディング、リサーチ、執筆のためのデスクトップワークスペース。',
+  'A desktop workspace for coding, built on pi.':
+    'pi をベースにした、コーディングのためのデスクトップワークスペース。',
   'Versions': 'バージョン',
   'Updates': 'アップデート',
   'Check automatically': '自動で確認',
@@ -578,7 +568,6 @@ export default {
   'Each week': '週ごと',
   'Chart shows': 'グラフの表示',
   'Cost': 'コスト',
-  'By mode': 'モード別',
   'By model': 'モデル別',
   'Biggest sessions': '使用量の多いセッション',
   'Chat': 'チャット',
@@ -596,7 +585,6 @@ export default {
   'Back to {mode}': '{mode} に戻る',
   'Settings': '設定',
   'Set up': '設定する',
-  'Modes': 'モード',
   '{n} extension failed to load': '{n} 個の拡張機能を読み込めませんでした',
   '{n} extensions failed to load': '{n} 個の拡張機能を読み込めませんでした',
   '{n} error': '{n} 件のエラー',
@@ -700,7 +688,6 @@ export default {
   'Expand sidebar': 'サイドバーを展開',
   'Fold sidebar': 'サイドバーを折りたたむ',
   'Sessions · click to keep open': 'セッション · クリックで開いたままにする',
-  'Modes and sessions': 'モードとセッション',
   'Search': '検索',
   'Memory': 'メモリ',
   'Projects': 'プロジェクト',
@@ -713,7 +700,6 @@ export default {
   'Restart to update': '再起動してアップデート',
   '{version} is ready': '{version} の準備ができました',
   'Update failed': 'アップデートに失敗しました',
-  'Apps and tools': 'アプリとツール',
   '1 service': '1 個のサービス',
   '{n} services': '{n} 個のサービス',
   'Process': 'プロセス',
@@ -756,7 +742,6 @@ export default {
   '{services} running. Show them in the panel.':
     '{services}が実行中です。パネルに表示します。',
   'Hide panel': 'パネルを隠す',
-  'Show panel': 'パネルを表示',
   '1 file': '1 個のファイル',
   '{n} files': '{n} 個のファイル',
   'Changes': '変更',
@@ -817,8 +802,6 @@ export default {
   'First message': '最初のメッセージ',
   'Describe a task, or ask about the code…':
     'タスクを説明するか、コードについて質問してください…',
-  'What do you want to find out?': '何を調べますか？',
-  'What are we writing?': '何を書きますか？',
   'Start and send': '開始して送信',
   'Git repository on {branch}': '{branch} の git リポジトリ',
   'Git repository, HEAD detached': 'git リポジトリ（HEAD は切り離し状態）',
@@ -829,7 +812,6 @@ export default {
     'セッションはプロジェクトの隣にある専用のチェックアウトで作業するため、フォルダと現在のブランチはそのまま残ります。',
   '{keys} to pick': '{keys} で選択',
   'Search sessions': 'セッションを検索',
-  'Search sessions in all modes': 'すべてのモードでセッションを検索',
   'No sessions match.': '一致するセッションはありません。',
   'Decline': '拒否',
   'Allow': '許可',
@@ -858,9 +840,6 @@ export default {
     '一部はサブエージェントまたはバックグラウンドのコマンドの実行中に変更されたため、あなた自身の編集を含む可能性があり、それも失われます。',
   'This session created {file}, so reverting deletes it.':
     '{file} はこのセッションが作成したため、元に戻すと削除されます。',
-  'Not a git repository': 'git リポジトリではありません',
-  'This folder has no commits to show. Run git init here, or ask the agent to, and its history shows up in this tab.':
-    'このフォルダーには表示できるコミットがありません。ここで git init を実行するか、エージェントに依頼すると、履歴がこのタブに表示されます。',
   'Show older commits': 'さらに古いコミットを表示',
   'Close diff': '差分を閉じる',
   'No files changed.': '変更されたファイルはありません。',
@@ -869,8 +848,6 @@ export default {
     'そのコミットはこのリポジトリにありません。',
   'Commits and the files they changed': 'コミットと変更されたファイル',
   'No commits yet': 'コミットはまだありません',
-  'Once this repository has commits, each branch shows up here with the files every commit changed.':
-    'このリポジトリにコミットができると、各ブランチと、コミットごとに変更されたファイルがここに表示されます。',
   'Stop the run before reverting': '元に戻す前に実行を停止してください',
   'Revert {files}?': '{files} を元に戻しますか？',
   'Revert': '元に戻す',
@@ -908,46 +885,17 @@ export default {
   'staged': 'ステージ済み',
   'untracked': '未追跡',
   'No changes yet': 'まだ変更はありません',
-  'Files this session edits show up here, ready to review or revert.':
-    'このセッションが編集したファイルがここに表示され、確認したり元に戻したりできます。',
-  'No note yet': 'まだノートはありません',
-  'The Markdown note this session writes shows up here as it goes, with its sources.':
-    'このセッションが書く Markdown ノートが、出典とともに随時ここに表示されます。',
   'This file is too large to show a diff.':
     'このファイルは大きすぎて差分を表示できません。',
   'Extension': '拡張機能',
   'Prompt': 'プロンプト',
   'Skill': 'スキル',
   'Suggestions': '候補',
-  'Revise {file}: ': '{file} を修正：',
-  'Note preview': 'ノートのプレビュー',
-  'Note view': 'ノートの表示',
-  'Sources {n}': '出典 {n}',
-  'Hide note': 'ノートを隠す',
   'Notes': 'ノート',
-  'This note has no links yet. Ask the agent to cite its sources.':
-    'このノートにはまだリンクがありません。エージェントに出典を示すよう頼んでください。',
-  'Open in Write': 'ライティングで開く',
-  'Open with its default app': '既定のアプリで開く',
   'Open file': 'ファイルを開く',
-  'Added a section': 'セクションを追加',
-  'Added a paragraph': '段落を追加',
-  'Removed a section': 'セクションを削除',
-  'Removed a paragraph': '段落を削除',
-  'Rewrote {n} paragraphs': '{n} 段落を書き直し',
-  'Rewrote a paragraph': '段落を書き直し',
-  'Reject every change?': 'すべての変更を却下しますか？',
   '{file} goes back to how it was before this session changed it.':
     '{file} はこのセッションが変更する前の状態に戻ります。',
-  'Reject all': 'すべて却下',
-  '1 change to review': 'レビュー待ちの変更 1 件',
-  '{n} changes to review': 'レビュー待ちの変更 {n} 件',
-  'Accept all': 'すべて承認',
-  'Changed documents': '変更された文書',
-  'Reject: {change}': '却下：{change}',
-  'Stop the run before rejecting': '却下する前に実行を停止してください',
   'Reject': '却下',
-  'Accept: {change}': '承認：{change}',
   'Accept': '承認',
   'Reading': '読み込み中',
   'Editing': '編集中',
@@ -1089,8 +1037,8 @@ export default {
   'No model matches “{query}”.': '「{query}」に一致するモデルはありません。',
   'Installed {name}': '{name} をインストールしました',
   'Added {name} back': '{name} を元に戻しました',
-  'A pi package loads in every mode and the pi CLI. Each mode can turn it off.':
-    'pi パッケージはすべてのモードと pi CLI で読み込まれます。モードごとにオフにできます。',
+  'A pi package loads in Code and the pi CLI. You can turn it off for Code.':
+    'pi パッケージは Code と pi CLI で読み込まれます。Code ではオフにできます。',
   'pi-mcp-adapter, npm:@scope/name or github.com/owner/repo':
     'pi-mcp-adapter、npm:@scope/name、github.com/owner/repo など',
   'Installing…': 'インストール中…',
@@ -1179,47 +1127,6 @@ export default {
     '未コミット、ステージ済み、または選んだ変更を /simplify でレビュー',
   'Checks recent changes for clarity and consistency before you keep them.':
     '残す前に、最近の変更がわかりやすく一貫しているか確認します。',
-  'web_search, fetch_content, PDF extraction, GitHub cloning and YouTube understanding':
-    'web_search、fetch_content、PDF 抽出、GitHub のクローン、YouTube の理解',
-  "Research can't reach the web on its own. This is the gallery's most used web package.":
-    'リサーチモードは単独ではウェブにアクセスできません。これはギャラリーで最も使われているウェブ用パッケージです。',
-  'web_search and url_context through your model provider':
-    'モデルプロバイダー経由の web_search と url_context',
-  "A lighter alternative: uses your provider's own search, so it needs no extra API key.":
-    '軽量な代替手段。プロバイダー自身の検索を使うので、追加の API キーは不要です。',
-  'document_parse, document_search and document_screenshot':
-    'document_parse、document_search と document_screenshot',
-  'Reads and searches the PDFs and documents you already have, locally.':
-    '手元にある PDF や文書をローカルで読み、検索します。',
-  "Keeps findings across sessions, with search, so last week's research can be found again.":
-    '発見をセッションをまたいで検索可能な形で残すので、先週の調査もまた見つけられます。',
-  "Keeps global memory in ~/.pi/agent/memory and each project's in .pi/memory/MEMORY.md.":
-    'グローバルなメモリは ~/.pi/agent/memory に、プロジェクトごとのメモリは .pi/memory/MEMORY.md に保存します。',
-  'A subagent tool with researcher and evidence-auditor agents':
-    'researcher と evidence-auditor エージェントを備えたサブエージェントツール',
-  'Investigates several questions in parallel and checks that claims are backed by their sources.':
-    '複数の問いを並行して調べ、主張が出典に裏付けられているか確認します。',
-  "Its researcher needs a web package such as pi-web-access. Live progress doesn't show in Trivium.":
-    'researcher には pi-web-access などのウェブ用パッケージが必要です。ライブの進捗は Trivium には表示されません。',
-  'Remembers your style, terms and the corrections you give, across documents and sessions.':
-    'あなたの文体、用語、伝えた修正点を、文書やセッションをまたいで覚えます。',
-  "Shares memory with Code and Research. Keeps each project's in .pi/memory/MEMORY.md.":
-    'コードとリサーチとメモリを共有します。プロジェクトごとのメモリは .pi/memory/MEMORY.md に保存します。',
-  'Fact-checking while writing, with no extra API key.':
-    '書きながら事実確認ができ、追加の API キーは不要です。',
-  'doc_to_md, which turns PDF, DOCX and PPTX into Markdown':
-    'PDF、DOCX、PPTX を Markdown に変換する doc_to_md',
-  "Brings existing drafts into Markdown, where Write's Review panel can mark each change.":
-    '既存の原稿を Markdown にし、ライティングのレビューパネルで変更箇所に印を付けられるようにします。',
-  'A personal toolkit that also adds Slack and fetch tools.':
-    '個人向けのツールキットで、Slack と fetch のツールも追加されます。',
-  '/preview-pdf and /preview-browser, with LaTeX':
-    'LaTeX 対応の /preview-pdf と /preview-browser',
-  'Exports a finished piece to PDF.': '仕上がった文章を PDF に書き出します。',
-  'PDF export needs Pandoc and LaTeX installed.':
-    'PDF の書き出しには Pandoc と LaTeX が必要です。',
-  'Outline and agree on structure before the agent starts editing the document.':
-    'エージェントが文書を編集し始める前に、構成を決めて合意します。',
   'Added {names}': '{names} を追加しました',
   'Its tools disappear from new sessions here and in the pi CLI. A sign-in stays saved in case you add it again.':
     'そのツールは、ここと pi CLI の新しいセッションから消えます。サインイン情報は再び追加するときのために残ります。',
@@ -1313,8 +1220,8 @@ export default {
     '覚えておくことを追加（例：開発サーバーの起動方法）',
   'New memory': '新しいメモリ',
   'Workspace': 'ワークスペース',
-  'Preferences and facts that follow you into every project and mode.':
-    'すべてのプロジェクトとモードについてくる好みや事実。',
+  'Preferences and facts that follow you into every project.':
+    'すべてのプロジェクトについてくる好みや事実。',
   'What the agent knows about this project, loaded into every session here.':
     'エージェントがこのプロジェクトについて知っていること。ここでのすべてのセッションに読み込まれます。',
   'Search everywhere': 'どこでも検索',
@@ -1450,8 +1357,6 @@ export default {
   "There's no file at {path}.": '{path} にファイルはありません。',
   "Only files in this session's project can be previewed.":
     'プレビューできるのはこのセッションのプロジェクト内のファイルだけです。',
-  'Stop the run before rejecting changes.':
-    '変更を却下する前に実行を停止してください。',
   'That file has no changes any more.':
     'そのファイルにはもう変更がありません。',
   '“{title}” is still running. Stop it before deleting.':
@@ -1505,8 +1410,6 @@ export default {
   'Log in with {name}': '{name} でログイン',
   'Enter API key': 'API キーを入力',
   'Continue in your browser.': 'ブラウザで続けてください。',
-  'The file changed since you opened it. Review it again.':
-    '開いた後にファイルが変更されました。もう一度レビューしてください。',
   'That file is no longer open.': 'そのファイルはもう開いていません。',
   '{file} is gone.': '{file} はなくなりました。',
   '{name} is a folder. Attach files instead.':
@@ -1615,8 +1518,8 @@ export default {
     'フォルダは SKILL.md の横にあるスクリプトやファイルごとゴミ箱に移動します。',
   'Deleted {name}': '{name} を削除しました',
   'New {mode} skill': '新しい{mode}スキル',
-  'Every mode and the pi CLI share this skill, so a change here applies to all of them.':
-    'このスキルはすべてのモードと pi CLI で共有されているため、ここでの変更はそのすべてに反映されます。',
+  'Code and the pi CLI share this skill, so a change here applies to both.':
+    'このスキルは Code と pi CLI で共有されているため、ここでの変更は両方に反映されます。',
   'Only {mode} sessions load it. The agent reads the description to decide when to follow the instructions.':
     '{mode}のセッションだけが読み込みます。エージェントは説明を読んで、指示に従うかどうかを判断します。',
   'Skill text': 'スキルの本文',
@@ -1636,8 +1539,8 @@ export default {
   'Create': '作成',
   "In this mode's folder. Only this mode loads it.":
     'このモードのフォルダにあります。このモードだけが読み込みます。',
-  'From ~/.pi/agent/skills or ~/.agents/skills, loaded by every mode and the pi CLI':
-    '~/.pi/agent/skills または ~/.agents/skills から。すべてのモードと pi CLI が読み込みます',
+  'From ~/.pi/agent/skills or ~/.agents/skills, loaded by Code and the pi CLI':
+    '~/.pi/agent/skills または ~/.agents/skills から。Code と pi CLI が読み込みます',
   "From the project's .pi or .agents folder":
     'プロジェクトの .pi または .agents フォルダから',
   'From a pi package. Updating the package replaces it.':
@@ -1677,8 +1580,8 @@ export default {
   "A skill's .md file, or a .zip or .skill archive of its folder. Drop a folder here to add it as it is.":
     'スキルの .md ファイル、またはフォルダの .zip / .skill アーカイブ。フォルダはここにドロップするとそのまま追加できます。',
   'Upload': 'アップロード',
-  "Drop a skill's folder, .md file or .zip here to add it. Turning a skill off here leaves it on in other modes. Project skills come from {path}.":
-    'スキルのフォルダ、.md ファイル、.zip をここにドロップすると追加できます。ここでスキルをオフにしても、ほかのモードではオンのままです。プロジェクトのスキルは {path} から読み込まれます。',
+  "Drop a skill's folder, .md file or .zip here to add it. Turning a skill off here leaves it on in the pi CLI. Project skills come from {path}.":
+    'スキルのフォルダ、.md ファイル、.zip をここにドロップすると追加できます。ここでスキルをオフにしても、pi CLI ではオンのままです。プロジェクトのスキルは {path} から読み込まれます。',
   'No skills yet. Create one, upload one, or drop a folder with a {file} here.':
     'スキルはまだありません。作成するか、アップロードするか、{file} を含むフォルダをここにドロップしてください。',
   "{mode} has no skills of its own yet, so its skills folder is empty. The skills below come from pi and Trivium's packages: Show in folder under Details opens each one's file, and Customize copies one here to edit.":
@@ -2134,8 +2037,6 @@ export default {
   'Close tabs to the right': '右側のタブを閉じる',
   'Middle-click': '中クリック',
   'New tab': '新しいタブ',
-  'Open a file…': 'ファイルを開く…',
-  'Reopen closed tab': '閉じたタブを開き直す',
   '1 change': '1 件の変更',
   '{n} changes': '{n} 件の変更',
   'Go to a file or address': 'ファイルまたはアドレスへ移動',

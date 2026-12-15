@@ -150,7 +150,7 @@ export function SkillDialog({
         <p className="add-ext-intro">
           {shared
             ? t(
-                'Every mode and the pi CLI share this skill, so a change here applies to all of them.',
+                'Code and the pi CLI share this skill, so a change here applies to both.',
               )
             : t(
                 'Only {mode} sessions load it. The agent reads the description to decide when to follow the instructions.',

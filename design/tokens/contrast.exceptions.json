@@ -47,16 +47,6 @@
       "reason": "Day-1 debt: hairline control borders were drawn as decoration and sit below 3:1 on the card. Fix by darkening border (or a 3:1 boundary on inputs)."
     },
     {
-      "id": "research:border/surface:ui",
-      "ratio": 1.33,
-      "reason": "Day-1 debt: hairline control borders were drawn as decoration and sit below 3:1 on the card. Fix by darkening border (or a 3:1 boundary on inputs)."
-    },
-    {
-      "id": "research:dot/surface:ui",
-      "ratio": 2.52,
-      "reason": "Day-1 debt: status dots always sit beside a text label, but the dot alone is below 3:1. Fix by darkening dot."
-    },
-    {
       "id": "section-connectors:accent-text/soft:text",
       "ratio": 4.46,
       "reason": "Day-1 debt: accent-text on soft misses 4.5:1 by less than 0.05. Fix by darkening this accent-text."
@@ -95,16 +85,6 @@
       "id": "section-shortcuts:surface/accent:text",
       "ratio": 3.55,
       "reason": "Day-1 debt: a white label on this page accent is below 4.5:1. Fix by darkening this accent."
-    },
-    {
-      "id": "write:border/surface:ui",
-      "ratio": 1.44,
-      "reason": "Day-1 debt: hairline control borders were drawn as decoration and sit below 3:1 on the card. Fix by darkening border (or a 3:1 boundary on inputs)."
-    },
-    {
-      "id": "write:dot/surface:ui",
-      "ratio": 2.49,
-      "reason": "Day-1 debt: status dots always sit beside a text label, but the dot alone is below 3:1. Fix by darkening dot."
     }
   ]
 }

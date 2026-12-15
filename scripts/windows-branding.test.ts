@@ -111,6 +111,21 @@ test('migrates the old Electron-associated application identity in Start Menu an
   assert.equal(shell.readShortcutLink(alias).appUserModelId, APP_USER_MODEL_ID);
 });
 
+await test('rewrites a Trivium shortcut whose description is out of date', t => {
+  const {options, programs, save, shell} = fixture(t);
+  const canonical = join(programs, 'Trivium.lnk');
+  registerWindowsShortcuts(shell, options);
+  save(canonical, {
+    ...shell.readShortcutLink(canonical),
+    description: 'Trivium — Code, Research, Write',
+  });
+  assert.deepEqual(registerWindowsShortcuts(shell, options), [canonical]);
+  assert.equal(
+    shell.readShortcutLink(canonical).description,
+    'Trivium — a desktop workspace for coding',
+  );
+});
+
 test('preserves an unrelated default-named Electron Start Menu shortcut', t => {
   const {options, programs, save, shell} = fixture(t);
   const legacy = join(programs, 'Electron.lnk');

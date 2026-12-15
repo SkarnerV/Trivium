@@ -36,7 +36,6 @@ import type {
   SkillSource,
   UsageReport,
 } from '../../shared/protocol.ts';
-import {APP_IDS} from '../../shared/protocol.ts';
 import {EXPOSURES, joinCommand} from '../../shared/connectors.ts';
 import {
   type CalendarDay,
@@ -58,11 +57,11 @@ import {packageName} from '../../shared/packages.ts';
 import {RECOMMENDED} from '../../shared/recommended.ts';
 import {providerLogo} from '../provider-logos.ts';
 import {
-  AppIcon,
   BackIcon,
   ChartIcon,
   Chevron,
   CloseIcon,
+  CodeIcon,
   CopyIcon,
   FolderIcon,
   GearIcon,
@@ -625,7 +624,7 @@ function Models({
       <Group title={t('Default model')}>
         <Item
           label={t('New sessions')}
-          hint={t('Used when a mode has no model of its own')}
+          hint={t('Used when Code has no model of its own')}
         >
           <ModelSelect
             value={info?.defaultModel}
@@ -1004,13 +1003,8 @@ function Connectors({onCount}: {onCount: (count: number) => void}) {
     setSigningIn(undefined);
   };
   const reload = async () => {
-    const reloaded = await Promise.all(
-      APP_IDS.map(id => attempt(() => trivium.reloadApp(id))),
-    );
-    const count = reloaded.reduce(
-      (total, paths) => total + (paths?.length ?? 0),
-      0,
-    );
+    const reloaded = await attempt(() => trivium.reloadApp('code'));
+    const count = reloaded?.length ?? 0;
     notify(
       count
         ? t(
@@ -1808,10 +1802,6 @@ function ApiProxy({
 
 const APP_SUMMARY: Record<AppId, string> = {
   code: 'Builds and fixes software, with a shell and a Changes panel to review every edit.',
-  research:
-    'Reads sources and writes notes without a shell, citing where each claim came from.',
-  write:
-    'Edits documents in your project in small, reviewable steps, keeping your voice.',
 };
 
 const SOURCE_HINT: Record<ExtensionSource, string> = {
@@ -1955,7 +1945,7 @@ const SKILL_SOURCE_HINT: Record<SkillSource, string> = {
   Trivium:
     'Comes with Trivium in one of its packages. Updating Trivium replaces it.',
   Global:
-    'From ~/.pi/agent/skills or ~/.agents/skills, loaded by every mode and the pi CLI',
+    'From ~/.pi/agent/skills or ~/.agents/skills, loaded by Code and the pi CLI',
   Project: "From the project's .pi or .agents folder",
   Package: 'From a pi package. Updating the package replaces it.',
 };
@@ -2250,7 +2240,7 @@ function AppPage({app}: {app: AppId}) {
   return (
     <>
       <PageHeader
-        icon={<AppIcon app={app} size={18} />}
+        icon={<CodeIcon size={18} />}
         tone="accent"
         title={t(theme.name)}
         subtitle={t(APP_SUMMARY[app])}
@@ -2506,7 +2496,7 @@ function AppPage({app}: {app: AppId}) {
           footer={
             details &&
             tx(
-              "Drop a skill's folder, .md file or .zip here to add it. Turning a skill off here leaves it on in other modes. Project skills come from {path}.",
+              "Drop a skill's folder, .md file or .zip here to add it. Turning a skill off here leaves it on in the pi CLI. Project skills come from {path}.",
               {
                 path: (
                   <span className="mono">{shortPath(details.projectDir)}</span>
@@ -2624,9 +2614,8 @@ const SHORTCUTS: [
     'Anywhere',
     undefined,
     [
-      ['Switch to Code, Research or Write', [['⌘', '1'], ['–'], ['⌘', '3']]],
       ['New session', [['⌘', 'N']]],
-      ['Search sessions in every mode', [['⌘', 'K']]],
+      ['Search sessions', [['⌘', 'K']]],
       ['Fold or unfold the sidebar', [['⌘', '\\']]],
       [
         'Open or close split view',
@@ -2860,9 +2849,7 @@ function About() {
         icon={<TriviumIcon size={30} />}
         tone="logo"
         title="Trivium"
-        subtitle={t(
-          'A desktop workspace for coding, research and writing, built on pi.',
-        )}
+        subtitle={t('A desktop workspace for coding, built on pi.')}
       />
       {info && (
         <Group title={t('Versions')}>
@@ -3429,7 +3416,6 @@ function Usage() {
   const unpriced = summary.models.some(
     model => model.tally.cost === 0 && plans.includes(model.provider),
   );
-  const top = Math.max(...summary.apps.map(entry => tokensOf(entry.tally)), 1);
   const providersOf = (session: SessionUsage) => [
     ...new Set(session.buckets.map(bucket => bucket.provider)),
   ];
@@ -3514,27 +3500,6 @@ function Usage() {
             </div>
             <UsageChart bars={summary.bars} metric={metric} />
           </section>
-          <Group title={t('By mode')}>
-            {summary.apps.map(({app, tally}) => (
-              <div key={app} className="s-row u-row">
-                <span
-                  className="u-dot"
-                  style={{background: THEMES[app].accent}}
-                />
-                <span className="u-name">{t(THEMES[app].name)}</span>
-                <span className="u-meter">
-                  <span
-                    style={{
-                      width: `${(tokensOf(tally) / top) * 100}%`,
-                      background: THEMES[app].accent,
-                    }}
-                  />
-                </span>
-                <span className="u-num">{tokens(tokensOf(tally))}</span>
-                <span className="u-num">{money(tally.cost)}</span>
-              </div>
-            ))}
-          </Group>
           <Group
             title={t('By model')}
             aside={
@@ -3586,10 +3551,6 @@ function Usage() {
                   void openSession(session.path);
                 }}
               >
-                <span
-                  className="u-dot"
-                  style={{background: THEMES[session.app].accent}}
-                />
                 <div className="s-row-text">
                   <span className="s-label u-title">{session.title}</span>
                   <span className="s-hint">
@@ -3636,7 +3597,8 @@ export function SettingsPage() {
   /** Setup or Requests, kept here since Requests takes the page's whole width. */
   const [proxyView, setProxyView] = useState<ProxyView>('setup');
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
-  const [errors, setErrors] = useState<Partial<Record<AppId, number>>>({});
+  /** Code's extensions that failed to load. */
+  const [errors, setErrors] = useState(0);
   const [servers, setServers] = useState<number>();
   const loadProviders = useCallback(() => {
     void attempt(() => trivium.providers()).then(
@@ -3651,16 +3613,11 @@ export function SettingsPage() {
     void attempt(() => trivium.proxyStatus()).then(
       status => status && setState({proxy: status}),
     );
-    for (const id of APP_IDS) {
-      void attempt(() => trivium.appDetails(id)).then(
-        details =>
-          details &&
-          setErrors(current => ({
-            ...current,
-            [id]: details.extensions.filter(e => e.on && e.error).length,
-          })),
-      );
-    }
+    void attempt(() => trivium.appDetails('code')).then(
+      details =>
+        details &&
+        setErrors(details.extensions.filter(e => e.on && e.error).length),
+    );
   }, [loadProviders]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -3746,29 +3703,24 @@ export function SettingsPage() {
           <KeyboardIcon />,
           SECTION_COLORS.shortcuts.accent,
         )}
-        <div className="set-nav-head">{t('Modes')}</div>
-        {APP_IDS.map(id =>
-          item(
-            id,
-            t(THEMES[id].name),
-            <AppIcon app={id} size={13} />,
-            THEMES[id].accent,
-            errors[id] ? (
-              <span
-                className="s-nav-meta error"
-                title={t(
-                  errors[id] === 1
-                    ? '{n} extension failed to load'
-                    : '{n} extensions failed to load',
-                  {n: errors[id]},
-                )}
-              >
-                {t(errors[id] === 1 ? '{n} error' : '{n} errors', {
-                  n: errors[id],
-                })}
-              </span>
-            ) : undefined,
-          ),
+        {item(
+          'code',
+          t(THEMES.code.name),
+          <CodeIcon size={13} />,
+          THEMES.code.accent,
+          errors ? (
+            <span
+              className="s-nav-meta error"
+              title={t(
+                errors === 1
+                  ? '{n} extension failed to load'
+                  : '{n} extensions failed to load',
+                {n: errors},
+              )}
+            >
+              {t(errors === 1 ? '{n} error' : '{n} errors', {n: errors})}
+            </span>
+          ) : undefined,
         )}
         <span style={{flex: 1}} />
         {item('about', t('About'), <InfoIcon />, SECTION_COLORS.about.accent)}
@@ -3793,9 +3745,7 @@ export function SettingsPage() {
             )}
             {section === 'usage' && <Usage />}
             {section === 'shortcuts' && <Shortcuts />}
-            {(section === 'code' ||
-              section === 'research' ||
-              section === 'write') && <AppPage app={section} />}
+            {section === 'code' && <AppPage app={section} />}
             {section === 'about' && <About />}
           </div>
         </main>

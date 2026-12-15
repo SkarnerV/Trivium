@@ -1,6 +1,5 @@
 import type {ReactNode} from 'react';
 import {appIconFilename} from '../shared/branding.ts';
-import type {AppId} from '../shared/protocol.ts';
 
 function Svg({
   size = 16,
@@ -40,15 +39,9 @@ export const OrchestrateIcon = (props: IconProps) => (
   </Svg>
 );
 
-export const TriviumIcon = ({
-  app = 'code',
-  size = 28,
-}: {
-  app?: AppId;
-  size?: number;
-}) => (
+export const TriviumIcon = ({size = 28}: {size?: number}) => (
   <img
-    src={appIconFilename(app)}
+    src={appIconFilename()}
     width={size}
     height={size}
     alt=""
@@ -539,13 +532,3 @@ export const ToTopIcon = (p: IconProps) => (
     <path d="m7 13 5-5 5 5" />
   </Svg>
 );
-
-export function AppIcon({app, size = 14}: {app: AppId; size?: number}) {
-  if (app === 'research') {
-    return <SearchIcon size={size} width={2.4} />;
-  }
-  if (app === 'write') {
-    return <PenIcon size={size} />;
-  }
-  return <CodeIcon size={size} />;
-}

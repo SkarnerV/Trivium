@@ -141,7 +141,7 @@ export function AddExtensionDialog({
         </div>
         <p className="add-ext-intro">
           {t(
-            'A pi package loads in every mode and the pi CLI. Each mode can turn it off.',
+            'A pi package loads in Code and the pi CLI. You can turn it off for Code.',
           )}
         </p>
         <label className="add-ext-input">

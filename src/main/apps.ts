@@ -30,25 +30,6 @@ const LAUNCH = [
 
 const PROFILES: Record<AppId, AppProfile> = {
   code: {id: 'code', appendSystemPrompt: LAUNCH},
-  research: {
-    id: 'research',
-    // "+" and "-" adjust pi's defaults instead of replacing them, so extension and MCP tools stay available.
-    tools: ['-bash', '-edit', '+grep', '+find', '+ls'],
-    appendSystemPrompt: [
-      'You are working as a research assistant.',
-      'Search and read sources before concluding. Cite every claim with the URL or file it came from.',
-      'Write findings as Markdown notes under notes/ in the project when the user asks you to keep them.',
-    ].join('\n'),
-  },
-  write: {
-    id: 'write',
-    tools: ['-bash', '+grep', '+find', '+ls'],
-    appendSystemPrompt: [
-      'You are working as a writing assistant for documents in this project.',
-      "Keep the author's voice and the project's style guide. Prefer small, reviewable edits over rewrites.",
-      'Before editing, say briefly what you will change and why.',
-    ].join('\n'),
-  },
 };
 
 export const triviumDir =

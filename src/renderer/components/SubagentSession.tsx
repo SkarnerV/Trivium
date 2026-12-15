@@ -1,10 +1,8 @@
 import {useEffect, useMemo, useState} from 'react';
-import {
-  type AppId,
-  APP_IDS,
-  type Run,
-  type SubagentChild,
-  type SubagentSession,
+import type {
+  Run,
+  SubagentChild,
+  SubagentSession,
 } from '../../shared/protocol.ts';
 import {duration, tokens} from '../format.ts';
 import {CloseIcon, ExternalIcon, ParentIcon, StopIcon} from '../icons.tsx';
@@ -17,7 +15,6 @@ import {
   trivium,
   useStore,
 } from '../store.ts';
-import {themeVars} from '../theme.ts';
 import {t} from '../i18n.tsx';
 import {RunBlock, useStickToBottom} from './SessionPane.tsx';
 import {
@@ -112,13 +109,11 @@ export function SubagentThread({
   parent,
   target,
   place,
-  app,
   crumb,
 }: {
   parent: string;
   target: SubagentTarget;
   place: 'drawer' | 'window';
-  app: AppId;
   crumb?: string;
 }) {
   const {session, error} = useSubagentSession(parent, target.file);
@@ -150,13 +145,12 @@ export function SubagentThread({
             parent,
             file: next.file,
             title: [next.agent, next.label].filter(Boolean).join(' '),
-            app,
             crumb,
           });
         }
       },
     }),
-    [parent, target.file, place, app, crumb],
+    [parent, target.file, place, crumb],
   );
   const time =
     child?.durationMs !== undefined ? duration(child.durationMs) : '';
@@ -358,9 +352,6 @@ export function SubagentWindow() {
   const parent = params.get('parent') ?? '';
   const title = params.get('title') ?? '';
   const crumb = params.get('crumb') || undefined;
-  const app = (APP_IDS as readonly string[]).includes(params.get('app') ?? '')
-    ? (params.get('app') as AppId)
-    : 'code';
   const [agent = '', ...label] = title.split(' ');
   const target = useMemo(
     () => ({file, agent, label: label.join(' ') || undefined, task: ''}),
@@ -374,12 +365,11 @@ export function SubagentWindow() {
     );
   }, [title]);
   return (
-    <div className="subagent-window" style={themeVars(app)} key={locale}>
+    <div className="subagent-window" data-theme="code" key={locale}>
       <SubagentThread
         parent={parent}
         target={target}
         place="window"
-        app={app}
         crumb={crumb}
       />
     </div>
@@ -390,11 +380,9 @@ export function SubagentWindow() {
 export function SubagentDrawer({
   parent,
   target,
-  app,
 }: {
   parent: string;
   target: SubagentTarget;
-  app: AppId;
 }) {
   return (
     <aside className="subagent-drawer">
@@ -403,7 +391,6 @@ export function SubagentDrawer({
         parent={parent}
         target={target}
         place="drawer"
-        app={app}
       />
     </aside>
   );

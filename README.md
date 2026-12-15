@@ -4,10 +4,10 @@
 
 # Trivium
 
-**One desktop workspace for coding, research and writing, powered by the pi agent.**
+**A desktop workspace for coding, powered by the pi agent.**
 
-Three focused modes share one window, your pi sessions and your logins. Each has its own tools,
-extensions and model, so the agent fixing your code is not the one citing your sources.
+Your pi sessions and logins in one window, with the agent's steps, diffs, terminal and browser in
+view.
 
 [![Built on pi](https://img.shields.io/badge/built%20on-pi%20SDK-5457E8?style=flat-square)](https://www.npmjs.com/package/@earendil-works/pi-coding-agent)
 [![Electron](https://img.shields.io/badge/Electron-45-47848F?style=flat-square&logo=electron&logoColor=white)](https://www.electronjs.org/)
@@ -28,8 +28,7 @@ extensions and model, so the agent fixing your code is not the one citing your s
 
 Terminal agents are great until you want to see what happened. Trivium keeps the agent's work in
 view: every step it took and how long it took, the question it is waiting on, the exact diff it
-left behind. And because coding, research and writing need different tools, it gives each its own
-mode instead of one prompt that tries to do everything.
+left behind.
 
 Under the hood it is [pi](https://github.com/earendil-works/pi), embedded through its SDK. Your
 sessions are ordinary pi sessions, so you can open them in the pi CLI too, and every pi extension,
@@ -37,16 +36,12 @@ skill and provider works here.
 
 ## Features
 
-### Three modes, one window
+### Code, in one window
 
-|                                                                               | Mode         | Built for                         | Default setup                                                                                                                       |
-| ----------------------------------------------------------------------------- | ------------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| <img src="https://img.shields.io/badge/-%20-2B5CE6?style=flat-square" alt=""> | **Code**     | Fixing and building software      | `read` `bash` `edit` `write`, plus `browser` and a tabbed panel with Source Control, Files, Preview, Services, Terminal and Browser |
-| <img src="https://img.shields.io/badge/-%20-0B7A6E?style=flat-square" alt=""> | **Research** | Reading sources and writing notes | No shell; `read` `write` `grep` `find` `ls` and any `web_*` tools; told to cite every claim                                         |
-| <img src="https://img.shields.io/badge/-%20-A65A08?style=flat-square" alt=""> | **Write**    | Documents in your project         | Edit tools; told to keep your voice and make small, reviewable edits                                                                |
-
-Switch with `⌘1` `⌘2` `⌘3`. Sessions keep running in the background; a dot on the switcher tells
-you which mode is still busy.
+Trivium is built for fixing and building software. The agent starts with `read` `bash` `edit`
+`write` and `browser`, and a tabbed panel beside the conversation holds Source Control, Files,
+Preview, Services, Terminal and Browser. Sessions keep running in the background while you work in
+another.
 
 ### See the work, not just the answer
 
@@ -62,7 +57,7 @@ you which mode is still busy.
 
 ### Conversations
 
-- **Split view.** Open two sessions side by side from the sidebar menu, by `⌘`-clicking a session, dragging it onto either half of the window, or pressing `⌘⇧\`. Resize the split, and each mode remembers it across restarts; narrow windows switch to tabs for both.
+- **Split view.** Open two sessions side by side from the sidebar menu, by `⌘`-clicking a session, dragging it onto either half of the window, or pressing `⌘⇧\`. Resize the split, and Trivium remembers it across restarts; narrow windows switch to tabs for both.
 - **Edit, fork or copy any message.** Edit opens a message in place and starts over from it when you send; pi keeps the old replies on their own branch. Fork copies the conversation up to a message into a new session. Copy takes a message or a reply's Markdown as written.
 - **Chats without a project.** Pick **No project** in New session for a conversation that needs no folder. Chats sit under "Chats" in the sidebar.
 - **Pin and organize.** Right-click a project or session to pin it to the top, start a new session, export the messages as Markdown, copy the session ID, archive it or delete it. Projects with more than eight sessions fold older ones behind **Show more**. Archived sessions leave the sidebar and search for **Archived**, where they are listed by workspace to restore or delete.
@@ -103,14 +98,9 @@ Code mode's side panel holds its views as tabs—like browser tabs—opened from
 - **Terminal.** A shell of your own in the session's project folder or worktree: PowerShell on Windows (PowerShell 7 when it's installed), your login shell on macOS. Open it from the New tab or with `Ctrl` `` ` ``, which also takes you back to the message box. It keeps running while you switch tabs or sessions, hide the panel or reload the window, and ends when you close its tab, delete the session or quit. `⌘C` copies a selection and `⌘V` pastes (on Windows, `Ctrl+C` interrupts when nothing is selected); the shell keeps its own `Ctrl` keys, such as `Ctrl+R` and `Ctrl+K`. Right-click to copy, **Add to message** (the selection, as a code block in the message box), clear or restart.
 - **Browser.** Web pages in tabs of the panel, which you and the agent share. Type an address, or open one from the New tab; each page has back, forward, reload and an address bar, and keeps its sign-ins between sessions in storage apart from Trivium's own (right-click a tab to clear it, open the page in your own browser or open its developer tools). The agent's `browser` tool drives these pages for end-to-end tests and UI checks instead of starting a browser of its own: it opens and reads pages as a list of elements it can act on, clicks, types, presses keys, chooses options, scrolls, waits, takes screenshots (for models that read images), reads the console and network, runs JavaScript and lays the page out at a phone's size, with input a page can't tell from yours. A page it opens shows in the panel, a ring and a pointer show what it is doing, and it keeps working while you look at another tab or session. Pages on this computer open at once; another site, or a script in the page, is asked about where commands are. A command that would open a browser outside Trivium, such as a headed Playwright run, is asked about too, except in Bypass permissions; headless test suites run as before.
 
-### Notes and tracked changes
-
-- **Research shows the note it writes.** A panel renders the Markdown note as a document, tables included, and a Sources tab lists every link it cites. **Open in Write** starts a Write session in the same project, ready to revise the note.
-- **Write shows the document as it works.** The panel renders the file as soon as the session reads it or you click its path, before any edits. When edits land, Review shows each change in place: deleted text struck through, new text underlined. Accept or reject each change, or all at once. Rejecting puts your original text back in the file.
-
 ### Memory
 
-Every mode remembers across sessions through the built-in [`@pify/memory`](https://www.npmjs.com/package/@pify/memory):
+Trivium remembers across sessions through the built-in [`@pify/memory`](https://www.npmjs.com/package/@pify/memory):
 a global `MEMORY.md`, one per project in `.pi/memory/MEMORY.md`, and a daily log. It refuses to save
 credentials. The **Memory** page, opened from the sidebar, shows what the agent remembers
 everywhere, in each workspace and in the daily log. Add, edit, move to the top or delete entries, with
@@ -122,7 +112,7 @@ computer.
 
 **Settings → Usage** adds up tokens and estimated cost from every session over the last 7 days,
 30 days or all time: totals with the change from the period before, the share of input read from
-cache, a bar for each day, and breakdowns by mode, by model and for the biggest sessions. A
+cache, a bar for each day, and breakdowns by model and for the biggest sessions. A
 calendar of the last 12 months shows your active days and streak. Point at a model's response
 count for its average time to first token and output speed. Models used through a subscription
 login show "Plan" instead of a cost.
@@ -149,17 +139,17 @@ requests**, in Setup, turns this off. They stay in memory until Trivium quits, w
 a prompt to copy into an agent's instructions, so the agent can read its own requests back through three GET
 routes.
 
-### Make each mode yours
+### Make it yours
 
 <p align="center">
-  <img src="docs/screenshots/settings.png" alt="Research mode settings: extensions with on/off switches, built-in packages and the Skills section" width="85%">
+  <img src="docs/screenshots/settings.png" alt="Code's settings: extensions with on/off switches, built-in packages and the Skills section" width="85%">
 </p>
 
-- **Per-mode extensions.** Drop files into `~/.trivium/apps/<app>/extensions/`, add one from anywhere, or switch off anything pi would load for that mode. The Add extension dialog recommends pi packages for each mode.
-- **Per-mode skills.** Each mode's Settings page lists loaded skills with where each comes from and its `/skill:` command. Switch any skill off for that mode, create or edit `SKILL.md`, upload a folder, `.md` file or `.zip`/`.skill` archive, or customize a built-in skill into `~/.trivium/apps/<app>/skills/`.
-- **Packages built in.** Each mode ships with pi packages you can remove: memory everywhere, subagents in Code and Research, plus `/plan` (and `long-commands`) in Code, document parsing in Research, and PDF export in Write.
-- **Permission modes in Code.** Trivium's own gate, with no rules beyond what each mode says: **Always ask** (every edit and command, except ones that only read), **Accept edits** (edits in the project run; commands ask), **Approve for me** (the default: asks only before `rm -r`, `sudo`, `git push` and changing files outside the project) or **Bypass permissions**. A change applies to running sessions from their next step, and `.env` files stay blocked in every mode.
-- **Per-mode model.** Research on a fast model, Code on your strongest one.
+- **Extensions of its own.** Drop files into `~/.trivium/apps/code/extensions/`, add one from anywhere, or switch off anything pi would load. The Add extension dialog recommends pi packages.
+- **Skills of its own.** **Settings → Code** lists loaded skills with where each comes from and its `/skill:` command. Switch any skill off, create or edit `SKILL.md`, upload a folder, `.md` file or `.zip`/`.skill` archive, or customize a built-in skill into `~/.trivium/apps/code/skills/`.
+- **Packages built in.** Code ships with pi packages you can remove: memory, subagents and `/plan` (and `long-commands`).
+- **Permission modes.** Trivium's own gate, with no rules beyond what each mode says: **Always ask** (every edit and command, except ones that only read), **Accept edits** (edits in the project run; commands ask), **Approve for me** (the default: asks only before `rm -r`, `sudo`, `git push` and changing files outside the project) or **Bypass permissions**. A change applies to running sessions from their next step, and `.env` files stay blocked in every mode.
+- **A model for Code.** Pick one in **Settings → Code**, or let it use the default for new sessions.
 - **Logins built in.** Connect providers with pi's own login flows: API keys, browser sign-in, device codes. Each provider shows its logo.
 - **Custom endpoints.** Add Ollama, LM Studio, vLLM, a proxy or any OpenAI, Anthropic or Gemini-compatible server. Trivium fetches its models with their context window, output limit, image and thinking support where the server says, and you can set each one yourself. Built-in providers get the same model list, for a proxy base URL, per-model overrides or models added by ID. It all goes to pi's `models.json`, so the pi CLI offers them too.
 - **Appearance and updates.** Set conversation width (Standard, Wide, Extra wide or Full width) and text size in **Settings → General**, and update packaged builds from inside the app with SHA-256 verification in **Settings → About**.
@@ -213,9 +203,8 @@ windows before restarting so the old taskbar group can exit.
 
 | Keys           | Action                                                   |
 | -------------- | -------------------------------------------------------- |
-| `⌘1` `⌘2` `⌘3` | Switch to Code, Research, Write                          |
 | `⌘N`           | New session                                              |
-| `⌘K`           | Search sessions in every mode                            |
+| `⌘K`           | Search sessions                                          |
 | `⌘\`           | Fold or unfold the sidebar                               |
 | `⌘⇧\`          | Open or close split view                                 |
 | `⌘,`           | Settings                                                 |
@@ -255,16 +244,16 @@ flowchart LR
 ```
 
 - **pi runs in-process.** The main process creates `AgentSession`s with the pi SDK, with no CLI subprocess and no RPC framing.
-- **Each mode is an agent profile:** a tool allowlist, an addition to the system prompt, and extension and skill folders, applied when a session loads.
+- **Code is an agent profile:** a tool allowlist, an addition to the system prompt, and extension and skill folders, applied when a session loads.
 - **Your data stays where pi keeps it.** Sessions live in `~/.pi/agent/sessions` and logins in `~/.pi/agent/auth.json`. Trivium adds only its own preferences in `~/.trivium`.
 
 | Path                                          | What it holds                                                                                                                                                 |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `~/.pi/agent/`                                | pi's settings, logins, models and sessions, shared with the pi CLI                                                                                            |
-| `~/.trivium/apps/<app>/extensions/`           | Extensions loaded only for that mode                                                                                                                          |
-| `~/.trivium/apps/<app>/skills/`               | Skills loaded only for that mode, overriding pi's skill of the same name                                                                                      |
-| `~/.trivium/settings.json`                    | Language, text size, conversation width, idle unloading, notifications, per-mode models and extension/skill switches                                          |
-| `~/.trivium/session-apps.json`                | Which mode each session belongs to; sessions from elsewhere show under Code                                                                                   |
+| `~/.trivium/apps/code/extensions/`            | Extensions loaded only in Trivium                                                                                                                             |
+| `~/.trivium/apps/code/skills/`                | Skills loaded only in Trivium, overriding pi's skill of the same name                                                                                         |
+| `~/.trivium/settings.json`                    | Language, text size, conversation width, idle unloading, notifications, Code's model and extension/skill switches                                             |
+| `~/.trivium/session-apps.json`                | Which mode each session was started in. Sessions from the retired Research and Write modes stay on disk but don't show in Trivium                             |
 | `~/.trivium/changes/`                         | File contents from before the agent's changes, until you revert or commit them, and each session's snapshot of its project, kept until the session is deleted |
 | `~/.trivium/chats/`                           | The working folder for sessions started with No project                                                                                                       |
 | `~/.trivium/proxy.json`                       | Local API proxy configuration, model aliases and SHA-256 key digests                                                                                          |
@@ -274,29 +263,29 @@ flowchart LR
 ## Extensions
 
 Any [pi extension](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md)
-works in Trivium. To load one in a single mode, put it in that mode's folder:
+works in Trivium. To load one only in Trivium, and not in the pi CLI, put it in Code's folder:
 
 ```ts
-// ~/.trivium/apps/research/extensions/cite-check.ts
+// ~/.trivium/apps/code/extensions/release-check.ts
 import type {ExtensionAPI} from '@earendil-works/pi-coding-agent';
 
 export default function (pi: ExtensionAPI) {
-  pi.registerCommand('cite', {
-    description: 'Check the citations in the last answer',
+  pi.registerCommand('release-check', {
+    description: 'Check the project is ready to release',
     handler: async (_args, ctx) => {
       const ok = await ctx.ui.confirm(
-        'Check citations',
-        'Fetch every cited URL?',
+        'Release check',
+        'Run the tests and the linter?',
       );
-      if (ok) ctx.ui.notify('Checking citations…');
+      if (ok) ctx.ui.notify('Checking the release…');
     },
   });
 }
 ```
 
 Dialogs from `ctx.ui` show up as cards in the conversation; `notify` shows a toast. Extensions you
-install for pi itself (in `~/.pi/agent` or as pi packages) load in every mode unless you switch
-them off in that mode's settings.
+install for pi itself (in `~/.pi/agent` or as pi packages) load in Trivium too, unless you switch
+them off in **Settings → Code**.
 
 ## Development
 
@@ -345,12 +334,10 @@ with `t("English text")`, and `npm test` checks that every text has a translatio
 
 ## Roadmap
 
-- [x] Code, Research and Write modes with live steps, steering, message queue and the context ring
+- [x] Code mode with live steps, steering, message queue and the context ring
 - [x] Inline extension dialogs and system notifications
-- [x] Settings: logins, custom endpoints, default and per-mode models, per-mode extensions and skills
-- [x] Research: note preview panel with sources
-- [x] Write: document panel with tracked changes to accept or reject
-- [x] Memory in every mode, with a Memory page to review it
+- [x] Settings: logins, custom endpoints, models, extensions and skills
+- [x] Memory, with a Memory page to review it
 - [x] Usage page with tokens, cost and reply speed
 - [x] Connectors page for MCP servers
 - [x] Code: Source Control tab (stage, commit with AI drafting, push/pull, conflicts, commit graph), Files tree, Preview and Services
@@ -378,5 +365,4 @@ request, and include a screenshot for UI changes. The scripted model makes those
 ## Acknowledgements
 
 Trivium is built on [pi](https://github.com/earendil-works/pi) by Earendil Works. The name comes
-from the trivium, the three classical arts of learning (grammar, logic and rhetoric), here
-writing, code and research.
+from the trivium, the three classical arts of learning: grammar, logic and rhetoric.

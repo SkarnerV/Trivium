@@ -6,9 +6,11 @@ import type {PermissionModeId} from './permissions.ts';
 
 export type {DroppedFile} from './bridge.ts';
 
-export type AppId = 'code' | 'research' | 'write';
-
-export const APP_IDS: readonly AppId[] = ['code', 'research', 'write'];
+/**
+ * Code is Trivium's one mode. Its id stays in what Trivium saves, such as settings.apps.code, the session index
+ * and ~/.trivium/apps/code, where Research and Write once had their own.
+ */
+export type AppId = 'code';
 
 export interface SessionSummary {
   agents?: {running: number; waiting: number};
@@ -215,12 +217,11 @@ export interface SubagentNotice {
 }
 
 /** A subagent's own conversation, read from its session file, and what the parent session last heard of it. */
-/** A subagent's window: whose session, which file, its title, the app it is styled as, and the parent's project and title. */
+/** A subagent's window: whose session, which file, its title, and the parent's project and title. */
 export interface SubagentWindowInput {
   parent: string;
   file: string;
   title: string;
-  app: AppId;
   crumb?: string;
 }
 
@@ -496,19 +497,6 @@ export interface ReaderFile {
   truncated?: boolean;
   /** The page may run its scripts. */
   scripts: boolean;
-}
-
-/** A file as text with the agent's changes marked, for reviewing one change at a time. */
-export type ReviewSegment =
-  | {kind: 'same'; text: string}
-  /** `del` is the original text, `ins` the agent's version. Either can be empty. */
-  | {kind: 'change'; id: number; del: string; ins: string};
-
-export interface FileReview {
-  path: string;
-  rel: string;
-  segments: ReviewSegment[];
-  pending: number;
 }
 
 export interface SessionView {
@@ -1459,7 +1447,6 @@ export interface UsageBucket {
 export interface SessionUsage {
   path: string;
   title: string;
-  app: AppId;
   cwd: string;
   chat: boolean;
   buckets: UsageBucket[];
@@ -1479,7 +1466,6 @@ export interface TriviumApi {
     path: string,
     mode: import('./work-modes.ts').WorkModeId,
   ): Promise<void>;
-  setWindowIcon(app: AppId): Promise<void>;
   setWindowChrome(color: string): Promise<void>;
   windowMinimize(): Promise<void>;
   /** Maximizes the window, or restores it when already maximized. Resolves to the resulting state. */
@@ -1666,15 +1652,6 @@ export interface TriviumApi {
     format: 'svg' | 'png',
     data: string,
   ): Promise<string | undefined>;
-  reviewFile(path: string, file: string): Promise<FileReview>;
-  /** Accepts or rejects one change. `expect` is the change as shown, so a stale view is refused. */
-  resolveChange(
-    path: string,
-    file: string,
-    id: number,
-    action: 'accept' | 'reject',
-    expect: {del: string; ins: string},
-  ): Promise<FileReview>;
   getSettings(): Promise<TriviumSettings>;
   updateSettings(patch: Partial<TriviumSettings>): Promise<TriviumSettings>;
   /** The sign-in variables with these names, read again from the environment. */

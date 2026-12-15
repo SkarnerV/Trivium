@@ -3,10 +3,10 @@ import type {SessionSummary, TrustChoice} from '../../shared/protocol.ts';
 import {baseName, relativeTime, shortPath} from '../format.ts';
 import {byWorkspace} from '../grouping.ts';
 import {
-  AppIcon,
   ArchiveIcon,
   ChatIcon,
   CloseIcon,
+  CodeIcon,
   FolderIcon,
   TrashIcon,
   UndoIcon,
@@ -66,7 +66,7 @@ export function SearchOverlay() {
         <input
           className="search-input"
           autoFocus
-          placeholder={t('Search sessions in all modes')}
+          placeholder={t('Search sessions')}
           value={query}
           onChange={event => {
             setQuery(event.target.value);
@@ -99,7 +99,7 @@ export function SearchOverlay() {
               <span
                 style={{color: THEMES[session.app].accent, display: 'grid'}}
               >
-                <AppIcon app={session.app} size={13} />
+                <CodeIcon size={13} />
               </span>
               <span className="title ellipsis">{session.title}</span>
               <span className="session-meta">{baseName(session.cwd)}</span>

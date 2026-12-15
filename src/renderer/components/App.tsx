@@ -1,7 +1,5 @@
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
-import {appIconFilename} from '../../shared/branding.ts';
-import type {AppId, Notice} from '../../shared/protocol.ts';
-import {APP_IDS} from '../../shared/protocol.ts';
+import type {Notice} from '../../shared/protocol.ts';
 import {
   AlertIcon,
   Chevron,
@@ -26,21 +24,18 @@ import {
   reopenPanelTab,
   setState,
   showPanelView,
-  switchApp,
   toggleSplit,
   trivium,
   useStore,
 } from '../store.ts';
 import {NEUTRAL, sectionTheme, themeVars} from '../theme.ts';
-import {panelFor, panelOpen} from '../panels.ts';
+import {panelOpen} from '../panels.ts';
 import {commandKey, IS_MAC, IS_WINDOWS} from '../platform.ts';
 import {installSelectAll} from '../select-area.ts';
 import {t} from '../i18n.tsx';
 import {ChangesPanel} from './ChangesPanel.tsx';
 import {focusTerminal} from './TerminalPanel.tsx';
-import {EmptyPanel} from './EmptyPanel.tsx';
 import {ImageLightbox} from './ImageTile.tsx';
-import {NotePanel} from './NotePanel.tsx';
 import {LaunchConfirm} from './Launch.tsx';
 import {
   ArchivedPanel,
@@ -53,15 +48,9 @@ import {NewSessionPane} from './NewSession.tsx';
 import {Panes} from './Panes.tsx';
 import {MemoryPage} from './Memory.tsx';
 import {SettingsPage} from './Settings.tsx';
-import {AppSwitcher, PeekPanel, Rail, Sidebar} from './Sidebar.tsx';
+import {PeekPanel, Rail, Sidebar} from './Sidebar.tsx';
 
-function WindowTitleBar({
-  app,
-  showAppSwitcher = false,
-}: {
-  app: AppId;
-  showAppSwitcher?: boolean;
-}) {
+function WindowTitleBar() {
   const [maximized, setMaximized] = useState(false);
   useEffect(() => {
     if (!IS_WINDOWS) {
@@ -73,14 +62,9 @@ function WindowTitleBar({
   return (
     <header className="window-titlebar drag" aria-label={t('Trivium window')}>
       <span className="window-mark" aria-hidden="true">
-        <TriviumIcon app={app} size={18} />
+        <TriviumIcon size={18} />
       </span>
       <span>Trivium</span>
-      {IS_WINDOWS && showAppSwitcher && (
-        <div className="window-app-switcher">
-          <AppSwitcher />
-        </div>
-      )}
       {IS_WINDOWS && (
         <div className="window-controls">
           <button
@@ -206,14 +190,10 @@ function Toasts() {
   );
 }
 
-/** The session on screen, when it is in one of these apps and so has a tabbed panel. */
-function panelSession(
-  state: ReturnType<typeof getState>,
-  apps: AppId[],
-): string | undefined {
+/** The session on screen, which has a tabbed panel once it is loaded. */
+function panelSession(state: ReturnType<typeof getState>): string | undefined {
   const path = state.selected[state.app];
-  const view = path ? state.views[path] : undefined;
-  return view && apps.includes(view.app) ? path : undefined;
+  return path && state.views[path] ? path : undefined;
 }
 
 /** Goes to the session's New tab and its search box, opening it if it isn't the tab showing. */
@@ -261,7 +241,7 @@ function useShortcuts() {
       ) {
         const path =
           state.page === 'main' && !state.overlay
-            ? panelSession(state, ['code'])
+            ? panelSession(state)
             : undefined;
         if (!path) {
           return;
@@ -285,10 +265,9 @@ function useShortcuts() {
       if (state.page !== 'main') {
         return;
       }
+      const panel = panelSession(state);
       if (event.code === 'Backslash' && event.shiftKey) {
         toggleSplit();
-      } else if (/^[1-3]$/.test(event.key) && !state.overlay) {
-        switchApp(APP_IDS[Number(event.key) - 1]);
       } else if (event.key === 'n') {
         openNewSession();
       } else if (event.key === 'k') {
@@ -299,16 +278,16 @@ function useShortcuts() {
         event.key.toLowerCase() === 't' &&
         event.shiftKey &&
         !state.overlay &&
-        panelSession(state, ['code', 'write'])
+        panel
       ) {
-        reopenPanelTab(panelSession(state, ['code', 'write'])!);
+        reopenPanelTab(panel);
       } else if (
         (event.key === 't' || event.key === 'p') &&
         !event.shiftKey &&
         !state.overlay &&
-        panelSession(state, ['code'])
+        panel
       ) {
-        goToNewTab(panelSession(state, ['code'])!);
+        goToNewTab(panel);
       } else {
         return;
       }
@@ -356,24 +335,18 @@ export function App() {
   const hidden = useStore(s => (path ? s.changesHidden[path] : undefined));
   // A subagent's session opens where the panel would be, beside the thread; the panel comes back when it closes.
   const drawer = useStore(s => Boolean(view && s.subagentShown[view.path]));
-  const open = view && !drawer ? panelOpen(app, view, hidden) : false;
-  const panel = view && open ? panelFor(app, view) : undefined;
+  const open = view && !drawer ? panelOpen(view, hidden) : false;
   const page = useStore(s => s.page);
   const section = useStore(s => s.settingsSection);
   useShortcuts();
   useEffect(() => installSelectAll(IS_MAC), []);
   useDialogAlerts();
-  const sectionApp =
-    section === 'code' || section === 'research' || section === 'write'
-      ? section
-      : undefined;
-  const iconApp = page === 'settings' ? (sectionApp ?? 'code') : app;
   const sidebarWidth = useStore(s => s.sidebarWidth);
   const panelWidth = useStore(s => s.panelWidth);
   const splitWidth = useStore(s => s.splitWidth);
   const vars =
     page === 'settings'
-      ? themeVars(sectionApp ?? sectionTheme(section))
+      ? themeVars(section === 'code' ? section : sectionTheme(section))
       : themeVars(app);
   const conversationWidth = useStore(s => s.settings?.conversationWidth);
   const widths: Record<string, string> = {};
@@ -397,13 +370,6 @@ export function App() {
     widths['--split-width'] = `${splitWidth}px`;
   }
   useEffect(() => {
-    const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    if (favicon) {
-      favicon.href = appIconFilename(iconApp);
-    }
-    void trivium.setWindowIcon(iconApp).catch(console.error);
-  }, [iconApp]);
-  useEffect(() => {
     document.body.style.background = vars['--chrome']!;
     if (document.documentElement.classList.contains('windows')) {
       void trivium.setWindowChrome(vars['--chrome']).catch(console.error);
@@ -412,7 +378,7 @@ export function App() {
   if (page === 'memory') {
     return (
       <div className="shell" style={themeVars(NEUTRAL)}>
-        <WindowTitleBar app={iconApp} />
+        <WindowTitleBar />
         <MemoryPage />
         <ConfirmDialog />
         <Toasts />
@@ -422,7 +388,7 @@ export function App() {
   if (page === 'settings') {
     return (
       <div className="shell" style={vars}>
-        <WindowTitleBar app={iconApp} />
+        <WindowTitleBar />
         <SettingsPage />
         <ConfirmDialog />
         <Toasts />
@@ -434,7 +400,7 @@ export function App() {
       className={`shell${folded ? ' folded' : ''}`}
       style={{...vars, ...widths}}
     >
-      <WindowTitleBar app={iconApp} showAppSwitcher />
+      <WindowTitleBar />
       {folded ? <Rail /> : <Sidebar />}
       <div className="workspace">
         <div className="card">
@@ -445,12 +411,7 @@ export function App() {
           ) : (
             <>
               <Panes view={view} />
-              {/* The tabbed panel has its own empty states: the repository's changes in Code, a file to pick in Write. */}
-              {open && app !== 'research' && <ChangesPanel view={view} />}
-              {panel === 'note' && <NotePanel view={view} />}
-              {open && !panel && app === 'research' && (
-                <EmptyPanel view={view} kind="note" />
-              )}
+              {open && <ChangesPanel view={view} />}
             </>
           )}
           <Toasts />

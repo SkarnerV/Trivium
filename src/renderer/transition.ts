@@ -1,10 +1,10 @@
 import {flushSync} from 'react-dom';
 
 /** What changed, which picks the animation in styles.css. */
-export type TransitionKind = 'app' | 'session' | 'page' | 'section' | 'tab';
+export type TransitionKind = 'session' | 'page' | 'section' | 'tab';
 
 /**
- * Applies a switch (app, session, page, settings section or panel tab) inside a view transition: the browser
+ * Applies a switch (session, page, settings section or panel tab) inside a view transition: the browser
  * snapshots the screen before and after and animates between them, so nothing remounts and drafts, scroll
  * positions and focus stay as they are. Without support, or with reduced motion, the switch is instant.
  */

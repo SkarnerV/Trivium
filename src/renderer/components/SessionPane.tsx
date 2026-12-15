@@ -17,7 +17,6 @@ import {
   ExternalIcon,
   FileIcon,
   ImageIcon,
-  PanelRightIcon,
   PaperclipIcon,
   PenIcon,
   ServerIcon,
@@ -27,12 +26,10 @@ import {
   closePane,
   editMessage,
   focusPane,
-  followDocument,
   forkFrom,
   openPreview,
   openSubagent,
   refreshGit,
-  setState,
   showPanelView,
   trivium,
   useStore,
@@ -44,7 +41,6 @@ import {AskCard} from './AskCard.tsx';
 import {AttachmentChips, MentionChips, useAttachments} from './Attachments.tsx';
 import {useMentionTarget} from './SelectionMention.tsx';
 import {splitMentions, withMentions} from '../select-area.ts';
-import {panelKind, panelOpen, workingDocument} from '../panels.ts';
 import {Composer} from './Composer.tsx';
 import {serviceCount, useServices, useSessionInfra} from './ServicesPanel.tsx';
 import {LaunchButton} from './Launch.tsx';
@@ -610,18 +606,6 @@ function useGitStatus(view: SessionView, app: AppId) {
   }, [view.path, enabled]);
 }
 
-/** Keeps a Write session's panel on the document it is working on, from the moment it reads or writes one. */
-function useWorkingDocument(view: SessionView, app: AppId): void {
-  const noneOpen = useStore(s => !s.previews[view.path]?.files.length);
-  const working =
-    app === 'write' ? workingDocument(view.runs, noneOpen) : undefined;
-  useEffect(() => {
-    if (working) {
-      followDocument(view.path, working);
-    }
-  }, [view.path, working]);
-}
-
 /**
  * Says the session has services running, and opens the panel on them. Not while the Launch button shows a launched
  * app running: it counts the rest itself.
@@ -709,20 +693,12 @@ export function SessionPane({
 }) {
   const allDialogs = useStore(s => s.dialogs);
   const app = useStore(s => s.app);
-  const open = useStore(s =>
-    panelOpen(s.app, view, s.changesHidden[view.path]),
-  );
   useGitStatus(view, app);
-  useWorkingDocument(view, app);
   const dialogs = allDialogs.filter(d => d.sessionPath === view.path);
   const lastRun = view.runs.at(-1);
-  // Research's panel has no Preview view.
   const preview = useMemo(
-    () =>
-      app !== 'research'
-        ? (file: string) => void openPreview(view.path, file)
-        : undefined,
-    [app, view.path],
+    () => (file: string) => void openPreview(view.path, file),
+    [view.path],
   );
   const scroll = useStickToBottom(
     view.path,
@@ -765,31 +741,8 @@ export function SessionPane({
           <SubagentsMenu runs={view.runs} running={view.running} />
           <ServicesButton view={view} launch={agents} />
           {agents && <LaunchButton view={view} />}
-          {/* In Code the summary cards say what changed and open it in the panel; the other apps toggle theirs. */}
-          {app === 'code' ? (
-            <SummaryButton view={view} />
-          ) : (
-            <button
-              type="button"
-              className="changes-toggle"
-              aria-pressed={open}
-              title={t(open ? 'Hide panel' : 'Show panel')}
-              onClick={() =>
-                setState(s => ({
-                  changesHidden: {...s.changesHidden, [view.path]: open},
-                }))
-              }
-            >
-              <PanelRightIcon size={15} />
-              <span>
-                {t(
-                  {changes: 'Changes', note: 'Note', document: 'Document'}[
-                    panelKind(app)
-                  ],
-                )}
-              </span>
-            </button>
-          )}
+          {/* The summary cards say what changed and open it in the panel. */}
+          <SummaryButton view={view} />
           {split && (
             <button
               type="button"
@@ -816,7 +769,7 @@ export function SessionPane({
               <div className="thread" data-select-area>
                 <AgentSession.Provider value={agents ? view.path : undefined}>
                   <PreviewOpener.Provider value={preview}>
-                    <PreviewSession.Provider value={preview && view.path}>
+                    <PreviewSession.Provider value={view.path}>
                       {view.runs.map((run, index) => (
                         <RunBlock
                           key={run.id}
@@ -857,9 +810,7 @@ export function SessionPane({
           )}
         </div>
         <Composer key={view.path} view={view} focus={!split || split.focused} />
-        {subagent && (
-          <SubagentDrawer parent={view.path} target={subagent} app={app} />
-        )}
+        {subagent && <SubagentDrawer parent={view.path} target={subagent} />}
       </main>
     </SubagentOpenerContext.Provider>
   );

@@ -67,6 +67,7 @@ declare global {
 export const trivium = window.trivium;
 
 export interface State {
+  /** Always Code. Preferences saved while Research or Write was showing load as Code. */
   app: AppId;
   /** The session shown in each app, by session path; in a split, the focused one. */
   selected: Partial<Record<AppId, string>>;
@@ -113,8 +114,6 @@ export interface State {
   browserTabs: BrowserTab[];
   /** The page each session's Browser shows, by its id. */
   browserActive: Record<string, string>;
-  /** The document each Write session's panel last went to on its own, so returning to the session leaves what the user chose. */
-  followed: Record<string, string>;
   /** The repository each Code session works in, by session path; null when it is in none. */
   git: Record<string, GitStatus | null>;
   /** What each session's commands left running, by session path, whether or not the session is loaded. */
@@ -188,7 +187,6 @@ export type SettingsSection =
 const PREFS_KEY = 'trivium.prefs';
 
 const PREF_KEYS = [
-  'app',
   'folded',
   'selected',
   'split',
@@ -206,7 +204,6 @@ function loadPrefs(): Pick<State, (typeof PREF_KEYS)[number]> {
       localStorage.getItem(PREFS_KEY) ?? '{}',
     ) as Partial<State>;
     return {
-      app: parsed.app ?? 'code',
       folded: parsed.folded ?? false,
       selected: parsed.selected ?? {},
       split: parsed.split ?? {},
@@ -219,7 +216,6 @@ function loadPrefs(): Pick<State, (typeof PREF_KEYS)[number]> {
     };
   } catch {
     return {
-      app: 'code',
       folded: false,
       selected: {},
       split: {},
@@ -232,6 +228,7 @@ function loadPrefs(): Pick<State, (typeof PREF_KEYS)[number]> {
 
 let state: State = {
   ...loadPrefs(),
+  app: 'code',
   sessions: [],
   views: {},
   dialogs: [],
@@ -249,7 +246,6 @@ let state: State = {
   details: {},
   browserTabs: [],
   browserActive: {},
-  followed: {},
   git: {},
   services: {},
   launch: {infra: [], apps: [], shuttingDown: false},
@@ -383,7 +379,6 @@ export function openSubagent(
         parent,
         file: target.file,
         title,
-        app: getState().app,
         crumb,
       }),
     );
@@ -821,7 +816,7 @@ function inMain(id: string): boolean {
   return !id.startsWith('web:') && !id.startsWith('diagram:');
 }
 
-function showPreview(path: string, opened: ReaderFile, pick = true): void {
+function showPreview(path: string, opened: ReaderFile): void {
   const files = getState().previews[path]?.files ?? [];
   // The same file opened again takes the old one's place, so it is never open twice.
   const same = files.find(file => file.path === opened.path);
@@ -842,46 +837,14 @@ function showPreview(path: string, opened: ReaderFile, pick = true): void {
     setState(s => ({
       previews: {...s.previews, [path]: {files: next, active: opened.id}},
     }));
-    if (pick) {
-      showPanelView(path, 'preview');
-    } else {
-      setState(s => {
-        const {[path]: _, ...panelTab} = s.panelTab;
-        return {
-          panelTab,
-          changesHidden: {
-            ...s.changesHidden,
-            [path]: s.changesHidden[path] ?? false,
-          },
-        };
-      });
-    }
+    showPanelView(path, 'preview');
   });
 }
 
-/**
- * Shows a document in a session's panel, leaving the tab to the panel's default and a panel the user closed
- * closed. A file that cannot be shown, such as one outside the project, is passed over.
- */
-export async function showDocument(path: string, file: string): Promise<void> {
-  const opened = await trivium.openReader(path, file).catch(() => undefined);
-  if (opened) {
-    showPreview(path, opened, false);
-  }
-}
-
-/** Goes to the document a session is working on, once for each time it moves to another. */
-export function followDocument(path: string, file: string): void {
-  if (getState().followed[path] === file) {
-    return;
-  }
-  setState(s => ({followed: {...s.followed, [path]: file}}));
-  void showDocument(path, file);
-}
-
 function openViews(s: State, path: string): PanelView[] {
-  const view = s.views[path];
-  return view ? panelViews(view, s.panelTabs[path]) : (s.panelTabs[path] ?? []);
+  return s.views[path]
+    ? panelViews(s.panelTabs[path])
+    : (s.panelTabs[path] ?? []);
 }
 
 /** Opens a view as a tab in a session's panel, or goes to its tab when it is open already, and shows the panel in place of a subagent's drawer. */
@@ -1395,7 +1358,7 @@ async function loadSession(path: string, ticket: number): Promise<void> {
   if (shown) {
     show();
   } else {
-    transition(before.app === view.app ? 'session' : 'app', show);
+    transition('session', show);
   }
   void refreshModels();
 }
@@ -1518,15 +1481,14 @@ export async function refreshModels(): Promise<void> {
   }
 }
 
-/** Starts a session and shows it. `draft` goes into its message box, unsent. */
 /** Shows where a new session starts, with `cwd` picked when given. Nothing is made until the user starts it there. */
 export function openNewSession(cwd?: string | null): void {
   setState({overlay: 'new', newIn: cwd, peek: false});
 }
 
+/** Starts a session and shows it. */
 export async function startSession(
   input: NewSessionInput,
-  draft?: string,
 ): Promise<SessionView | undefined> {
   const ticket = ++navigation;
   const {result: view, arrived} = await arrive(() => trivium.newSession(input));
@@ -1534,17 +1496,11 @@ export async function startSession(
     arrived();
     return undefined;
   }
-  const keep = (s: State): Partial<State> => ({
-    drafts: draft
-      ? {...s.drafts, [view.path]: {text: draft, attachments: []}}
-      : s.drafts,
-    views: withView(s, view),
-  });
   // Here from the start, so what its first message sets off before the switch is not missed.
-  setState(keep);
+  setState(s => ({views: withView(s, view)}));
   arrived();
   if (ticket === navigation) {
-    transition(getState().app === input.app ? 'session' : 'app', () =>
+    transition('session', () =>
       setState(s => ({
         selected: {...s.selected, [input.app]: view.path},
         split: withSplit(
@@ -1924,29 +1880,6 @@ export function showPermissionMode(level: PermissionModeId): void {
   }));
 }
 
-export function switchApp(app: AppId): void {
-  const {app: current, page} = getState();
-  if (app === current && page === 'main') {
-    return;
-  }
-  const ticket = ++navigation;
-  // Where a session starts belongs to the app it was opened in.
-  transition(page === 'main' ? 'app' : 'page', () =>
-    setState(s => ({
-      app,
-      peek: false,
-      page: 'main',
-      overlay: s.overlay === 'new' ? null : s.overlay,
-      newIn: undefined,
-    })),
-  );
-  const path = getState().selected[app];
-  if (path && !getState().views[path]) {
-    void loadSession(path, ticket);
-  }
-  loadSplit(app);
-}
-
 /** Shows a confirm dialog and resolves with the answer. */
 export function askConfirm(
   request: Omit<ConfirmRequest, 'resolve'>,
@@ -2019,9 +1952,6 @@ export async function deleteSessions(paths: string[]): Promise<void> {
     ),
     details: Object.fromEntries(
       Object.entries(s.details).filter(([path]) => !gone.has(path)),
-    ),
-    followed: Object.fromEntries(
-      Object.entries(s.followed).filter(([path]) => !gone.has(path)),
     ),
     subagentShown: Object.fromEntries(
       Object.entries(s.subagentShown).filter(([path]) => !gone.has(path)),
@@ -2264,7 +2194,6 @@ Object.assign(window, {
     openInSplit,
     closePane,
     startSession,
-    switchApp,
     openSettings,
     openPreview,
   },

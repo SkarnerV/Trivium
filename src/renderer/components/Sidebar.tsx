@@ -6,11 +6,9 @@ import type {
   SessionSummary,
   UpdateStatus,
 } from '../../shared/protocol.ts';
-import {APP_IDS} from '../../shared/protocol.ts';
 import {duration, relativeTime} from '../format.ts';
 import {byWorkspace, type WorkspaceGroup} from '../grouping.ts';
 import {
-  AppIcon,
   ArchiveIcon,
   ChatIcon,
   CopyIcon,
@@ -28,7 +26,7 @@ import {
   TrashIcon,
 } from '../icons.tsx';
 import {useNow} from '../hooks.ts';
-import {commandKey, IS_MAC, IS_WINDOWS, keyName} from '../platform.ts';
+import {commandKey, IS_MAC, keyName} from '../platform.ts';
 import {
   archiveSessions,
   askConfirm,
@@ -43,7 +41,6 @@ import {
   openSettings,
   setState,
   openNewSession,
-  switchApp,
   togglePin,
   trivium,
   useStore,
@@ -557,53 +554,6 @@ export function SessionGroups() {
   );
 }
 
-export function AppSwitcher() {
-  const app = useStore(s => s.app);
-  const sessions = useStore(s => s.sessions);
-  const dialogs = useStore(s => s.dialogs);
-  return (
-    <nav className="switcher" aria-label={t('Modes')}>
-      {APP_IDS.map(id => {
-        const busy =
-          id !== app &&
-          sessions.some(session => session.app === id && session.running);
-        const needsYou =
-          id === 'code' &&
-          dialogs.some(dialog =>
-            sessions.some(
-              session =>
-                session.path === dialog.sessionPath && session.app === id,
-            ),
-          );
-        return (
-          <button
-            key={id}
-            type="button"
-            aria-label={
-              needsYou
-                ? t('{mode} · a session needs you', {mode: t(THEMES[id].name)})
-                : t(THEMES[id].name)
-            }
-            aria-current={id === app ? 'page' : undefined}
-            title={t(THEMES[id].name)}
-            onClick={() => switchApp(id)}
-          >
-            <AppIcon app={id} />
-            {(busy || needsYou) && (
-              <span
-                className="busy-dot"
-                style={{
-                  background: needsYou ? 'var(--warn)' : THEMES[id].accent,
-                }}
-              />
-            )}
-          </button>
-        );
-      })}
-    </nav>
-  );
-}
-
 function SidebarToggle({rail = false}: {rail?: boolean}) {
   const folded = useStore(s => s.folded);
   return (
@@ -643,17 +593,12 @@ function ModeTitle({app}: {app: AppId}) {
 export function Sidebar() {
   const app = useStore(s => s.app);
   return (
-    <nav className="sidebar" aria-label={t('Modes and sessions')}>
+    <nav className="sidebar" aria-label={t('Sessions')}>
       <Resizer target="sidebar" />
-      {/* On macOS the app switcher shares the title bar row with the window buttons. */}
-      {IS_MAC && (
-        <div className="sb-titlebar drag">
-          <AppSwitcher />
-        </div>
-      )}
+      {/* On macOS the window buttons take the first row. */}
+      {IS_MAC && <div className="sb-titlebar drag" />}
       <div className="sb-head drag">
         <ModeTitle app={app} />
-        {!IS_MAC && !IS_WINDOWS && <AppSwitcher />}
         <SidebarToggle />
       </div>
       <div className="sb-rows">
@@ -806,63 +751,14 @@ export const schedulePeekClose = () => {
 };
 
 export function Rail() {
-  const app = useStore(s => s.app);
-  const sessions = useStore(s => s.sessions);
-  const dialogs = useStore(s => s.dialogs);
   return (
     <nav
       className="rail drag"
-      aria-label={t(IS_WINDOWS ? 'Tools' : 'Apps and tools')}
+      aria-label={t('Tools')}
       onMouseLeave={schedulePeekClose}
     >
       <SidebarToggle rail />
       <span className="rail-sep" aria-hidden="true" />
-      {!IS_WINDOWS && (
-        <>
-          {APP_IDS.map(id => {
-            const busy =
-              id !== app &&
-              sessions.some(session => session.app === id && session.running);
-            const needsYou =
-              id === 'code' &&
-              dialogs.some(dialog =>
-                sessions.some(
-                  session =>
-                    session.path === dialog.sessionPath && session.app === id,
-                ),
-              );
-            return (
-              <button
-                key={id}
-                type="button"
-                className="rail-btn app"
-                aria-label={
-                  needsYou
-                    ? t('{mode} · a session needs you', {
-                        mode: t(THEMES[id].name),
-                      })
-                    : t(THEMES[id].name)
-                }
-                aria-current={id === app ? 'page' : undefined}
-                title={t(THEMES[id].name)}
-                onClick={() => switchApp(id)}
-              >
-                <AppIcon app={id} size={16} />
-                {(busy || needsYou) && (
-                  <span
-                    className="busy-dot"
-                    style={{
-                      background: needsYou ? 'var(--warn)' : THEMES[id].accent,
-                      borderColor: 'var(--chrome)',
-                    }}
-                  />
-                )}
-              </button>
-            );
-          })}
-          <span className="rail-sep" aria-hidden="true" />
-        </>
-      )}
       <button
         type="button"
         className="rail-btn"

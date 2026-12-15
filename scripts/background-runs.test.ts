@@ -474,22 +474,6 @@ test('a background run that keeps running still closes its Changes window in bou
   }
 });
 
-test('Research and Write do not treat a subagent call as a launch to snapshot around', async () => {
-  for (const app of ['research', 'write'] as const) {
-    const s = session(app);
-    try {
-      await s.call(
-        'subagent',
-        {...scout, async: true},
-        {asyncId: 'run-1', asyncDir: '/x'},
-      );
-      assert.equal(s.background.windowsOpen(), 0, app);
-    } finally {
-      s.cleanup();
-    }
-  }
-});
-
 test("the session list refreshes when a session's agent counts change, not on every update", () => {
   const watch = new AgentCountWatch();
   assert.equal(watch.changed({running: 0, waiting: 0}), false);

@@ -49,7 +49,7 @@
       "count": 2
     },
     "@typescript-eslint/no-floating-promises": {
-      "count": 16
+      "count": 15
     },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 28
@@ -86,7 +86,7 @@
   },
   "scripts/builtin-packages.test.ts": {
     "@typescript-eslint/no-floating-promises": {
-      "count": 6
+      "count": 5
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 6
@@ -408,13 +408,13 @@
   },
   "scripts/panels.test.ts": {
     "@typescript-eslint/no-floating-promises": {
-      "count": 18
+      "count": 10
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 6
+      "count": 1
     },
     "trivium-ts/no-double-assertion": {
-      "count": 2
+      "count": 1
     }
   },
   "scripts/permission-gate.test.ts": {
@@ -637,7 +637,7 @@
       "count": 2
     },
     "@typescript-eslint/no-floating-promises": {
-      "count": 3
+      "count": 2
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
@@ -742,7 +742,7 @@
   },
   "scripts/usage.test.ts": {
     "@typescript-eslint/no-floating-promises": {
-      "count": 7
+      "count": 6
     },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 9
@@ -1079,7 +1079,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 10
+      "count": 9
     },
     "@typescript-eslint/switch-exhaustiveness-check": {
       "count": 1
@@ -1332,7 +1332,7 @@
   },
   "src/renderer/components/App.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 4
+      "count": 2
     },
     "better-tailwindcss/no-unnecessary-whitespace": {
       "count": 1
@@ -1770,17 +1770,6 @@
       "count": 1
     }
   },
-  "src/renderer/components/NotePanel.tsx": {
-    "better-tailwindcss/no-unknown-classes": {
-      "count": 1
-    },
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
-    "trivium-ui/no-inline-style": {
-      "count": 1
-    }
-  },
   "src/renderer/components/Overlays.tsx": {
     "i18next/no-literal-string": {
       "count": 1
@@ -1801,9 +1790,6 @@
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 2
-    },
-    "i18next/no-literal-string": {
-      "count": 1
     },
     "jsx-a11y/interactive-supports-focus": {
       "count": 1
@@ -1874,14 +1860,6 @@
     },
     "trivium-ui/no-style-mutation": {
       "count": 2
-    }
-  },
-  "src/renderer/components/ReviewPanel.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
-    "react/no-array-index-key": {
-      "count": 4
     }
   },
   "src/renderer/components/ServicesPanel.tsx": {
@@ -1968,7 +1946,7 @@
       "count": 1
     },
     "trivium-ui/no-inline-style": {
-      "count": 8
+      "count": 5
     }
   },
   "src/renderer/components/Sidebar.tsx": {
@@ -1982,7 +1960,7 @@
       "count": 1
     },
     "trivium-ui/no-inline-style": {
-      "count": 4
+      "count": 2
     }
   },
   "src/renderer/components/SkillDialog.tsx": {
@@ -2022,9 +2000,6 @@
     }
   },
   "src/renderer/components/SubagentSession.tsx": {
-    "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 1
-    },
     "better-tailwindcss/no-concatenated-classes": {
       "count": 2
     },
@@ -2041,9 +2016,6 @@
       "count": 2
     },
     "react-hooks/set-state-in-effect": {
-      "count": 1
-    },
-    "trivium-ui/no-inline-style": {
       "count": 1
     }
   },
@@ -2229,10 +2201,7 @@
   },
   "src/shared/usage.ts": {
     "@typescript-eslint/array-type": {
-      "count": 5
-    },
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
+      "count": 4
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 2

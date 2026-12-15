@@ -24,7 +24,7 @@ export interface DrawnDiagram {
 
 /**
  * The session whose Preview panel a drawn diagram in the conversation can open in. Unset where there is no such
- * panel, such as in Research or in the panel itself.
+ * panel, such as in the panel itself.
  */
 export const PreviewSession = createContext<string | undefined>(undefined);
 

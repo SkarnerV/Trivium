@@ -12,19 +12,16 @@ import {
   GlobeIcon,
   ImageIcon,
   MoreIcon,
-  PenIcon,
   PlusIcon,
   ReloadIcon,
   ServerIcon,
   TerminalIcon,
-  UndoIcon,
 } from '../icons.tsx';
 import {
   browserTabKey,
   detailTabKey,
   type DetailTab,
   fileTabKey,
-  liveChanges,
   orderTabs,
   pageName,
   type PanelView,
@@ -33,8 +30,6 @@ import {
 } from '../panels.ts';
 import {
   openNewTab,
-  pickPreview,
-  reopenPanelTab,
   selectDetail,
   selectPreview,
   setState,
@@ -47,12 +42,10 @@ import {NewTabBody} from './NewTabPage.tsx';
 import {PanelTabs, type TabSpec} from './PanelTabs.tsx';
 import {hasSource, PreviewBody, previewMenu} from './PreviewPanel.tsx';
 import {Resizer} from './Resizer.tsx';
-import {ReviewBody} from './ReviewPanel.tsx';
 import {ServicesBody, useServicesTone} from './ServicesPanel.tsx';
 import {
   changedCount,
   ChangeTabBody,
-  pathKey,
   SourceControlBody,
 } from './SourceControl.tsx';
 import {restartTerminal, TerminalBody} from './TerminalPanel.tsx';
@@ -68,7 +61,6 @@ const VIEW_NAMES: Record<PanelView, string> = {
   services: 'Services',
   terminal: 'Terminal',
   browser: 'Browser',
-  review: 'Review',
   newtab: 'New tab',
 };
 
@@ -80,7 +72,6 @@ const VIEW_ICONS: Record<PanelView, () => ReactNode> = {
   services: () => <ServerIcon size={14} />,
   terminal: () => <TerminalIcon size={14} />,
   browser: () => <BrowserIcon size={14} />,
-  review: () => <PenIcon size={14} />,
   newtab: () => <PlusIcon size={14} />,
 };
 
@@ -111,10 +102,9 @@ function fileMenu(path: string, file: ReaderFile): MenuEntry[] {
 }
 
 /**
- * The Code and Write apps' side panel. Its head holds the views open in it as tabs, as a browser holds pages. In
- * Code, Source Control (the repository's changes, commits and history), the project's files, the services its
- * commands left running, and each file open to preview in a tab of its own; the summary cards open them. In Write,
- * the documents rendered, and their edits to review once there are any.
+ * Code's side panel. Its head holds the views open in it as tabs, as a browser holds pages: Source Control (the
+ * repository's changes, commits and history), the project's files, the services its commands left running, and each
+ * file open to preview in a tab of its own; the summary cards open them.
  */
 export function ChangesPanel({view}: {view: SessionView}) {
   const git = useStore(s => s.git[view.path]);
@@ -122,7 +112,6 @@ export function ChangesPanel({view}: {view: SessionView}) {
   const picked = useStore(s => s.panelTab[view.path]);
   const open = useStore(s => s.panelTabs[view.path]);
   const order = useStore(s => s.panelOrder[view.path]);
-  const lastClosed = useStore(s => s.panelClosed[view.path]?.at(-1));
   const previews = useStore(s => s.previews[view.path]);
   const allPages = useStore(s => s.browserTabs);
   const activePage = useStore(s => s.browserActive[view.path]);
@@ -136,7 +125,7 @@ export function ChangesPanel({view}: {view: SessionView}) {
   const detail =
     detailTabs.find(each => detailTabKey(each) === details?.active) ??
     detailTabs.at(-1);
-  const views = panelViews(view, open);
+  const views = panelViews(open);
   const tab = shownView(views, picked);
   const files = previews?.files ?? [];
   const file = files.find(f => f.id === previews?.active) ?? files.at(-1);
@@ -231,33 +220,12 @@ export function ChangesPanel({view}: {view: SessionView}) {
                     ) : undefined,
                   current: tab === name,
                   select: () => pick(name),
-                  closable: name !== 'review',
+                  closable: true,
                 },
               ],
     ),
     order,
   );
-
-  // Code's + opens the New tab page; Write's offers a file to open and the last tab closed.
-  const newTab: MenuEntry[] = [
-    {
-      label: t('Open a file…'),
-      icon: <FileIcon size={14} />,
-      onSelect: () => void pickPreview(view.path),
-    },
-    'separator',
-    {
-      label: t('Reopen closed tab'),
-      icon: <UndoIcon size={14} />,
-      hint: lastClosed
-        ? lastClosed.kind === 'view'
-          ? t(VIEW_NAMES[lastClosed.view])
-          : lastClosed.name
-        : undefined,
-      disabled: !lastClosed,
-      onSelect: () => reopenPanelTab(view.path),
-    },
-  ];
 
   return (
     <aside className="changes" aria-label={t(VIEW_NAMES[tab])}>
@@ -268,7 +236,7 @@ export function ChangesPanel({view}: {view: SessionView}) {
         <PanelTabs
           path={view.path}
           tabs={tabs}
-          newTab={view.app === 'code' ? () => openNewTab(view.path) : newTab}
+          newTab={() => openNewTab(view.path)}
         />
         <div className="panel-tools">
           {tab === 'preview' && file && hasSource(file) && (
@@ -353,15 +321,6 @@ export function ChangesPanel({view}: {view: SessionView}) {
             tab={detail}
           />
         ) : null
-      ) : tab === 'review' ? (
-        <ReviewBody
-          view={view}
-          current={
-            liveChanges(view).find(
-              change => file && pathKey(change.path) === pathKey(file.path),
-            )?.path
-          }
-        />
       ) : tab === 'preview' ? (
         <PreviewBody path={view.path} file={file} source={source} />
       ) : (

@@ -15,38 +15,6 @@
     "--ring-track": "#E2E7EF",
     "--dot": "#6E95FF"
   },
-  "research": {
-    "--chrome": "#EAF4F1",
-    "--tab": "#DBEBE7",
-    "--border": "#CFE3DE",
-    "--muted": "#4A6A64",
-    "--secondary": "#2D403C",
-    "--accent": "#0B7A6E",
-    "--accent-text": "#075E55",
-    "--accent-ring": "#0B7A6E2E",
-    "--soft": "#E4F2EF",
-    "--edge": "#D3E6E1",
-    "--line": "#E2EFEC",
-    "--tray": "#F4FAF8",
-    "--ring-track": "#DCEDE9",
-    "--dot": "#4FB3A6"
-  },
-  "write": {
-    "--chrome": "#F6F0E6",
-    "--tab": "#ECE2D2",
-    "--border": "#E2D5C1",
-    "--muted": "#735F48",
-    "--secondary": "#43382B",
-    "--accent": "#A65A08",
-    "--accent-text": "#844705",
-    "--accent-ring": "#A65A082E",
-    "--soft": "#FAF0E3",
-    "--edge": "#E6DACA",
-    "--line": "#F0E7DA",
-    "--tray": "#FBF7F1",
-    "--ring-track": "#ECE2D2",
-    "--dot": "#D9964A"
-  },
   "neutral": {
     "--chrome": "#F1F1F3",
     "--tab": "#E6E6EA",

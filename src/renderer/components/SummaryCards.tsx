@@ -127,11 +127,8 @@ function SummaryCards({
   const git = useStore(s => s.git[view.path]);
   const services = useServices(view.path);
   const showing = useStore(s =>
-    panelOpen(s.app, view, s.changesHidden[view.path])
-      ? shownView(
-          panelViews(view, s.panelTabs[view.path]),
-          s.panelTab[view.path],
-        )
+    panelOpen(view, s.changesHidden[view.path])
+      ? shownView(panelViews(s.panelTabs[view.path]), s.panelTab[view.path])
       : undefined,
   );
 

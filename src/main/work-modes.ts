@@ -86,7 +86,7 @@ export class WorkModeIndex {
 
   /**
    * A new session takes Settings → Code's default. Only Code sessions in a project have a mode: a chat has no
-   * repository to split work over, and Research and Write never change behavior.
+   * repository to split work over.
    */
   async created(
     id: string,

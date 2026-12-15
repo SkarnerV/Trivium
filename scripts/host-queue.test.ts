@@ -60,15 +60,15 @@ writeFileSync(
   join(folders.agent, 'settings.json'),
   JSON.stringify({defaultProvider: 'scripted', defaultModel: 'scripted'}),
 );
-// Write has no shell and no git; the packages Trivium ships are left out, so only the probe's handlers run.
+// The packages Trivium ships are left out, so only the probe's handlers run.
 writeFileSync(
   join(folders.home, 'settings.json'),
   JSON.stringify({
     apps: {
-      write: {
+      code: {
         disabled: [],
         added: [],
-        removed: builtInPackages('write'),
+        removed: builtInPackages('code'),
         disabledSkills: [],
       },
     },
@@ -104,6 +104,9 @@ writeFileSync(
   join(folders.agent, 'extensions', 'probe.ts'),
   'export default (pi) => globalThis.triviumQueueProbe(pi);\n',
 );
+// Code requires its permission gate in every pi child it starts. None starts here, so an empty extension stands in.
+const childGate = join(folders.home, 'child-permissions.mjs');
+writeFileSync(childGate, 'export default () => {};\n');
 
 const {SessionHost} = await import('../src/main/host.ts');
 const {INTERNALS} = await import('../src/main/dispatch.ts');
@@ -130,6 +133,7 @@ const host = new SessionHost({
   settings: new SettingsStore(join(folders.home, 'settings.json')),
   onDone: path => onDone(path),
   services,
+  childGate,
 });
 await host.init();
 
@@ -159,7 +163,7 @@ interface Internals {
 const live = (path: string) =>
   (host as unknown as {live: Map<string, Internals>}).live.get(path)!;
 const open = async () =>
-  (await host.newSession({app: 'write', cwd: folders.project})).path;
+  (await host.newSession({app: 'code', cwd: folders.project})).path;
 
 async function until(
   what: string,
@@ -280,7 +284,7 @@ const wake = () =>
     {customType: 'wake', content: 'A background task ended.', display: true},
     {triggerTurn: true},
   );
-const unload = (path: string) => host.reloadApp('write').includes(path);
+const unload = (path: string) => host.reloadApp('code').includes(path);
 /** What the minute timer does, for a session no one looked at in years. */
 const evict = (path: string) => {
   live(path).lastActive = 0;
@@ -336,7 +340,7 @@ test('a message sent while pi still prepares a run joins it', async () => {
   );
   await assert.rejects(host.editMessage(path, 0, 'changed'), /Stop the run/);
   assert.deepEqual(
-    host.reloadApp('write').includes(path),
+    host.reloadApp('code').includes(path),
     false,
     'it is not unloaded under the message',
   );
@@ -590,7 +594,7 @@ test('/compact is done when its reply comes, and a message sent meanwhile waits 
   const next = host.send(path, 'second', 'prompt');
   assert.ok(await pending(next));
   assert.ok(await pending(compact));
-  assert.equal(host.reloadApp('write').includes(path), false);
+  assert.equal(host.reloadApp('code').includes(path), false);
   compacting.open();
   assert.equal((await compact).outcome, 'handled');
   assert.equal((await next).outcome, 'started');
@@ -642,7 +646,7 @@ test('a new session shows at once, and its first message that fails is reported'
   const preparing = gate();
   handlers.before_agent_start = preparing.pass;
   const {path} = await host.newSession({
-    app: 'write',
+    app: 'code',
     cwd: folders.project,
     message: 'hello',
   });
@@ -659,7 +663,7 @@ test('a new session shows at once, and its first message that fails is reported'
     newest.session.agent.state.model = undefined as never;
   };
   const failing = await host.newSession({
-    app: 'write',
+    app: 'code',
     cwd: folders.project,
     message: 'hello',
   });
@@ -678,7 +682,7 @@ test('views and statuses count on, also over a session that was unloaded and ope
   assert.ok(told.length > 2);
   assert.ok(!told.includes(status.rev));
   assert.ok(existsSync(path));
-  assert.ok(host.reloadApp('write').includes(path));
+  assert.ok(host.reloadApp('code').includes(path));
   const reopened = await host.openSession(path);
   assert.equal(reopened.running, false);
   const inOrder = [opened.rev, ...told, again.rev, reopened.rev];
@@ -1303,7 +1307,7 @@ test("a new session's first message that does not go out is handed back to its b
     newest.session.agent.state.model = undefined as never;
   };
   const {path} = await host.newSession({
-    app: 'write',
+    app: 'code',
     cwd: folders.project,
     message: 'hello',
   });

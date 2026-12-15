@@ -662,7 +662,7 @@ function FilePage({
         title={global ? t('Everywhere') : (workspace?.name ?? t('Workspace'))}
         subtitle={t(
           global
-            ? 'Preferences and facts that follow you into every project and mode.'
+            ? 'Preferences and facts that follow you into every project.'
             : 'What the agent knows about this project, loaded into every session here.',
         )}
       >

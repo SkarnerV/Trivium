@@ -5,7 +5,6 @@ import {join} from 'node:path';
 import test from 'node:test';
 import {bindWithChildGate, CHILD_GATE_ID} from '../src/main/session-binding.ts';
 import {WorkModeIndex} from '../src/main/work-modes.ts';
-import type {AppId} from '../src/shared/protocol.ts';
 
 /** The host's work-mode steps, in the order SessionHost takes them, on a real index file. */
 test('a new session takes the setting, a fork inherits, an unsaved session keeps its mode, deleting removes it', async () => {
@@ -16,7 +15,6 @@ test('a new session takes the setting, a fork inherits, an unsaved session keeps
     // newSession: Settings → Code says Orchestrator.
     await modes.created('code-project', 'code', true, 'orchestrator');
     await modes.created('code-chat', 'code', false, 'orchestrator');
-    await modes.created('research', 'research', true, 'orchestrator');
     await modes.created('bad-setting', 'code', true, 'turbo');
     assert.equal(modes.get('code-project'), 'orchestrator');
     assert.equal(
@@ -24,7 +22,6 @@ test('a new session takes the setting, a fork inherits, an unsaved session keeps
       'default',
       'a chat has no project to split work over',
     );
-    assert.equal(modes.get('research'), 'default');
     assert.equal(modes.get('bad-setting'), 'default');
     // fork: the new session works as its source does, and changing one later leaves the other.
     await modes.forked('code-project', 'fork');
@@ -33,7 +30,6 @@ test('a new session takes the setting, a fork inherits, an unsaved session keeps
     assert.equal(modes.get('code-project'), 'orchestrator');
     // unload before the first message, then open again under the id pi gives the reopened session.
     const kept = modes.unsaved('code-project', 'code');
-    assert.equal(modes.unsaved('research', 'research'), undefined);
     await modes.reopened('reopened-id', kept);
     assert.equal(new WorkModeIndex(file).get('reopened-id'), 'orchestrator');
     await modes.reopened('other', undefined);
@@ -70,7 +66,7 @@ function binder() {
   return {registered, released: () => released, register};
 }
 
-test('a Code session requires the child permission gate, for native children only; Research and Write register nothing', async () => {
+void test('a Code session requires the child permission gate, for native children only', async () => {
   const code = binder();
   let bound = false;
   const release = await bindWithChildGate({
@@ -101,19 +97,6 @@ test('a Code session requires the child permission gate, for native children onl
   );
   release();
   assert.equal(code.released(), 1);
-  for (const app of ['research', 'write'] as AppId[]) {
-    const other = binder();
-    const done = await bindWithChildGate({
-      app,
-      sessionId: 's2',
-      gatePath: '/x',
-      register: other.register,
-      bind: async () => {},
-      undo: () => {},
-    });
-    assert.equal(other.registered.length, 0, app);
-    done();
-  }
 });
 
 test('a failure to register or to bind leaves no half-built session and no registration behind', async () => {

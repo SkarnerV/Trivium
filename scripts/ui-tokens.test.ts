@@ -29,7 +29,7 @@ import {
   resolveAliases,
 } from './standards/ui/tokens.mjs';
 
-await test('all 15 original themeVars palettes agree with generated TS and shipped CSS variables', () => {
+await test('all 13 original themeVars palettes agree with generated TS and shipped CSS variables', () => {
   const themes = new Map(Object.entries({...THEMES, neutral: NEUTRAL}));
   for (const [scope, accents] of Object.entries({
     section: SECTION_COLORS,

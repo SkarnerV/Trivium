@@ -82,11 +82,7 @@ export const bundles = {
 export const statics = [
   'src/renderer/index.html',
   'src/assets/trivium-icon.png',
-  'src/assets/trivium-icon-research.png',
-  'src/assets/trivium-icon-write.png',
   'src/assets/trivium-icon.ico',
-  'src/assets/trivium-icon-research.ico',
-  'src/assets/trivium-icon-write.ico',
 ].map(path => ({
   from: `${root}${path}`,
   to: `${dist}${path.split('/').pop() ?? path}`,

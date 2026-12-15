@@ -48,7 +48,6 @@ import type {
   ExtensionInfo,
   ExtensionSource,
   FileChange,
-  FileReview,
   GitAction,
   GitCommitDetail,
   GitCommitFile,
@@ -75,7 +74,7 @@ import type {
   SubagentSession,
   TrustChoice,
 } from '../shared/protocol.ts';
-import {APP_IDS, type Run} from '../shared/protocol.ts';
+import type {Run} from '../shared/protocol.ts';
 import {t} from '../shared/i18n.ts';
 import {
   chatsDir,
@@ -359,7 +358,11 @@ export class SessionHost {
   private deleting = new Set<string>();
   /** Never starts over, so what a session said before it was unloaded counts as older than what it says once reopened. */
   private rev = 0;
-  private appIndex: Record<string, AppId> = {};
+  /**
+   * Each session's mode, by session id, as saved. A session filed under Research or Write, modes Trivium no longer
+   * has, keeps its entry so it stays out of the list; sessions without one are Code's.
+   */
+  private appIndex: Record<string, string> = {};
   private workModes: WorkModeIndex;
   /** Sessions unloaded before their first message was saved, so they can start again where they were. */
   private unsaved = new Map<
@@ -375,6 +378,7 @@ export class SessionHost {
   private readonly emit: (event: HostEvent) => void;
   private readonly broker: DialogBroker;
   private readonly indexFile: string;
+  private readonly childGate: string;
   private readonly settings: SettingsStore;
   private readonly onDone: (path: string, title: string) => void;
   private readonly thumbnail: Thumbnail | undefined;
@@ -413,6 +417,8 @@ export class SessionHost {
     browser?: () => BrowserManager;
     /** The sign-ins the browser tool fills in, never showing their values. */
     credentials?: CredentialStore;
+    /** The permission gate every pi child of a Code session loads. The build puts it beside main.mjs. */
+    childGate?: string;
   }) {
     this.launchTool = options.launchTool;
     this.browser = options.browser;
@@ -422,6 +428,9 @@ export class SessionHost {
     this.emit = options.emit;
     this.broker = options.broker;
     this.indexFile = options.indexFile;
+    this.childGate =
+      options.childGate ??
+      fileURLToPath(new URL(`./${CHILD_GATE_FILE}`, import.meta.url));
     this.workModes = new WorkModeIndex(
       join(dirname(options.indexFile), 'session-work-modes.json'),
     );
@@ -457,8 +466,8 @@ export class SessionHost {
           await readFile(this.indexFile, 'utf8'),
         ) as Record<string, string>;
         for (const [id, app] of Object.entries(parsed)) {
-          if ((APP_IDS as readonly string[]).includes(app)) {
-            this.appIndex[id] = app as AppId;
+          if (typeof app === 'string') {
+            this.appIndex[id] = app;
           }
         }
       } catch {
@@ -467,8 +476,15 @@ export class SessionHost {
     }
   }
 
+  /** Filed under a mode Trivium no longer has. Its file stays where it is, but Trivium leaves it out. */
+  private isRetired(id: string): boolean {
+    return (this.appIndex[id] ?? 'code') !== 'code';
+  }
+
   async listSessions(): Promise<SessionSummary[]> {
-    const infos = await SessionManager.listAll();
+    const infos = (await SessionManager.listAll()).filter(
+      info => !this.isRetired(info.id),
+    );
     const onDisk = new Set(infos.map(info => info.path));
     const archived = new Set(this.settings.get().archivedSessions);
     const summaries: SessionSummary[] = infos.map(info => {
@@ -480,7 +496,7 @@ export class SessionHost {
         cwd: info.cwd,
         title:
           live?.session.sessionName ?? info.name ?? titleOf(info.firstMessage),
-        app: this.appIndex[info.id] ?? 'code',
+        app: 'code',
         modified: info.modified.getTime(),
         messageCount: info.messageCount,
         running: live ? this.isRunning(live) : false,
@@ -620,7 +636,10 @@ export class SessionHost {
       throw new Error(t('This session no longer exists.'));
     }
     const manager = SessionManager.open(path, undefined, unsaved?.cwd);
-    const app = unsaved?.app ?? this.appIndex[manager.getSessionId()] ?? 'code';
+    if (this.isRetired(manager.getSessionId())) {
+      throw new Error(t('This session no longer exists.'));
+    }
+    const app = unsaved?.app ?? 'code';
     await this.workModes.reopened(manager.getSessionId(), unsaved?.workMode);
     const live = await this.start(app, manager.getCwd(), manager);
     if (unsaved) {
@@ -1150,26 +1169,6 @@ export class SessionHost {
     );
   }
 
-  reviewFile(path: string, file: string): Promise<FileReview> {
-    return this.require(path).changes.review(file);
-  }
-
-  async resolveChange(
-    path: string,
-    file: string,
-    id: number,
-    action: 'accept' | 'reject',
-    expect: {del: string; ins: string},
-  ): Promise<FileReview> {
-    const live = this.require(path);
-    if (this.isRunning(live) && action === 'reject') {
-      throw new Error(t('Stop the run before rejecting changes.'));
-    }
-    const review = await live.changes.resolve(file, id, action, expect);
-    await this.emitChanges(live);
-    return review;
-  }
-
   private async emitChanges(live: Live): Promise<FileChange[]> {
     const changes = await live.changes.list();
     if (this.isCurrent(live)) {
@@ -1186,7 +1185,7 @@ export class SessionHost {
     }
   }
 
-  /** Chats and the Research and Write apps have no repository to show. */
+  /** Chats have no repository to show. */
   private hasGit(live: Live): boolean {
     return live.app === 'code' && !isChat(live.cwd);
   }
@@ -2521,7 +2520,7 @@ export class SessionHost {
     release = await bindWithChildGate({
       app,
       sessionId: session.sessionId,
-      gatePath: fileURLToPath(new URL(`./${CHILD_GATE_FILE}`, import.meta.url)),
+      gatePath: this.childGate,
       bind: async () => {
         // Launches in the history whose result never arrived: read their status, never reopen a Changes window.
         await background.restore(live.tracker.all());

@@ -130,7 +130,6 @@ export default {
   'New sessions start in': '新会话的工作方式',
   '{title}, needs your answer': '{title}，需要你回答',
   '{n} agents working': '{n} 个代理正在工作',
-  '{mode} · a session needs you': '{mode} · 有会话需要你答复',
   '{adds} added · {dels} removed · {files} files · {branch}':
     '新增 {adds} 行 · 删除 {dels} 行 · {files} 个文件 · {branch}',
   'Timed out after {time}': '{time} 后超时',
@@ -230,7 +229,7 @@ export default {
   'Shared with the pi CLI through {path}': '通过 {path} 与 pi CLI 共用',
   'Default model': '默认模型',
   'New sessions': '新会话',
-  'Used when a mode has no model of its own': '在模式未设置自己的模型时使用',
+  'Used when Code has no model of its own': '在 Code 未设置自己的模型时使用',
   'Not set': '未设置',
   'Connected': '已连接',
   'No provider is connected yet. Add one below to start a session.':
@@ -315,10 +314,6 @@ export default {
     '在修复之前，pi 不会加载这些条目。',
   'Builds and fixes software, with a shell and a Changes panel to review every edit.':
     '编写和修复软件，带有终端和“更改”面板，可审阅每处编辑。',
-  'Reads sources and writes notes without a shell, citing where each claim came from.':
-    '不使用终端，阅读资料并撰写笔记，为每个论点注明出处。',
-  'Edits documents in your project in small, reviewable steps, keeping your voice.':
-    '以小而可审阅的步骤编辑项目中的文档，保留你的写作风格。',
   "In this mode's folder": '位于此模式的文件夹中',
   'Added to this mode from elsewhere': '从其他位置添加到此模式',
   "Comes with Trivium. Remove it if this mode shouldn't have it; Add can bring it back.":
@@ -384,8 +379,6 @@ export default {
   'What should it do instead?': '它应该改做什么？',
   'Bypass permissions': '跳过权限检查',
   'Code': '代码',
-  'Research': '研究',
-  'Write': '写作',
   '{on} of {total} extensions on': '{total} 个扩展中已开启 {on} 个',
   '{n} prompts': '{n} 个提示',
   '{n} running': '{n} 个运行中',
@@ -417,9 +410,7 @@ export default {
   'Everything Trivium does from the keyboard.':
     'Trivium 中可用键盘完成的所有操作。',
   'Anywhere': '任意位置',
-  'Switch to Code, Research or Write': '切换到代码、研究或写作',
   'New session': '新会话',
-  'Search sessions in every mode': '在所有模式中搜索会话',
   'Fold or unfold the sidebar': '折叠或展开侧边栏',
   'Open or close Settings': '打开或关闭设置',
   'Message box': '消息框',
@@ -469,8 +460,8 @@ export default {
     'Trivium 会在 GitHub 上查找新版本',
   'Status': '状态',
   "What's new": '新功能',
-  'A desktop workspace for coding, research and writing, built on pi.':
-    '基于 pi 构建的桌面工作区，用于编程、研究和写作。',
+  'A desktop workspace for coding, built on pi.':
+    '基于 pi 构建的桌面工作区，用于编程。',
   'Versions': '版本',
   'Updates': '更新',
   'Check automatically': '自动检查',
@@ -539,7 +530,6 @@ export default {
   'Each week': '每周',
   'Chart shows': '图表显示',
   'Cost': '费用',
-  'By mode': '按模式',
   'By model': '按模型',
   'Biggest sessions': '用量最大的会话',
   'Chat': '聊天',
@@ -557,7 +547,6 @@ export default {
   'Back to {mode}': '返回{mode}',
   'Settings': '设置',
   'Set up': '去设置',
-  'Modes': '模式',
   '{n} extension failed to load': '{n} 个扩展加载失败',
   '{n} extensions failed to load': '{n} 个扩展加载失败',
   '{n} error': '{n} 个错误',
@@ -655,7 +644,6 @@ export default {
   'Expand sidebar': '展开侧边栏',
   'Fold sidebar': '折叠侧边栏',
   'Sessions · click to keep open': '会话 · 点击保持打开',
-  'Modes and sessions': '模式和会话',
   'Search': '搜索',
   'Memory': '记忆',
   'Projects': '项目',
@@ -668,7 +656,6 @@ export default {
   'Restart to update': '重启以更新',
   '{version} is ready': '{version} 已就绪',
   'Update failed': '更新失败',
-  'Apps and tools': '应用和工具',
   '1 service': '1 个服务',
   '{n} services': '{n} 个服务',
   'Process': '进程',
@@ -709,7 +696,6 @@ export default {
   '{services} running. Show them in the panel.':
     '{services}正在运行。在面板中显示。',
   'Hide panel': '隐藏面板',
-  'Show panel': '显示面板',
   '1 file': '1 个文件',
   '{n} files': '{n} 个文件',
   'Changes': '更改',
@@ -766,8 +752,6 @@ export default {
   'First message': '第一条消息',
   'Describe a task, or ask about the code…':
     '描述一项任务，或询问有关代码的问题…',
-  'What do you want to find out?': '你想了解什么？',
-  'What are we writing?': '要写些什么？',
   'Start and send': '开始并发送',
   'Git repository on {branch}': 'git 仓库，位于 {branch}',
   'Git repository, HEAD detached': 'git 仓库，HEAD 处于分离状态',
@@ -778,7 +762,6 @@ export default {
     '会话在项目旁的独立检出中工作，你的文件夹和当前分支保持不变。',
   '{keys} to pick': '按 {keys} 选择',
   'Search sessions': '搜索会话',
-  'Search sessions in all modes': '在所有模式中搜索会话',
   'No sessions match.': '没有匹配的会话。',
   'Decline': '拒绝',
   'Allow': '允许',
@@ -807,9 +790,6 @@ export default {
     '其中一些在子代理或后台命令运行期间发生了改动，可能包含你自己的改动，这些改动也会丢失。',
   'This session created {file}, so reverting deletes it.':
     '{file} 是此会话创建的，还原会将其删除。',
-  'Not a git repository': '不是 git 仓库',
-  'This folder has no commits to show. Run git init here, or ask the agent to, and its history shows up in this tab.':
-    '此文件夹没有可显示的提交。在此运行 git init 或让 Agent 运行后，历史就会显示在这个标签页中。',
   'Show older commits': '显示更早的提交',
   'Close diff': '关闭差异',
   'No files changed.': '没有更改文件。',
@@ -818,8 +798,6 @@ export default {
   'That commit is not in this repository.': '此仓库中没有该提交。',
   'Commits and the files they changed': '提交及其更改的文件',
   'No commits yet': '还没有提交',
-  'Once this repository has commits, each branch shows up here with the files every commit changed.':
-    '此仓库有提交后，各分支及每个提交更改的文件都会显示在这里。',
   'Stop the run before reverting': '请先停止运行再还原',
   'Revert {files}?': '还原 {files}？',
   'Revert': '还原',
@@ -857,45 +835,16 @@ export default {
   'staged': '已暂存',
   'untracked': '未跟踪',
   'No changes yet': '还没有更改',
-  'Files this session edits show up here, ready to review or revert.':
-    '此会话编辑的文件会显示在这里，可以查看或还原。',
-  'No note yet': '还没有笔记',
-  'The Markdown note this session writes shows up here as it goes, with its sources.':
-    '此会话撰写的 Markdown 笔记会随进度显示在这里，并附带来源。',
   'This file is too large to show a diff.': '此文件过大，无法显示差异。',
   'Extension': '扩展',
   'Prompt': '提示',
   'Skill': '技能',
   'Suggestions': '建议',
-  'Revise {file}: ': '修改 {file}：',
-  'Note preview': '笔记预览',
-  'Note view': '笔记视图',
-  'Sources {n}': '来源 {n}',
-  'Hide note': '隐藏笔记',
   'Notes': '笔记',
-  'This note has no links yet. Ask the agent to cite its sources.':
-    '此笔记还没有链接。请让 Agent 注明来源。',
-  'Open in Write': '在写作中打开',
-  'Open with its default app': '用默认应用打开',
   'Open file': '打开文件',
-  'Added a section': '新增了一节',
-  'Added a paragraph': '新增了一段',
-  'Removed a section': '删除了一节',
-  'Removed a paragraph': '删除了一段',
-  'Rewrote {n} paragraphs': '改写了 {n} 段',
-  'Rewrote a paragraph': '改写了一段',
-  'Reject every change?': '拒绝所有更改？',
   '{file} goes back to how it was before this session changed it.':
     '{file} 将恢复到此会话更改之前的状态。',
-  'Reject all': '全部拒绝',
-  '1 change to review': '1 处更改待审阅',
-  '{n} changes to review': '{n} 处更改待审阅',
-  'Accept all': '全部接受',
-  'Changed documents': '已更改的文档',
-  'Reject: {change}': '拒绝：{change}',
-  'Stop the run before rejecting': '请先停止运行再拒绝',
   'Reject': '拒绝',
-  'Accept: {change}': '接受：{change}',
   'Accept': '接受',
   'Reading': '正在读取',
   'Editing': '正在编辑',
@@ -1034,8 +983,8 @@ export default {
   'No model matches “{query}”.': '没有与“{query}”匹配的模型。',
   'Installed {name}': '已安装 {name}',
   'Added {name} back': '已重新添加 {name}',
-  'A pi package loads in every mode and the pi CLI. Each mode can turn it off.':
-    'pi 包会在每个模式和 pi CLI 中加载。每个模式都可以将其关闭。',
+  'A pi package loads in Code and the pi CLI. You can turn it off for Code.':
+    'pi 包会在 Code 和 pi CLI 中加载。你可以在 Code 中将其关闭。',
   'pi-mcp-adapter, npm:@scope/name or github.com/owner/repo':
     'pi-mcp-adapter、npm:@scope/name 或 github.com/owner/repo',
   'Installing…': '正在安装…',
@@ -1124,47 +1073,6 @@ export default {
     '对未提交、已暂存或选定的更改进行 /simplify 审查',
   'Checks recent changes for clarity and consistency before you keep them.':
     '在你保留之前，检查近期更改是否清晰一致。',
-  'web_search, fetch_content, PDF extraction, GitHub cloning and YouTube understanding':
-    'web_search、fetch_content、PDF 提取、GitHub 克隆和 YouTube 理解',
-  "Research can't reach the web on its own. This is the gallery's most used web package.":
-    '研究模式本身无法访问网络。这是 gallery 中使用最多的网络包。',
-  'web_search and url_context through your model provider':
-    '通过你的模型提供商使用 web_search 和 url_context',
-  "A lighter alternative: uses your provider's own search, so it needs no extra API key.":
-    '更轻量的选择：使用提供商自带的搜索，无需额外的 API 密钥。',
-  'document_parse, document_search and document_screenshot':
-    'document_parse、document_search 和 document_screenshot',
-  'Reads and searches the PDFs and documents you already have, locally.':
-    '在本地读取和搜索你已有的 PDF 和文档。',
-  "Keeps findings across sessions, with search, so last week's research can be found again.":
-    '跨会话保存发现并支持搜索，上周的研究也能再次找到。',
-  "Keeps global memory in ~/.pi/agent/memory and each project's in .pi/memory/MEMORY.md.":
-    '全局记忆保存在 ~/.pi/agent/memory，每个项目的记忆保存在 .pi/memory/MEMORY.md。',
-  'A subagent tool with researcher and evidence-auditor agents':
-    '带有 researcher 和 evidence-auditor Agent 的子 Agent 工具',
-  'Investigates several questions in parallel and checks that claims are backed by their sources.':
-    '并行调查多个问题，并检查论点是否有来源支撑。',
-  "Its researcher needs a web package such as pi-web-access. Live progress doesn't show in Trivium.":
-    '其 researcher 需要 pi-web-access 等网络包。实时进度不会在 Trivium 中显示。',
-  'Remembers your style, terms and the corrections you give, across documents and sessions.':
-    '跨文档和会话记住你的风格、术语和你给出的纠正。',
-  "Shares memory with Code and Research. Keeps each project's in .pi/memory/MEMORY.md.":
-    '与代码和研究模式共享记忆。每个项目的记忆保存在 .pi/memory/MEMORY.md。',
-  'Fact-checking while writing, with no extra API key.':
-    '写作时进行事实核查，无需额外的 API 密钥。',
-  'doc_to_md, which turns PDF, DOCX and PPTX into Markdown':
-    'doc_to_md，可将 PDF、DOCX 和 PPTX 转为 Markdown',
-  "Brings existing drafts into Markdown, where Write's Review panel can mark each change.":
-    '将现有草稿转为 Markdown，写作模式的审阅面板就能标出每处更改。',
-  'A personal toolkit that also adds Slack and fetch tools.':
-    '一个个人工具包，还会添加 Slack 和 fetch 工具。',
-  '/preview-pdf and /preview-browser, with LaTeX':
-    '/preview-pdf 和 /preview-browser，支持 LaTeX',
-  'Exports a finished piece to PDF.': '将完成的作品导出为 PDF。',
-  'PDF export needs Pandoc and LaTeX installed.':
-    '导出 PDF 需要安装 Pandoc 和 LaTeX。',
-  'Outline and agree on structure before the agent starts editing the document.':
-    '在 Agent 开始编辑文档之前，先拟定大纲并商定结构。',
   'Added {names}': '已添加 {names}',
   'Its tools disappear from new sessions here and in the pi CLI. A sign-in stays saved in case you add it again.':
     '其工具将从这里和 pi CLI 的新会话中消失。登录信息会保留，以便你再次添加。',
@@ -1255,8 +1163,8 @@ export default {
     '添加要记住的内容，例如如何启动开发服务器',
   'New memory': '新记忆',
   'Workspace': '工作区',
-  'Preferences and facts that follow you into every project and mode.':
-    '跟随你进入每个项目和模式的偏好和事实。',
+  'Preferences and facts that follow you into every project.':
+    '跟随你进入每个项目的偏好和事实。',
   'What the agent knows about this project, loaded into every session here.':
     'Agent 对此项目的了解，会加载到这里的每个会话中。',
   'Search everywhere': '全局搜索',
@@ -1384,7 +1292,6 @@ export default {
   "There's no file at {path}.": '{path} 处没有文件。',
   "Only files in this session's project can be previewed.":
     '只能预览此会话所在项目中的文件。',
-  'Stop the run before rejecting changes.': '请先停止运行，再拒绝更改。',
   'That file has no changes any more.': '该文件已没有更改。',
   '“{title}” is still running. Stop it before deleting.':
     '“{title}”仍在运行。请先停止再删除。',
@@ -1431,8 +1338,6 @@ export default {
   'Log in with {name}': '使用 {name} 登录',
   'Enter API key': '输入 API 密钥',
   'Continue in your browser.': '请在浏览器中继续。',
-  'The file changed since you opened it. Review it again.':
-    '文件在你打开后发生了变化。请重新审阅。',
   'That file is no longer open.': '该文件已不再打开。',
   '{file} is gone.': '{file} 已不存在。',
   '{name} is a folder. Attach files instead.':
@@ -1531,8 +1436,8 @@ export default {
     '它的文件夹会连同 SKILL.md 旁的脚本和文件一起移到废纸篓。',
   'Deleted {name}': '已删除 {name}',
   'New {mode} skill': '新建{mode}技能',
-  'Every mode and the pi CLI share this skill, so a change here applies to all of them.':
-    '所有模式和 pi CLI 共用此技能，在这里修改会应用到全部。',
+  'Code and the pi CLI share this skill, so a change here applies to both.':
+    'Code 和 pi CLI 共用此技能，在这里修改会同时应用到两者。',
   'Only {mode} sessions load it. The agent reads the description to decide when to follow the instructions.':
     '只有{mode}会话会加载它。代理会根据描述决定何时遵循这些指令。',
   'Skill text': '技能内容',
@@ -1552,8 +1457,8 @@ export default {
   'Create': '创建',
   "In this mode's folder. Only this mode loads it.":
     '位于此模式的文件夹中，只有此模式会加载。',
-  'From ~/.pi/agent/skills or ~/.agents/skills, loaded by every mode and the pi CLI':
-    '来自 ~/.pi/agent/skills 或 ~/.agents/skills，所有模式和 pi CLI 都会加载',
+  'From ~/.pi/agent/skills or ~/.agents/skills, loaded by Code and the pi CLI':
+    '来自 ~/.pi/agent/skills 或 ~/.agents/skills，Code 和 pi CLI 都会加载',
   "From the project's .pi or .agents folder":
     '来自项目的 .pi 或 .agents 文件夹',
   'From a pi package. Updating the package replaces it.':
@@ -1590,8 +1495,8 @@ export default {
   "A skill's .md file, or a .zip or .skill archive of its folder. Drop a folder here to add it as it is.":
     '技能的 .md 文件，或其文件夹的 .zip / .skill 压缩包。把文件夹拖到这里可直接添加。',
   'Upload': '上传',
-  "Drop a skill's folder, .md file or .zip here to add it. Turning a skill off here leaves it on in other modes. Project skills come from {path}.":
-    '把技能的文件夹、.md 文件或 .zip 拖到这里即可添加。在这里关闭技能不会影响其他模式。项目技能来自 {path}。',
+  "Drop a skill's folder, .md file or .zip here to add it. Turning a skill off here leaves it on in the pi CLI. Project skills come from {path}.":
+    '把技能的文件夹、.md 文件或 .zip 拖到这里即可添加。在这里关闭技能不会影响 pi CLI。项目技能来自 {path}。',
   'No skills yet. Create one, upload one, or drop a folder with a {file} here.':
     '还没有技能。新建、上传，或把包含 {file} 的文件夹拖到这里。',
   "{mode} has no skills of its own yet, so its skills folder is empty. The skills below come from pi and Trivium's packages: Show in folder under Details opens each one's file, and Customize copies one here to edit.":
@@ -2030,8 +1935,6 @@ export default {
   'Close tabs to the right': '关闭右侧标签页',
   'Middle-click': '中键点击',
   'New tab': '新标签页',
-  'Open a file…': '打开文件…',
-  'Reopen closed tab': '重新打开关闭的标签页',
   '1 change': '1 处更改',
   '{n} changes': '{n} 处更改',
   'Go to a file or address': '转到文件或地址',

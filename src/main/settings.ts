@@ -1,7 +1,6 @@
 import {existsSync, readFileSync} from 'node:fs';
 import {rename, writeFile} from 'node:fs/promises';
 import type {AppId, AppSettings, TriviumSettings} from '../shared/protocol.ts';
-import {APP_IDS} from '../shared/protocol.ts';
 
 const emptyApp = (): AppSettings => ({
   disabled: [],
@@ -19,7 +18,7 @@ const DEFAULTS: TriviumSettings = {
   notifyWaiting: true,
   checkUpdates: true,
   betaUpdates: false,
-  apps: {code: emptyApp(), research: emptyApp(), write: emptyApp()},
+  apps: {code: emptyApp()},
   hiddenModels: [],
   archivedSessions: [],
   credentials: [],
@@ -42,10 +41,12 @@ export class SettingsStore {
       const saved = JSON.parse(
         readFileSync(file, 'utf8'),
       ) as Partial<TriviumSettings>;
-      this.value = {...this.value, ...saved, apps: {...this.value.apps}};
-      for (const id of APP_IDS) {
-        this.value.apps[id] = {...emptyApp(), ...saved.apps?.[id]};
-      }
+      // Research and Write's settings stay in the file, unused, as their sessions stay on disk.
+      this.value = {
+        ...this.value,
+        ...saved,
+        apps: {...saved.apps, code: {...emptyApp(), ...saved.apps?.code}},
+      };
     } catch {
       // Fall back to defaults; the next save rewrites the file.
     }

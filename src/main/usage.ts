@@ -253,9 +253,9 @@ export class UsageCounter {
     }
     this.cache = counted;
     const used: SessionUsage[] = sessions.flatMap(
-      ({path, title, app, cwd, chat}) => {
+      ({path, title, cwd, chat}) => {
         const buckets = counted.get(path)?.buckets;
-        return buckets?.length ? [{path, title, app, cwd, chat, buckets}] : [];
+        return buckets?.length ? [{path, title, cwd, chat, buckets}] : [];
       },
     );
     const providers = new Set(

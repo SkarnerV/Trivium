@@ -71,8 +71,6 @@ function toAccent(tokens: AccentTokens): AccentColors {
 
 export const THEMES: Record<AppId, AppTheme> = {
   code: toAppTheme(THEME_TOKENS.code),
-  research: toAppTheme(THEME_TOKENS.research),
-  write: toAppTheme(THEME_TOKENS.write),
 };
 
 /** For pages that are not about one mode. */

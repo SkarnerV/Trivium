@@ -45,10 +45,10 @@ test('deleting a session in the split closes it and selects the one left', () =>
     split: {},
     selected: {code: 'a'},
   });
-  assert.deepEqual(
-    withoutSessions({code: ['a', 'c']}, {code: 'c', write: 'b'}, gone),
-    {split: {code: ['a', 'c']}, selected: {code: 'c'}},
-  );
+  assert.deepEqual(withoutSessions({code: ['a', 'c']}, {code: 'c'}, gone), {
+    split: {code: ['a', 'c']},
+    selected: {code: 'c'},
+  });
 });
 
 test('a split whose selected session is not one of its halves selects the left one', () => {

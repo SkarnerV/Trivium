@@ -4,6 +4,10 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ## [Unreleased]
 
+### Removed
+
+- **Research and Write modes.** Trivium now has only Code. The mode switcher, ⌘1–⌘3, Research's note panel and Write's tracked-change review are gone, and so are the `pi-docparser` and `pi-markdown-preview` packages they shipped. Research and Write sessions stay on disk with pi's other sessions, and `~/.trivium/apps/research` and `~/.trivium/apps/write` are left as they are, but Trivium no longer lists them. Open those sessions in the pi CLI.
+
 ## [0.22.0] - 2026-12-15
 
 ### Added

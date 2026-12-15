@@ -1,19 +1,17 @@
 // Development only: a scripted model so the UI can be exercised without a real provider.
 // Loaded into every session when TRIVIUM_DEV_FAUX=1.
 //
-// Each app gets its own story, picked from the system prompt the app adds:
-// - Code fixes a bug in src/reader.ts: investigate, ask where the test goes, fix and test, explain.
-// - Research writes notes/electron-vs-tauri.md with a comparison and cited sources, then extends it.
-// - Write tightens two paragraphs of docs/rpc-integration.md and adds one.
-// - A prompt that mentions "subagent", in any app, delegates: one child, three in parallel, then one in
+// Its stories:
+// - By default it fixes a bug in src/reader.ts: investigate, ask where the test goes, fix and test, explain.
+// - A prompt that mentions "subagent" delegates: one child, three in parallel, then one in
 //   the background whose result arrives later as its own run.
-// - A prompt that mentions "server", in Code, starts a small web server in the background, for the Services view.
-// - A prompt that mentions "format", in Code, runs a command that rewrites a file and creates another, for the Changes view.
-// - A prompt that mentions "slow", in Code, runs a command that outlasts the bash limit; "hang" sets a short timeout, which only shortens the wait.
-// - A prompt that mentions "diagram", in any app, gets a reply with a Mermaid diagram.
-// - A prompt that says "launch", "restart", "stop" or "status", in Code, calls the launch tool for the task named in
+// - A prompt that mentions "server" starts a small web server in the background, for the Services view.
+// - A prompt that mentions "format" runs a command that rewrites a file and creates another, for the Changes view.
+// - A prompt that mentions "slow" runs a command that outlasts the bash limit; "hang" sets a short timeout, which only shortens the wait.
+// - A prompt that mentions "diagram" gets a reply with a Mermaid diagram.
+// - A prompt that says "launch", "restart", "stop" or "status" calls the launch tool for the task named in
 //   double quotes (API when none is), then repeats what it said.
-// - "orchestrator", in Code, scouts, then fans out to two worktree writers and a reviewer (plan, waiting, failure,
+// - "orchestrator" scouts, then fans out to two worktree writers and a reviewer (plan, waiting, failure,
 //   patches, a kept worktree). "orchestrator eight" fans out to eight reviewers with a failure and a timeout;
 //   "orchestrator queued" holds its children queued first; "orchestrator limit" cuts the fan-out short with a
 //   usage limit; "orchestrator background" starts two background children: one reports back, one never does
@@ -55,128 +53,7 @@ const regressionTest = [
   '',
 ].join('\n');
 
-const researchNote = [
-  '# Electron vs Tauri for a pi desktop app',
-  '',
-  '**Recommendation:** Electron. Its main process is Node, so the pi SDK runs there directly [1], and a utility process can host it later if isolation matters [2].',
-  '',
-  '| | Electron | Tauri |',
-  '| --- | --- | --- |',
-  '| Runs pi | Main or utility process | Sidecar Node binary |',
-  '| Talks to pi | SDK in process | RPC over stdio |',
-  '| Download | Larger, ships Chromium | Small, uses the system webview |',
-  '| Rendering | Same on every OS | Differs per webview |',
-  '',
-  'For one user on one machine the larger download costs little, and running pi without a second runtime removes a whole layer.',
-  '',
-  '## Sources',
-  '',
-  '1. [Electron process model](https://www.electronjs.org/docs/latest/tutorial/process-model)',
-  '2. [Electron utility process](https://www.electronjs.org/docs/latest/api/utility-process)',
-  '3. [Tauri sidecar binaries](https://v2.tauri.app/develop/sidecar/)',
-  '',
-].join('\n');
-
-const securityNote = [
-  '## Security',
-  '',
-  'Both sandbox the page. Electron needs `contextIsolation` and a narrow preload bridge [4]; Tauri limits commands per window through capabilities [5].',
-  '',
-  '4. [Electron security checklist](https://www.electronjs.org/docs/latest/tutorial/security)',
-  '5. [Tauri capabilities](https://v2.tauri.app/security/capabilities/)',
-  '',
-].join('\n');
-
-/** The first lines of docs/rpc-integration.md that the Write story edits. The test setup writes the same file. */
-const writeEdits = [
-  {
-    oldText:
-      'You start Pi with the --mode rpc flag and then you can send it commands by writing JSON objects to its standard input, one per line, and it will answer you on standard output.',
-    newText:
-      'Start Pi with `pi --mode rpc`. Write one JSON command per line to stdin; Pi answers on stdout.',
-  },
-  {
-    oldText: '## Reading events',
-    newText:
-      'To start a run, send `{"type": "prompt", "message": "..."}`.\n\n## Reading events',
-  },
-  {
-    oldText:
-      'Some line readers also split on U+2028, which breaks records that contain it.',
-    newText:
-      "Node's readline also splits on U+2028 and U+2029, which breaks records that contain them. Use pi's RpcClient, which splits on newlines only.",
-  },
-];
-
 type Step = () => ReturnType<typeof fauxAssistantMessage>;
-
-const RESEARCH: Step[] = [
-  () =>
-    fauxAssistantMessage(
-      [
-        fauxThinking(
-          'Compare where pi runs and how the app talks to it, then write it up with sources.',
-        ),
-        fauxText("I'll write the comparison as a note."),
-        fauxToolCall('write', {
-          path: 'notes/electron-vs-tauri.md',
-          content: researchNote,
-        }),
-      ],
-      {stopReason: 'toolUse'},
-    ),
-  () =>
-    fauxAssistantMessage(
-      [
-        fauxText('Adding the security angle.'),
-        // Research has no edit tool, so it rewrites the note.
-        fauxToolCall('write', {
-          path: 'notes/electron-vs-tauri.md',
-          content: researchNote.replace(
-            '## Sources',
-            `${securityNote}\n## Sources`,
-          ),
-        }),
-      ],
-      {stopReason: 'toolUse'},
-    ),
-  () =>
-    fauxAssistantMessage(
-      fauxText(
-        'The note is in `notes/electron-vs-tauri.md`: **Electron**, because pi runs in its Node main process without a second runtime. It cites five sources; the panel on the right lists them.',
-      ),
-    ),
-];
-
-const WRITE: Step[] = [
-  () =>
-    fauxAssistantMessage(
-      [
-        fauxThinking(
-          'Tighten the wordy setup paragraph, fix the framing advice, and add how to start a run.',
-        ),
-        fauxToolCall('read', {path: 'docs/rpc-integration.md'}),
-      ],
-      {stopReason: 'toolUse'},
-    ),
-  () =>
-    fauxAssistantMessage(
-      [
-        fauxText('Making three small edits.'),
-        fauxToolCall('edit', {
-          path: 'docs/rpc-integration.md',
-          edits: writeEdits,
-        }),
-      ],
-      {stopReason: 'toolUse'},
-    ),
-  () =>
-    fauxAssistantMessage(
-      fauxText(
-        'Three changes are ready to review on the right: a shorter setup paragraph, how to start a run, and the line-splitting advice. Accept or reject each one.',
-      ),
-    ),
-];
 
 /** A scripted child: the tool calls it makes, one every `pace` ms, and what it answers. */
 interface FauxChild {
@@ -1141,23 +1018,9 @@ export default function (pi: ExtensionAPI) {
         ),
       ),
   ];
-  const scripts: Record<string, Step[]> = {
-    code: script,
-    research: RESEARCH,
-    write: WRITE,
-  };
   // The step is the number of assistant turns since the user's last message, so every prompt
-  // replays its app's story from the start.
+  // replays its story from the start.
   const respond: FauxResponseFactory = context => {
-    const system = context.messages
-      .filter(m => (m.role as string) === 'system')
-      .map(textOf)
-      .join('\n');
-    const app = system.includes('research assistant')
-      ? 'research'
-      : system.includes('writing assistant')
-        ? 'write'
-        : 'code';
     const lastUser = context.messages.findLastIndex(m => m.role === 'user');
     const step = context.messages
       .slice(lastUser + 1)
@@ -1174,10 +1037,10 @@ export default function (pi: ExtensionAPI) {
     if (/diagram/i.test(prompt)) {
       return DIAGRAM_REPLY();
     }
-    // "launch", "restart" or "stop" the app, in Code: the launch tool, then what it said.
-    const launching =
-      app === 'code' &&
-      /\b(launch|restart|stop|status)\b/i.exec(prompt)?.[1]?.toLowerCase();
+    // "launch", "restart" or "stop" the app: the launch tool, then what it said.
+    const launching = /\b(launch|restart|stop|status)\b/i
+      .exec(prompt)?.[1]
+      ?.toLowerCase();
     if (launching) {
       const action = launching === 'launch' ? 'start' : launching;
       // The prompt is the message as JSON, so the quotes around the task's name come escaped.
@@ -1206,23 +1069,20 @@ export default function (pi: ExtensionAPI) {
         ),
       );
     }
-    const coded =
-      app === 'code' &&
-      (/server/i.test(prompt)
-        ? SERVER_STORY
-        : /slow/i.test(prompt)
-          ? SLOW_STORY
-          : /hang/i.test(prompt)
-            ? HANG_STORY
-            : /format/i.test(prompt)
-              ? FORMAT_STORY
-              : undefined);
-    const story =
-      app === 'code' && /orchestrat/i.test(prompt)
-        ? orchestratorStory(prompt)
-        : /subagent/i.test(prompt)
-          ? SUBAGENT_STORY
-          : coded || scripts[app];
+    const coded = /server/i.test(prompt)
+      ? SERVER_STORY
+      : /slow/i.test(prompt)
+        ? SLOW_STORY
+        : /hang/i.test(prompt)
+          ? HANG_STORY
+          : /format/i.test(prompt)
+            ? FORMAT_STORY
+            : undefined;
+    const story = /orchestrat/i.test(prompt)
+      ? orchestratorStory(prompt)
+      : /subagent/i.test(prompt)
+        ? SUBAGENT_STORY
+        : (coded ?? script);
     return story[Math.min(step, story.length - 1)]();
   };
   core.setResponses(Array.from({length: 200}, () => respond));

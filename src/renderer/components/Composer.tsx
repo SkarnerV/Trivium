@@ -399,7 +399,7 @@ export function Composer({
   view: SessionView;
   focus?: boolean;
 }) {
-  // Takes a draft left for this session, such as from "Open in Write" or an earlier message taken back to edit.
+  // Takes a draft left for this session, such as an earlier message taken back to edit.
   const draft = useStore(s => s.drafts[view.path]);
   const [text, setText] = useState(() =>
     draft && !draft.place ? draft.text : '',

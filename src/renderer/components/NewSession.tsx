@@ -165,7 +165,6 @@ export function NewSessionPane({closable}: {closable: boolean}) {
           return;
         }
         event.preventDefault();
-        // Keeps ⌘1–⌘3 from also switching apps.
         event.stopPropagation();
       }}
     >
@@ -202,13 +201,7 @@ export function NewSessionPane({closable}: {closable: boolean}) {
               rows={4}
               value={text}
               aria-label={t('First message')}
-              placeholder={t(
-                {
-                  code: 'Describe a task, or ask about the code…',
-                  research: 'What do you want to find out?',
-                  write: 'What are we writing?',
-                }[app],
-              )}
+              placeholder={t('Describe a task, or ask about the code…')}
               onChange={event => setText(event.target.value)}
             />
             <div className="ns-box-foot">

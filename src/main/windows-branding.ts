@@ -72,7 +72,7 @@ export function registerWindowsShortcuts(
     target: resolve(options.executable),
     args: options.packaged ? '' : `"${appPath}"`,
     cwd: appPath,
-    description: 'Trivium — Code, Research, Write',
+    description: 'Trivium — a desktop workspace for coding',
     icon: resolve(options.icon),
     iconIndex: 0,
     appUserModelId: APP_USER_MODEL_ID,
@@ -107,6 +107,7 @@ export function registerWindowsShortcuts(
       samePath(current.cwd, desired.cwd) &&
       samePath(current.icon, desired.icon) &&
       current.args === desired.args &&
+      current.description === desired.description &&
       current.iconIndex === 0 &&
       current.appUserModelId === APP_USER_MODEL_ID
     ) {

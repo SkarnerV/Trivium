@@ -1,10 +1,8 @@
-import {
-  APP_IDS,
-  type AppId,
-  type ModelPrice,
-  type SessionUsage,
-  type UsageBucket,
-  type UsageReport,
+import type {
+  ModelPrice,
+  SessionUsage,
+  UsageBucket,
+  UsageReport,
 } from './protocol.ts';
 
 /** How far back the Usage page counts, in days, or everything. */
@@ -158,8 +156,6 @@ export interface UsageSummary {
   previous?: Tally;
   /** One bar a day, or a week when the range is longer than 90 days. */
   bars: UsageBar[];
-  /** Every app, in sidebar order, used or not. */
-  apps: {app: AppId; tally: Tally}[];
   /** Most tokens first. */
   models: {provider: string; model: string; tally: Tally}[];
   /** The five sessions that used the most, with the last day each was used. */
@@ -265,7 +261,6 @@ export function summarize(
   const before = range === 'all' ? undefined : addDays(from, -span);
   const previous = before ? empty() : undefined;
   const total = empty();
-  const apps = new Map<AppId, Tally>(APP_IDS.map(app => [app, empty()]));
   const models = new Map<
     string,
     {provider: string; model: string; tally: Tally}
@@ -302,7 +297,6 @@ export function summarize(
       continue;
     }
     add(total, tally);
-    add(apps.get(session.app) ?? apps.get('code')!, tally);
     sessions.push({session, last, tally});
   }
   return {
@@ -311,7 +305,6 @@ export function summarize(
     sessions: sessions.length,
     previous,
     bars,
-    apps: [...apps].map(([app, tally]) => ({app, tally})),
     models: [...models.values()].sort(byTokens),
     top: sessions.sort(byTokens).slice(0, 5),
   };

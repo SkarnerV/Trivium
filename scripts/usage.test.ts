@@ -323,7 +323,7 @@ function bucket(
   };
 }
 
-test('a summary counts its range, compares with the stretch before, and ranks apps, models and sessions', () => {
+void test('a summary counts its range, compares with the stretch before, and ranks models and sessions', () => {
   const today = '2026-10-27';
   const report: UsageReport = {
     today,
@@ -332,7 +332,6 @@ test('a summary counts its range, compares with the stretch before, and ranks ap
       {
         path: 'a',
         title: 'A',
-        app: 'code',
         cwd: '/p',
         chat: false,
         buckets: [
@@ -343,7 +342,6 @@ test('a summary counts its range, compares with the stretch before, and ranks ap
       {
         path: 'b',
         title: 'B',
-        app: 'research',
         cwd: '/p',
         chat: false,
         buckets: [bucket(addDays(today, -3), 300, 'sonnet')],
@@ -351,7 +349,6 @@ test('a summary counts its range, compares with the stretch before, and ranks ap
       {
         path: 'c',
         title: 'C',
-        app: 'write',
         cwd: '/p',
         chat: false,
         buckets: [bucket(addDays(today, -200), 1000)],
@@ -368,14 +365,6 @@ test('a summary counts its range, compares with the stretch before, and ranks ap
   assert.deepEqual(
     week.bars.map(bar => bar.tally.input),
     [0, 0, 0, 300, 0, 0, 100],
-  );
-  assert.deepEqual(
-    week.apps.map(({app, tally}) => [app, tally.input]),
-    [
-      ['code', 100],
-      ['research', 300],
-      ['write', 0],
-    ],
   );
   assert.deepEqual(
     week.models.map(model => model.model),
@@ -412,7 +401,6 @@ test('the calendar is a year of Sunday-first weeks, shaded by rank, with active 
       {
         path: 'a',
         title: 'A',
-        app: 'code',
         cwd: '/p',
         chat: false,
         buckets: [
@@ -461,7 +449,6 @@ await test('a price set for a model costs its replies at that price, in place of
       {
         path: 'a',
         title: 'A',
-        app: 'code',
         cwd: '/p',
         chat: false,
         buckets: [

@@ -18,11 +18,11 @@ const env = {
   TRIVIUM_EVAL: `
 		(async () => {
 			const profiles = await window.trivium.profiles();
-			if (profiles.length !== 3) throw new Error("Missing packaged app profiles");
+			if (profiles.map(profile => profile.id).join() !== "code") throw new Error("Missing the packaged Code profile");
 			await window.trivium.getSettings();
 			await window.trivium.listModels();
 			for (let attempt = 0; attempt < 100; attempt++) {
-				if (["Code", "Research", "Write"].every(name => document.querySelector('[aria-label="' + name + '"]'))) {
+				if (document.querySelector("nav.sidebar, nav.rail")) {
 					console.log("${marker}");
 					return;
 				}

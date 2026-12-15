@@ -8,7 +8,6 @@ const call =
 
 const api: TriviumApi = {
   setWorkMode: call('setWorkMode') as TriviumApi['setWorkMode'],
-  setWindowIcon: call('setWindowIcon') as TriviumApi['setWindowIcon'],
   setWindowChrome: call('setWindowChrome') as TriviumApi['setWindowChrome'],
   windowMinimize: call('windowMinimize') as TriviumApi['windowMinimize'],
   windowToggleMaximize: call(
@@ -98,8 +97,6 @@ const api: TriviumApi = {
   imageData: call('imageData') as TriviumApi['imageData'],
   saveImage: call('saveImage') as TriviumApi['saveImage'],
   saveDiagram: call('saveDiagram') as TriviumApi['saveDiagram'],
-  reviewFile: call('reviewFile') as TriviumApi['reviewFile'],
-  resolveChange: call('resolveChange') as TriviumApi['resolveChange'],
   getSettings: call('getSettings') as TriviumApi['getSettings'],
   updateSettings: call('updateSettings') as TriviumApi['updateSettings'],
   credentialVariables: call(

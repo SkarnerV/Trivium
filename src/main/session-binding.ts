@@ -7,7 +7,7 @@ export const CHILD_GATE_ID = 'trivium-permissions';
 
 /**
  * Binds a session's extensions, with Trivium's permission gate required in every native pi child a Code session
- * starts. Research and Write register nothing: their behavior does not change.
+ * starts.
  *
  * The registration is made before binding, since `session_start` may revive detached children, which must find the
  * gate already required. It is made without `requireForAllRunners`: with it, pi-subagents refuses every launch on

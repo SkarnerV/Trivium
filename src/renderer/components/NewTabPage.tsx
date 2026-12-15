@@ -7,7 +7,6 @@ import {
   FileIcon,
   FolderIcon,
   GlobeIcon,
-  PenIcon,
   PlusIcon,
   SearchIcon,
   ServerIcon,
@@ -34,7 +33,6 @@ const VIEW_NAMES: Record<PanelView, string> = {
   services: 'Services',
   terminal: 'Terminal',
   browser: 'Browser',
-  review: 'Review',
   newtab: 'New tab',
 };
 
@@ -53,9 +51,6 @@ function viewIcon(name: PanelView, size: number): ReactNode {
   }
   if (name === 'browser') {
     return <BrowserIcon size={size} />;
-  }
-  if (name === 'review') {
-    return <PenIcon size={size} />;
   }
   if (name === 'preview') {
     return <EyeIcon size={size} />;
@@ -132,7 +127,7 @@ export function NewTabBody({view}: {view: SessionView}) {
   const pages = useStore(
     s => s.browserTabs.filter(tab => tab.session === path).length,
   );
-  const views = panelViews(view, open);
+  const views = panelViews(open);
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState(0);
   const [files, setFiles] = useState<string[]>();

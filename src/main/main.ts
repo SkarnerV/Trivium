@@ -49,7 +49,7 @@ import type {
   TriviumSettings,
   TrustChoice,
 } from '../shared/protocol.ts';
-import {APP_IDS, BROWSER_PARTITION} from '../shared/protocol.ts';
+import {BROWSER_PARTITION} from '../shared/protocol.ts';
 import {resolveLocale, setLocale, t} from '../shared/i18n.ts';
 import {triviumDir, profileInfo} from './apps.ts';
 import {AttachmentStore} from './attachments.ts';
@@ -373,9 +373,6 @@ function handle<T extends unknown[], R>(
 function openSubagentWindow(input: SubagentWindowInput): void {
   // Refuses a file that isn't one of this session's subagents.
   host.subagentSession(input.parent, input.file);
-  if (!APP_IDS.includes(input.app)) {
-    throw new Error('Invalid app.');
-  }
   const open = subagentWindows.get(input.file);
   if (open && !open.isDestroyed()) {
     open.show();
@@ -391,7 +388,7 @@ function openSubagentWindow(input: SubagentWindowInput): void {
     backgroundColor: '#FFFFFF',
     icon: join(
       assets,
-      appIconFilename(input.app, process.platform === 'win32' ? 'ico' : 'png'),
+      appIconFilename(process.platform === 'win32' ? 'ico' : 'png'),
     ),
     autoHideMenuBar: true,
     show: false,
@@ -422,17 +419,14 @@ function openSubagentWindow(input: SubagentWindowInput): void {
   const crumb =
     typeof input.crumb === 'string' ? input.crumb.slice(0, 300) : '';
   void child.loadURL(
-    `${page}#${new URLSearchParams({subagent: input.file, parent: input.parent, title: input.title, app: input.app, crumb})}`,
+    `${page}#${new URLSearchParams({subagent: input.file, parent: input.parent, title: input.title, crumb})}`,
   );
 }
 
-function setAppIcon(id: AppId): void {
-  if (!APP_IDS.includes(id)) {
-    throw new Error('Invalid app.');
-  }
+function setAppIcon(): void {
   const icon = join(
     assets,
-    appIconFilename(id, process.platform === 'win32' ? 'ico' : 'png'),
+    appIconFilename(process.platform === 'win32' ? 'ico' : 'png'),
   );
   if (process.platform === 'darwin') {
     app.dock?.setIcon(icon);
@@ -454,7 +448,6 @@ function setAppIcon(id: AppId): void {
 }
 
 function registerIpc(): void {
-  handle('trivium:setWindowIcon', setAppIcon);
   handle('trivium:setWindowChrome', (color: string) => {
     if (process.platform !== 'win32') {
       return;
@@ -480,7 +473,7 @@ function registerIpc(): void {
   handle('trivium:windowIsMaximized', () => window?.isMaximized() ?? false);
   handle('trivium:listSessions', () => host.listSessions());
   handle('trivium:listModels', () => host.listModels());
-  handle('trivium:profiles', () => APP_IDS.map((id: AppId) => profileInfo(id)));
+  handle('trivium:profiles', () => [profileInfo('code')]);
   handle('trivium:recentProjects', () => host.recentProjects());
   handle('trivium:pickFolder', async () => {
     const result = await dialog.showOpenDialog(window!, {
@@ -1096,19 +1089,6 @@ function registerIpc(): void {
       return result.filePath;
     },
   );
-  handle('trivium:reviewFile', (path: string, file: string) =>
-    host.reviewFile(path, file),
-  );
-  handle(
-    'trivium:resolveChange',
-    (
-      path: string,
-      file: string,
-      id: number,
-      action: 'accept' | 'reject',
-      expect: {del: string; ins: string},
-    ) => host.resolveChange(path, file, id, action, expect),
-  );
   handle('trivium:gitStatus', (path: string) => host.gitStatus(path));
   handle('trivium:services', () => services.list());
   handle('trivium:stopService', (id: string) => services.stop(id));
@@ -1326,7 +1306,7 @@ function createWindow(): void {
     backgroundColor: '#EDF0F5',
     icon: join(
       assets,
-      appIconFilename('code', process.platform === 'win32' ? 'ico' : 'png'),
+      appIconFilename(process.platform === 'win32' ? 'ico' : 'png'),
     ),
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     ...(process.platform === 'win32'
@@ -1346,7 +1326,7 @@ function createWindow(): void {
       webviewTag: true,
     },
   });
-  setAppIcon('code');
+  setAppIcon();
   // A webview is a Browser tab's page: on the browser's own storage, with no preload, no Node and the sandbox, showing
   // a web page. Anything else the window's page asks for is refused.
   window.webContents.on('will-attach-webview', (event, preferences, params) => {
@@ -1500,7 +1480,7 @@ app.whenReady().then(async () => {
         // A portable build extracts its runtime to a temporary directory on each launch.
         // Shortcuts must point to the durable launcher and its embedded icon instead.
         executable: portableLauncher ?? process.execPath,
-        icon: portableLauncher ?? join(assets, appIconFilename('code', 'ico')),
+        icon: portableLauncher ?? join(assets, appIconFilename('ico')),
         packaged: !process.defaultApp && app.isPackaged,
       });
       if (repaired.length) {

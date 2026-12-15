@@ -19,32 +19,22 @@ import {
   legacyPermissionMode,
   packageDir,
 } from '../src/main/builtin-packages.ts';
-import {APP_IDS} from '../src/shared/protocol.ts';
 import {builtInPackages} from '../src/shared/recommended.ts';
 
 const manifest = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
 ) as {dependencies: Record<string, string>};
 
-test('each app ships the chosen packages', () => {
+void test('Code ships the chosen packages', () => {
   assert.deepEqual(builtInPackages('code'), [
     '@pify/memory',
     '@narumitw/pi-plan-mode',
     'pi-subagents',
   ]);
-  assert.deepEqual(builtInPackages('research'), [
-    'pi-docparser',
-    '@pify/memory',
-    'pi-subagents',
-  ]);
-  assert.deepEqual(builtInPackages('write'), [
-    '@pify/memory',
-    'pi-markdown-preview',
-  ]);
 });
 
 test('every shipped package is a pinned dependency with a pi manifest', () => {
-  for (const name of new Set(APP_IDS.flatMap(builtInPackages))) {
+  for (const name of builtInPackages('code')) {
     assert.match(
       manifest.dependencies[name] ?? '',
       /^\d+\.\d+\.\d+$/,
@@ -80,7 +70,7 @@ test("removed packages and ones installed through pi don't load from Trivium", (
     [],
   );
   assert.deepEqual(
-    activeBuiltIns('write', [], [], () => undefined),
+    activeBuiltIns('code', [], [], () => undefined),
     [],
   );
 });

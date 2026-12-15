@@ -4,6 +4,20 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-15
+
+### Added
+
+- **Mention selected lines in chat.** Select text in a file or diff tab and click Mention. Each mention shows the file and line numbers in a removable chip. Trivium sends the path, line numbers and quoted text with your message.
+- **Edit attachments and mentions in sent messages.** The editor shows the original files, images and mentions. Remove any of them, add files with the paperclip, paste or drag them in, or mention another selection before sending.
+- **Set custom model prices in Settings → Usage.** Click the gear beside a model to set prices per million tokens for input, output, cache reads and cache writes. Usage recalculates past costs, including for models accessed through a plan login. You can restore the catalog prices at any time.
+
+### Changed
+
+- **Files and Source Control open files in full-height tabs.** Select an open file to return to its tab. Opening a seventh file closes the oldest tab. You can switch between Changes and File and stage or unstage changes from the tab.
+- **Select All stays in the area you last clicked.** Ctrl+A (Cmd+A on macOS) selects text within the conversation, a file or diff tab, a text preview or Review. Text fields and the terminal keep their own shortcuts.
+- **Usage abbreviates token counts of a billion or more with a B suffix.**
+
 ## [0.21.0] - 2026-12-11
 
 ### Added

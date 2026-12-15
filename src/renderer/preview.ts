@@ -1,4 +1,5 @@
 import {createContext, useContext} from 'react';
+import type {CanvasLayout} from '../shared/protocol.ts';
 
 /**
  * Opens a file in the Preview panel of the session on screen. Unset where nothing can be previewed, so file
@@ -96,4 +97,74 @@ export function parseTable(
     rows.push([...row, cell]);
   }
   return {rows, more: false};
+}
+
+/** A canvas's extent, in its own pixels. */
+export interface CanvasBox {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** How a canvas shows in its frame: its scale, and where its origin lands, in the frame's pixels. */
+export interface CanvasView {
+  scale: number;
+  x: number;
+  y: number;
+}
+
+/** How far a note reaches when it doesn't say, in canvas pixels. Notes draw at a fixed text size, so this guesses. */
+const NOTE_REACH = {w: 480, h: 64};
+
+/** What a canvas covers: every board, and each note as far as it may reach: a heading above its point, a note below. */
+export function canvasBounds(canvas: CanvasLayout): CanvasBox {
+  const boxes = [
+    ...canvas.boards.map(board => ({
+      left: board.x,
+      top: board.y,
+      right: board.x + board.w,
+      bottom: board.y + board.h,
+    })),
+    ...canvas.notes.map(note => ({
+      left: note.x,
+      top: note.heading ? note.y - NOTE_REACH.h : note.y,
+      right: note.x + (note.maxW ?? NOTE_REACH.w),
+      bottom: note.heading ? note.y : note.y + NOTE_REACH.h,
+    })),
+  ];
+  if (!boxes.length) {
+    return {left: 0, top: 0, right: 0, bottom: 0};
+  }
+  return {
+    left: Math.min(...boxes.map(box => box.left)),
+    top: Math.min(...boxes.map(box => box.top)),
+    right: Math.max(...boxes.map(box => box.right)),
+    bottom: Math.max(...boxes.map(box => box.bottom)),
+  };
+}
+
+/** The view that shows the whole canvas centred in a frame, with `margin` around it, and never past actual size. */
+export function fitCanvas(
+  box: CanvasBox,
+  width: number,
+  height: number,
+  margin: number,
+  minScale: number,
+): CanvasView {
+  const w = Math.max(1, box.right - box.left);
+  const h = Math.max(1, box.bottom - box.top);
+  const scale = Math.max(
+    minScale,
+    Math.min(
+      1,
+      Math.max(1, width - margin * 2) / w,
+      Math.max(1, height - margin * 2) / h,
+    ),
+  );
+  return {
+    scale,
+    x: (width - w * scale) / 2 - box.left * scale,
+    y: (height - h * scale) / 2 - box.top * scale,
+  };
 }

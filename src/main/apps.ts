@@ -28,8 +28,21 @@ const LAUNCH = [
   'If no task fits, set one up as above first, then launch it.',
 ].join('\n');
 
+/**
+ * The Preview panel draws a canvas.json as design boards. Code's model hears the format, so a UI it is asked to design
+ * becomes boards the user can look at side by side instead of a description.
+ */
+const CANVAS = [
+  "When the user asks you to design a UI, mock up screens or compare variations, make a design canvas, which Trivium's Preview panel draws: a canvas.json that lays out HTML pages as boards the user pans and zooms. Mention the canvas.json path in your reply so the user can open it.",
+  '- Give each canvas its own folder: where the project keeps designs, else design/<name>/. Each board is a self-contained .html file in that folder that fills exactly the size its board has.',
+  '- canvas.json: {"title": "Checkout", "boards": {"cart.html": {"x": 0, "y": 0, "w": 1440, "h": 900, "title": "Cart"}, "cart-phone.html": {"x": 1520, "y": 0, "w": 390, "h": 844, "title": "Cart, phone"}}, "notes": {"n1": {"x": 0, "y": -160, "text": "Checkout", "kind": "heading", "maxW": 1440}}}. Sizes are CSS pixels. Leave 80px between boards and put variations of a screen side by side.',
+  '- Boards load nothing from the network, so inline the CSS and scripts and use system fonts or files in the folder. Their scripts run, so a board can be clickable, but they cannot fetch anything.',
+  '- Base the design on the project: read its design tokens, theme and components first, and use their colors, type, spacing, icons and wording.',
+  '- To check a board by eye, serve its folder from a local static server in the background and take a screenshot of it with the browser tool.',
+].join('\n');
+
 const PROFILES: Record<AppId, AppProfile> = {
-  code: {id: 'code', appendSystemPrompt: LAUNCH},
+  code: {id: 'code', appendSystemPrompt: [LAUNCH, CANVAS].join('\n\n')},
 };
 
 export const triviumDir =

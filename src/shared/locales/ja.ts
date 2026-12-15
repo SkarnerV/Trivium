@@ -2296,4 +2296,15 @@ export default {
   '{n} requests': '{n} 件のリクエスト',
   'Live': '進行中',
   'Group': 'グループ',
+  "It isn't valid JSON.": '有効な JSON ではありません。',
+  'It has no "boards" object.': '"boards" オブジェクトがありません。',
+  "This canvas can't be drawn": 'このキャンバスは表示できません',
+  '{problem} Show its source to fix it.':
+    '{problem}ソースを表示して修正してください。',
+  'Nothing on this canvas yet': 'このキャンバスにはまだ何もありません',
+  'Its boards go under "boards" in the file, each an HTML page beside it.':
+    'ボードはファイルの "boards" に書きます。各ボードは同じフォルダーにある HTML ページです。',
+  'Design canvas': 'デザインキャンバス',
+  'Open {name} on its own': '{name} を単独で開く',
+  '{title} (no file {file})': '{title}（ファイル {file} がありません）',
 } satisfies Record<string, string>;

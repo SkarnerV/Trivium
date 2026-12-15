@@ -21,6 +21,7 @@ import {
   setState,
   trivium,
 } from '../store.ts';
+import {CanvasView} from './CanvasView.tsx';
 import type {MenuEntry} from './ContextMenu.tsx';
 import {parseTable} from '../preview.ts';
 import {downloadEntries} from './Diagram.tsx';
@@ -28,12 +29,13 @@ import {Markdown} from './Markdown.tsx';
 import {ZoomView} from './ZoomView.tsx';
 import {t} from '../i18n.tsx';
 
-/** Pages, Markdown and drawn diagrams have a rendered view and their source to switch between. */
+/** Pages, Markdown, drawn diagrams and canvases have a rendered view and their source to switch between. */
 export function hasSource(file: ReaderFile): boolean {
   return (
     (file.kind === 'html' ||
       file.kind === 'markdown' ||
-      file.kind === 'diagram') &&
+      file.kind === 'diagram' ||
+      file.kind === 'canvas') &&
     file.text !== undefined
   );
 }
@@ -111,7 +113,7 @@ export function previewMenu(
         onSelect: () => void reloadPreview(file.id),
       },
     );
-    if (file.kind === 'html' && file.scripts) {
+    if ((file.kind === 'html' || file.kind === 'canvas') && file.scripts) {
       entries.push({
         label: t('Turn scripts off'),
         icon: <ShieldIcon size={14} />,
@@ -167,20 +169,22 @@ export function PreviewBody({
       aria-label={file.rel}
       data-select-area
     >
-      {file.kind === 'html' && !file.scripts && !source && (
-        <div className="preview-strip" role="status">
-          <ShieldIcon size={14} />
-          <span>{t('Scripts are off for this page.')}</span>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => void setPreviewScripts(file.id, true)}
-          >
-            {t('Run scripts')}
-          </button>
-        </div>
-      )}
-      <FileView file={file} source={source} />
+      {(file.kind === 'html' || file.kind === 'canvas') &&
+        !file.scripts &&
+        !source && (
+          <div className="preview-strip" role="status">
+            <ShieldIcon size={14} />
+            <span>{t('Scripts are off for this page.')}</span>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => void setPreviewScripts(file.id, true)}
+            >
+              {t('Run scripts')}
+            </button>
+          </div>
+        )}
+      <FileView path={path} file={file} source={source} />
       {file.truncated && (
         <p className="preview-note">
           {t(
@@ -193,7 +197,15 @@ export function PreviewBody({
   );
 }
 
-function FileView({file, source}: {file: ReaderFile; source: boolean}) {
+function FileView({
+  path,
+  file,
+  source,
+}: {
+  path: string;
+  file: ReaderFile;
+  source: boolean;
+}) {
   if (source && file.text !== undefined) {
     return <TextView text={file.text} />;
   }
@@ -252,6 +264,8 @@ function FileView({file, source}: {file: ReaderFile; source: boolean}) {
           margin={20}
         />
       );
+    case 'canvas':
+      return <CanvasView path={path} file={file} />;
     case 'table':
       return (
         <TableView text={file.text ?? ''} tabs={/\.tsv$/i.test(file.name)} />

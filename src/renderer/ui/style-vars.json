@@ -18,6 +18,11 @@
     "--progress": "A 0..1 fraction for progress bars and rings",
     "--indent": "Nesting depth of a tree row, in levels",
     "--anchor-x": "Where a button that follows the text selection sits, from the window's left, in px",
-    "--anchor-y": "Where a button that follows the text selection sits, from the window's top, in px"
+    "--anchor-y": "Where a button that follows the text selection sits, from the window's top, in px",
+    "--x": "Where a design canvas, or a board, note or title on it, sits from the left, in px",
+    "--y": "Where a design canvas, or a board, note or title on it, sits from the top, in px",
+    "--w": "A design canvas board's width, or how wide its title or a note may get, in px",
+    "--h": "A design canvas board's height, in px",
+    "--zoom": "A design canvas's scale, 1 for actual size"
   }
 }

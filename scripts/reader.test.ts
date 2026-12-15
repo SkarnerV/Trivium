@@ -172,7 +172,7 @@ test('an open page is served with its neighbours, and nothing once it is closed'
     assert.match(served.headers.get('Content-Type')!, /^text\/html/);
     assert.match(
       served.headers.get('Content-Security-Policy')!,
-      /script-src 'none'/,
+      /script-src trivium-file: 'unsafe-inline'/,
     );
     assert.equal(
       (
@@ -197,30 +197,31 @@ test('an open page is served with its neighbours, and nothing once it is closed'
       404,
     );
 
-    const scripted = await store.setScripts(page.id, true);
-    assert.notEqual(scripted.id, page.id);
-    assert.equal(scripted.scripts, true);
+    // Turning scripts off reissues the page under a new token, so the frame loads it again without them.
+    const reissued = await store.setScripts(page.id, false);
+    assert.notEqual(reissued.id, page.id);
+    assert.equal(reissued.scripts, false);
     assert.equal(
       (await store.respond(new Request(`${base}/chart.png`))).status,
       404,
     );
     const csp = (
       await store.respond(
-        new Request(`${READER_SCHEME}://${scripted.id}/report/index.html`),
+        new Request(`${READER_SCHEME}://${reissued.id}/report/index.html`),
       )
     ).headers.get('Content-Security-Policy');
-    assert.match(csp!, /script-src trivium-file: 'unsafe-inline'/);
+    assert.match(csp ?? '', /script-src 'none'/);
 
-    store.close(scripted.id);
+    store.close(reissued.id);
     assert.equal(
       (
         await store.respond(
-          new Request(`${READER_SCHEME}://${scripted.id}/report/index.html`),
+          new Request(`${READER_SCHEME}://${reissued.id}/report/index.html`),
         )
       ).status,
       404,
     );
-    await assert.rejects(store.reload(scripted.id), /no longer open/);
+    await assert.rejects(store.reload(reissued.id), /no longer open/);
   } finally {
     store.dispose();
     cleanup();

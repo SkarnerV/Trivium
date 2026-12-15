@@ -6,12 +6,14 @@ import {
   dirname,
   extname,
   isAbsolute,
+  join,
   relative,
   resolve,
   sep,
 } from 'node:path';
-import type {ReaderFile, ReaderKind} from '../shared/protocol.ts';
+import type {CanvasLayout, ReaderFile, ReaderKind} from '../shared/protocol.ts';
 import {t} from '../shared/i18n.ts';
+import {CANVAS_FILE, parseCanvas} from './canvas.ts';
 
 /** The scheme the Preview panel's frames load files from, one token per open file. */
 export const READER_SCHEME = 'trivium-file';
@@ -24,6 +26,7 @@ const SNIFF_BYTES = 8192;
 const WATCH_MS = 150;
 
 const KINDS: [RegExp, ReaderKind][] = [
+  [CANVAS_FILE, 'canvas'],
   [/\.(html?|xhtml)$/i, 'html'],
   [/\.(md|markdown|mdx)$/i, 'markdown'],
   // An SVG shows through <img>, where its scripts never run.
@@ -110,8 +113,8 @@ export function contentType(name: string): string {
 }
 
 /**
- * What a previewed page may load: files beside it, never the network. Scripts only when the user turns them
- * on for that page, and even then they cannot fetch or post anything.
+ * What a previewed page may load: files beside it, never the network. Scripts run unless the user turns them
+ * off for that page, and even then they cannot fetch or post anything.
  */
 export function readerCsp(scripts: boolean): string {
   const self = `${READER_SCHEME}:`;
@@ -196,10 +199,13 @@ export class ReaderStore {
     this.onChange = onChange;
   }
 
-  /** Opens a file the caller has already allowed, serving pages from `root`. */
+  /**
+   * Opens a file the caller has already allowed, serving pages from `root`. Its scripts run: a mockup or report
+   * often draws itself with them, and the sandbox and the policy above keep them from Trivium and the network.
+   */
   async open(file: string, root: string, rel: string): Promise<ReaderFile> {
     return this.describe(
-      this.add({id: newId(), file, root, rel, scripts: false}),
+      this.add({id: newId(), file, root, rel, scripts: true}),
     );
   }
 
@@ -266,11 +272,14 @@ export class ReaderStore {
 
   private add(entry: Entry): Entry {
     this.entries.set(entry.id, entry);
-    // Watch the folder, not the file: editors and the agent often save by replacing it.
+    // Watch the folder, not the file: editors and the agent often save by replacing it. A canvas hears of any
+    // file there, since its boards sit beside it.
     try {
-      const name = basename(entry.file);
+      const name = CANVAS_FILE.test(entry.file)
+        ? undefined
+        : basename(entry.file);
       entry.watcher = watch(dirname(entry.file), (_event, changed) => {
-        if (changed && changed.toString() !== name) {
+        if (name && changed && changed.toString() !== name) {
           return;
         }
         clearTimeout(entry.timer);
@@ -312,20 +321,52 @@ export class ReaderStore {
       scripts: entry.scripts,
     };
     if (kind === 'html' || kind === 'image' || kind === 'pdf') {
-      const path = relative(entry.root, entry.file)
-        .split(sep)
-        .map(encodeURIComponent)
-        .join('/');
-      // The modified time keeps the frame from showing an old copy after the file changes.
-      base.url = `${READER_SCHEME}://${entry.id}/${path}?v=${Math.round(info.mtimeMs)}`;
+      base.url = address(entry, entry.file, info.mtimeMs);
     }
     // A page's text is its source view.
     if (kind === 'binary' || kind === 'image' || kind === 'pdf') {
       return base;
     }
     const {text, truncated} = await readText(entry.file, info.size);
+    if (kind === 'canvas') {
+      return {...base, text, truncated, ...(await layout(entry, text))};
+    }
     return {...base, text, truncated};
   }
+}
+
+/** Where a frame loads a file of this entry's root. The modified time keeps it from showing an old copy. */
+function address(entry: Entry, file: string, mtime: number): string {
+  const path = relative(entry.root, file)
+    .split(sep)
+    .map(encodeURIComponent)
+    .join('/');
+  return `${READER_SCHEME}://${entry.id}/${path}?v=${Math.round(mtime)}`;
+}
+
+/** A canvas's boards, each found beside it, or why its file can't be drawn. */
+async function layout(
+  entry: Entry,
+  text: string,
+): Promise<{canvas: CanvasLayout} | {problem: string}> {
+  const parsed = parseCanvas(text);
+  if ('problem' in parsed) {
+    return parsed;
+  }
+  const folder = dirname(entry.file);
+  const boards = await Promise.all(
+    parsed.boards.map(async board => {
+      const path = join(folder, ...board.file.split('/'));
+      const info = await stat(path).catch(() => undefined);
+      return {
+        ...board,
+        path,
+        url: address(entry, path, info?.mtimeMs ?? 0),
+        missing: !info?.isFile(),
+      };
+    }),
+  );
+  return {canvas: {...parsed, boards}};
 }
 
 /** Lower-case hex: a standard scheme's host is case-insensitive. */

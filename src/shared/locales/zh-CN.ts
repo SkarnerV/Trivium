@@ -2188,4 +2188,14 @@ export default {
   '{n} requests': '{n} 个请求',
   'Live': '进行中',
   'Group': '分组',
+  "It isn't valid JSON.": '它不是有效的 JSON。',
+  'It has no "boards" object.': '它没有 "boards" 对象。',
+  "This canvas can't be drawn": '无法绘制此画布',
+  '{problem} Show its source to fix it.': '{problem}请查看源代码进行修复。',
+  'Nothing on this canvas yet': '此画布上还没有内容',
+  'Its boards go under "boards" in the file, each an HTML page beside it.':
+    '画板写在文件的 "boards" 下，每个画板都是与它同目录的 HTML 页面。',
+  'Design canvas': '设计画布',
+  'Open {name} on its own': '单独打开 {name}',
+  '{title} (no file {file})': '{title}（没有文件 {file}）',
 } satisfies Record<string, string>;

@@ -465,7 +465,10 @@ export type GitAction =
   | {kind: 'fetch'}
   | {kind: 'init'};
 
-/** How the Preview panel shows a file. "web" is a local service's page, by its address; "diagram" one drawn from the conversation. */
+/**
+ * How the Preview panel shows a file. "web" is a local service's page, by its address; "diagram" one drawn from the
+ * conversation; "canvas" a canvas.json, drawn as the design boards it lays out.
+ */
 export type ReaderKind =
   | 'html'
   | 'markdown'
@@ -475,7 +478,41 @@ export type ReaderKind =
   | 'text'
   | 'binary'
   | 'web'
-  | 'diagram';
+  | 'diagram'
+  | 'canvas';
+
+/** One board of a design canvas: an HTML page beside its canvas.json, where it sits and its size, in CSS pixels. */
+export interface CanvasBoard {
+  /** As canvas.json names it, relative to the canvas's folder. */
+  file: string;
+  /** Absolute path, to open the board on its own. */
+  path: string;
+  title: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Where its frame loads it from. It changes when the board's file does, so only that board reloads. */
+  url: string;
+  /** canvas.json lists it, but there is no such file. */
+  missing: boolean;
+}
+
+/** Text on a canvas, between its boards: a heading or a note. */
+export interface CanvasNote {
+  x: number;
+  y: number;
+  text: string;
+  heading: boolean;
+  /** How wide it may get before it wraps, in canvas pixels. */
+  maxW?: number;
+}
+
+export interface CanvasLayout {
+  title?: string;
+  boards: CanvasBoard[];
+  notes: CanvasNote[];
+}
 
 /** A file open in the Preview panel. */
 export interface ReaderFile {
@@ -497,6 +534,9 @@ export interface ReaderFile {
   truncated?: boolean;
   /** The page may run its scripts. */
   scripts: boolean;
+  /** A canvas's boards and notes. Unset when its file can't be read as one, and `problem` says why. */
+  canvas?: CanvasLayout;
+  problem?: string;
 }
 
 export interface SessionView {

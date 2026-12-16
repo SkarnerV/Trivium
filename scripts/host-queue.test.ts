@@ -4,9 +4,9 @@ import {
   mkdirSync,
   mkdtempSync,
   realpathSync,
-  rmSync,
   writeFileSync,
 } from 'node:fs';
+import {rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test, {after, afterEach} from 'node:test';
@@ -151,7 +151,14 @@ after(async () => {
   host.dispose();
   services.dispose();
   await model.stop();
-  rmSync(dir, {recursive: true, force: true, maxRetries: 10, retryDelay: 100});
+  // Under load Windows can still hold the project folder for a moment after the host is disposed. rmSync gives up on
+  // that at once, whatever maxRetries says; rm waits and tries again.
+  await rm(dir, {
+    recursive: true,
+    force: true,
+    maxRetries: 10,
+    retryDelay: 100,
+  });
 });
 
 interface Internals {

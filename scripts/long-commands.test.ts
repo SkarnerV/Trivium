@@ -22,7 +22,6 @@ import {
   withLongCommands,
 } from '../src/main/long-commands.ts';
 import {
-  MARKER,
   type ProcessProbe,
   type ProcessRow,
   ServiceTracker,
@@ -323,22 +322,21 @@ test(
       {backgroundAfterMs: 200, probe: stopping},
       async (tracker, ends, onBackgroundEnd) => {
         let printed = '';
-        let seen!: () => void;
-        // A slow shell can move to the background before it prints its id; the scan needs the id first.
-        const shown = new Promise<void>(done => (seen = done));
         await tracker
           .bashOperations(() => 's', {onBackgroundEnd})
-          .exec(`echo id=$${MARKER}; sleep 1`, tmpdir(), {
+          .exec('sleep 1', tmpdir(), {
             onData: data => {
               printed += data;
-              const id = /id=(\w+)/.exec(printed)?.[1];
+              // The command's id names its log, which the background notice gives. What the shell prints can't be
+              // waited for: a shell slow to start moves to the background first, and from then its output goes only
+              // to the log. The rows go in before the call returns, when the tracker first scans for the command.
+              const id = /([0-9a-f]{16})\.log/.exec(printed)?.[1];
               if (id) {
                 rows = [{pid: 999_999, ppid: 1, name: 'sleep', marker: id}];
-                seen();
               }
             },
           });
-        await shown;
+        assert.ok(rows.length, printed);
         await tracker.refresh();
         const [service] = tracker.list().s!;
         await tracker.stop(service!.id);

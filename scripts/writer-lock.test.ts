@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, writeFileSync} from 'node:fs';
+import {rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
@@ -12,8 +13,9 @@ import type {PermissionModeId} from '../src/shared/permissions.ts';
 import type {Run} from '../src/shared/protocol.ts';
 
 const cwd = mkdtempSync(join(tmpdir(), 'trivium-lock-'));
+// rmSync gives up at once on a folder Windows still holds, whatever maxRetries says; rm waits and tries again.
 test.after(() =>
-  rmSync(cwd, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}),
+  rm(cwd, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}),
 );
 
 const worker = {agent: 'worker', task: 'Do it', options: {context: 'fork'}};

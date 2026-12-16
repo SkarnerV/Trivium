@@ -12,6 +12,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import {rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
 import test from 'node:test';
@@ -314,6 +315,7 @@ test('Husky commits validate the staged tree', async t => {
       assert.equal(localGit('show', 'HEAD:' + component), correct);
     });
   } finally {
-    rmSync(repo, {recursive: true, force: true, maxRetries: 5});
+    // rmSync gives up at once on a folder Windows still holds, whatever maxRetries says; rm waits and tries again.
+    await rm(repo, {recursive: true, force: true, maxRetries: 5});
   }
 });

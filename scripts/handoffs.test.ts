@@ -6,6 +6,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import {rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
@@ -35,9 +36,16 @@ const roots = () =>
 /** A folder like the ones pi-subagents keeps its temporary runs in: directly in the temp directory, named pi-subagents-*. */
 const extensionTemp = (name: string) =>
   mkdtempSync(join(tmpdir(), `pi-subagents-${name}-`));
-const remove = (...dirs: string[]) => {
-  for (const dir of dirs)
-    rmSync(dir, {recursive: true, force: true, maxRetries: 5, retryDelay: 100});
+/** rmSync gives up at once on a folder Windows still holds, whatever maxRetries says; rm waits and tries again. */
+const remove = async (...dirs: string[]) => {
+  for (const dir of dirs) {
+    await rm(dir, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 100,
+    });
+  }
 };
 
 const patch =
@@ -120,7 +128,7 @@ test('pending handoff lane bindings identify worktrees without reporting them as
     cache.attach(runs);
     assert.equal(runs[0]!.steps[0]!.subagent!.children[0]!.worktree, true);
   } finally {
-    remove(root);
+    await remove(root);
   }
 });
 
@@ -223,7 +231,7 @@ test("a session may read only cached manifest patches, never paths or another se
       'nor its manifests',
     );
   } finally {
-    remove(root);
+    await remove(root);
   }
 });
 
@@ -265,7 +273,7 @@ test("a manifest outside the extension's folders is never read", async () => {
     cache.attach(runs);
     assert.equal(runs[0]!.steps[0]!.subagent!.children[0]!.handoff, undefined);
   } finally {
-    remove(outside);
+    await remove(outside);
   }
 });
 
@@ -288,7 +296,7 @@ test("a patch outside the extension's folders is not read, even from a manifest 
     assert.match(handoff.error ?? '', /not where subagents keep their files/);
     assert.deepEqual(cache.patch(handoff.id), []);
   } finally {
-    remove(root, outside);
+    await remove(root, outside);
   }
 });
 
@@ -330,7 +338,7 @@ test("a link inside the extension's folder that leads outside it is refused", as
     writeFileSync(join(root, 'inside.json'), '{}');
     assert.ok(await trustedPath(join(root, 'inside.json'), roots()));
   } finally {
-    remove(root, outside);
+    await remove(root, outside);
   }
 });
 
@@ -388,7 +396,7 @@ test('the session, project and configured temp roots are the only other places a
       assert.ok(await trustedPath(files.project.toUpperCase(), lower));
     }
   } finally {
-    remove(base);
+    await remove(base);
   }
 });
 
@@ -539,7 +547,7 @@ test("each workflow writer's patch is found by its own run, in any order, and ag
       );
     }
   } finally {
-    remove(root);
+    await remove(root);
   }
 });
 
@@ -617,7 +625,7 @@ test('a child run in this process leaves its manifest beside its artifacts, or a
       );
     }
   } finally {
-    remove(root);
+    await remove(root);
   }
 });
 
@@ -659,7 +667,7 @@ test("a background workflow's notice names its children's runs, which its launch
     ] as unknown as Run[];
     assert.equal(childrenOf(cache.attach(runs))[0]!.handoff?.path, path);
   } finally {
-    remove(root);
+    await remove(root);
   }
 });
 
@@ -713,7 +721,7 @@ test('a missing or mismatched manifest names its writer, shows no patch and bloc
     await cache.capture(details, {input: {workflow: './w.js'}, cwd: root});
     assert.equal(cache.refusal('git apply run-db.patch'), undefined);
   } finally {
-    remove(root);
+    await remove(root);
   }
 });
 
@@ -750,7 +758,7 @@ test('a script says which children must leave a manifest; a reviewer, and a writ
     );
     assert.equal(reopened.report(details), undefined);
   } finally {
-    remove(root);
+    await remove(root);
   }
 });
 
@@ -812,7 +820,7 @@ test("a single call's and a notice's manifest must be the run's own", async () =
       /must not be integrated/,
     );
   } finally {
-    remove(root);
+    await remove(root);
   }
 });
 
@@ -893,6 +901,6 @@ test("the main agent's result carries the validated patch paths, and a blocked w
       'a result that hands nothing back is left as it is',
     );
   } finally {
-    remove(root);
+    await remove(root);
   }
 });

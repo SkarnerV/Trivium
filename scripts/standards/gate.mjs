@@ -5,9 +5,9 @@ import {
   mkdirSync,
   mkdtempSync,
   realpathSync,
-  rmSync,
   symlinkSync,
 } from 'node:fs';
+import {rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {isAbsolute, join, relative, resolve, sep} from 'node:path';
 import {parseArgs} from 'node:util';
@@ -135,6 +135,7 @@ try {
   process.exitCode = 1;
 } finally {
   if (snapshot) {
-    rmSync(snapshot, {recursive: true, force: true, maxRetries: 5});
+    // rmSync gives up at once on a folder Windows still holds, whatever maxRetries says; rm waits and tries again.
+    await rm(snapshot, {recursive: true, force: true, maxRetries: 5});
   }
 }

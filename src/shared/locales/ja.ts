@@ -472,6 +472,8 @@ export default {
     '検索結果やドロップダウン内を移動',
   'Jump to the first or last dropdown option':
     'ドロップダウンの最初／最後の選択肢へ移動',
+  "What's new in Trivium {version}": 'Trivium {version} の新機能',
+  'Got it': 'OK',
   'Close': '閉じる',
   'Check now': '今すぐ確認',
   'Asking GitHub for the latest release…':

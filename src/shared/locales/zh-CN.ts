@@ -441,6 +441,8 @@ export default {
   'Move through search results and dropdowns': '在搜索结果和下拉菜单中移动',
   'Jump to the first or last dropdown option':
     '跳到下拉菜单的第一个或最后一个选项',
+  "What's new in Trivium {version}": 'Trivium {version} 新功能',
+  'Got it': '知道了',
   'Close': '关闭',
   'Check now': '立即检查',
   'Asking GitHub for the latest release…': '正在向 GitHub 查询最新版本…',

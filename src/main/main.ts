@@ -2,7 +2,7 @@ import {spawn} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {existsSync, mkdirSync, watch, writeFileSync} from 'node:fs';
 import {homedir} from 'node:os';
-import {copyFile, writeFile} from 'node:fs/promises';
+import {copyFile, readFile, writeFile} from 'node:fs/promises';
 import {basename, dirname, join} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {
@@ -93,6 +93,7 @@ import {LaunchManager} from './launch.ts';
 import {SettingsStore} from './settings.ts';
 import {CredentialStore, savedEnvironment} from './credentials.ts';
 import {Updater} from './updater.ts';
+import {whatsNew} from './whats-new.ts';
 import {UsageCounter} from './usage.ts';
 import {
   refreshWindowsIcons,
@@ -125,7 +126,13 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 mkdirSync(triviumDir, {recursive: true});
-const settings = new SettingsStore(join(triviumDir, 'settings.json'));
+const settingsFile = join(triviumDir, 'settings.json');
+// A new copy has nothing to catch up on: What's new waits for the next version.
+const firstRun = !existsSync(settingsFile);
+const settings = new SettingsStore(settingsFile);
+if (firstRun) {
+  void settings.update({seenVersion: app.getVersion()});
+}
 // Before anything starts a process, so the sign-ins' variables don't reach one.
 const credentials = new CredentialStore(process.env, savedEnvironment());
 credentials.capture(settings.get().credentials);
@@ -894,6 +901,16 @@ function registerIpc(): void {
   handle('trivium:checkForUpdates', () => updater.check());
   handle('trivium:installUpdate', () => updater.install());
   handle('trivium:previousReleases', () => updater.previousReleases());
+  handle('trivium:whatsNew', async () =>
+    whatsNew(
+      await readFile(join(assets, 'CHANGELOG.md'), 'utf8'),
+      app.getVersion(),
+      settings.get().seenVersion,
+    ),
+  );
+  handle('trivium:dismissWhatsNew', async () => {
+    await settings.update({seenVersion: app.getVersion()});
+  });
   handle('trivium:installRelease', (version: unknown) => {
     if (typeof version !== 'string') {
       throw new TypeError('A version is required.');

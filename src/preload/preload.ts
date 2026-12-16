@@ -168,6 +168,8 @@ const api: TriviumApi = {
   installUpdate: call('installUpdate') as TriviumApi['installUpdate'],
   previousReleases: call('previousReleases') as TriviumApi['previousReleases'],
   installRelease: call('installRelease') as TriviumApi['installRelease'],
+  whatsNew: call('whatsNew') as TriviumApi['whatsNew'],
+  dismissWhatsNew: call('dismissWhatsNew') as TriviumApi['dismissWhatsNew'],
   openPath: call('openPath') as TriviumApi['openPath'],
   memoryOverview: call('memoryOverview') as TriviumApi['memoryOverview'],
   memoryFile: call('memoryFile') as TriviumApi['memoryFile'],

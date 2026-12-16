@@ -14,7 +14,12 @@ const INLINE =
 /** Opens a file path in the Preview panel, where the conversation has one. */
 type Opener = ((file: string) => void) | undefined;
 
-function inline(text: string, keyPrefix: string, open?: Opener): ReactNode[] {
+/** Inline Markdown: code, bold, emphasis and links. */
+export function inline(
+  text: string,
+  keyPrefix: string,
+  open?: Opener,
+): ReactNode[] {
   const out: ReactNode[] = [];
   let last = 0;
   let index = 0;

@@ -713,6 +713,21 @@ export interface ReleaseInfo {
   reason?: string;
 }
 
+/** One release's entry in CHANGELOG.md, as the What's new dialog shows it. */
+export interface ReleaseNotes {
+  version: string;
+  /** As the changelog gives it, YYYY-MM-DD. */
+  date: string;
+  groups: ReleaseNotesGroup[];
+}
+
+/** One of a release's lists in CHANGELOG.md, such as Added or Fixed. */
+export interface ReleaseNotesGroup {
+  heading: string;
+  /** Each item as Markdown. */
+  items: string[];
+}
+
 /** Where updating Trivium stands. */
 export type UpdateStatus =
   | {state: 'idle'}
@@ -916,6 +931,8 @@ export interface TriviumSettings {
   checkUpdates: boolean;
   /** Offer prereleases, such as 0.19.0-beta.1, as updates too. */
   betaUpdates: boolean;
+  /** The newest version whose What's new the user has seen; a new copy starts with its own. */
+  seenVersion?: string;
   apps: Record<AppId, AppSettings>;
   /** Catalog models, as "provider/id", left out of the model picker: the provider doesn't serve them to this login. */
   hiddenModels: string[];
@@ -1798,6 +1815,10 @@ export interface TriviumApi {
   previousReleases(): Promise<ReleaseInfo[]>;
   /** Downloads one of the previous releases, puts it in place and restarts into it. */
   installRelease(version: string): Promise<void>;
+  /** What changed since the version the user last saw, newest first; empty when there is nothing new. */
+  whatsNew(): Promise<ReleaseNotes[]>;
+  /** Marks this version's What's new as seen, so it isn't shown again. */
+  dismissWhatsNew(): Promise<void>;
   openPath(path: string): Promise<void>;
   memoryOverview(): Promise<MemoryOverview>;
   memoryFile(target: MemoryTarget): Promise<MemoryFile>;

@@ -49,6 +49,7 @@ import {Panes} from './Panes.tsx';
 import {MemoryPage} from './Memory.tsx';
 import {SettingsPage} from './Settings.tsx';
 import {PeekPanel, Rail, Sidebar, SidebarToggle} from './Sidebar.tsx';
+import {WhatsNew} from './WhatsNew.tsx';
 
 function WindowTitleBar() {
   const [maximized, setMaximized] = useState(false);
@@ -425,6 +426,7 @@ export function App() {
       <ImageLightbox />
       <TrustDialog />
       <StartingSessionDialog />
+      <WhatsNew />
     </div>
   );
 }

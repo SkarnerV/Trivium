@@ -4,9 +4,18 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-16
+
 ### Added
 
+- **Design canvases in Preview.** A `canvas.json` opens as a Preview tab that lays out the HTML pages it lists as boards, each at its own place and size with its title above it, along with the canvas's headings and notes. Drag or scroll to move around, zoom at the pointer with Ctrl+wheel (Cmd+wheel on macOS) or a pinch, or use the buttons to zoom, show actual size and fit. A board's title opens its page in a tab of its own, and only a board whose file changes reloads. Asked to design a UI or compare variations, the agent makes a canvas from the project's own tokens and components.
 - **See what's new after an update.** The first time a new version opens, a dialog lists what changed since the version you used before, including any releases you skipped. Got it, the close button or Escape dismisses it for good. A new install doesn't show it until its first update.
+
+### Changed
+
+- **Previewed pages run their scripts from the start.** Turn scripts off in the tab's menu still stops them. Pages still load nothing from the network and can't reach Trivium.
+- **The sidebar toggle is in the title bar.** On Windows it sits beside the app name, and on macOS beside the window buttons. The sidebar's Code heading is gone.
+- **The running command is a plain row under Working, and shows its latest output on Windows too.** The latest output line now shows for PowerShell as well as bash.
 
 ### Removed
 

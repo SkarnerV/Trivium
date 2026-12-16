@@ -26,7 +26,7 @@ import {
   TrashIcon,
 } from '../icons.tsx';
 import {useNow} from '../hooks.ts';
-import {commandKey, IS_MAC, keyName} from '../platform.ts';
+import {commandKey, IS_MAC, IS_WINDOWS, keyName} from '../platform.ts';
 import {
   archiveSessions,
   askConfirm,
@@ -554,7 +554,8 @@ export function SessionGroups() {
   );
 }
 
-function SidebarToggle({rail = false}: {rail?: boolean}) {
+/** Folds or unfolds the sidebar. On Windows it sits in the title bar beside the name, folded or not. */
+export function SidebarToggle({rail = false}: {rail?: boolean}) {
   const folded = useStore(s => s.folded);
   return (
     <button
@@ -585,22 +586,21 @@ function SidebarToggle({rail = false}: {rail?: boolean}) {
   );
 }
 
-/** The current mode's name, in the mode's accent. */
-function ModeTitle({app}: {app: AppId}) {
-  return <span className="app-name ellipsis">{t(THEMES[app].name)}</span>;
-}
-
 export function Sidebar() {
-  const app = useStore(s => s.app);
   return (
     <nav className="sidebar" aria-label={t('Sessions')}>
       <Resizer target="sidebar" />
-      {/* On macOS the window buttons take the first row. */}
-      {IS_MAC && <div className="sb-titlebar drag" />}
-      <div className="sb-head drag">
-        <ModeTitle app={app} />
-        <SidebarToggle />
-      </div>
+      {/* On Windows the toggle is in the title bar; on macOS it shares the window buttons' row. */}
+      {IS_MAC && (
+        <div className="sb-titlebar drag">
+          <SidebarToggle />
+        </div>
+      )}
+      {!IS_MAC && !IS_WINDOWS && (
+        <div className="sb-head drag">
+          <SidebarToggle />
+        </div>
+      )}
       <div className="sb-rows">
         <button
           type="button"
@@ -757,8 +757,12 @@ export function Rail() {
       aria-label={t('Tools')}
       onMouseLeave={schedulePeekClose}
     >
-      <SidebarToggle rail />
-      <span className="rail-sep" aria-hidden="true" />
+      {!IS_WINDOWS && (
+        <>
+          <SidebarToggle rail />
+          <span className="rail-sep" aria-hidden="true" />
+        </>
+      )}
       <button
         type="button"
         className="rail-btn"
@@ -811,7 +815,6 @@ export function Rail() {
 }
 
 export function PeekPanel() {
-  const app = useStore(s => s.app);
   useEffect(() => () => cancelPeekClose(), []);
   return (
     <div
@@ -821,9 +824,6 @@ export function PeekPanel() {
       onMouseEnter={cancelPeekClose}
       onMouseLeave={schedulePeekClose}
     >
-      <div className="peek-title">
-        <ModeTitle app={app} />
-      </div>
       <SessionGroups />
     </div>
   );

@@ -48,7 +48,7 @@ import {NewSessionPane} from './NewSession.tsx';
 import {Panes} from './Panes.tsx';
 import {MemoryPage} from './Memory.tsx';
 import {SettingsPage} from './Settings.tsx';
-import {PeekPanel, Rail, Sidebar} from './Sidebar.tsx';
+import {PeekPanel, Rail, Sidebar, SidebarToggle} from './Sidebar.tsx';
 
 function WindowTitleBar() {
   const [maximized, setMaximized] = useState(false);
@@ -65,6 +65,7 @@ function WindowTitleBar() {
         <TriviumIcon size={18} />
       </span>
       <span>Trivium</span>
+      <SidebarToggle />
       {IS_WINDOWS && (
         <div className="window-controls">
           <button

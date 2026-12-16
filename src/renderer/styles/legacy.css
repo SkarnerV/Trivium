@@ -326,10 +326,6 @@ body.resizing * {
 	gap: 14px;
 }
 
-.mac .sidebar .sb-head {
-	margin-top: -6px;
-}
-
 .sb-titlebar {
 	flex: none;
 	display: flex;
@@ -349,18 +345,6 @@ body.resizing * {
 
 .sb-head .sidebar-toggle {
 	margin-left: auto;
-}
-
-.app-name {
-	display: block;
-	min-width: 0;
-	/* Lines the name up with the row icons below (rows pad 10px, the header 4px). */
-	padding-left: 6px;
-	line-height: 26px;
-	color: var(--accent-text);
-	font-weight: 650;
-	font-size: 16px;
-	letter-spacing: -0.02em;
 }
 
 .icon-btn {
@@ -819,10 +803,6 @@ body.resizing * {
 	border-right: 1px solid var(--line);
 	box-shadow: 16px 0 40px rgba(19, 20, 43, 0.1);
 	overflow-y: auto;
-}
-
-.peek-title {
-	padding: 0 10px;
 }
 
 /* Session pane */

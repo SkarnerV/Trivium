@@ -27,26 +27,38 @@ function LiveStep({step, now}: {step: Step; now: number}) {
   const verb = liveVerb(step);
   // One line however long or many-lined the arguments are; the step itself keeps them whole.
   const target = oneLine(step.target);
+  // A flat row under the run's header, its dot in the step rows' mark column. One line each, never
+  // wider than the thread: whatever the arguments, nothing here scrolls sideways.
   return (
-    <div className={`live-cmd${running ? '' : ' idle'}`}>
-      <div className="live-cmd-head">
-        <span className="live-dot" />
-        <span className="live-cmd-label ellipsis" title={verb}>
+    <div className="flex max-w-full min-w-0 flex-col gap-0.5 overflow-hidden text-sm">
+      <div className="flex min-h-6.5 min-w-0 items-center gap-2.5">
+        <span className="flex w-3 flex-none justify-center">
+          {/* Between steps the dot rests, so the line reads as the last thing done. */}
+          <span
+            className={`size-1.5 rounded-full ${running ? 'bg-accent' : 'bg-border'}`}
+          />
+        </span>
+        <span className="max-w-1/2 truncate text-ink-3" title={verb}>
           {verb}
         </span>
         {prose ? (
-          <span className="live-cmd-prose ellipsis">{target}</span>
+          <span className="min-w-0 flex-1 truncate text-ink-2">{target}</span>
         ) : (
-          <code className="ellipsis" title={oneLine(step.target, 2000)}>
+          <code
+            className="min-w-0 flex-1 truncate font-mono text-xs text-ink-2"
+            title={oneLine(step.target, 2000)}
+          >
             {target}
           </code>
         )}
-        <span className="live-cmd-time">{time}</span>
+        <span className="flex-none font-mono text-xs text-ink-4 tabular-nums">
+          {time}
+        </span>
       </div>
       {/* Only the latest line: enough to see it is moving. The full output is in the step. Until the
 			    command prints something, the line says so rather than sitting empty. */}
-      {step.tool === 'bash' && running && (
-        <div className="live-cmd-out ellipsis">
+      {SHELL_TOOLS.has(step.tool) && running && (
+        <div className="truncate pl-5.5 font-mono text-xs text-ink-4">
           {lastLine(step.tail) || t('Waiting for output…')}
         </div>
       )}
@@ -59,6 +71,9 @@ function lastLine(text: string | undefined): string {
   const line = text?.split('\n').findLast(part => part.trim()) ?? '';
   return oneLine(line.split('\r').findLast(part => part.trim()) ?? '');
 }
+
+/** Steps that run a shell command: bash, or PowerShell on Windows. */
+const SHELL_TOOLS = new Set(['bash', 'powershell']);
 
 /** Steps whose target is a file the agent read or wrote. */
 const FILE_TOOLS = new Set(['read', 'edit', 'write']);

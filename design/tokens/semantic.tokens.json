@@ -282,6 +282,24 @@
     },
     "warn-bg": {
       "$value": "{color.amber.50}"
+    },
+    "syntax-keyword": {
+      "$value": "{color.purple.700}"
+    },
+    "syntax-string": {
+      "$value": "{color.navy.900}"
+    },
+    "syntax-constant": {
+      "$value": "{color.blue.700}"
+    },
+    "syntax-comment": {
+      "$value": "{color.slate.600}"
+    },
+    "syntax-title": {
+      "$value": "{color.orange.800}"
+    },
+    "syntax-tag": {
+      "$value": "{color.green.800}"
     }
   },
   "family": {

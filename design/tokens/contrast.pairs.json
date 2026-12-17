@@ -134,6 +134,114 @@
       "kind": "ui",
       "use": "Input and control boundaries"
     },
-    {"fg": "dot", "bg": "surface", "kind": "ui", "use": "Status dots"}
+    {"fg": "dot", "bg": "surface", "kind": "ui", "use": "Status dots"},
+    {
+      "fg": "syntax-keyword",
+      "bg": "surface",
+      "kind": "text",
+      "use": "Highlighted code: keywords in a file or diff"
+    },
+    {
+      "fg": "syntax-keyword",
+      "bg": "add-bg",
+      "kind": "text",
+      "use": "Highlighted code: keywords on added lines"
+    },
+    {
+      "fg": "syntax-keyword",
+      "bg": "del-bg",
+      "kind": "text",
+      "use": "Highlighted code: keywords on removed lines"
+    },
+    {
+      "fg": "syntax-string",
+      "bg": "surface",
+      "kind": "text",
+      "use": "Highlighted code: strings in a file or diff"
+    },
+    {
+      "fg": "syntax-string",
+      "bg": "add-bg",
+      "kind": "text",
+      "use": "Highlighted code: strings on added lines"
+    },
+    {
+      "fg": "syntax-string",
+      "bg": "del-bg",
+      "kind": "text",
+      "use": "Highlighted code: strings on removed lines"
+    },
+    {
+      "fg": "syntax-constant",
+      "bg": "surface",
+      "kind": "text",
+      "use": "Highlighted code: numbers, literals and types in a file or diff"
+    },
+    {
+      "fg": "syntax-constant",
+      "bg": "add-bg",
+      "kind": "text",
+      "use": "Highlighted code: numbers, literals and types on added lines"
+    },
+    {
+      "fg": "syntax-constant",
+      "bg": "del-bg",
+      "kind": "text",
+      "use": "Highlighted code: numbers, literals and types on removed lines"
+    },
+    {
+      "fg": "syntax-comment",
+      "bg": "surface",
+      "kind": "text",
+      "use": "Highlighted code: comments in a file or diff"
+    },
+    {
+      "fg": "syntax-comment",
+      "bg": "add-bg",
+      "kind": "text",
+      "use": "Highlighted code: comments on added lines"
+    },
+    {
+      "fg": "syntax-comment",
+      "bg": "del-bg",
+      "kind": "text",
+      "use": "Highlighted code: comments on removed lines"
+    },
+    {
+      "fg": "syntax-title",
+      "bg": "surface",
+      "kind": "text",
+      "use": "Highlighted code: function and class names in a file or diff"
+    },
+    {
+      "fg": "syntax-title",
+      "bg": "add-bg",
+      "kind": "text",
+      "use": "Highlighted code: function and class names on added lines"
+    },
+    {
+      "fg": "syntax-title",
+      "bg": "del-bg",
+      "kind": "text",
+      "use": "Highlighted code: function and class names on removed lines"
+    },
+    {
+      "fg": "syntax-tag",
+      "bg": "surface",
+      "kind": "text",
+      "use": "Highlighted code: markup tag names in a file or diff"
+    },
+    {
+      "fg": "syntax-tag",
+      "bg": "add-bg",
+      "kind": "text",
+      "use": "Highlighted code: markup tag names on added lines"
+    },
+    {
+      "fg": "syntax-tag",
+      "bg": "del-bg",
+      "kind": "text",
+      "use": "Highlighted code: markup tag names on removed lines"
+    }
   ]
 }

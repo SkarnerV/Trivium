@@ -11,6 +11,7 @@ import type {
 } from '../../shared/protocol.ts';
 import {baseName} from '../format.ts';
 import {sentences} from '../../shared/i18n.ts';
+import {languageOf} from '../highlight.ts';
 import {t} from '../i18n.tsx';
 import {
   BranchIcon,
@@ -25,13 +26,13 @@ import {
   UndoIcon,
 } from '../icons.tsx';
 import {IS_WINDOWS} from '../platform.ts';
-import {type DetailTab, detailTabKey} from '../panels.ts';
+import {type PickedFile, pickedFileKey} from '../panels.ts';
 import {
   askConfirm,
   attempt,
-  closeDetail,
+  closePickedFile,
   errorText,
-  openDetail,
+  openPickedFile,
   setState,
   trivium,
   useStore,
@@ -87,16 +88,13 @@ export function ChangeCount({changes}: {changes: FileChange[]}) {
   );
 }
 
-/** What Source Control opens in a tab: a changed file, a file of a commit, or one of this session's edits outside a repository. */
-type Picked = Exclude<DetailTab, {kind: 'project'}>;
+/** What Source Control opens beside its list: a changed file, a file of a commit, or one of this session's edits outside a repository. */
+type Picked = Exclude<PickedFile, {kind: 'project'}>;
 
-/** The file of this session's Source Control showing in its tab, if one is. */
+/** The file of this session's Source Control open beside its list, if one is. */
 function usePicked(path: string): Picked | undefined {
   return useStore(s => {
-    const details = s.details[path];
-    const shown = details?.tabs.find(
-      tab => detailTabKey(tab) === details.active,
-    );
+    const shown = s.pickedFiles[path];
     return shown?.kind === 'project' ? undefined : shown;
   });
 }
@@ -286,7 +284,7 @@ function usePaneContent(
 
 /**
  * The Code panel's Source Control tab, as VS Code has it: the branch and its sync, a commit message box, the staged
- * and unstaged files, and every branch's history. A picked file's diff opens in a tab of its own.
+ * and unstaged files, and every branch's history. A picked file's diff opens beside the list.
  * Outside a repository it lists this session's edits to review or revert, and offers to make one.
  */
 export function SourceControlBody({
@@ -307,7 +305,7 @@ export function SourceControlBody({
   }>();
   const closed = useRef(0);
 
-  const pick = (next: Picked) => openDetail(view.path, next);
+  const pick = (next: Picked) => openPickedFile(view.path, next);
 
   const run = async (label: string, action: GitAction): Promise<boolean> => {
     setBusy(label);
@@ -897,22 +895,22 @@ function NoRepository({
 }
 
 /**
- * A file picked in Source Control, in a tab of its own: its diff or its lines, with Stage or Unstage, or outside a
+ * A file picked in Source Control, beside the list: its diff or its lines, with Stage or Unstage, or outside a
  * repository one of this session's edits with Revert. A file that leaves git's list, as a commit or a discard takes
- * it, closes its tab; one staged or unstaged from here shows where it went.
+ * it, closes; one staged or unstaged from here shows where it went.
  */
-export function ChangeTabBody({
+export function ChangeFileView({
   view,
   git,
-  tab,
+  picked: tab,
 }: {
   view: SessionView;
   git: GitStatus | null | undefined;
-  tab: Picked;
+  picked: Picked;
 }) {
   const [mode, setMode] = useState<PaneMode>('changes');
   const [busy, setBusy] = useState(false);
-  const key = detailTabKey(tab);
+  const key = pickedFileKey(tab);
   const current =
     tab.kind === 'change'
       ? (git?.files.find(
@@ -934,10 +932,10 @@ export function ChangeTabBody({
       : tab.kind === 'session' && !change;
   useEffect(() => {
     if (gone) {
-      closeDetail(view.path, key);
+      closePickedFile(view.path, key);
     }
   }, [gone, view.path, key]);
-  const close = () => closeDetail(view.path, key);
+  const close = () => closePickedFile(view.path, key);
 
   const run = async (action: GitAction) => {
     setBusy(true);
@@ -974,6 +972,7 @@ export function ChangeTabBody({
               lines={change.lines}
               tooLarge={change.tooLarge}
               empty={emptyNote(change.status, change.binary)}
+              language={languageOf(change.rel)}
             />
           </ContentPane>
         </div>
@@ -1010,12 +1009,13 @@ export function ChangeTabBody({
           {shown?.error ? (
             <p className="diff-note">{shown.error}</p>
           ) : shownMode === 'file' && shown?.file ? (
-            <FileText file={shown.file} />
+            <FileText file={shown.file} language={languageOf(file.rel)} />
           ) : shownMode === 'changes' && shown?.diff ? (
             <DiffView
               lines={shown.diff.lines}
               tooLarge={shown.diff.tooLarge}
               empty={emptyNote(file.status, shown.diff.binary)}
+              language={languageOf(file.rel)}
             />
           ) : null}
         </ContentPane>
@@ -1089,12 +1089,17 @@ export function ChangeTabBody({
         {shown?.error ? (
           <p className="diff-note">{shown.error}</p>
         ) : shownMode === 'file' && shown?.file ? (
-          <FileText file={shown.file} marks={changeMarks(shown.diff?.lines)} />
+          <FileText
+            file={shown.file}
+            marks={changeMarks(shown.diff?.lines)}
+            language={languageOf(current.rel)}
+          />
         ) : shownMode === 'changes' && diff ? (
           <DiffView
             lines={diff.lines}
             tooLarge={diff.tooLarge}
             empty={emptyNote(current.status, diff.binary)}
+            language={languageOf(current.rel)}
           />
         ) : null}
       </ContentPane>

@@ -34,8 +34,8 @@ import type {PermissionModeId} from '../shared/permissions.ts';
 import {
   browserTabKey,
   type ClosedTab,
-  type DetailTab,
-  detailTabKey,
+  type PickedFile,
+  pickedFileKey,
   fileTabKey,
   orderTabs,
   panelKeys,
@@ -89,6 +89,8 @@ export interface State {
   /** Widths the user dragged the sidebar and the right panel to; unset means the default. */
   sidebarWidth?: number;
   panelWidth?: number;
+  /** How wide a file picked in Files or Source Control shows beside the list, as the user dragged it. */
+  fileWidth?: number;
   /** Width the user dragged the left half of a split to; unset means half the room. */
   splitWidth?: number;
   /** Sessions whose side panel the user closed (true) or opened (false); unset follows whether it has content. */
@@ -108,8 +110,8 @@ export interface State {
   subagentShown: Record<string, SubagentTarget>;
   /** The files open in each session's Preview panel, oldest first, and the one showing. */
   previews: Record<string, {files: ReaderFile[]; active?: string}>;
-  /** The files picked in each session's Files and Source Control, each in a tab of its own, oldest first, and the one showing by its key. */
-  details: Record<string, {tabs: DetailTab[]; active?: string}>;
+  /** The file picked in each session's Files or Source Control, open beside the list in the same tab. */
+  pickedFiles: Record<string, PickedFile>;
   /** Every page open in a Browser tab, in every session, oldest first, as main keeps them. */
   browserTabs: BrowserTab[];
   /** The page each session's Browser shows, by its id. */
@@ -195,6 +197,7 @@ const PREF_KEYS = [
   'pinnedSessions',
   'sidebarWidth',
   'panelWidth',
+  'fileWidth',
   'splitWidth',
 ] as const;
 
@@ -212,6 +215,7 @@ function loadPrefs(): Pick<State, (typeof PREF_KEYS)[number]> {
       pinnedSessions: parsed.pinnedSessions ?? {},
       sidebarWidth: parsed.sidebarWidth,
       panelWidth: parsed.panelWidth,
+      fileWidth: parsed.fileWidth,
       splitWidth: parsed.splitWidth,
     };
   } catch {
@@ -243,7 +247,7 @@ let state: State = {
   panelBack: {},
   subagentShown: {},
   previews: {},
-  details: {},
+  pickedFiles: {},
   browserTabs: [],
   browserActive: {},
   git: {},
@@ -920,61 +924,27 @@ export function closePreview(path: string, id: string): void {
   }
 }
 
-/** Opens a file picked in Files or Source Control in a tab of its own, or goes to its tab when it is open already. */
-export function openDetail(path: string, tab: DetailTab): void {
-  const key = detailTabKey(tab);
-  transition('tab', () => {
-    setState(s => {
-      const tabs = s.details[path]?.tabs ?? [];
-      let next = tabs.some(each => detailTabKey(each) === key)
-        ? tabs
-        : [...tabs, tab];
-      // As in Preview, more than this closes the one opened longest ago.
-      while (next.length > MAX_PREVIEWS) {
-        next = next.slice(1);
-      }
-      return {details: {...s.details, [path]: {tabs: next, active: key}}};
-    });
-    showPanelView(path, 'detail');
-  });
+/** Opens a file picked in Files or Source Control beside the list, in place of the one open there. */
+export function openPickedFile(path: string, file: PickedFile): void {
+  setState(s => ({pickedFiles: {...s.pickedFiles, [path]: file}}));
 }
 
-export function selectDetail(path: string, key: string): void {
-  transition('tab', () =>
-    setState(s => ({
-      details: {
-        ...s.details,
-        [path]: {tabs: s.details[path]?.tabs ?? [], active: key},
-      },
-    })),
-  );
-}
-
-/** Closes a picked file's tab; the one beside it shows next. Closing the last one closes the Detail view. */
-export function closeDetail(path: string, key: string): void {
-  const tabs = getState().details[path]?.tabs ?? [];
-  const index = tabs.findIndex(tab => detailTabKey(tab) === key);
-  if (index < 0) {
+/** Closes the picked file, while it is still the one with this key. */
+export function closePickedFile(path: string, key: string): void {
+  const open = getState().pickedFiles[path];
+  if (!open || pickedFileKey(open) !== key) {
     return;
   }
   setState(s => {
-    const next = tabs.filter((_, at) => at !== index);
-    const beside = next[Math.min(index, next.length - 1)];
-    const active =
-      s.details[path]?.active === key
-        ? beside && detailTabKey(beside)
-        : s.details[path]?.active;
-    return {details: {...s.details, [path]: {tabs: next, active}}};
+    const next = {...s.pickedFiles};
+    delete next[path];
+    return {pickedFiles: next};
   });
-  if (!getState().details[path]?.tabs.length) {
-    closePanelView(path, 'detail');
-  }
 }
 
 /**
  * Closes panel tabs by key, as their close buttons, middle clicks and menu do: views by name, files by
- * `fileTabKey`. Each is remembered to open again, except a drawn diagram, which has no file to open, and a file
- * picked in Files or Source Control, which is picked there again.
+ * `fileTabKey`. Each is remembered to open again, except a drawn diagram, which has no file to open.
  */
 export function closePanelTabs(path: string, keys: string[]): void {
   for (const key of keys) {
@@ -1002,8 +972,6 @@ export function closePanelTabs(path: string, keys: string[]): void {
       closePreview(path, file.id);
     } else if (key === 'newtab') {
       closeNewTab(path);
-    } else if (key.startsWith('detail:')) {
-      closeDetail(path, key);
     } else if (!key.startsWith('file:') && !key.startsWith('browser:')) {
       closed = {kind: 'view', view: key as PanelView};
       closePanelView(path, key as PanelView);
@@ -1029,7 +997,6 @@ function shownKeys(s: State, path: string): string[] {
     openViews(s, path),
     (s.previews[path]?.files ?? []).map(file => file.path),
     pagesOf(s, path).map(page => page.id),
-    (s.details[path]?.tabs ?? []).map(detailTabKey),
   );
   return orderTabs(
     keys.map(key => ({key})),
@@ -1950,8 +1917,8 @@ export async function deleteSessions(paths: string[]): Promise<void> {
     panelBack: Object.fromEntries(
       Object.entries(s.panelBack).filter(([path]) => !gone.has(path)),
     ),
-    details: Object.fromEntries(
-      Object.entries(s.details).filter(([path]) => !gone.has(path)),
+    pickedFiles: Object.fromEntries(
+      Object.entries(s.pickedFiles).filter(([path]) => !gone.has(path)),
     ),
     subagentShown: Object.fromEntries(
       Object.entries(s.subagentShown).filter(([path]) => !gone.has(path)),

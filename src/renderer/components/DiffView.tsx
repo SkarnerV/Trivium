@@ -1,5 +1,8 @@
+import {useMemo} from 'react';
 import type {DiffLine} from '../../shared/protocol.ts';
+import {highlightDiff} from '../highlight.ts';
 import {t} from '../i18n.tsx';
+import {CodeText} from './ContentPane.tsx';
 
 const ROW = {
   add: 'diff-line is-add',
@@ -7,16 +10,25 @@ const ROW = {
   ctx: 'diff-line is-ctx',
 } as const;
 
-/** Diff lines with line numbers; `empty` is what to say when there are none. */
+/**
+ * Diff lines with line numbers; `empty` is what to say when there are none. With `language`, the code is highlighted,
+ * in the text's own color rather than the green or red of its line, which its background still shows.
+ */
 export function DiffView({
   lines,
   tooLarge,
   empty,
+  language,
 }: {
   lines: DiffLine[];
   tooLarge: boolean;
   empty: string;
+  language?: string;
 }) {
+  const code = useMemo(
+    () => (tooLarge ? undefined : highlightDiff(lines, language)),
+    [lines, tooLarge, language],
+  );
   if (tooLarge) {
     return (
       <p className="diff-note">{t('This file is too large to show a diff.')}</p>
@@ -27,7 +39,7 @@ export function DiffView({
   }
   return (
     <div className="diff-lines">
-      {lines.map(line =>
+      {lines.map((line, index) =>
         line.kind === 'hunk' ? (
           // A hunk's header names where it starts, so no two are the same.
           <div key={`hunk:${line.text}`} className="diff-hunk">
@@ -43,7 +55,11 @@ export function DiffView({
             <span className="no">
               {line.kind === 'del' ? line.oldNo : line.newNo}
             </span>
-            <span className="text">{line.text || ' '}</span>
+            <span
+              className={code?.[index]?.length ? 'text text-ink-2' : 'text'}
+            >
+              <CodeText runs={code?.[index]} text={line.text} />
+            </span>
           </div>
         ),
       )}

@@ -10,19 +10,11 @@ export function panelOpen(
 
 /**
  * What the tabbed panel can show: Source Control (the repository's changes, commits and history, or outside one this
- * session's edits), the project's files, a file picked from either of those, files open to read, what commands left
- * running, a shell for the user's own commands, web pages in a browser the user and the agent share, or the New tab
- * page that opens the others.
+ * session's edits), the project's files, files open to read, what commands left running, a shell for the user's own
+ * commands, web pages in a browser the user and the agent share, or the New tab page that opens the others.
  */
 export type PanelView =
-  | 'git'
-  | 'files'
-  | 'detail'
-  | 'preview'
-  | 'services'
-  | 'terminal'
-  | 'browser'
-  | 'newtab';
+  'git' | 'files' | 'preview' | 'services' | 'terminal' | 'browser' | 'newtab';
 
 /**
  * The views in a session's tabbed panel: the ones open as tabs, in the order they were opened, or Source Control and
@@ -42,46 +34,43 @@ export type ClosedTab =
   | {kind: 'browser'; url: string; name: string};
 
 /**
- * A file picked in Files or Source Control, open in a tab of its own: a project file, a file git sees changed, a file
- * of a commit, or one of this session's edits outside a repository.
+ * A file picked in Files or Source Control, open beside the list in the same tab: a project file, a file git sees changed, a file of
+ * a commit, or one of this session's edits outside a repository.
  */
-export type DetailTab =
+export type PickedFile =
   | {kind: 'project'; rel: string}
   | {kind: 'change'; rel: string; area: GitArea}
   | {kind: 'commit'; id: string; short: string; file: GitCommitFile}
   | {kind: 'session'; path: string; rel: string};
 
-/** A picked file's tab key, the same each time it is picked. */
-export function detailTabKey(tab: DetailTab): string {
+/** A picked file's key, the same each time it is picked. */
+export function pickedFileKey(file: PickedFile): string {
   const id =
-    tab.kind === 'project'
-      ? tab.rel
-      : tab.kind === 'change'
-        ? `${tab.area}:${tab.rel}`
-        : tab.kind === 'commit'
-          ? `${tab.id}:${tab.file.rel}`
-          : tab.path;
-  return `detail:${tab.kind}:${id}`;
+    file.kind === 'project'
+      ? file.rel
+      : file.kind === 'change'
+        ? `${file.area}:${file.rel}`
+        : file.kind === 'commit'
+          ? `${file.id}:${file.file.rel}`
+          : file.path;
+  return `${file.kind}:${id}`;
 }
 
 /**
  * The keys of a session's panel tabs before the user's order: each view by its name, except Preview, which is a tab
- * per file while it has files, Browser, a tab per page while it has pages, and Detail, a tab per picked file.
+ * per file while it has files, and Browser, a tab per page while it has pages.
  */
 export function panelKeys(
   views: PanelView[],
   files: string[],
   pages: string[] = [],
-  details: string[] = [],
 ): string[] {
   return views.flatMap(name =>
     name === 'preview' && files.length
       ? files.map(fileTabKey)
       : name === 'browser' && pages.length
         ? pages.map(browserTabKey)
-        : name === 'detail' && details.length
-          ? details
-          : [name],
+        : [name],
   );
 }
 

@@ -95,6 +95,12 @@ export const GLOBAL_TOKENS = {
   delBg: '#FDEEEE',
   warn: '#A65A08',
   warnBg: '#FFF5DF',
+  syntaxKeyword: '#7A45D6',
+  syntaxString: '#0A3069',
+  syntaxConstant: '#0550AE',
+  syntaxComment: '#636C76',
+  syntaxTitle: '#953800',
+  syntaxTag: '#116329',
 } as const;
 
 export const Z_INDEX = {

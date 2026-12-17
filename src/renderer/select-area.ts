@@ -2,7 +2,7 @@ import type {LineMention} from '../shared/protocol.ts';
 
 /**
  * Select all, kept to one part of the window. An element marked `data-select-area` is a part Ctrl+A (⌘A on macOS)
- * selects once the user has clicked in it: the conversation, a file or diff open in a tab, a previewed text file.
+ * selects once the user has clicked in it: the conversation, a file or diff opened from the Code panel, a previewed text file.
  * Text boxes and the terminal keep their own Select all; anywhere else the key selects nothing, rather than the
  * whole window.
  */

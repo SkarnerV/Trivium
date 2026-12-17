@@ -7,6 +7,7 @@ import type {
   ProjectTree,
   SessionView,
 } from '../../shared/protocol.ts';
+import {languageOf} from '../highlight.ts';
 import {t} from '../i18n.tsx';
 import {
   Chevron,
@@ -15,12 +16,12 @@ import {
   FolderIcon,
   FolderOpenIcon,
 } from '../icons.tsx';
-import {detailTabKey} from '../panels.ts';
+import {pickedFileKey} from '../panels.ts';
 import {
   attempt,
-  closeDetail,
+  closePickedFile,
   errorText,
-  openDetail,
+  openPickedFile,
   setState,
   trivium,
   useStore,
@@ -151,7 +152,7 @@ function openInEditor(view: SessionView, rel: string): void {
 
 /**
  * The Code panel's Files tab: every file in the session's project as a tree, with git's status on changed files and
- * a dot on folders that hold some, and a filter by name. A picked file opens in a tab of its own.
+ * a dot on folders that hold some, and a filter by name. A picked file opens beside the list.
  */
 export function FilesBody({
   view,
@@ -166,10 +167,7 @@ export function FilesBody({
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const [query, setQuery] = useState('');
   const picked = useStore(s => {
-    const details = s.details[view.path];
-    const shown = details?.tabs.find(
-      tab => detailTabKey(tab) === details.active,
-    );
+    const shown = s.pickedFiles[view.path];
     return shown?.kind === 'project' ? shown.rel : undefined;
   });
 
@@ -216,7 +214,8 @@ export function FilesBody({
       }
       return next;
     });
-  const pick = (rel: string) => openDetail(view.path, {kind: 'project', rel});
+  const pick = (rel: string) =>
+    openPickedFile(view.path, {kind: 'project', rel});
 
   const fileRow = (rel: string, depth: number, dir?: string, dim?: boolean) => {
     const change = statusOf.get(rel);
@@ -430,8 +429,8 @@ export function FilesBody({
   );
 }
 
-/** A file picked in the Files tab, in a tab of its own: its lines, or what git sees changed in it, and its actions. */
-export function FileTabBody({
+/** A file picked in the Files tab, beside the list: its lines, or what git sees changed in it, and its actions. */
+export function ProjectFileView({
   view,
   git,
   rel,
@@ -492,7 +491,7 @@ export function FileTabBody({
         mode={shownMode}
         onMode={setMode}
         onClose={() =>
-          closeDetail(view.path, detailTabKey({kind: 'project', rel}))
+          closePickedFile(view.path, pickedFileKey({kind: 'project', rel}))
         }
         mention={{session: view.path, rel}}
         actions={
@@ -527,11 +526,13 @@ export function FileTabBody({
             lines={content.diff.lines}
             tooLarge={content.diff.tooLarge}
             empty={emptyNote(status!.status, content.diff.binary)}
+            language={languageOf(rel)}
           />
         ) : shownMode === 'file' && content?.file ? (
           <FileText
             file={content.file}
             marks={changeMarks(content.diff?.lines)}
+            language={languageOf(rel)}
           />
         ) : null}
       </ContentPane>

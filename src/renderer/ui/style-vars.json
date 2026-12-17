@@ -17,6 +17,7 @@
     "--dot": "Theme role, set by themeVars()",
     "--progress": "A 0..1 fraction for progress bars and rings",
     "--indent": "Nesting depth of a tree row, in levels",
+    "--file-width": "How wide a file picked in Files or Source Control shows beside the list, as the user dragged it, in px",
     "--anchor-x": "Where a button that follows the text selection sits, from the window's left, in px",
     "--anchor-y": "Where a button that follows the text selection sits, from the window's top, in px",
     "--x": "Where a design canvas, or a board, note or title on it, sits from the left, in px",

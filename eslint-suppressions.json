@@ -1849,9 +1849,6 @@
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
     },
-    "better-tailwindcss/no-concatenated-classes": {
-      "count": 1
-    },
     "jsx-a11y/no-noninteractive-element-interactions": {
       "count": 1
     },

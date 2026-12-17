@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   CLOSED_TABS,
-  detailTabKey,
   fileTabKey,
   localAddress,
   matchFiles,
@@ -11,6 +10,7 @@ import {
   panelKeys,
   panelOpen,
   panelViews,
+  pickedFileKey,
   replaceTab,
   shownView,
   terminalAppKey,
@@ -116,23 +116,19 @@ test('preview is a tab per file while it has files, and one tab without', () => 
   assert.deepEqual(panelKeys(['git', 'preview'], []), ['git', 'preview']);
 });
 
-void test('a file picked in Files or Source Control is a tab of its own, the same each time it is picked', () => {
-  const picked = detailTabKey({kind: 'project', rel: 'src/a.ts'});
-  const staged = detailTabKey({
+void test('a file picked in Files or Source Control has the same key each time it is picked', () => {
+  const picked = pickedFileKey({kind: 'project', rel: 'src/a.ts'});
+  const staged = pickedFileKey({
     kind: 'change',
     rel: 'src/a.ts',
     area: 'staged',
   });
-  assert.equal(picked, detailTabKey({kind: 'project', rel: 'src/a.ts'}));
+  assert.equal(picked, pickedFileKey({kind: 'project', rel: 'src/a.ts'}));
   assert.notEqual(
     staged,
-    detailTabKey({kind: 'change', rel: 'src/a.ts', area: 'unstaged'}),
+    pickedFileKey({kind: 'change', rel: 'src/a.ts', area: 'unstaged'}),
   );
-  assert.deepEqual(
-    panelKeys(['git', 'files', 'detail'], [], [], [picked, staged]),
-    ['git', 'files', picked, staged],
-  );
-  assert.deepEqual(panelKeys(['detail'], [], [], []), ['detail']);
+  assert.notEqual(picked, pickedFileKey({kind: 'project', rel: 'src/b.ts'}));
 });
 
 test('the New tab becomes what it opens, in its place; one open already keeps its own', () => {

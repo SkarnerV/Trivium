@@ -19,6 +19,7 @@ import {
   ipcMain,
   Menu,
   nativeImage,
+  nativeTheme,
   net,
   Notification,
   protocol,
@@ -26,6 +27,12 @@ import {
   shell,
 } from 'electron';
 import {APP_USER_MODEL_ID, appIconFilename} from '../shared/branding.ts';
+import {
+  DARK_GLOBAL_TOKENS,
+  DARK_THEME_TOKENS,
+  GLOBAL_TOKENS,
+  THEME_TOKENS,
+} from '../shared/design-tokens.generated.ts';
 import type {
   AppId,
   SubagentWindowInput,
@@ -146,6 +153,22 @@ function applyLanguage(): void {
   setLocale(
     resolveLocale(settings.get().language, app.getPreferredSystemLanguages()),
   );
+}
+
+/** Native menus, dialogs and the page's prefers-color-scheme follow the Theme setting; Auto follows the system. */
+function applyTheme(): void {
+  const theme = settings.get().theme;
+  nativeTheme.themeSource =
+    theme === 'black' ? 'dark' : theme === 'light' ? 'light' : 'system';
+}
+
+/** What a window shows before its page paints: the Code chrome, or for a subagent's window the card. */
+function windowBackground(part: 'chrome' | 'surface'): string {
+  const dark = nativeTheme.shouldUseDarkColors;
+  if (part === 'chrome') {
+    return (dark ? DARK_THEME_TOKENS : THEME_TOKENS).code.chrome;
+  }
+  return (dark ? DARK_GLOBAL_TOKENS : GLOBAL_TOKENS).surface;
 }
 
 function send(event: HostEvent): void {
@@ -392,7 +415,7 @@ function openSubagentWindow(input: SubagentWindowInput): void {
     minWidth: 520,
     minHeight: 420,
     title: input.title,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: windowBackground('surface'),
     icon: join(
       assets,
       appIconFilename(process.platform === 'win32' ? 'ico' : 'png'),
@@ -641,6 +664,9 @@ function registerIpc(): void {
     if (patch.language) {
       applyLanguage();
       setMenu();
+    }
+    if (patch.theme) {
+      applyTheme();
     }
     return next;
   });
@@ -1320,7 +1346,7 @@ function createWindow(): void {
     height: 940,
     minWidth: 900,
     minHeight: 600,
-    backgroundColor: '#EDF0F5',
+    backgroundColor: windowBackground('chrome'),
     icon: join(
       assets,
       appIconFilename(process.platform === 'win32' ? 'ico' : 'png'),
@@ -1484,6 +1510,7 @@ function setMenu(): void {
 
 app.whenReady().then(async () => {
   applyLanguage();
+  applyTheme();
   if (process.platform === 'win32') {
     try {
       const portableLauncher = app.isPackaged

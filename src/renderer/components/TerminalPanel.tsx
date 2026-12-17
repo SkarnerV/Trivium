@@ -6,8 +6,14 @@ import type {SessionView, TerminalEvent} from '../../shared/protocol.ts';
 import {IS_MAC} from '../platform.ts';
 import {CopyIcon, PenIcon, ReloadIcon} from '../icons.tsx';
 import {terminalAppKey} from '../panels.ts';
-import {setState, terminalHooks, trivium} from '../store.ts';
-import {THEMES} from '../theme.ts';
+import {
+  getState,
+  setState,
+  subscribe,
+  terminalHooks,
+  trivium,
+} from '../store.ts';
+import {type ColorScheme, palette} from '../theme.ts';
 import {t} from '../i18n.tsx';
 import {ContextMenu, type MenuEntry} from './ContextMenu.tsx';
 
@@ -82,34 +88,51 @@ function draw(
   entry.end = end;
 }
 
-/** The terminal's colors: the Code card's ink on white, its accent for the cursor, and its light fill for selections. */
-function theme() {
-  const code = THEMES.code;
+/**
+ * The terminal's colors, from the design tokens: the card's ink on its surface, the Code accent for the cursor and its
+ * light fill for selections, and ANSI colors from the diff and syntax colors, so each reads on the scheme's background.
+ */
+function theme(scheme: ColorScheme) {
+  const {themes, global: g} = palette(scheme);
+  const code = themes.code;
+  const dark = scheme === 'dark';
   return {
-    background: '#ffffff',
-    foreground: '#16171b',
+    background: g.surface,
+    foreground: g.ink,
     cursor: code.accent,
-    cursorAccent: '#ffffff',
+    cursorAccent: g.surface,
     selectionBackground: code.soft,
     selectionInactiveBackground: code.soft,
-    black: '#16171b',
-    red: '#b4232a',
-    green: '#146c3c',
-    yellow: '#8a5a00',
+    black: dark ? code.border : g.ink,
+    red: g.del,
+    green: g.add,
+    yellow: g.warn,
     blue: code.accent,
-    magenta: '#8b3fb5',
-    cyan: '#0b7a6e',
-    white: '#c9ccd4',
-    brightBlack: '#6b6e78',
-    brightRed: '#d13b42',
-    brightGreen: '#1f8a50',
-    brightYellow: '#a65a08',
-    brightBlue: '#4a76f0',
-    brightMagenta: '#a35bcc',
-    brightCyan: '#159486',
-    brightWhite: '#e6e8ee',
+    magenta: g.syntaxKeyword,
+    cyan: g.syntaxConstant,
+    white: dark ? g.ink2 : code.border,
+    brightBlack: g.ink4,
+    brightRed: g.del,
+    brightGreen: dark ? g.syntaxTag : g.add,
+    brightYellow: dark ? g.syntaxTitle : g.warn,
+    brightBlue: dark ? code.accentText : code.dot,
+    brightMagenta: g.syntaxKeyword,
+    brightCyan: dark ? g.syntaxString : g.syntaxConstant,
+    brightWhite: dark ? g.ink : code.line,
   };
 }
+
+// Open terminals take the new colors when the app turns light or dark.
+let shownScheme = getState().scheme;
+subscribe(() => {
+  const {scheme} = getState();
+  if (scheme !== shownScheme) {
+    shownScheme = scheme;
+    for (const entry of held.values()) {
+      entry.term.options.theme = theme(scheme);
+    }
+  }
+});
 
 /** The app's monospace font, then ones Windows and macOS always have, so the fallback is a real fixed-width font. */
 const FONT = `"Geist Mono", "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace`;
@@ -153,7 +176,7 @@ async function create(session: string): Promise<Held> {
     fontSize: FONT_SIZE,
     lineHeight: 1.25,
     scrollback: 5000,
-    theme: theme(),
+    theme: theme(getState().scheme),
   });
   const fit = new FitAddon();
   term.loadAddon(fit);

@@ -104,8 +104,8 @@ function ConfirmCard({
             display: 'grid',
             placeItems: 'center',
             borderRadius: 7,
-            background: '#FDF1E1',
-            color: '#A65A08',
+            background: 'var(--warn-bg)',
+            color: 'var(--warn)',
           }}
         >
           <WarnIcon />

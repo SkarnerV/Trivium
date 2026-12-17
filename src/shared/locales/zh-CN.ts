@@ -184,6 +184,12 @@ export default {
   'Language': '语言',
   "System follows your computer's language": '“跟随系统”会使用电脑的语言',
   'System': '跟随系统',
+  'Theme': '主题',
+  'Auto follows light or dark mode on your computer':
+    '“自动”会跟随电脑的浅色或深色模式',
+  'Auto': '自动',
+  'Light': '浅色',
+  'Black': '黑色',
   'Text size': '文字大小',
   'Scales the whole window': '缩放整个窗口',
   'Conversation width': '对话宽度',

@@ -101,6 +101,80 @@ export const GLOBAL_TOKENS = {
   syntaxComment: '#636C76',
   syntaxTitle: '#953800',
   syntaxTag: '#116329',
+  scrim: '#13142B',
+} as const;
+
+export const DARK_THEME_TOKENS: Readonly<Record<ThemeName, ThemeTokens>> = {
+  code: {
+    label: 'Code',
+    chrome: '#0B0C0E',
+    tab: '#1D2027',
+    border: '#5F6679',
+    muted: '#9BA4B7',
+    secondary: '#D3D9E4',
+    accent: '#7C9DFF',
+    accentText: '#A0B8FF',
+    soft: '#1B2440',
+    edge: '#262A33',
+    line: '#1F232B',
+    tray: '#17191E',
+    ringTrack: '#2B303B',
+    dot: '#6E95FF',
+  },
+  neutral: {
+    label: 'Settings',
+    chrome: '#0B0B0C',
+    tab: '#202024',
+    border: '#65676F',
+    muted: '#A1A3AB',
+    secondary: '#D7D8DC',
+    accent: '#ECEDEF',
+    accentText: '#ECEDEF',
+    soft: '#202125',
+    edge: '#28292E',
+    line: '#202125',
+    tray: '#18181B',
+    ringTrack: '#2C2D32',
+    dot: '#8B8D97',
+  },
+};
+
+export const DARK_SECTION_ACCENTS = {
+  general: {accent: '#60A5FA', accentText: '#93C5FD'},
+  models: {accent: '#22D3EE', accentText: '#67E8F9'},
+  connectors: {accent: '#A3E635', accentText: '#BEF264'},
+  proxy: {accent: '#2DD4BF', accentText: '#5EEAD4'},
+  usage: {accent: '#A78BFA', accentText: '#C4B5FD'},
+  shortcuts: {accent: '#FB923C', accentText: '#FDBA74'},
+  about: {accent: '#94A3B8', accentText: '#CBD5E1'},
+} as const satisfies Readonly<Record<string, AccentTokens>>;
+
+export const DARK_MEMORY_ACCENTS = {
+  global: {accent: '#F472B6', accentText: '#F9A8D4'},
+  project: {accent: '#4ADE80', accentText: '#86EFAC'},
+  daily: {accent: '#FBBF24', accentText: '#FCD34D'},
+  deleted: {accent: '#F87171', accentText: '#FCA5A5'},
+} as const satisfies Readonly<Record<string, AccentTokens>>;
+
+export const DARK_GLOBAL_TOKENS = {
+  surface: '#141518',
+  ink: '#ECEDEF',
+  ink2: '#C6C8CE',
+  ink3: '#A6A9B1',
+  ink4: '#92959E',
+  add: '#5CC98A',
+  addBg: '#13291D',
+  del: '#F2797E',
+  delBg: '#351719',
+  warn: '#E9A94B',
+  warnBg: '#2F2310',
+  syntaxKeyword: '#C4A1FF',
+  syntaxString: '#A5D6FF',
+  syntaxConstant: '#79C0FF',
+  syntaxComment: '#9198A1',
+  syntaxTitle: '#FFA657',
+  syntaxTag: '#7EE787',
+  scrim: '#000000',
 } as const;
 
 export const Z_INDEX = {

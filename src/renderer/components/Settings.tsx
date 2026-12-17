@@ -34,6 +34,7 @@ import type {
   SessionUsage,
   SkillInfo,
   SkillSource,
+  ThemeSetting,
   UsageReport,
 } from '../../shared/protocol.ts';
 import {EXPOSURES, joinCommand} from '../../shared/connectors.ts';
@@ -94,7 +95,7 @@ import {
   updateSettings,
   useStore,
 } from '../store.ts';
-import {SECTION_COLORS, THEMES} from '../theme.ts';
+import {THEMES, palette} from '../theme.ts';
 import {t, tx} from '../i18n.tsx';
 import {
   getLocale,
@@ -298,6 +299,26 @@ function General() {
             onChange={value =>
               void updateSettings({language: value as Language})
             }
+          />
+        </Item>
+        <Item
+          label={t('Theme')}
+          hint={t('Auto follows light or dark mode on your computer')}
+        >
+          <Dropdown
+            label={t('Theme')}
+            value={settings.theme ?? 'auto'}
+            options={THEME_SETTINGS.map(([value, label]) => ({
+              value,
+              label: t(label),
+            }))}
+            align="right"
+            onChange={value => {
+              const theme = THEME_SETTINGS.find(([id]) => id === value)?.[0];
+              if (theme) {
+                void updateSettings({theme});
+              }
+            }}
           />
         </Item>
         <Item label={t('Text size')} hint={t('Scales the whole window')}>
@@ -3588,10 +3609,18 @@ function Usage() {
   );
 }
 
+/** The Theme setting's choices, each with its label (translated where it shows). */
+const THEME_SETTINGS: ReadonlyArray<readonly [ThemeSetting, string]> = [
+  ['auto', 'Auto'],
+  ['light', 'Light'],
+  ['black', 'Black'],
+];
+
 /* Page */
 
 export function SettingsPage() {
   const section = useStore(s => s.settingsSection);
+  const colors = palette(useStore(s => s.scheme));
   const app = useStore(s => s.app);
   const proxyOn = useStore(s => s.proxy?.running ?? false);
   /** Setup or Requests, kept here since Requests takes the page's whole width. */
@@ -3647,7 +3676,10 @@ export function SettingsPage() {
         className="s-nav-icon"
         style={
           color
-            ? {color, background: `color-mix(in srgb, ${color} 14%, #fff)`}
+            ? {
+                color,
+                background: `color-mix(in srgb, ${color} 14%, var(--surface))`,
+              }
             : undefined
         }
       >
@@ -3669,13 +3701,13 @@ export function SettingsPage() {
           'general',
           t('General'),
           <SlidersIcon />,
-          SECTION_COLORS.general.accent,
+          colors.sections.general.accent,
         )}
         {item(
           'models',
           t('Models and logins'),
           <KeyIcon />,
-          SECTION_COLORS.models.accent,
+          colors.sections.models.accent,
           connected ? (
             <span className="s-nav-meta">{connected}</span>
           ) : (
@@ -3686,28 +3718,28 @@ export function SettingsPage() {
           'connectors',
           t('Connectors'),
           <PlugIcon />,
-          SECTION_COLORS.connectors.accent,
+          colors.sections.connectors.accent,
           servers ? <span className="s-nav-meta">{servers}</span> : undefined,
         )}
         {item(
           'proxy',
           t('API proxy'),
           <ServerIcon />,
-          SECTION_COLORS.proxy.accent,
+          colors.sections.proxy.accent,
           proxyOn ? <span className="s-nav-meta">{t('On')}</span> : undefined,
         )}
-        {item('usage', t('Usage'), <ChartIcon />, SECTION_COLORS.usage.accent)}
+        {item('usage', t('Usage'), <ChartIcon />, colors.sections.usage.accent)}
         {item(
           'shortcuts',
           t('Keyboard shortcuts'),
           <KeyboardIcon />,
-          SECTION_COLORS.shortcuts.accent,
+          colors.sections.shortcuts.accent,
         )}
         {item(
           'code',
           t(THEMES.code.name),
           <CodeIcon size={13} />,
-          THEMES.code.accent,
+          colors.themes.code.accent,
           errors ? (
             <span
               className="s-nav-meta error"
@@ -3723,7 +3755,7 @@ export function SettingsPage() {
           ) : undefined,
         )}
         <span style={{flex: 1}} />
-        {item('about', t('About'), <InfoIcon />, SECTION_COLORS.about.accent)}
+        {item('about', t('About'), <InfoIcon />, colors.sections.about.accent)}
       </nav>
       <div className="workspace">
         <main className="card set-card">

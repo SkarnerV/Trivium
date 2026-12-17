@@ -37,7 +37,7 @@ export function WhatsNew() {
     // A modal <dialog> sits above the page, keeps focus inside and closes on Escape.
     <dialog
       ref={dialog}
-      className="m-auto w-130 flex-col rounded-xl border border-line bg-surface p-0 text-ink backdrop:bg-ink/30 open:flex"
+      className="m-auto w-130 flex-col rounded-xl border border-line bg-surface p-0 text-ink backdrop:bg-scrim/30 open:flex"
       aria-labelledby="whats-new-title"
       onCancel={event => {
         event.preventDefault();

@@ -300,6 +300,245 @@
     },
     "syntax-tag": {
       "$value": "{color.green.800}"
+    },
+    "scrim": {
+      "$value": "{color.scrim}"
+    }
+  },
+  "dark": {
+    "$type": "color",
+    "$description": "The dark scheme: every theme role, accent and global colour again, for [data-color-scheme=\"dark\"]. Same names as the light ones above.",
+    "theme": {
+      "code": {
+        "chrome": {
+          "$value": "{color.dark.code.chrome}"
+        },
+        "tab": {
+          "$value": "{color.dark.code.tab}"
+        },
+        "border": {
+          "$value": "{color.dark.code.border}"
+        },
+        "muted": {
+          "$value": "{color.dark.code.muted}"
+        },
+        "secondary": {
+          "$value": "{color.dark.code.secondary}"
+        },
+        "accent": {
+          "$value": "{color.dark.code.accent}"
+        },
+        "accent-text": {
+          "$value": "{color.dark.code.accent-text}"
+        },
+        "soft": {
+          "$value": "{color.dark.code.soft}"
+        },
+        "edge": {
+          "$value": "{color.dark.code.edge}"
+        },
+        "line": {
+          "$value": "{color.dark.code.line}"
+        },
+        "tray": {
+          "$value": "{color.dark.code.tray}"
+        },
+        "ring-track": {
+          "$value": "{color.dark.code.ring-track}"
+        },
+        "dot": {
+          "$value": "{color.dark.code.dot}"
+        }
+      },
+      "neutral": {
+        "chrome": {
+          "$value": "{color.dark.neutral.chrome}"
+        },
+        "tab": {
+          "$value": "{color.dark.neutral.tab}"
+        },
+        "border": {
+          "$value": "{color.dark.neutral.border}"
+        },
+        "muted": {
+          "$value": "{color.dark.neutral.muted}"
+        },
+        "secondary": {
+          "$value": "{color.dark.neutral.secondary}"
+        },
+        "accent": {
+          "$value": "{color.dark.neutral.accent}"
+        },
+        "accent-text": {
+          "$value": "{color.dark.neutral.accent-text}"
+        },
+        "soft": {
+          "$value": "{color.dark.neutral.soft}"
+        },
+        "edge": {
+          "$value": "{color.dark.neutral.edge}"
+        },
+        "line": {
+          "$value": "{color.dark.neutral.line}"
+        },
+        "tray": {
+          "$value": "{color.dark.neutral.tray}"
+        },
+        "ring-track": {
+          "$value": "{color.dark.neutral.ring-track}"
+        },
+        "dot": {
+          "$value": "{color.dark.neutral.dot}"
+        }
+      }
+    },
+    "section": {
+      "general": {
+        "accent": {
+          "$value": "{color.dark.section.general.accent}"
+        },
+        "accent-text": {
+          "$value": "{color.dark.section.general.accent-text}"
+        }
+      },
+      "models": {
+        "accent": {
+          "$value": "{color.dark.section.models.accent}"
+        },
+        "accent-text": {
+          "$value": "{color.dark.section.models.accent-text}"
+        }
+      },
+      "connectors": {
+        "accent": {
+          "$value": "{color.dark.section.connectors.accent}"
+        },
+        "accent-text": {
+          "$value": "{color.dark.section.connectors.accent-text}"
+        }
+      },
+      "proxy": {
+        "accent": {
+          "$value": "{color.dark.section.proxy.accent}"
+        },
+        "accent-text": {
+          "$value": "{color.dark.section.proxy.accent-text}"
+        }
+      },
+      "usage": {
+        "accent": {
+          "$value": "{color.dark.section.usage.accent}"
+        },
+        "accent-text": {
+          "$value": "{color.dark.section.usage.accent-text}"
+        }
+      },
+      "shortcuts": {
+        "accent": {
+          "$value": "{color.dark.section.shortcuts.accent}"
+        },
+        "accent-text": {
+          "$value": "{color.dark.section.shortcuts.accent-text}"
+        }
+      },
+      "about": {
+        "accent": {
+          "$value": "{color.dark.section.about.accent}"
+        },
+        "accent-text": {
+          "$value": "{color.dark.section.about.accent-text}"
+        }
+      }
+    },
+    "memory": {
+      "global": {
+        "accent": {
+          "$value": "{color.dark.memory.global.accent}"
+        },
+        "accent-text": {
+          "$value": "{color.dark.memory.global.accent-text}"
+        }
+      },
+      "project": {
+        "accent": {
+          "$value": "{color.dark.memory.project.accent}"
+        },
+        "accent-text": {
+          "$value": "{color.dark.memory.project.accent-text}"
+        }
+      },
+      "daily": {
+        "accent": {
+          "$value": "{color.dark.memory.daily.accent}"
+        },
+        "accent-text": {
+          "$value": "{color.dark.memory.daily.accent-text}"
+        }
+      },
+      "deleted": {
+        "accent": {
+          "$value": "{color.dark.memory.deleted.accent}"
+        },
+        "accent-text": {
+          "$value": "{color.dark.memory.deleted.accent-text}"
+        }
+      }
+    },
+    "global": {
+      "surface": {
+        "$value": "{color.dark.global.surface}"
+      },
+      "ink": {
+        "$value": "{color.dark.global.ink}"
+      },
+      "ink-2": {
+        "$value": "{color.dark.global.ink-2}"
+      },
+      "ink-3": {
+        "$value": "{color.dark.global.ink-3}"
+      },
+      "ink-4": {
+        "$value": "{color.dark.global.ink-4}"
+      },
+      "add": {
+        "$value": "{color.dark.global.add}"
+      },
+      "add-bg": {
+        "$value": "{color.dark.global.add-bg}"
+      },
+      "del": {
+        "$value": "{color.dark.global.del}"
+      },
+      "del-bg": {
+        "$value": "{color.dark.global.del-bg}"
+      },
+      "warn": {
+        "$value": "{color.dark.global.warn}"
+      },
+      "warn-bg": {
+        "$value": "{color.dark.global.warn-bg}"
+      },
+      "syntax-keyword": {
+        "$value": "{color.dark.global.syntax-keyword}"
+      },
+      "syntax-string": {
+        "$value": "{color.dark.global.syntax-string}"
+      },
+      "syntax-constant": {
+        "$value": "{color.dark.global.syntax-constant}"
+      },
+      "syntax-comment": {
+        "$value": "{color.dark.global.syntax-comment}"
+      },
+      "syntax-title": {
+        "$value": "{color.dark.global.syntax-title}"
+      },
+      "syntax-tag": {
+        "$value": "{color.dark.global.syntax-tag}"
+      },
+      "scrim": {
+        "$value": "{color.dark.global.scrim}"
+      }
     }
   },
   "family": {

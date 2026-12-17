@@ -3,7 +3,8 @@
   "thresholds": {"text": 4.5, "large-text": 3, "ui": 3},
   "decorative": {
     "edge": "Hairline around the card and the composer. Never the only cue for a component's boundary (WCAG 1.4.11 exception for non-essential decoration).",
-    "line": "Separators inside the card. Pure decoration; content order and spacing carry the structure."
+    "line": "Separators inside the card. Pure decoration; content order and spacing carry the structure.",
+    "scrim": "Dims what is behind a modal, at partial opacity. Never carries content; the modal's own surface does."
   },
   "pairs": [
     {

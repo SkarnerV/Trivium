@@ -6,6 +6,11 @@
 
 import {
   ACCENT_RING_ALPHA,
+  DARK_GLOBAL_TOKENS,
+  DARK_MEMORY_ACCENTS,
+  DARK_SECTION_ACCENTS,
+  DARK_THEME_TOKENS,
+  GLOBAL_TOKENS,
   MEMORY_ACCENTS,
   SECTION_ACCENTS,
   THEME_TOKENS,
@@ -14,7 +19,10 @@ import type {
   AccentTokens,
   ThemeTokens,
 } from '../shared/design-tokens.generated.ts';
-import type {AppId} from '../shared/protocol.ts';
+import type {AppId, ThemeSetting} from '../shared/protocol.ts';
+
+/** The colors in use: light, or the Black theme's dark ones. */
+export type ColorScheme = 'light' | 'dark';
 
 export interface AppTheme {
   name: string;
@@ -101,12 +109,73 @@ export const MEMORY_COLORS: Record<
   deleted: toAccent(MEMORY_ACCENTS.deleted),
 };
 
-export function sectionTheme(section: string): AppTheme {
-  return {...NEUTRAL, ...SECTION_COLORS[section]};
+/** Every palette above, for one color scheme. */
+export interface Palette {
+  themes: Record<AppId, AppTheme>;
+  neutral: AppTheme;
+  sections: Record<string, AccentColors>;
+  memory: Record<keyof typeof MEMORY_COLORS, AccentColors>;
+  /** Colors every theme shares: the card, ink, diff and syntax colors. */
+  global: Record<keyof typeof GLOBAL_TOKENS, string>;
 }
 
-export function themeVars(app: AppId | AppTheme): Record<string, string> {
-  const theme = typeof app === 'string' ? THEMES[app] : app;
+const LIGHT: Palette = {
+  themes: THEMES,
+  neutral: NEUTRAL,
+  sections: SECTION_COLORS,
+  memory: MEMORY_COLORS,
+  global: GLOBAL_TOKENS,
+};
+
+const DARK: Palette = {
+  themes: {code: toAppTheme(DARK_THEME_TOKENS.code)},
+  neutral: toAppTheme(DARK_THEME_TOKENS.neutral),
+  sections: Object.fromEntries(
+    Object.entries(DARK_SECTION_ACCENTS).map(([name, tokens]) => [
+      name,
+      toAccent(tokens),
+    ]),
+  ),
+  memory: {
+    global: toAccent(DARK_MEMORY_ACCENTS.global),
+    project: toAccent(DARK_MEMORY_ACCENTS.project),
+    daily: toAccent(DARK_MEMORY_ACCENTS.daily),
+    deleted: toAccent(DARK_MEMORY_ACCENTS.deleted),
+  },
+  global: DARK_GLOBAL_TOKENS,
+};
+
+export function palette(scheme: ColorScheme): Palette {
+  return scheme === 'dark' ? DARK : LIGHT;
+}
+
+/** The scheme a theme setting shows: Auto, or no setting, follows the system's. */
+export function resolveScheme(
+  setting: ThemeSetting | undefined,
+  systemDark: boolean,
+): ColorScheme {
+  if (setting === 'light') {
+    return 'light';
+  }
+  if (setting === 'black') {
+    return 'dark';
+  }
+  return systemDark ? 'dark' : 'light';
+}
+
+export function sectionTheme(
+  section: string,
+  scheme: ColorScheme = 'light',
+): AppTheme {
+  const colors = palette(scheme);
+  return {...colors.neutral, ...colors.sections[section]};
+}
+
+export function themeVars(
+  app: AppId | AppTheme,
+  scheme: ColorScheme = 'light',
+): Record<string, string> {
+  const theme = typeof app === 'string' ? palette(scheme).themes[app] : app;
   return {
     '--chrome': theme.chrome,
     '--tab': theme.tab,

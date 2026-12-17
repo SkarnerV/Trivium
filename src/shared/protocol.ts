@@ -916,9 +916,13 @@ export interface AppSettings {
   disabledSkills: string[];
 }
 
+/** The app's colors: "auto" follows the operating system's light or dark appearance. */
+export type ThemeSetting = 'auto' | 'light' | 'black';
+
 export interface TriviumSettings {
   /** The interface's language; "system" follows the operating system's. */
   language: Language;
+  theme: ThemeSetting;
   /** Window zoom factor, 1 = 100%. */
   textSize: number;
   /** The widest the conversation and message box grow, in pixels. 0 fills the pane. */

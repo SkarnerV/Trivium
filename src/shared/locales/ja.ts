@@ -197,6 +197,12 @@ export default {
   "System follows your computer's language":
     '「システム」はコンピュータの言語に合わせます',
   'System': 'システム',
+  'Theme': 'テーマ',
+  'Auto follows light or dark mode on your computer':
+    '「自動」はコンピュータのライトモードとダークモードに合わせます',
+  'Auto': '自動',
+  'Light': 'ライト',
+  'Black': 'ブラック',
   'Text size': '文字サイズ',
   'Scales the whole window': 'ウインドウ全体を拡大縮小します',
   'Conversation width': '会話の幅',

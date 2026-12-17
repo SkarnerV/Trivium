@@ -11,6 +11,7 @@ const emptyApp = (): AppSettings => ({
 
 const DEFAULTS: TriviumSettings = {
   language: 'system',
+  theme: 'auto',
   textSize: 1,
   conversationWidth: 720,
   idleMinutes: 30,

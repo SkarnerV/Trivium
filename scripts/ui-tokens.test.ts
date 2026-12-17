@@ -17,6 +17,9 @@ import {
   NEUTRAL,
   SECTION_COLORS,
   THEMES,
+  palette,
+  resolveScheme,
+  sectionTheme,
   themeVars,
 } from '../src/renderer/theme.ts';
 import golden from './standards/fixtures/day-one-palette.json' with {type: 'json'};
@@ -24,6 +27,7 @@ import {
   buildModel,
   collectTokens,
   contrastRatio,
+  DARK_SCHEME,
   loadSources,
   OUTPUTS,
   resolveAliases,
@@ -97,4 +101,70 @@ await test('semantic roles require a color even when a different DTCG type is va
     docs['design/tokens/semantic.tokens.json'],
   );
   assert.ok(errors.includes(path + ': expected color, received number'));
+});
+
+await test('Auto follows the system; Light and Black ignore it', () => {
+  assert.equal(resolveScheme('auto', true), 'dark');
+  assert.equal(resolveScheme('auto', false), 'light');
+  assert.equal(resolveScheme(undefined, true), 'dark');
+  assert.equal(resolveScheme('light', true), 'light');
+  assert.equal(resolveScheme('black', false), 'dark');
+});
+
+await test('the dark palettes agree with the shipped [data-color-scheme=dark] CSS', () => {
+  const dark = palette('dark');
+  const contexts = new Map<string, Record<string, string>>([
+    ['code', themeVars('code', 'dark')],
+    ['neutral', themeVars(dark.neutral)],
+  ]);
+  for (const name of Object.keys(SECTION_COLORS)) {
+    contexts.set('section-' + name, themeVars(sectionTheme(name, 'dark')));
+  }
+  for (const [name, accent] of Object.entries(dark.memory)) {
+    contexts.set('memory-' + name, themeVars({...dark.neutral, ...accent}));
+  }
+  const css = postcss.parse(readFileSync(OUTPUTS.css, 'utf8'));
+  const scheme = DARK_SCHEME.replace(/["']/g, '');
+  for (const [name, expected] of contexts) {
+    assert.notDeepEqual(
+      expected,
+      themeVars(name === 'code' ? 'code' : NEUTRAL),
+    );
+    const vars: Record<string, string> = {};
+    css.walkRules(rule => {
+      if (
+        rule.selector
+          .replace(/["']/g, '')
+          .includes(scheme + '[data-theme=' + name + ']')
+      ) {
+        rule.walkDecls(decl => {
+          vars[decl.prop] = decl.value.toUpperCase();
+        });
+      }
+    });
+    assert.deepEqual(vars, expected, name);
+  }
+  let surface = '';
+  css.walkRules(rule => {
+    if (rule.selector.replace(/["']/g, '') === scheme) {
+      rule.walkDecls('--surface', decl => {
+        surface = decl.value.toUpperCase();
+      });
+    }
+  });
+  assert.equal(surface, dark.global.surface);
+});
+
+await test('the dark scheme must name every colour the light one does', async () => {
+  const {docs} = await loadSources();
+  const {values} = resolveAliases(collectTokens(docs).tokens);
+  values.delete('dark.global.surface');
+  const {errors} = buildModel(
+    values,
+    docs['design/tokens/semantic.tokens.json'],
+  );
+  assert.ok(
+    errors.some(error => error.startsWith('dark.global: names')),
+    errors.join('\n'),
+  );
 });

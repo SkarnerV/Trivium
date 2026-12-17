@@ -1344,7 +1344,7 @@
       "count": 3
     },
     "trivium-ui/no-inline-style": {
-      "count": 3
+      "count": 2
     },
     "trivium-ui/no-style-mutation": {
       "count": 1
@@ -1352,9 +1352,6 @@
   },
   "src/renderer/components/AskCard.tsx": {
     "jsx-a11y/no-static-element-interactions": {
-      "count": 2
-    },
-    "trivium-ui/no-color-literal": {
       "count": 2
     },
     "trivium-ui/no-inline-style": {
@@ -1713,11 +1710,8 @@
     "react/no-array-index-key": {
       "count": 2
     },
-    "trivium-ui/no-color-literal": {
-      "count": 1
-    },
     "trivium-ui/no-inline-style": {
-      "count": 4
+      "count": 3
     }
   },
   "src/renderer/components/ModelList.tsx": {
@@ -1939,9 +1933,6 @@
     "react/no-array-index-key": {
       "count": 4
     },
-    "trivium-ui/no-color-literal": {
-      "count": 1
-    },
     "trivium-ui/no-inline-style": {
       "count": 5
     }
@@ -2076,9 +2067,6 @@
     },
     "jsx-a11y/no-static-element-interactions": {
       "count": 1
-    },
-    "trivium-ui/no-color-literal": {
-      "count": 18
     }
   },
   "src/renderer/components/ZoomView.tsx": {

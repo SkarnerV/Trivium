@@ -40,7 +40,8 @@ import {
   trivium,
   useStore,
 } from '../store.ts';
-import {MEMORY_COLORS, NEUTRAL, THEMES, themeVars} from '../theme.ts';
+import {MEMORY_COLORS, THEMES, palette, themeVars} from '../theme.ts';
+import {styleVars} from '../ui/style-vars.ts';
 import {transition} from '../transition.ts';
 import {Dropdown} from './Dropdown.tsx';
 import {getLocale, t, tx} from '../i18n.tsx';
@@ -126,6 +127,7 @@ interface Undo {
 
 export function MemoryPage() {
   const app = useStore(s => s.app);
+  const colors = palette(useStore(s => s.scheme));
   const [section, setSection] = useState<Section>({kind: 'global'});
   const [overview, setOverview] = useState<MemoryOverview>();
   const [version, setVersion] = useState(0);
@@ -204,7 +206,9 @@ export function MemoryPage() {
   return (
     <div
       className="mem-page"
-      style={themeVars({...NEUTRAL, ...MEMORY_COLORS[section.kind]})}
+      style={styleVars(
+        themeVars({...colors.neutral, ...colors.memory[section.kind]}),
+      )}
     >
       <nav className="set-nav drag" aria-label={t('Memory')}>
         <button type="button" className="back" onClick={closeSettings}>
@@ -313,7 +317,7 @@ export function MemoryPage() {
 
 const navIconStyle = (color: string) => ({
   color,
-  background: `color-mix(in srgb, ${color} 14%, #fff)`,
+  background: `color-mix(in srgb, ${color} 14%, var(--surface))`,
 });
 
 function Header({

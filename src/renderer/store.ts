@@ -56,6 +56,7 @@ import {
   withoutSessions,
 } from './split.ts';
 import {transition} from './transition.ts';
+import {type ColorScheme, resolveScheme} from './theme.ts';
 import {baseName} from './format.ts';
 
 declare global {
@@ -134,6 +135,8 @@ export interface State {
   settings?: TriviumSettings;
   /** The language the interface is in, from the settings; the whole app renders again when it changes. */
   locale: Locale;
+  /** The colors in use, from the Theme setting and, on Auto, the system's appearance. */
+  scheme: ColorScheme;
   /** Text to put in a session's message box when it next shows. */
   drafts: Record<string, Draft>;
   /** Messages written while a session ran, by session path, oldest first. They go out one by one as its runs end. */
@@ -230,6 +233,17 @@ function loadPrefs(): Pick<State, (typeof PREF_KEYS)[number]> {
   }
 }
 
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+
+/** Puts the page in the scheme a theme setting shows; the dark tokens apply under [data-color-scheme='dark']. */
+function applyScheme(
+  setting: TriviumSettings['theme'] | undefined,
+): ColorScheme {
+  const scheme = resolveScheme(setting, systemDark.matches);
+  document.documentElement.dataset['colorScheme'] = scheme;
+  return scheme;
+}
+
 let state: State = {
   ...loadPrefs(),
   app: 'code',
@@ -263,9 +277,15 @@ let state: State = {
   overlay: null,
   update: {state: 'idle'},
   locale: 'en',
+  scheme: applyScheme(undefined),
 };
 
 const listeners = new Set<() => void>();
+
+// On Auto, the app turns light or dark with the system.
+systemDark.addEventListener('change', () =>
+  setState({scheme: applyScheme(state.settings?.theme)}),
+);
 
 export function getState(): State {
   return state;
@@ -2079,12 +2099,12 @@ async function confirmRestart(
   });
 }
 
-/** Shows new settings, in the language they pick. */
+/** Shows new settings, in the language and colors they pick. */
 export function showSettings(settings: TriviumSettings): void {
   const locale = resolveLocale(settings.language, navigator.languages);
   setLocale(locale);
   document.documentElement.lang = locale;
-  setState({settings, locale});
+  setState({settings, locale, scheme: applyScheme(settings.theme)});
 }
 
 export async function updateSettings(

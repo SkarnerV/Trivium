@@ -248,6 +248,12 @@ export function PanelTabs({
               setMenu({x: event.clientX, y: event.clientY, key: tab.key});
             }}
           >
+            {tab.current && (
+              <>
+                <TabCorner side="left" />
+                <TabCorner side="right" />
+              </>
+            )}
             <div className="panel-tab-box">
               <button
                 type="button"
@@ -303,5 +309,29 @@ export function PanelTabs({
         />
       )}
     </>
+  );
+}
+
+/** The curve joining the current tab to the strip on each side, in the card's color so it follows the theme. */
+function TabCorner({side}: {side: 'left' | 'right'}) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 10 10"
+      className={
+        side === 'left'
+          ? 'pointer-events-none absolute bottom-0 -left-2.5 size-2.5 text-surface'
+          : 'pointer-events-none absolute -right-2.5 bottom-0 size-2.5 text-surface'
+      }
+    >
+      <path
+        fill="currentColor"
+        d={
+          side === 'left'
+            ? 'M10 0V10H0A10 10 0 0 0 10 0Z'
+            : 'M0 0V10H10A10 10 0 0 1 0 0Z'
+        }
+      />
+    </svg>
   );
 }

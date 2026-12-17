@@ -108,7 +108,7 @@ Object.assign(globalThis, {
       get: (target, name: string) => target[name] ?? (async () => undefined),
     }),
   },
-  matchMedia: () => ({matches: false}),
+  matchMedia: () => ({matches: false, addEventListener: () => {}}),
   document: {
     documentElement: {dataset: {}},
     hidden: false,

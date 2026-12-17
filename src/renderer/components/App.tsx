@@ -28,7 +28,8 @@ import {
   trivium,
   useStore,
 } from '../store.ts';
-import {NEUTRAL, sectionTheme, themeVars} from '../theme.ts';
+import {palette, sectionTheme, themeVars} from '../theme.ts';
+import {styleVars} from '../ui/style-vars.ts';
 import {panelOpen} from '../panels.ts';
 import {commandKey, IS_MAC, IS_WINDOWS} from '../platform.ts';
 import {installSelectAll} from '../select-area.ts';
@@ -340,6 +341,7 @@ export function App() {
   const open = view && !drawer ? panelOpen(view, hidden) : false;
   const page = useStore(s => s.page);
   const section = useStore(s => s.settingsSection);
+  const scheme = useStore(s => s.scheme);
   useShortcuts();
   useEffect(() => installSelectAll(IS_MAC), []);
   useDialogAlerts();
@@ -348,8 +350,11 @@ export function App() {
   const splitWidth = useStore(s => s.splitWidth);
   const vars =
     page === 'settings'
-      ? themeVars(section === 'code' ? section : sectionTheme(section))
-      : themeVars(app);
+      ? themeVars(
+          section === 'code' ? section : sectionTheme(section, scheme),
+          scheme,
+        )
+      : themeVars(app, scheme);
   const conversationWidth = useStore(s => s.settings?.conversationWidth);
   const widths: Record<string, string> = {};
   if (conversationWidth !== undefined) {
@@ -379,7 +384,10 @@ export function App() {
   }, [vars['--chrome']]);
   if (page === 'memory') {
     return (
-      <div className="shell" style={themeVars(NEUTRAL)}>
+      <div
+        className="shell"
+        style={styleVars(themeVars(palette(scheme).neutral))}
+      >
         <WindowTitleBar />
         <MemoryPage />
         <ConfirmDialog />

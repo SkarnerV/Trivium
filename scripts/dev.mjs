@@ -1,7 +1,7 @@
 import {spawn} from 'node:child_process';
 import {watch} from 'node:fs';
 import {mkdir} from 'node:fs/promises';
-import {basename} from 'node:path';
+import {basename, dirname} from 'node:path';
 import {context} from 'esbuild';
 import {bundles, copyStatic, dist, statics} from './bundles.mjs';
 import {prepareRuntime, root} from './runtime.mjs';
@@ -108,9 +108,7 @@ if (failed.length) {
 
 // Editors often save by replacing the file, so watch the folders rather than
 // the files.
-for (const folder of new Set(
-  statics.map(file => file.from.slice(0, file.from.lastIndexOf('/'))),
-)) {
+for (const folder of new Set(statics.map(file => dirname(file.from)))) {
   watch(folder, (_event, changed) => {
     const file = statics.find(
       candidate =>

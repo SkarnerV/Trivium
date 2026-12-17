@@ -343,10 +343,10 @@ export default {
     '修正されるまで pi はこれらを読み込みません。',
   'Builds and fixes software, with a shell and a Changes panel to review every edit.':
     'シェルと「変更」パネルを使って、すべての編集を確認しながらソフトウェアを作り、直します。',
-  "In this mode's folder": 'このモードのフォルダにあります',
-  'Added to this mode from elsewhere': '別の場所からこのモードに追加',
-  "Comes with Trivium. Remove it if this mode shouldn't have it; Add can bring it back.":
-    'Trivium に付属しています。このモードで不要なら削除できます。「追加」で元に戻せます。',
+  "In Code's folder": 'コードのフォルダにあります',
+  'Added to Code from elsewhere': '別の場所からコードに追加',
+  "Comes with Trivium. Remove it if Code shouldn't have it; Add can bring it back.":
+    'Trivium に付属しています。コードで不要なら削除できます。「追加」で元に戻せます。',
   'From ~/.pi/agent, loaded by pi everywhere':
     '~/.pi/agent から。pi はどこでも読み込みます',
   "From the project's .pi folder": 'プロジェクトの .pi フォルダから',
@@ -370,7 +370,7 @@ export default {
   '{n} hook': '{n} 個のフック',
   '{n} hooks': '{n} 個のフック',
   'From': '場所',
-  'Remove {name} from this mode': 'このモードから {name} を削除',
+  'Remove {name} from Code': 'コードから {name} を削除',
   'Remove': '削除',
   'Load {name}': '{name} を読み込む',
   'Permissions': '権限',
@@ -421,22 +421,22 @@ export default {
   'Changes apply the next time a {mode} session loads.':
     '変更は次に {mode} セッションを読み込むときに反映されます。',
   'Extensions': '拡張機能',
-  "pi's own extensions load first, then this mode's folder. Turn off anything this mode should skip.":
-    'pi 自身の拡張機能を先に読み込み、次にこのモードのフォルダを読み込みます。このモードで不要なものはオフにしてください。',
-  "Project extensions come from {path}, this mode's most recent project. Changes apply when a session loads.":
-    'プロジェクトの拡張機能は、このモードで最近使ったプロジェクト {path} から読み込まれます。変更はセッションを読み込むときに反映されます。',
-  "No extensions yet. Install a pi package, or put {ext} files in this mode's folder.":
-    'まだ拡張機能がありません。pi パッケージをインストールするか、このモードのフォルダに {ext} ファイルを置いてください。',
+  "pi's own extensions load first, then Code's folder. Turn off anything Code should skip.":
+    'pi 自身の拡張機能を先に読み込み、次にコードのフォルダを読み込みます。コードで不要なものはオフにしてください。',
+  "Project extensions come from {path}, Code's most recent project. Changes apply when a session loads.":
+    'プロジェクトの拡張機能は、コードで最近使ったプロジェクト {path} から読み込まれます。変更はセッションを読み込むときに反映されます。',
+  "No extensions yet. Install a pi package, or put {ext} files in Code's folder.":
+    'まだ拡張機能がありません。pi パッケージをインストールするか、コードのフォルダに {ext} ファイルを置いてください。',
   'Model': 'モデル',
   'New {mode} sessions': '新しい {mode} セッション',
   'Open sessions keep the model they use':
     '開いているセッションは今のモデルを使い続けます',
   "pi's default": 'pi のデフォルト',
-  'What the agent can call in this mode. Extensions can add more.':
-    'このモードでエージェントが呼び出せるもの。拡張機能で追加できます。',
+  'What the agent can call in Code. Extensions can add more.':
+    'コードでエージェントが呼び出せるもの。拡張機能で追加できます。',
   'Instructions': '指示',
-  "Added to pi's system prompt for every session in this mode.":
-    'このモードのすべてのセッションで pi のシステムプロンプトに追加されます。',
+  "Added to pi's system prompt for every Code session.":
+    'すべてのコードセッションで pi のシステムプロンプトに追加されます。',
   'to': '〜',
   'Keyboard shortcuts': 'キーボードショートカット',
   'Everything Trivium does from the keyboard.':
@@ -1518,8 +1518,8 @@ export default {
   'Warning': '警告',
   '{on} of {total} skills on': 'スキル {total} 個中 {on} 個がオン',
   'Skills': 'スキル',
-  "Instructions the agent follows when a task calls for them. This mode's own skills replace pi's skills of the same name.":
-    'タスクに応じてエージェントが従う指示です。このモード独自のスキルは、pi の同名のスキルを置き換えます。',
+  "Instructions the agent follows when a task calls for them. Code's own skills replace pi's skills of the same name.":
+    'タスクに応じてエージェントが従う指示です。コード独自のスキルは、pi の同名のスキルを置き換えます。',
   'New skill': '新しいスキル',
   'Added {name}': '{name} を追加しました',
   'Delete {name}?': '{name} を削除しますか？',
@@ -1546,8 +1546,8 @@ export default {
     'Markdown。スクリプトや参考資料はスキルのフォルダに一緒に置き、相対パスで参照できます。',
   'Delete skill': 'スキルを削除',
   'Create': '作成',
-  "In this mode's folder. Only this mode loads it.":
-    'このモードのフォルダにあります。このモードだけが読み込みます。',
+  "In Code's folder. Only Code loads it.":
+    'コードのフォルダにあります。コードだけが読み込みます。',
   'From ~/.pi/agent/skills or ~/.agents/skills, loaded by Code and the pi CLI':
     '~/.pi/agent/skills または ~/.agents/skills から。Code と pi CLI が読み込みます',
   "From the project's .pi or .agents folder":
@@ -1626,8 +1626,8 @@ export default {
   'Drawing diagram…': '図を描いています…',
   "Moves a command still running after 10 minutes to the background, so the session carries on and the work isn't lost.":
     '10 分経っても実行中のコマンドをバックグラウンドに移します。セッションは続行でき、作業も失われません。',
-  "Comes with Trivium. Turn it off if this mode shouldn't have it.":
-    'Trivium に付属しています。このモードで不要ならオフにできます。',
+  "Comes with Trivium. Turn it off if Code shouldn't have it.":
+    'Trivium に付属しています。コードで不要ならオフにできます。',
   'API proxy': 'API プロキシ',
   'Lets other apps use the models you set up in Trivium, through an OpenAI- or Anthropic-style API on this computer.':
     'Trivium で設定したモデルを、このコンピューター上の OpenAI 形式または Anthropic 形式の API を通じてほかのアプリから使えるようにします。',

@@ -179,6 +179,11 @@ export interface ConfirmRequest {
 /** As many requests as the main process keeps. */
 const PROXY_LOG_LIMIT = 200;
 
+/** Code's own settings, each on a page of its own, all in Code's colors. */
+export const CODE_SECTIONS = ['agent', 'extensions', 'skills'] as const;
+
+export type CodeSection = (typeof CODE_SECTIONS)[number];
+
 export type SettingsSection =
   | 'general'
   | 'models'
@@ -186,8 +191,14 @@ export type SettingsSection =
   | 'proxy'
   | 'usage'
   | 'shortcuts'
-  | AppId
+  | CodeSection
   | 'about';
+
+export function isCodeSection(
+  section: SettingsSection,
+): section is CodeSection {
+  return (CODE_SECTIONS as readonly string[]).includes(section);
+}
 
 const PREFS_KEY = 'trivium.prefs';
 

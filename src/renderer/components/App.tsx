@@ -19,6 +19,7 @@ import {
   dismissNotice,
   getState,
   holdNotice,
+  isCodeSection,
   notify,
   openSettings,
   reopenPanelTab,
@@ -351,7 +352,7 @@ export function App() {
   const vars =
     page === 'settings'
       ? themeVars(
-          section === 'code' ? section : sectionTheme(section, scheme),
+          isCodeSection(section) ? 'code' : sectionTheme(section, scheme),
           scheme,
         )
       : themeVars(app, scheme);

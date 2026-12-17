@@ -320,10 +320,10 @@ export default {
     '在修复之前，pi 不会加载这些条目。',
   'Builds and fixes software, with a shell and a Changes panel to review every edit.':
     '编写和修复软件，带有终端和“更改”面板，可审阅每处编辑。',
-  "In this mode's folder": '位于此模式的文件夹中',
-  'Added to this mode from elsewhere': '从其他位置添加到此模式',
-  "Comes with Trivium. Remove it if this mode shouldn't have it; Add can bring it back.":
-    '随 Trivium 提供。如果此模式不需要可将其移除；之后可通过“添加”恢复。',
+  "In Code's folder": '位于代码的文件夹中',
+  'Added to Code from elsewhere': '从其他位置添加到代码',
+  "Comes with Trivium. Remove it if Code shouldn't have it; Add can bring it back.":
+    '随 Trivium 提供。如果代码不需要可将其移除；之后可通过“添加”恢复。',
   'From ~/.pi/agent, loaded by pi everywhere':
     '来自 ~/.pi/agent，pi 在所有地方都会加载',
   "From the project's .pi folder": '来自项目的 .pi 文件夹',
@@ -347,7 +347,7 @@ export default {
   '{n} hook': '{n} 个钩子',
   '{n} hooks': '{n} 个钩子',
   'From': '来源',
-  'Remove {name} from this mode': '从此模式中移除 {name}',
+  'Remove {name} from Code': '从代码中移除 {name}',
   'Remove': '移除',
   'Load {name}': '加载 {name}',
   'Permissions': '权限',
@@ -396,21 +396,21 @@ export default {
   'Changes apply the next time a {mode} session loads.':
     '更改将在{mode}会话下次加载时生效。',
   'Extensions': '扩展',
-  "pi's own extensions load first, then this mode's folder. Turn off anything this mode should skip.":
-    '先加载 pi 自己的扩展，再加载此模式文件夹中的扩展。关闭此模式不需要的扩展。',
-  "Project extensions come from {path}, this mode's most recent project. Changes apply when a session loads.":
-    '项目扩展来自 {path}，即此模式最近使用的项目。更改在会话加载时生效。',
-  "No extensions yet. Install a pi package, or put {ext} files in this mode's folder.":
-    '还没有扩展。安装一个 pi 包，或将 {ext} 文件放入此模式的文件夹。',
+  "pi's own extensions load first, then Code's folder. Turn off anything Code should skip.":
+    '先加载 pi 自己的扩展，再加载代码文件夹中的扩展。关闭代码不需要的扩展。',
+  "Project extensions come from {path}, Code's most recent project. Changes apply when a session loads.":
+    '项目扩展来自 {path}，即代码最近使用的项目。更改在会话加载时生效。',
+  "No extensions yet. Install a pi package, or put {ext} files in Code's folder.":
+    '还没有扩展。安装一个 pi 包，或将 {ext} 文件放入代码的文件夹。',
   'Model': '模型',
   'New {mode} sessions': '新的{mode}会话',
   'Open sessions keep the model they use': '已打开的会话保留其当前模型',
   "pi's default": 'pi 默认',
-  'What the agent can call in this mode. Extensions can add more.':
-    'Agent 在此模式下可以调用的工具。扩展可以添加更多。',
+  'What the agent can call in Code. Extensions can add more.':
+    'Agent 在代码中可以调用的工具。扩展可以添加更多。',
   'Instructions': '指令',
-  "Added to pi's system prompt for every session in this mode.":
-    '添加到此模式下每个会话的 pi 系统提示中。',
+  "Added to pi's system prompt for every Code session.":
+    '添加到每个代码会话的 pi 系统提示中。',
   'to': '至',
   'Keyboard shortcuts': '键盘快捷键',
   'Everything Trivium does from the keyboard.':
@@ -1436,8 +1436,8 @@ export default {
   'Warning': '警告',
   '{on} of {total} skills on': '{total} 个技能中已开启 {on} 个',
   'Skills': '技能',
-  "Instructions the agent follows when a task calls for them. This mode's own skills replace pi's skills of the same name.":
-    '代理在任务需要时遵循的指令。此模式自己的技能会替换 pi 中同名的技能。',
+  "Instructions the agent follows when a task calls for them. Code's own skills replace pi's skills of the same name.":
+    '代理在任务需要时遵循的指令。代码自己的技能会替换 pi 中同名的技能。',
   'New skill': '新建技能',
   'Added {name}': '已添加 {name}',
   'Delete {name}?': '删除 {name}？',
@@ -1464,8 +1464,8 @@ export default {
     'Markdown 格式。脚本或参考资料可放在技能文件夹中，用相对路径引用。',
   'Delete skill': '删除技能',
   'Create': '创建',
-  "In this mode's folder. Only this mode loads it.":
-    '位于此模式的文件夹中，只有此模式会加载。',
+  "In Code's folder. Only Code loads it.":
+    '位于代码的文件夹中，只有代码会加载。',
   'From ~/.pi/agent/skills or ~/.agents/skills, loaded by Code and the pi CLI':
     '来自 ~/.pi/agent/skills 或 ~/.agents/skills，Code 和 pi CLI 都会加载',
   "From the project's .pi or .agents folder":
@@ -1539,8 +1539,8 @@ export default {
   'Drawing diagram…': '正在绘制图表…',
   "Moves a command still running after 10 minutes to the background, so the session carries on and the work isn't lost.":
     '将运行超过 10 分钟的命令移到后台，让会话继续进行，已完成的工作也不会丢失。',
-  "Comes with Trivium. Turn it off if this mode shouldn't have it.":
-    '随 Trivium 提供。如果此模式不需要，可将其关闭。',
+  "Comes with Trivium. Turn it off if Code shouldn't have it.":
+    '随 Trivium 提供。如果代码不需要，可将其关闭。',
   'API proxy': 'API 代理',
   'Lets other apps use the models you set up in Trivium, through an OpenAI- or Anthropic-style API on this computer.':
     '让其他应用通过本机上的 OpenAI 或 Anthropic 格式 API，使用你在 Trivium 中配置的模型。',

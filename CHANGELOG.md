@@ -4,6 +4,10 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ## [Unreleased]
 
+### Changed
+
+- **Code's settings have three pages.** Settings → Agent has Code's model, work mode, permissions, browser sign-ins, tools and instructions; Settings → Extensions and Settings → Skills each have a page of their own, with their buttons at the top. The Code page is gone.
+
 ## [0.23.0] - 2026-12-16
 
 ### Added

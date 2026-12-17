@@ -1,8 +1,8 @@
 import {isWorkMode, WORK_MODES} from '../../shared/work-modes.ts';
 import {
-  type DragEvent,
   Fragment,
   type ReactNode,
+  type RefObject,
   useCallback,
   useEffect,
   useMemo,
@@ -18,6 +18,7 @@ import type {
   AppDetails,
   AppId,
   AppInfo,
+  AppSettings,
   ConnectorInfo,
   ConnectorsView,
   CustomProvider,
@@ -59,6 +60,8 @@ import {RECOMMENDED} from '../../shared/recommended.ts';
 import {providerLogo} from '../provider-logos.ts';
 import {
   BackIcon,
+  BookIcon,
+  BotIcon,
   ChartIcon,
   Chevron,
   CloseIcon,
@@ -174,7 +177,8 @@ function Group({
   footer,
   children,
 }: {
-  title: string;
+  /** Left out where the page's own header already names the card. */
+  title?: string;
   description?: ReactNode;
   aside?: ReactNode;
   footer?: ReactNode;
@@ -182,13 +186,15 @@ function Group({
 }) {
   return (
     <section className="s-group">
-      <div className="s-group-head">
-        <div>
-          <h3>{title}</h3>
-          {description && <p>{description}</p>}
+      {(title || description || aside) && (
+        <div className="s-group-head">
+          <div>
+            {title && <h3>{title}</h3>}
+            {description && <p>{description}</p>}
+          </div>
+          {aside}
         </div>
-        {aside}
-      </div>
+      )}
       <div className="s-card">{children}</div>
       {footer && <p className="s-foot">{footer}</p>}
     </section>
@@ -1827,10 +1833,10 @@ const APP_SUMMARY: Record<AppId, string> = {
 };
 
 const SOURCE_HINT: Record<ExtensionSource, string> = {
-  App: "In this mode's folder",
-  Added: 'Added to this mode from elsewhere',
+  App: "In Code's folder",
+  Added: 'Added to Code from elsewhere',
   Trivium:
-    "Comes with Trivium. Remove it if this mode shouldn't have it; Add can bring it back.",
+    "Comes with Trivium. Remove it if Code shouldn't have it; Add can bring it back.",
   Global: 'From ~/.pi/agent, loaded by pi everywhere',
   Project: "From the project's .pi folder",
   Package: 'From a pi package',
@@ -1892,7 +1898,7 @@ function ExtensionRow({
             className={`s-tag src-${extension.source.toLowerCase().replace(/[^a-z]/g, '')}`}
             title={t(
               extension.source === 'Trivium' && !extension.builtIn
-                ? "Comes with Trivium. Turn it off if this mode shouldn't have it."
+                ? "Comes with Trivium. Turn it off if Code shouldn't have it."
                 : SOURCE_HINT[extension.source],
             )}
           >
@@ -1944,7 +1950,7 @@ function ExtensionRow({
           <button
             type="button"
             className="s-btn s-ext-remove"
-            title={t('Remove {name} from this mode', {
+            title={t('Remove {name} from Code', {
               name: extension.builtIn ?? '',
             })}
             onClick={onRemove}
@@ -1963,7 +1969,7 @@ function ExtensionRow({
 }
 
 const SKILL_SOURCE_HINT: Record<SkillSource, string> = {
-  App: "In this mode's folder. Only this mode loads it.",
+  App: "In Code's folder. Only Code loads it.",
   Trivium:
     'Comes with Trivium in one of its packages. Updating Trivium replaces it.',
   Global:
@@ -2135,30 +2141,224 @@ function PermissionsGroup({
   );
 }
 
-function AppPage({app}: {app: AppId}) {
+/** What Code loads, as the main process describes it, and how to change it. Each of Code's pages keeps its own. */
+function useCodeSetup() {
   const settings = useStore(s => s.settings);
   const [details, setDetails] = useState<AppDetails>();
   const [touched, setTouched] = useState(false);
   const load = useCallback(() => {
-    void attempt(() => trivium.appDetails(app)).then(setDetails);
-  }, [app]);
-  useEffect(() => {
-    setDetails(undefined);
-    setTouched(false);
-    load();
-  }, [load]);
-  if (!settings) return null;
-  const appSettings = settings.apps[app];
-  const saveApp = async (patch: Partial<typeof appSettings>) => {
+    void attempt(() => trivium.appDetails('code')).then(setDetails);
+  }, []);
+  useEffect(load, [load]);
+  const code = settings?.apps.code;
+  const saveCode = async (patch: Partial<AppSettings>) => {
+    if (!settings || !code) {
+      return;
+    }
     await updateSettings({
-      apps: {...settings.apps, [app]: {...appSettings, ...patch}},
+      apps: {...settings.apps, code: {...code, ...patch}},
     });
     setTouched(true);
   };
+  const reload = async () => {
+    await attempt(() => trivium.reloadApp('code'));
+    setTouched(false);
+    load();
+  };
+  return {
+    settings,
+    code,
+    details,
+    setDetails,
+    touched,
+    setTouched,
+    saveCode,
+    reload,
+  };
+}
+
+type CodeSetup = ReturnType<typeof useCodeSetup>;
+
+/** After a change: which open sessions still run the previous setup, and a way to reload the idle ones. */
+function SetupNotice({setup}: {setup: CodeSetup}) {
+  const {details, touched, reload} = setup;
+  if (!touched) {
+    return null;
+  }
+  const mode = t(THEMES.code.name);
+  return (
+    <div className="s-notice">
+      <span>
+        {details?.loaded
+          ? t(
+              details.loaded === 1
+                ? '{n} open {mode} session still uses the previous setup.'
+                : '{n} open {mode} sessions still use the previous setup.',
+              {n: details.loaded, mode},
+            )
+          : t('Changes apply the next time a {mode} session loads.', {mode})}
+      </span>
+      {Boolean(details?.loaded) && (
+        <button
+          type="button"
+          className="s-btn"
+          onClick={() => void reload()}
+          title={t('Running sessions keep their setup until they finish')}
+        >
+          {t('Reload idle sessions')}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Running({details}: {details: AppDetails}) {
+  return (
+    <span>
+      {details.running
+        ? tx('{n} running', {n: <strong>{details.running}</strong>})
+        : t('Nothing running')}
+    </span>
+  );
+}
+
+function AgentPage() {
+  const setup = useCodeSetup();
+  const {settings, code, details, setDetails, saveCode} = setup;
+  if (!settings || !code) {
+    return null;
+  }
+  const workMode = code.workMode ?? 'default';
+  const workModeHint = WORK_MODES.find(entry => entry.id === workMode)?.hint;
+  const setPermissionLevel = async (level: PermissionModeId) => {
+    const next = await attempt(() => trivium.setPermissionLevel('code', level));
+    if (!next) {
+      return;
+    }
+    setDetails(next);
+    showPermissionMode(level);
+  };
+  return (
+    <>
+      <PageHeader
+        icon={<BotIcon size={18} />}
+        tone="accent"
+        title={t('Agent')}
+        subtitle={t(APP_SUMMARY.code)}
+      />
+
+      {details && (
+        <div className="s-stats">
+          <span>
+            {tx('{n} tools', {n: <strong>{details.tools.length}</strong>})}
+          </span>
+          <span>
+            {tx('{n} prompts', {n: <strong>{details.prompts}</strong>})}
+          </span>
+          <Running details={details} />
+        </div>
+      )}
+
+      <SetupNotice setup={setup} />
+
+      <Group title={t('Model')}>
+        <Item
+          label={t('New {mode} sessions', {mode: t(THEMES.code.name)})}
+          hint={t('Open sessions keep the model they use')}
+        >
+          <ModelSelect
+            value={code.model}
+            level={code.thinkingLevel}
+            emptyLabel={t("pi's default")}
+            onChange={(key, level) =>
+              void saveCode({
+                model: key,
+                thinkingLevel: key ? level : undefined,
+              })
+            }
+          />
+        </Item>
+      </Group>
+
+      <Group
+        title={t('Work mode')}
+        description={t(
+          'How new Code sessions start. Each session can change it in the message box.',
+        )}
+      >
+        <Item
+          label={t('New sessions start in')}
+          hint={workModeHint && t(workModeHint)}
+        >
+          <Dropdown
+            label={t('Work mode')}
+            align="right"
+            value={workMode}
+            options={WORK_MODES.map(entry => ({
+              value: entry.id,
+              label: t(entry.label),
+            }))}
+            onChange={mode =>
+              isWorkMode(mode) &&
+              void updateSettings({
+                apps: {...settings.apps, code: {...code, workMode: mode}},
+              })
+            }
+          />
+        </Item>
+      </Group>
+
+      {details?.permissions && (
+        <PermissionsGroup
+          permissions={details.permissions}
+          onChange={level => void setPermissionLevel(level)}
+        />
+      )}
+
+      <CredentialsGroup Frame={Group} />
+
+      {details && (
+        <Group
+          title={t('Tools')}
+          description={t(
+            'What the agent can call in Code. Extensions can add more.',
+          )}
+        >
+          <div className="s-row">
+            <div className="s-chips big">
+              {details.tools.map(tool => (
+                <span key={tool} className="s-chip mono">
+                  {tool}
+                </span>
+              ))}
+            </div>
+          </div>
+        </Group>
+      )}
+
+      {details?.systemPrompt && (
+        <Group
+          title={t('Instructions')}
+          description={t("Added to pi's system prompt for every Code session.")}
+        >
+          <pre className="s-prompt">{details.systemPrompt}</pre>
+        </Group>
+      )}
+    </>
+  );
+}
+
+function ExtensionsPage() {
+  const setup = useCodeSetup();
+  const {code, details, setDetails, setTouched, saveCode} = setup;
+  const [adding, setAdding] = useState(false);
+  if (!code) {
+    return null;
+  }
   const toggle = async (extension: ExtensionInfo) => {
     const disabled = extension.on
-      ? [...appSettings.disabled, extension.path]
-      : appSettings.disabled.filter(path => path !== extension.path);
+      ? [...code.disabled, extension.path]
+      : code.disabled.filter(path => path !== extension.path);
     setDetails(
       current =>
         current && {
@@ -2168,114 +2368,53 @@ function AppPage({app}: {app: AppId}) {
           ),
         },
     );
-    await saveApp({disabled});
+    await saveCode({disabled});
   };
-  /** Removes a package Trivium ships from this app, or brings it back; its extensions' on/off state is kept. */
+  /** Removes a package Trivium ships from Code, or brings it back; its extensions' on/off state is kept. */
   const setRemoved = async (name: string, remove: boolean) => {
-    const removed = appSettings.removed.filter(entry => entry !== name);
-    await saveApp({removed: remove ? [...removed, name] : removed});
-    const next = await attempt(() => trivium.appDetails(app));
-    if (next) setDetails(next);
+    const removed = code.removed.filter(entry => entry !== name);
+    await saveCode({removed: remove ? [...removed, name] : removed});
+    const next = await attempt(() => trivium.appDetails('code'));
+    if (next) {
+      setDetails(next);
+    }
     return next;
   };
-  const [adding, setAdding] = useState(false);
   const added = async (next: AppDetails) => {
     setDetails(next);
     setTouched(true);
     showSettings(await trivium.getSettings());
   };
-  const reload = async () => {
-    await attempt(() => trivium.reloadApp(app));
-    setTouched(false);
-    load();
-  };
-  const [editing, setEditing] = useState<SkillInfo | 'new'>();
-  const toggleSkill = async (skill: SkillInfo) => {
-    const disabledSkills = skill.on
-      ? [...appSettings.disabledSkills, skill.path]
-      : appSettings.disabledSkills.filter(path => path !== skill.path);
-    setDetails(
-      current =>
-        current && {
-          ...current,
-          skills: current.skills.map(s =>
-            s.path === skill.path ? {...s, on: !s.on} : s,
-          ),
-        },
-    );
-    await saveApp({disabledSkills});
-  };
-  const skillSaved = async (next: AppDetails) => {
-    setDetails(next);
-    setTouched(true);
-    // Deleting a skill that was off also drops it from the settings.
-    showSettings(await trivium.getSettings());
-  };
-  /** Adds a skill from a folder, .md file or archive, asking before it replaces one of the same name. */
-  const uploadSkill = async (path: string) => {
-    const found = await attempt(() => trivium.inspectSkill(app, path));
-    if (!found) return;
-    if (found.exists) {
-      const ok = await askConfirm({
-        title: t('Replace {name}?', {name: found.name}),
-        message: t(
-          '{mode} already has a skill named {name}. The one there now goes to the Trash.',
-          {mode: t(THEMES[app].name), name: found.name},
-        ),
-        confirmLabel: t('Replace'),
-      });
-      if (!ok) return;
-    }
-    const next = await attempt(() =>
-      trivium.importSkill(app, path, found.exists),
-    );
-    if (!next) return;
-    await skillSaved(next);
-    notify(t('Added {name}', {name: found.name}), 'info');
-  };
-  const pickSkill = async () => {
-    const path = await attempt(() => trivium.pickSkill());
-    if (path) await uploadSkill(path);
-  };
-  const customizeSkill = async (skill: SkillInfo) => {
-    const next = await attempt(() => trivium.customizeSkill(app, skill.path));
-    if (!next) return;
-    await skillSaved(next);
-    const copy = next.skills.find(
-      s => s.source === 'App' && s.name === skill.name,
-    );
-    if (copy) setEditing(copy);
-  };
-  const [dropping, setDropping] = useState(false);
-  const dropSkills = async (event: DragEvent) => {
-    event.preventDefault();
-    setDropping(false);
-    const paths = [...event.dataTransfer.files]
-      .map(file => trivium.pathForFile(file))
-      .filter(Boolean);
-    for (const path of paths) await uploadSkill(path);
-  };
-  const theme = THEMES[app];
   const extensions = details?.extensions ?? [];
-  const onCount = extensions.filter(e => e.on).length;
-  const skills = details?.skills ?? [];
   return (
     <>
       <PageHeader
         icon={<CodeIcon size={18} />}
         tone="accent"
-        title={t(theme.name)}
-        subtitle={t(APP_SUMMARY[app])}
+        title={t('Extensions')}
+        subtitle={t(
+          "pi's own extensions load first, then Code's folder. Turn off anything Code should skip.",
+        )}
         actions={
           details && (
-            <button
-              type="button"
-              className="s-btn soft"
-              onClick={() => openFolder(details.extensionDir)}
-            >
-              <FolderIcon size={14} />
-              {t('Open folder')}
-            </button>
+            <>
+              <button
+                type="button"
+                className="s-btn soft"
+                onClick={() => openFolder(details.extensionDir)}
+              >
+                <FolderIcon size={14} />
+                {t('Open folder')}
+              </button>
+              <button
+                type="button"
+                className="s-btn accent"
+                onClick={() => setAdding(true)}
+              >
+                <PlusIcon size={12} width={2.6} />
+                {t('Add')}
+              </button>
+            </>
           )
         }
       />
@@ -2284,132 +2423,21 @@ function AppPage({app}: {app: AppId}) {
         <div className="s-stats">
           <span>
             {tx('{on} of {total} extensions on', {
-              on: <strong>{onCount}</strong>,
+              on: <strong>{extensions.filter(e => e.on).length}</strong>,
               total: extensions.length,
             })}
           </span>
-          <span>
-            {tx('{n} tools', {n: <strong>{details.tools.length}</strong>})}
-          </span>
-          <span>
-            {tx('{on} of {total} skills on', {
-              on: <strong>{skills.filter(s => s.on).length}</strong>,
-              total: skills.length,
-            })}
-          </span>
-          <span>
-            {tx('{n} prompts', {n: <strong>{details.prompts}</strong>})}
-          </span>
-          <span>
-            {details.running
-              ? tx('{n} running', {n: <strong>{details.running}</strong>})
-              : t('Nothing running')}
-          </span>
+          <Running details={details} />
         </div>
       )}
 
-      {touched && (
-        <div className="s-notice">
-          <span>
-            {details?.loaded
-              ? t(
-                  details.loaded === 1
-                    ? '{n} open {mode} session still uses the previous setup.'
-                    : '{n} open {mode} sessions still use the previous setup.',
-                  {
-                    n: details.loaded,
-                    mode: t(theme.name),
-                  },
-                )
-              : t('Changes apply the next time a {mode} session loads.', {
-                  mode: t(theme.name),
-                })}
-          </span>
-          {Boolean(details?.loaded) && (
-            <button
-              type="button"
-              className="s-btn"
-              onClick={() => void reload()}
-              title={t('Running sessions keep their setup until they finish')}
-            >
-              {t('Reload idle sessions')}
-            </button>
-          )}
-        </div>
-      )}
-
-      {details?.permissions && (
-        <PermissionsGroup
-          permissions={details.permissions}
-          onChange={async level => {
-            const next = await attempt(() =>
-              trivium.setPermissionLevel(app, level),
-            );
-            if (!next) return;
-            setDetails(next);
-            showPermissionMode(level);
-          }}
-        />
-      )}
-
-      {app === 'code' && <CredentialsGroup Frame={Group} />}
-
-      {app === 'code' && (
-        <Group
-          title={t('Work mode')}
-          description={t(
-            'How new Code sessions start. Each session can change it in the message box.',
-          )}
-        >
-          <Item
-            label={t('New sessions start in')}
-            hint={t(
-              WORK_MODES.find(
-                entry => entry.id === (appSettings.workMode ?? 'default'),
-              )!.hint,
-            )}
-          >
-            <Dropdown
-              label={t('Work mode')}
-              align="right"
-              value={appSettings.workMode ?? 'default'}
-              options={WORK_MODES.map(entry => ({
-                value: entry.id,
-                label: t(entry.label),
-              }))}
-              onChange={mode =>
-                isWorkMode(mode) &&
-                void updateSettings({
-                  apps: {
-                    ...settings.apps,
-                    code: {...appSettings, workMode: mode},
-                  },
-                })
-              }
-            />
-          </Item>
-        </Group>
-      )}
+      <SetupNotice setup={setup} />
 
       <Group
-        title={t('Extensions')}
-        description={t(
-          "pi's own extensions load first, then this mode's folder. Turn off anything this mode should skip.",
-        )}
-        aside={
-          <button
-            type="button"
-            className="s-btn accent"
-            onClick={() => setAdding(true)}
-          >
-            <PlusIcon size={12} width={2.6} />
-            {t('Add')}
-          </button>
-        }
         footer={
           details &&
           tx(
-            "Project extensions come from {path}, this mode's most recent project. Changes apply when a session loads.",
+            "Project extensions come from {path}, Code's most recent project. Changes apply when a session loads.",
             {
               path: (
                 <span className="mono">{shortPath(details.projectDir)}</span>
@@ -2422,7 +2450,7 @@ function AppPage({app}: {app: AppId}) {
         {details && !extensions.length && (
           <div className="s-empty">
             {tx(
-              "No extensions yet. Install a pi package, or put {ext} files in this mode's folder.",
+              "No extensions yet. Install a pi package, or put {ext} files in Code's folder.",
               {ext: <span className="mono">.ts</span>},
             )}
           </div>
@@ -2432,7 +2460,7 @@ function AppPage({app}: {app: AppId}) {
             key={extension.path}
             extension={extension}
             summary={(() => {
-              const adds = RECOMMENDED[app].find(
+              const adds = RECOMMENDED.code.find(
                 item =>
                   item.name ===
                   (extension.builtIn ?? packageName(extension.display)),
@@ -2450,71 +2478,226 @@ function AppPage({app}: {app: AppId}) {
       </Group>
       {adding && (
         <AddExtensionDialog
-          app={app}
+          app="code"
           packages={details?.packages ?? []}
-          removed={appSettings.removed}
+          removed={code.removed}
           onRestore={name => setRemoved(name, false)}
           onClose={() => setAdding(false)}
           onAdded={next => void added(next)}
         />
       )}
+    </>
+  );
+}
 
-      <div
-        className={`s-skills${dropping ? ' dropping' : ''}`}
-        onDragOver={event => {
-          if (!details || !event.dataTransfer.types.includes('Files')) return;
-          event.preventDefault();
-          event.dataTransfer.dropEffect = 'copy';
-          setDropping(true);
-        }}
-        onDragLeave={event => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null))
-            setDropping(false);
-        }}
-        onDrop={event => void dropSkills(event)}
-      >
+/**
+ * The paths of files dropped on an element, handed to onDrop, and whether files are being dragged over it now.
+ * Dropping is the mouse's shortcut for a button beside it, so the element keeps its own role.
+ */
+function useFileDrop(
+  zone: RefObject<HTMLElement | null>,
+  enabled: boolean,
+  onDrop: (paths: string[]) => void,
+): boolean {
+  const [over, setOver] = useState(false);
+  const latest = useRef(onDrop);
+  useEffect(() => {
+    latest.current = onDrop;
+  });
+  useEffect(() => {
+    const element = zone.current;
+    if (!element || !enabled) {
+      return;
+    }
+    const dragOver = (event: DragEvent) => {
+      if (!event.dataTransfer?.types.includes('Files')) {
+        return;
+      }
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+      setOver(true);
+    };
+    const dragLeave = (event: DragEvent) => {
+      const next = event.relatedTarget;
+      if (!(next instanceof Node && element.contains(next))) {
+        setOver(false);
+      }
+    };
+    const drop = (event: DragEvent) => {
+      event.preventDefault();
+      setOver(false);
+      latest.current(
+        [...(event.dataTransfer?.files ?? [])]
+          .map(file => trivium.pathForFile(file))
+          .filter(Boolean),
+      );
+    };
+    element.addEventListener('dragover', dragOver);
+    element.addEventListener('dragleave', dragLeave);
+    element.addEventListener('drop', drop);
+    return () => {
+      element.removeEventListener('dragover', dragOver);
+      element.removeEventListener('dragleave', dragLeave);
+      element.removeEventListener('drop', drop);
+    };
+  }, [zone, enabled]);
+  return over;
+}
+
+function SkillsPage() {
+  const setup = useCodeSetup();
+  const {code, details, setDetails, setTouched, saveCode} = setup;
+  const [editing, setEditing] = useState<SkillInfo | 'new'>();
+  const zone = useRef<HTMLDivElement>(null);
+  const mode = t(THEMES.code.name);
+  const toggleSkill = async (skill: SkillInfo) => {
+    if (!code) {
+      return;
+    }
+    const disabledSkills = skill.on
+      ? [...code.disabledSkills, skill.path]
+      : code.disabledSkills.filter(path => path !== skill.path);
+    setDetails(
+      current =>
+        current && {
+          ...current,
+          skills: current.skills.map(s =>
+            s.path === skill.path ? {...s, on: !s.on} : s,
+          ),
+        },
+    );
+    await saveCode({disabledSkills});
+  };
+  const skillSaved = async (next: AppDetails) => {
+    setDetails(next);
+    setTouched(true);
+    // Deleting a skill that was off also drops it from the settings.
+    showSettings(await trivium.getSettings());
+  };
+  /** Adds a skill from a folder, .md file or archive, asking before it replaces one of the same name. */
+  const uploadSkill = async (path: string) => {
+    const found = await attempt(() => trivium.inspectSkill('code', path));
+    if (!found) {
+      return;
+    }
+    if (found.exists) {
+      const ok = await askConfirm({
+        title: t('Replace {name}?', {name: found.name}),
+        message: t(
+          '{mode} already has a skill named {name}. The one there now goes to the Trash.',
+          {mode, name: found.name},
+        ),
+        confirmLabel: t('Replace'),
+      });
+      if (!ok) {
+        return;
+      }
+    }
+    const next = await attempt(() =>
+      trivium.importSkill('code', path, found.exists),
+    );
+    if (!next) {
+      return;
+    }
+    await skillSaved(next);
+    notify(t('Added {name}', {name: found.name}), 'info');
+  };
+  const dropping = useFileDrop(zone, Boolean(details), paths => {
+    void (async () => {
+      for (const path of paths) {
+        await uploadSkill(path);
+      }
+    })();
+  });
+  const pickSkill = async () => {
+    const path = await attempt(() => trivium.pickSkill());
+    if (path) {
+      await uploadSkill(path);
+    }
+  };
+  const customizeSkill = async (skill: SkillInfo) => {
+    const next = await attempt(() =>
+      trivium.customizeSkill('code', skill.path),
+    );
+    if (!next) {
+      return;
+    }
+    await skillSaved(next);
+    const copy = next.skills.find(
+      s => s.source === 'App' && s.name === skill.name,
+    );
+    if (copy) {
+      setEditing(copy);
+    }
+  };
+  if (!code) {
+    return null;
+  }
+  const skills = details?.skills ?? [];
+  return (
+    <>
+      <PageHeader
+        icon={<BookIcon size={18} />}
+        tone="accent"
+        title={t('Skills')}
+        subtitle={t(
+          "Instructions the agent follows when a task calls for them. Code's own skills replace pi's skills of the same name.",
+        )}
+        actions={
+          details && (
+            <>
+              <button
+                type="button"
+                className="s-btn soft"
+                title={t(
+                  'Skills only {mode} loads. The others stay where they come from.',
+                  {mode},
+                )}
+                onClick={() => openFolder(details.skillDir)}
+              >
+                <FolderIcon size={14} />
+                {t('{mode} skills folder', {mode})}
+              </button>
+              <button
+                type="button"
+                className="s-btn soft"
+                title={t(
+                  "A skill's .md file, or a .zip or .skill archive of its folder. Drop a folder here to add it as it is.",
+                )}
+                onClick={() => void pickSkill()}
+              >
+                <UploadIcon size={14} />
+                {t('Upload')}
+              </button>
+              <button
+                type="button"
+                className="s-btn accent"
+                onClick={() => setEditing('new')}
+              >
+                <PlusIcon size={12} width={2.6} />
+                {t('New skill')}
+              </button>
+            </>
+          )
+        }
+      />
+
+      {details && (
+        <div className="s-stats">
+          <span>
+            {tx('{on} of {total} skills on', {
+              on: <strong>{skills.filter(s => s.on).length}</strong>,
+              total: skills.length,
+            })}
+          </span>
+          <Running details={details} />
+        </div>
+      )}
+
+      <SetupNotice setup={setup} />
+
+      <div ref={zone} className={`s-skills${dropping ? ' dropping' : ''}`}>
         <Group
-          title={t('Skills')}
-          description={t(
-            "Instructions the agent follows when a task calls for them. This mode's own skills replace pi's skills of the same name.",
-          )}
-          aside={
-            details && (
-              <span className="btn-row">
-                <button
-                  type="button"
-                  className="s-btn soft"
-                  title={t(
-                    'Skills only {mode} loads. The others stay where they come from.',
-                    {mode: t(theme.name)},
-                  )}
-                  onClick={() => openFolder(details.skillDir)}
-                >
-                  <FolderIcon size={14} />
-                  {t('{mode} skills folder', {mode: t(theme.name)})}
-                </button>
-                <button
-                  type="button"
-                  className="s-btn soft"
-                  title={t(
-                    "A skill's .md file, or a .zip or .skill archive of its folder. Drop a folder here to add it as it is.",
-                  )}
-                  onClick={() => void pickSkill()}
-                >
-                  <UploadIcon size={14} />
-                  {t('Upload')}
-                </button>
-                <button
-                  type="button"
-                  className="s-btn accent"
-                  onClick={() => setEditing('new')}
-                >
-                  <PlusIcon size={12} width={2.6} />
-                  {t('New skill')}
-                </button>
-              </span>
-            )
-          }
           footer={
             details &&
             tx(
@@ -2541,9 +2724,7 @@ function AppPage({app}: {app: AppId}) {
               <div className="s-empty s-skill-none">
                 {t(
                   "{mode} has no skills of its own yet, so its skills folder is empty. The skills below come from pi and Trivium's packages: Show in folder under Details opens each one's file, and Customize copies one here to edit.",
-                  {
-                    mode: t(theme.name),
-                  },
+                  {mode},
                 )}
               </div>
             )}
@@ -2553,9 +2734,9 @@ function AppPage({app}: {app: AppId}) {
               skill={skill}
               onToggle={() => void toggleSkill(skill)}
               onReveal={() =>
-                void attempt(() => trivium.revealSkill(app, skill.path))
+                void attempt(() => trivium.revealSkill('code', skill.path))
               }
-              mode={t(theme.name)}
+              mode={mode}
               onEdit={readOnly(skill) ? undefined : () => setEditing(skill)}
               onCustomize={
                 readOnly(skill) ? () => void customizeSkill(skill) : undefined
@@ -2566,57 +2747,11 @@ function AppPage({app}: {app: AppId}) {
       </div>
       {editing && (
         <SkillDialog
-          app={app}
+          app="code"
           skill={editing === 'new' ? undefined : editing}
           onClose={() => setEditing(undefined)}
           onSaved={next => void skillSaved(next)}
         />
-      )}
-
-      <Group title={t('Model')}>
-        <Item
-          label={t('New {mode} sessions', {mode: t(theme.name)})}
-          hint={t('Open sessions keep the model they use')}
-        >
-          <ModelSelect
-            value={appSettings.model}
-            level={appSettings.thinkingLevel}
-            emptyLabel={t("pi's default")}
-            onChange={(key, level) =>
-              void saveApp({model: key, thinkingLevel: key ? level : undefined})
-            }
-          />
-        </Item>
-      </Group>
-
-      {details && (
-        <Group
-          title={t('Tools')}
-          description={t(
-            'What the agent can call in this mode. Extensions can add more.',
-          )}
-        >
-          <div className="s-row">
-            <div className="s-chips big">
-              {details.tools.map(tool => (
-                <span key={tool} className="s-chip mono">
-                  {tool}
-                </span>
-              ))}
-            </div>
-          </div>
-        </Group>
-      )}
-
-      {details?.systemPrompt && (
-        <Group
-          title={t('Instructions')}
-          description={t(
-            "Added to pi's system prompt for every session in this mode.",
-          )}
-        >
-          <pre className="s-prompt">{details.systemPrompt}</pre>
-        </Group>
       )}
     </>
   );
@@ -3736,9 +3871,10 @@ export function SettingsPage() {
           <KeyboardIcon />,
           colors.sections.shortcuts.accent,
         )}
+        {item('agent', t('Agent'), <BotIcon />, colors.themes.code.accent)}
         {item(
-          'code',
-          t(THEMES.code.name),
+          'extensions',
+          t('Extensions'),
           <CodeIcon size={13} />,
           colors.themes.code.accent,
           errors ? (
@@ -3755,6 +3891,7 @@ export function SettingsPage() {
             </span>
           ) : undefined,
         )}
+        {item('skills', t('Skills'), <BookIcon />, colors.themes.code.accent)}
         <span style={{flex: 1}} />
         {item('about', t('About'), <InfoIcon />, colors.sections.about.accent)}
       </nav>
@@ -3778,7 +3915,9 @@ export function SettingsPage() {
             )}
             {section === 'usage' && <Usage />}
             {section === 'shortcuts' && <Shortcuts />}
-            {section === 'code' && <AppPage app={section} />}
+            {section === 'agent' && <AgentPage />}
+            {section === 'extensions' && <ExtensionsPage />}
+            {section === 'skills' && <SkillsPage />}
             {section === 'about' && <About />}
           </div>
         </main>

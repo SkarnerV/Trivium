@@ -86,18 +86,26 @@ const LOCAL: [RegExp, string][] = [
 
 const urls = new Map<string, string>();
 
-/** A data URL of the provider's logo, or undefined when Trivium has none. */
-export function providerLogo(id: string, name = ''): string | undefined {
+/**
+ * A data URL of the provider's logo, or undefined when Trivium has none. An image can't take the page's text color,
+ * so a one-color logo drawn in currentColor gets `ink` instead: the theme's ink, which reads on its card.
+ */
+export function providerLogo(
+  id: string,
+  name: string,
+  ink: string,
+): string | undefined {
   const svg =
     BY_ID[id] ??
     LOCAL.find(([pattern]) => pattern.test(id) || pattern.test(name))?.[1];
   if (!svg) {
     return undefined;
   }
-  let url = urls.get(svg);
+  const key = `${ink}\n${svg}`;
+  let url = urls.get(key);
   if (!url) {
-    url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-    urls.set(svg, url);
+    url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replaceAll('currentColor', ink))}`;
+    urls.set(key, url);
   }
   return url;
 }

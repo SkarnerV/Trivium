@@ -430,7 +430,8 @@ function General() {
 
 /** The provider's logo, or its initial when Trivium has no logo for it. */
 function ProviderTile({id, name, on}: {id: string; name: string; on: boolean}) {
-  const logo = providerLogo(id, name);
+  const ink = palette(useStore(s => s.scheme)).global.ink;
+  const logo = providerLogo(id, name, ink);
   return logo ? (
     <span className="s-tile logo">
       <img src={logo} alt="" draggable={false} />

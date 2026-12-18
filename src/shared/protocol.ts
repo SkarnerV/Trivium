@@ -1645,12 +1645,16 @@ export interface TriviumApi {
   gitDraftMessage(path: string): Promise<string>;
   /**
    * The message being written, rewritten for the agent by the helper model. `path` is the session it goes to, whose
-   * last exchange gives it context; a first message names the model it will start with instead.
+   * last exchange gives it context; a first message names the model it will start with instead. `id` names the
+   * request for cancelRewrite; a cancelled one resolves with undefined.
    */
   rewritePrompt(
     text: string,
     to: {path: string} | {model: string | undefined},
-  ): Promise<string>;
+    id: string,
+  ): Promise<string | undefined>;
+  /** Stops the rewrite with this id, and the model request it made. */
+  cancelRewrite(id: string): Promise<void>;
   /** A file's text as a commit had it. */
   gitFileAt(path: string, id: string, rel: string): Promise<ProjectFile>;
   /** The files of a Code session's project folder; with `ignored`, also what git ignores. */

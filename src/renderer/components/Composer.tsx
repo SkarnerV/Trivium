@@ -399,6 +399,8 @@ export function ComposerBox({
   onFiles,
 }: ComposerBoxProps) {
   const [dragging, setDragging] = useState(false);
+  // A message waits for its rewrite: stopping a run never does.
+  const waiting = Boolean(rewrite?.busy) && !action.stop;
   return (
     <div className="dock mx-auto w-full max-w-196 shrink-0 px-3 pb-3 @lg:px-6">
       <div className="dock-inner">
@@ -440,8 +442,21 @@ export function ComposerBox({
             {...input}
             rows={2}
             readOnly={rewrite?.busy}
-            className={`field-sizing-content min-h-11 pt-1 leading-relaxed placeholder:text-ink-4 ${toolbar ? 'max-h-28' : ''}`}
+            aria-busy={rewrite?.busy}
+            className={`field-sizing-content min-h-11 pt-1 leading-relaxed placeholder:text-ink-4 ${toolbar ? 'max-h-28' : ''} ${rewrite?.busy ? 'text-ink-3' : ''}`}
             onKeyDown={event => {
+              // While the draft is being rewritten nothing goes out, and Esc stops the rewrite rather than a run.
+              if (rewrite?.busy && !event.nativeEvent.isComposing) {
+                if (event.key === 'Escape') {
+                  event.preventDefault();
+                  rewrite.cancel();
+                  return;
+                }
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  return;
+                }
+              }
               if (
                 commandKey(event) &&
                 event.key === 'u' &&
@@ -478,9 +493,15 @@ export function ComposerBox({
               <button
                 type="button"
                 className={`round-btn size-7 ${action.stop ? 'bg-ink text-surface' : ''}`}
-                disabled={action.disabled}
+                disabled={action.disabled || waiting}
                 aria-label={action.label}
-                title={action.title ?? action.label}
+                title={
+                  waiting
+                    ? t('Wait for the rewrite, or press {key} to cancel it', {
+                        key: keyName('esc'),
+                      })
+                    : (action.title ?? action.label)
+                }
                 onClick={action.onClick}
               >
                 {action.stop ? <StopIcon /> : <SendIcon />}

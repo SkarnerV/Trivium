@@ -2222,4 +2222,7 @@ export default {
   'Rewriting…': '正在改写…',
   'Rewrite prompt': '改写提示词',
   '{suggestion} · {key} to use': '{suggestion} · 按 {key} 使用',
+  'Cancel rewrite ({key})': '取消改写（{key}）',
+  'Wait for the rewrite, or press {key} to cancel it':
+    '请等待改写完成，或按 {key} 取消',
 } satisfies Record<string, string>;

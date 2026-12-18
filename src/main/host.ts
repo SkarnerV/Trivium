@@ -409,6 +409,8 @@ export class SessionHost {
     string,
     {cwd: string; resolve: (choice: TrustChoice | undefined) => void}
   >();
+  /** Prompt rewrites the window is waiting for, by the id it gave each, so it can stop one. */
+  private rewrites = new Map<string, AbortController>();
   /** Extension info and warnings already shown in this run of the app, such as pi-memory's qmd setup at every session start. */
   private extensionNotices = new Set<string>();
 
@@ -1399,11 +1401,15 @@ export class SessionHost {
     return text.replace(/^```\w*\n?|\n?```$/g, '').trim();
   }
 
-  /** The message being written, rewritten by the helper model so the agent can act on it. */
+  /**
+   * The message being written, rewritten by the helper model so the agent can act on it. `id` names the request for
+   * cancelRewrite; a cancelled one resolves with undefined.
+   */
   async rewritePrompt(
     text: string,
     to: {path: string} | {model: string | undefined},
-  ): Promise<string> {
+    id: string,
+  ): Promise<string | undefined> {
     const draft = String(text).trim();
     if (!draft) {
       throw new Error(t('Write a message to rewrite first.'));
@@ -1414,17 +1420,37 @@ export class SessionHost {
       last?.status === 'done' && last.answer.trim()
         ? {prompt: splitAttachments(last.prompt).prompt, answer: last.answer}
         : undefined;
-    const reply = cleanReply(
-      await this.assist(
-        rewriteRequest(draft, previous),
-        live,
-        'model' in to ? to.model : undefined,
-      ),
-    );
-    if (!reply) {
-      throw new Error(t('The model wrote no message.'));
+    const controller = new AbortController();
+    this.rewrites.set(String(id), controller);
+    try {
+      const reply = cleanReply(
+        await this.assist(
+          rewriteRequest(draft, previous),
+          live,
+          'model' in to ? to.model : undefined,
+          controller.signal,
+        ),
+      );
+      if (controller.signal.aborted) {
+        return undefined;
+      }
+      if (!reply) {
+        throw new Error(t('The model wrote no message.'));
+      }
+      return reply;
+    } catch (error) {
+      if (controller.signal.aborted) {
+        return undefined;
+      }
+      throw error;
+    } finally {
+      this.rewrites.delete(String(id));
     }
-    return reply;
+  }
+
+  /** Stops a rewrite the window no longer waits for. One that already finished is left alone. */
+  cancelRewrite(id: string): void {
+    this.rewrites.get(String(id))?.abort();
   }
 
   /**
@@ -1435,6 +1461,7 @@ export class SessionHost {
     request: AssistRequest,
     live: Live | undefined,
     fallback?: string,
+    signal?: AbortSignal,
   ): Promise<string> {
     const {helperModel, helperThinkingLevel} = this.settings.get();
     const chosen = helperModel ? this.findModel(helperModel) : undefined;
@@ -1463,7 +1490,7 @@ export class SessionHost {
           {role: 'user', content: request.user, timestamp: Date.now()},
         ],
       },
-      level && level !== 'off' ? {reasoning: level} : undefined,
+      level && level !== 'off' ? {reasoning: level, signal} : {signal},
     );
     const text = reply.content
       .flatMap(part => (part.type === 'text' ? [part.text] : []))

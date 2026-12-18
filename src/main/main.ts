@@ -1235,9 +1235,13 @@ function registerIpc(): void {
   );
   handle(
     'trivium:rewritePrompt',
-    (text: string, to: {path: string} | {model: string | undefined}) =>
-      host.rewritePrompt(text, to),
+    (
+      text: string,
+      to: {path: string} | {model: string | undefined},
+      id: string,
+    ) => host.rewritePrompt(text, to, id),
   );
+  handle('trivium:cancelRewrite', (id: string) => host.cancelRewrite(id));
   handle('trivium:gitFileAt', (path: string, id: string, rel: string) =>
     host.gitFileAt(path, String(id), String(rel)),
   );

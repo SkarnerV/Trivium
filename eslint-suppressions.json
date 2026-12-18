@@ -1945,9 +1945,6 @@
     "@typescript-eslint/array-type": {
       "count": 1
     },
-    "better-tailwindcss/no-concatenated-classes": {
-      "count": 2
-    },
     "react-hooks/exhaustive-deps": {
       "count": 1
     }

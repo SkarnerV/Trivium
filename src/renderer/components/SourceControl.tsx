@@ -179,7 +179,10 @@ function Group({
   const [folded, setFolded] = useState(false);
   return (
     <section className="sc-group" aria-label={label}>
-      <div className={`sc-section-head${tone ? ` is-${tone}` : ''}`}>
+      {/* As tall as its actions, which show on hover, so showing them moves nothing. */}
+      <div
+        className={`sc-section-head min-h-8.5 ${tone === 'conflict' ? 'is-conflict' : ''}`}
+      >
         <button
           type="button"
           className="sc-fold"

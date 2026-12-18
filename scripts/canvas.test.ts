@@ -9,9 +9,14 @@ import {
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
-import {CANVAS_FILE, isBoardFile, parseCanvas} from '../src/main/canvas.ts';
+import {isBoardFile, parseCanvas} from '../src/main/canvas.ts';
 import {READER_SCHEME, ReaderStore, readerKind} from '../src/main/reader.ts';
-import {canvasBounds, fitCanvas} from '../src/renderer/preview.ts';
+import {
+  canvasBounds,
+  canvasWrites,
+  fitCanvas,
+} from '../src/renderer/preview.ts';
+import {CANVAS_FILE, type Run, type Step} from '../src/shared/protocol.ts';
 
 const CART = {x: 0, y: 0, w: 1440, h: 900, title: 'Cart'};
 
@@ -211,4 +216,51 @@ void test('a canvas fits its frame centred, never past actual size', () => {
   );
   assert.equal(small.scale, 1);
   assert.equal(fitCanvas(box, 10, 10, 20, 0.02).scale, 0.02);
+});
+
+const writeStep = (
+  id: string,
+  target: string,
+  status: Step['status'],
+): Step => ({
+  id,
+  tool: 'write',
+  target,
+  meta: '',
+  tone: 'add',
+  status,
+});
+
+const runOf = (steps: Step[]): Run => ({
+  id: 'r1',
+  prompt: '',
+  steps,
+  answer: '',
+  status: 'running',
+});
+
+void test('a canvas opens once its write is done, and only then', () => {
+  const running = runOf([
+    writeStep('s1', 'design/cart/canvas.json', 'running'),
+  ]);
+  const done = runOf([writeStep('s1', 'design/cart/canvas.json', 'done')]);
+  assert.deepEqual(canvasWrites(undefined, running), []);
+  assert.deepEqual(canvasWrites(running, done), ['design/cart/canvas.json']);
+  // The same run seen again after more steps: the canvas was opened already.
+  const more = runOf([
+    ...done.steps,
+    writeStep('s2', 'design/cart/cart.html', 'done'),
+  ]);
+  assert.deepEqual(canvasWrites(done, more), []);
+});
+
+void test('only finished writes of canvas files open', () => {
+  const run = runOf([
+    writeStep('s1', 'design/cart/cart.html', 'done'),
+    writeStep('s2', 'package.json', 'done'),
+    writeStep('s3', 'design/x/canvas.json', 'error'),
+    {...writeStep('s4', 'design/y/canvas.json', 'done'), tool: 'edit'},
+    writeStep('s5', 'checkout.canvas.json', 'done'),
+  ]);
+  assert.deepEqual(canvasWrites(undefined, run), ['checkout.canvas.json']);
 });

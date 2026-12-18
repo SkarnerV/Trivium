@@ -1,9 +1,6 @@
 import type {CanvasNote} from '../shared/protocol.ts';
 import {t} from '../shared/i18n.ts';
 
-/** The files the Preview panel draws as a design canvas: canvas.json, or a name ending in .canvas.json. */
-export const CANVAS_FILE = /(?:^|[\\/.])canvas\.json$/i;
-
 /** The longest side a board may have, in CSS pixels: a bigger one would cost the panel a huge frame. */
 const MAX_SIDE = 8000;
 

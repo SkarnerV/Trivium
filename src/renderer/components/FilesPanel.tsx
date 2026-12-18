@@ -1,11 +1,12 @@
 import {type ReactElement, useEffect, useMemo, useState} from 'react';
-import type {
-  GitDiff,
-  GitFile,
-  GitStatus,
-  ProjectFile,
-  ProjectTree,
-  SessionView,
+import {
+  CANVAS_FILE,
+  type GitDiff,
+  type GitFile,
+  type GitStatus,
+  type ProjectFile,
+  type ProjectTree,
+  type SessionView,
 } from '../../shared/protocol.ts';
 import {languageOf} from '../highlight.ts';
 import {t} from '../i18n.tsx';
@@ -22,6 +23,7 @@ import {
   closePickedFile,
   errorText,
   openPickedFile,
+  openPreview,
   setState,
   trivium,
   useStore,
@@ -214,8 +216,11 @@ export function FilesBody({
       }
       return next;
     });
+  // A canvas shows as its boards in Preview; its source is a toggle away there.
   const pick = (rel: string) =>
-    openPickedFile(view.path, {kind: 'project', rel});
+    CANVAS_FILE.test(rel)
+      ? void openPreview(view.path, rel)
+      : openPickedFile(view.path, {kind: 'project', rel});
 
   const fileRow = (rel: string, depth: number, dir?: string, dim?: boolean) => {
     const change = statusOf.get(rel);

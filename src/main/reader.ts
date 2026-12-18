@@ -11,9 +11,14 @@ import {
   resolve,
   sep,
 } from 'node:path';
-import type {CanvasLayout, ReaderFile, ReaderKind} from '../shared/protocol.ts';
+import {
+  CANVAS_FILE,
+  type CanvasLayout,
+  type ReaderFile,
+  type ReaderKind,
+} from '../shared/protocol.ts';
 import {t} from '../shared/i18n.ts';
-import {CANVAS_FILE, parseCanvas} from './canvas.ts';
+import {parseCanvas} from './canvas.ts';
 
 /** The scheme the Preview panel's frames load files from, one token per open file. */
 export const READER_SCHEME = 'trivium-file';

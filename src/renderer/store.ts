@@ -46,7 +46,7 @@ import {
   withClosed,
   withoutClosed,
 } from './panels.ts';
-import type {DrawnDiagram} from './preview.ts';
+import {canvasWrites, type DrawnDiagram} from './preview.ts';
 import type {SubagentTarget} from './components/Subagents.tsx';
 import {
   type Split,
@@ -446,13 +446,20 @@ function handleEvent(event: HostEvent): void {
     case 'view':
       putView(event.view);
       break;
-    case 'run':
+    case 'run': {
+      const shown = getState().views[event.path];
+      const before =
+        shown && event.rev > shown.rev ? shown.runs[event.index] : event.run;
       patchView(event.path, event.rev, `run ${event.index}`, view => {
         const runs = view.runs.slice();
         runs[event.index] = event.run;
         return {...view, runs};
       });
+      for (const file of canvasWrites(before, event.run)) {
+        openCanvas(event.path, file);
+      }
       break;
+    }
     case 'status':
       showStatus(event);
       break;
@@ -791,6 +798,17 @@ export async function openPreview(path: string, file: string): Promise<void> {
   if (opened) {
     showPreview(path, opened);
   }
+}
+
+/**
+ * Shows a canvas the agent just wrote in the session's Preview panel. A canvas that can't be previewed, such as one
+ * outside the project, stays where it is, with no error: the user didn't ask to open it.
+ */
+function openCanvas(path: string, file: string): void {
+  trivium.openReader(path, file).then(
+    opened => showPreview(path, opened),
+    () => {},
+  );
 }
 
 /** Lets the user pick any file to preview. */

@@ -481,6 +481,9 @@ export type ReaderKind =
   | 'diagram'
   | 'canvas';
 
+/** The files the Preview panel draws as a design canvas: canvas.json, or a name ending in .canvas.json. */
+export const CANVAS_FILE = /(?:^|[\\/.])canvas\.json$/i;
+
 /** One board of a design canvas: an HTML page beside its canvas.json, where it sits and its size, in CSS pixels. */
 export interface CanvasBoard {
   /** As canvas.json names it, relative to the canvas's folder. */

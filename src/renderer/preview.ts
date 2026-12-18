@@ -1,5 +1,5 @@
 import {createContext, useContext} from 'react';
-import type {CanvasLayout} from '../shared/protocol.ts';
+import {CANVAS_FILE, type CanvasLayout, type Run} from '../shared/protocol.ts';
 
 /**
  * Opens a file in the Preview panel of the session on screen. Unset where nothing can be previewed, so file
@@ -97,6 +97,25 @@ export function parseTable(
     rows.push([...row, cell]);
   }
   return {rows, more: false};
+}
+
+/**
+ * The canvas files the agent wrote in `run` that it had not finished writing in `before`, the same run as last seen:
+ * each write step that is done now and was not before.
+ */
+export function canvasWrites(before: Run | undefined, run: Run): string[] {
+  const seen = new Set(
+    before?.steps.filter(step => step.status === 'done').map(step => step.id),
+  );
+  return run.steps
+    .filter(
+      step =>
+        step.tool === 'write' &&
+        step.status === 'done' &&
+        !seen.has(step.id) &&
+        CANVAS_FILE.test(step.target),
+    )
+    .map(step => step.target);
 }
 
 /** A canvas's extent, in its own pixels. */

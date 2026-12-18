@@ -2321,4 +2321,16 @@ export default {
   'Design canvas': 'デザインキャンバス',
   'Open {name} on its own': '{name} を単独で開く',
   '{title} (no file {file})': '{title}（ファイル {file} がありません）',
+  'Write a message to rewrite first.':
+    '先に書き直すメッセージを入力してください。',
+  'Helper model': '補助モデル',
+  'Names sessions, rewrites prompts and suggests next steps':
+    'セッション名の作成、プロンプトの書き直し、次の一手の提案に使います',
+  "The session's model": 'セッションのモデル',
+  'Rewritten': '書き直し済み',
+  'Undo rewrite': '書き直しを元に戻す',
+  'Rewrite again': 'もう一度書き直す',
+  'Rewriting…': '書き直し中…',
+  'Rewrite prompt': 'プロンプトを書き直す',
+  '{suggestion} · {key} to use': '{suggestion} · {key} で使う',
 } satisfies Record<string, string>;

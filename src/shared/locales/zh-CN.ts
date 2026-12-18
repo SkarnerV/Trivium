@@ -2211,4 +2211,15 @@ export default {
   'Design canvas': '设计画布',
   'Open {name} on its own': '单独打开 {name}',
   '{title} (no file {file})': '{title}（没有文件 {file}）',
+  'Write a message to rewrite first.': '请先写下要改写的消息。',
+  'Helper model': '辅助模型',
+  'Names sessions, rewrites prompts and suggests next steps':
+    '用于为会话命名、改写提示词和建议下一步',
+  "The session's model": '会话的模型',
+  'Rewritten': '已改写',
+  'Undo rewrite': '撤销改写',
+  'Rewrite again': '重新改写',
+  'Rewriting…': '正在改写…',
+  'Rewrite prompt': '改写提示词',
+  '{suggestion} · {key} to use': '{suggestion} · 按 {key} 使用',
 } satisfies Record<string, string>;

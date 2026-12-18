@@ -630,7 +630,8 @@ function patchView(
 
 /** Shows a session's status, unless a newer one came first, and sends its next queued message if it is free. */
 function showStatus(status: SessionStatus): void {
-  const {path, rev, running, compacting, context, queue, title} = status;
+  const {path, rev, running, compacting, context, queue, title, suggestion} =
+    status;
   if (
     rev <= Math.max(statusRevs.get(path) ?? 0, getState().views[path]?.rev ?? 0)
   ) {
@@ -649,6 +650,7 @@ function showStatus(status: SessionStatus): void {
     context,
     queue,
     title,
+    suggestion,
   }));
   void sendNextQueued(path);
 }
@@ -664,8 +666,8 @@ function withView(s: State, view: SessionView): State['views'] {
   }
   let next = view;
   if (known && (statusRevs.get(view.path) ?? 0) > view.rev) {
-    const {running, compacting, context, queue, title} = known;
-    next = {...next, running, compacting, context, queue, title};
+    const {running, compacting, context, queue, title, suggestion} = known;
+    next = {...next, running, compacting, context, queue, title, suggestion};
   }
   for (const patch of recent.get(view.path)?.values() ?? []) {
     if (patch.rev > view.rev) {

@@ -52,6 +52,11 @@ import {AttachmentChips, MentionChips, useAttachments} from './Attachments.tsx';
 import {AddMenu} from './AddMenu.tsx';
 import {withMentions} from '../select-area.ts';
 import {CommandMenu, useCommandMenu} from './CommandMenu.tsx';
+import {
+  type PromptRewrite,
+  RewriteButtons,
+  usePromptRewrite,
+} from './PromptRewrite.tsx';
 import {Dropdown, type DropdownOption} from './Dropdown.tsx';
 import {ModelMenu} from './ModelSelect.tsx';
 import {commandKey, keyCombo, keyName} from '../platform.ts';
@@ -374,6 +379,8 @@ interface ComposerBoxProps {
   toolbar?: ReactNode;
   above?: ReactNode;
   children?: ReactNode;
+  /** Offers to rewrite the message with the helper model. */
+  rewrite?: PromptRewrite;
   onFiles: (files: File[]) => void;
 }
 
@@ -388,6 +395,7 @@ export function ComposerBox({
   toolbar,
   above,
   children,
+  rewrite,
   onFiles,
 }: ComposerBoxProps) {
   const [dragging, setDragging] = useState(false);
@@ -431,6 +439,7 @@ export function ComposerBox({
           <textarea
             {...input}
             rows={2}
+            readOnly={rewrite?.busy}
             className={`field-sizing-content min-h-11 pt-1 leading-relaxed placeholder:text-ink-4 ${toolbar ? 'max-h-28' : ''}`}
             onKeyDown={event => {
               if (
@@ -458,6 +467,12 @@ export function ComposerBox({
               {controls}
             </div>
             <div className="ml-auto flex min-w-0 items-center gap-2">
+              {rewrite && (
+                <RewriteButtons
+                  rewrite={rewrite}
+                  empty={!String(input.value ?? '').trim()}
+                />
+              )}
               {context && <ContextRing context={context} />}
               <ModelMenu {...model} />
               <button
@@ -499,6 +514,10 @@ export function Composer({
   // Stopping a run also stops a compaction, including one started by /compact while nothing ran.
   const stoppable = running || view.compacting;
   const menu = useCommandMenu(view.path, text, setText);
+  const rewrite = usePromptRewrite(text, setText, {path: view.path});
+  // What the helper model suggests sending next, shown in the empty box until the next run starts.
+  const suggestion =
+    !stoppable && !text && !mentions.length ? view.suggestion : undefined;
   const unsent = useRef(text);
   unsent.current = text;
   const unsentMentions = useRef(mentions);
@@ -589,6 +608,17 @@ export function Composer({
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (menu.onKeyDown(event)) return;
     if (
+      event.key === 'Tab' &&
+      suggestion &&
+      !event.shiftKey &&
+      !event.altKey &&
+      !commandKey(event)
+    ) {
+      event.preventDefault();
+      setText(suggestion);
+      return;
+    }
+    if (
       event.key === 'Enter' &&
       !event.shiftKey &&
       !event.nativeEvent.isComposing
@@ -616,7 +646,12 @@ export function Composer({
         ref,
         'aria-label': t('Message'),
         value: text,
-        placeholder: t('Work with Trivium'),
+        placeholder: suggestion
+          ? t('{suggestion} · {key} to use', {
+              suggestion,
+              key: keyName('tab'),
+            })
+          : t('Work with Trivium'),
         title: running
           ? t('Queue a message for after this run, or {keys} to steer it', {
               keys: keyCombo(['⌥', '↵']),
@@ -704,6 +739,7 @@ export function Composer({
             }
       }
       onFiles={files.addFiles}
+      rewrite={rewrite}
       above={
         <>
           <Tray view={view} onEdit={edit} />

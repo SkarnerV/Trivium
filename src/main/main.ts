@@ -1233,6 +1233,11 @@ function registerIpc(): void {
   handle('trivium:gitDraftMessage', (path: string) =>
     host.gitDraftMessage(path),
   );
+  handle(
+    'trivium:rewritePrompt',
+    (text: string, to: {path: string} | {model: string | undefined}) =>
+      host.rewritePrompt(text, to),
+  );
   handle('trivium:gitFileAt', (path: string, id: string, rel: string) =>
     host.gitFileAt(path, String(id), String(rel)),
   );

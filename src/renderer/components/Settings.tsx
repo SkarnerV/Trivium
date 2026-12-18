@@ -2278,6 +2278,22 @@ function AgentPage() {
             }
           />
         </Item>
+        <Item
+          label={t('Helper model')}
+          hint={t('Names sessions, rewrites prompts and suggests next steps')}
+        >
+          <ModelSelect
+            value={settings.helperModel}
+            level={settings.helperThinkingLevel}
+            emptyLabel={t("The session's model")}
+            onChange={(key, level) =>
+              void updateSettings({
+                helperModel: key,
+                helperThinkingLevel: key ? level : undefined,
+              })
+            }
+          />
+        </Item>
       </Group>
 
       <Group

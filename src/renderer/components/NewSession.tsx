@@ -30,6 +30,7 @@ import {t, tx} from '../i18n.tsx';
 import {Dropdown} from './Dropdown.tsx';
 import {AttachmentChips, useAttachments} from './Attachments.tsx';
 import {ComposerBox} from './Composer.tsx';
+import {usePromptRewrite} from './PromptRewrite.tsx';
 
 /** How many projects the list shows, each with a ⌘1–⌘6 shortcut. */
 const MAX_PROJECTS = 6;
@@ -102,6 +103,9 @@ export function NewSessionPane({closable}: {closable: boolean}) {
   const branchInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
+  const rewrite = usePromptRewrite(text, setText, {
+    model: choice?.model ?? defaults?.model ?? pi?.defaultModel,
+  });
 
   const readBranch = useCallback((path: string) => {
     void attempt(() => trivium.projectBranch(path)).then(value =>
@@ -353,6 +357,7 @@ export function NewSessionPane({closable}: {closable: boolean}) {
           title: `${action} (${mod('↵')})`,
           onClick: () => void start(),
         }}
+        rewrite={rewrite}
         toolbar={
           <>
             {repo && (

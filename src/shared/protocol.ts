@@ -561,12 +561,21 @@ export interface SessionView {
   changes: FileChange[];
   /** Set in Code, whose sessions run behind the permission gate. */
   permissions?: PermissionSettings;
+  /** A message the model suggests sending next, once a run finished. Gone when the next run starts. */
+  suggestion?: string;
 }
 
 /** The part of a session's view that changes as its runs come and go. */
 export type SessionStatus = Pick<
   SessionView,
-  'path' | 'rev' | 'running' | 'compacting' | 'context' | 'queue' | 'title'
+  | 'path'
+  | 'rev'
+  | 'running'
+  | 'compacting'
+  | 'context'
+  | 'queue'
+  | 'title'
+  | 'suggestion'
 >;
 
 /**
@@ -951,6 +960,12 @@ export interface TriviumSettings {
   credentials: CredentialSite[];
   /** Prices set on the Usage page, by "provider/model". Each replaces pi's for every reply of its model counted there. */
   modelPrices: Record<string, ModelPrice>;
+  /**
+   * The model that names sessions, rewrites prompts and suggests next steps, as provider/id. Unset uses the session's
+   * own model.
+   */
+  helperModel?: string;
+  helperThinkingLevel?: string;
 }
 
 /** What a model costs, in dollars per million tokens of each kind, as pi's price list gives it. */
@@ -1628,6 +1643,14 @@ export interface TriviumApi {
   gitAction(path: string, action: GitAction): Promise<GitStatus | null>;
   /** A commit message for what is staged, or for every change when nothing is, written by the session's model. */
   gitDraftMessage(path: string): Promise<string>;
+  /**
+   * The message being written, rewritten for the agent by the helper model. `path` is the session it goes to, whose
+   * last exchange gives it context; a first message names the model it will start with instead.
+   */
+  rewritePrompt(
+    text: string,
+    to: {path: string} | {model: string | undefined},
+  ): Promise<string>;
   /** A file's text as a commit had it. */
   gitFileAt(path: string, id: string, rel: string): Promise<ProjectFile>;
   /** The files of a Code session's project folder; with `ignored`, also what git ignores. */

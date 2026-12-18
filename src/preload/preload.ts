@@ -60,6 +60,7 @@ const api: TriviumApi = {
   gitCommitDiff: call('gitCommitDiff') as TriviumApi['gitCommitDiff'],
   gitAction: call('gitAction') as TriviumApi['gitAction'],
   gitDraftMessage: call('gitDraftMessage') as TriviumApi['gitDraftMessage'],
+  rewritePrompt: call('rewritePrompt') as TriviumApi['rewritePrompt'],
   gitFileAt: call('gitFileAt') as TriviumApi['gitFileAt'],
   projectFiles: call('projectFiles') as TriviumApi['projectFiles'],
   projectFile: call('projectFile') as TriviumApi['projectFile'],

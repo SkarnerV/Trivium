@@ -152,6 +152,15 @@ import type {ExportInfo} from './export.ts';
 import {createUiContext, type DialogBroker} from './dialogs.ts';
 import type {SettingsStore} from './settings.ts';
 import {
+  type AssistRequest,
+  cleanReply,
+  cleanSuggestion,
+  cleanTitle,
+  nextStepRequest,
+  rewriteRequest,
+  titleRequest,
+} from './assist.ts';
+import {
   attachmentsOf,
   branchMessages,
   type MessageFile,
@@ -193,6 +202,12 @@ interface Live {
   agentTimer?: ReturnType<typeof setTimeout>;
   /** When the reply being written sent its first token. */
   firstTokenAt?: number;
+  /** Runs started since it loaded, so a suggestion asked for after one run is dropped once the next begins. */
+  runsStarted: number;
+  /** The helper model has been asked to name it, so it is asked once. */
+  titleAsked?: boolean;
+  /** What the helper model suggests the user send next, since the last run finished. */
+  suggestion?: string;
 }
 
 /** A session forked before a message, and that message taken back out to edit and send. */
@@ -1384,6 +1399,136 @@ export class SessionHost {
     return text.replace(/^```\w*\n?|\n?```$/g, '').trim();
   }
 
+  /** The message being written, rewritten by the helper model so the agent can act on it. */
+  async rewritePrompt(
+    text: string,
+    to: {path: string} | {model: string | undefined},
+  ): Promise<string> {
+    const draft = String(text).trim();
+    if (!draft) {
+      throw new Error(t('Write a message to rewrite first.'));
+    }
+    const live = 'path' in to ? this.require(to.path) : undefined;
+    const last = live?.tracker.current()?.run;
+    const previous =
+      last?.status === 'done' && last.answer.trim()
+        ? {prompt: splitAttachments(last.prompt).prompt, answer: last.answer}
+        : undefined;
+    const reply = cleanReply(
+      await this.assist(
+        rewriteRequest(draft, previous),
+        live,
+        'model' in to ? to.model : undefined,
+      ),
+    );
+    if (!reply) {
+      throw new Error(t('The model wrote no message.'));
+    }
+    return reply;
+  }
+
+  /**
+   * One request outside any conversation, and its reply's text. It goes to the helper model set in Settings, else
+   * the session's own, else `fallback`, the one a new session will start with.
+   */
+  private async assist(
+    request: AssistRequest,
+    live: Live | undefined,
+    fallback?: string,
+  ): Promise<string> {
+    const {helperModel, helperThinkingLevel} = this.settings.get();
+    const chosen = helperModel ? this.findModel(helperModel) : undefined;
+    const own = live?.session.model;
+    const model =
+      chosen ??
+      (own && own.provider !== 'unknown'
+        ? this.modelRuntime.getModel(own.provider, own.id)
+        : fallback
+          ? this.findModel(fallback)
+          : undefined);
+    if (!model) {
+      throw new Error(t('Pick a model for this session first.'));
+    }
+    // The level set beside the helper model, if it has that level; the session's own model answers without thinking.
+    const level = chosen
+      ? getSupportedThinkingLevels(chosen).find(
+          each => each === helperThinkingLevel,
+        )
+      : undefined;
+    const reply = await this.modelRuntime.completeSimple(
+      model,
+      {
+        systemPrompt: request.system,
+        messages: [
+          {role: 'user', content: request.user, timestamp: Date.now()},
+        ],
+      },
+      level && level !== 'off' ? {reasoning: level} : undefined,
+    );
+    const text = reply.content
+      .flatMap(part => (part.type === 'text' ? [part.text] : []))
+      .join('')
+      .trim();
+    if (!text) {
+      throw new Error(reply.errorMessage || t('The model wrote no message.'));
+    }
+    return text;
+  }
+
+  /** Names a session from its first message, unless the user named it. A failure keeps the first line as its title. */
+  private nameSession(live: Live): void {
+    const first = live.tracker.current();
+    const prompt = first ? splitAttachments(first.run.prompt).prompt : '';
+    if (
+      live.titleAsked ||
+      live.session.sessionName ||
+      first?.index !== 0 ||
+      !prompt.trim()
+    ) {
+      return;
+    }
+    live.titleAsked = true;
+    void this.assist(titleRequest(prompt), live)
+      .then(reply => {
+        const title = cleanTitle(reply);
+        // Unloaded, deleted or named by the user meanwhile.
+        if (title && this.isCurrent(live) && !live.session.sessionName) {
+          live.session.setSessionName(title);
+        }
+      })
+      .catch(() => {});
+  }
+
+  /** Asks what the user might send next once a run finished well. One that starts meanwhile drops the answer. */
+  private suggestNext(live: Live): void {
+    const run = live.tracker.current()?.run;
+    const prompt = run ? splitAttachments(run.prompt).prompt.trim() : '';
+    if (
+      run?.status !== 'done' ||
+      !run.answer.trim() ||
+      !prompt ||
+      live.session.getFollowUpMessages().length
+    ) {
+      return;
+    }
+    const turn = live.runsStarted;
+    void this.assist(nextStepRequest(prompt, run.answer), live)
+      .then(reply => {
+        const suggestion = cleanSuggestion(reply);
+        if (
+          !suggestion ||
+          !this.isCurrent(live) ||
+          live.runsStarted !== turn ||
+          this.isRunning(live)
+        ) {
+          return;
+        }
+        live.suggestion = suggestion;
+        this.emitStatus(live);
+      })
+      .catch(() => {});
+  }
+
   /** The files of a Code session's project folder. */
   async projectFiles(path: string, ignored: boolean): Promise<ProjectTree> {
     const live = this.require(path);
@@ -2510,6 +2655,7 @@ export class SessionHost {
       unsubscribe: () => {},
       sentRuns: 0,
       lastActive: Date.now(),
+      runsStarted: 0,
     };
     live.sentRuns = live.tracker.length;
     this.live.set(path, live);
@@ -2625,6 +2771,8 @@ export class SessionHost {
     switch (event.type) {
       case 'agent_start':
         live.running = true;
+        live.runsStarted++;
+        live.suggestion = undefined;
         this.emitStatus(live);
         this.scheduleList();
         break;
@@ -2651,6 +2799,11 @@ export class SessionHost {
           this.notice(t('Conversation compacted'), 'info');
         }
         break;
+      case 'message_start':
+        if (event.message.role === 'user') {
+          this.nameSession(live);
+        }
+        break;
       case 'queue_update':
       case 'message_end':
         this.emitStatus(live);
@@ -2674,6 +2827,7 @@ export class SessionHost {
       () => void live.tracker.apply(event),
       () => this.onDone(live.path, this.titleFor(live)),
       () => this.flush(live),
+      () => this.suggestNext(live),
     ];
     for (const part of parts) {
       try {
@@ -2794,6 +2948,7 @@ export class SessionHost {
       context: this.contextOf(live),
       queue: this.queueOf(live),
       title: this.titleFor(live),
+      suggestion: live.suggestion,
     };
   }
 
@@ -2832,6 +2987,7 @@ export class SessionHost {
       queue: this.queueOf(live),
       changes,
       permissions: this.permissionsOf(live.app),
+      suggestion: live.suggestion,
       ...(live.app === 'code' && !isChat(live.cwd)
         ? {workMode: this.workModes.get(session.sessionId)}
         : {}),

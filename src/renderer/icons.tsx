@@ -520,6 +520,12 @@ export const UndoIcon = (p: IconProps) => (
     <path d="M20 17a8 8 0 0 0-14-5.3L4 13" />
   </Svg>
 );
+export const SparkleIcon = (p: IconProps) => (
+  <Svg size={14} {...p}>
+    <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
+    <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
+  </Svg>
+);
 export const ShieldIcon = (p: IconProps) => (
   <Svg size={14} {...p}>
     <path d="M12 21s7-3.5 7-9V6l-7-3-7 3v6c0 5.5 7 9 7 9z" />

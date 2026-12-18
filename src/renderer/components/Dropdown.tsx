@@ -77,6 +77,8 @@ export function OptionList({
   onChoose,
   onClose,
   searchThreshold = 9,
+  searchLabel = t('Search…'),
+  closeOnTab = true,
 }: {
   value: string;
   options: DropdownOption[];
@@ -85,6 +87,9 @@ export function OptionList({
   /** refocus is false when Tab moves focus on by itself. */
   onClose: (refocus: boolean) => void;
   searchThreshold?: number;
+  searchLabel?: string;
+  /** A menu with more controls lets Tab reach them and closes when focus leaves. */
+  closeOnTab?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(() =>
@@ -120,6 +125,9 @@ export function OptionList({
   }, [active]);
 
   const onKey = (event: KeyboardEvent) => {
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
     const last = visible.length - 1;
     if (event.key === 'ArrowDown')
       setActive(index => Math.min(last, index + 1));
@@ -130,8 +138,11 @@ export function OptionList({
     else if (event.key === 'Enter')
       visible[active] && onChoose(visible[active]);
     else if (event.key === 'Escape') onClose(true);
-    else if (event.key === 'Tab') onClose(false);
-    else return;
+    else if (event.key === 'Tab' && closeOnTab) {
+      onClose(false);
+    } else {
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
   };
@@ -143,7 +154,8 @@ export function OptionList({
         <input
           ref={search}
           className="dd-search"
-          placeholder={t('Search…')}
+          aria-label={searchLabel}
+          placeholder={searchLabel}
           value={query}
           onChange={event => {
             setQuery(event.target.value);
@@ -219,8 +231,6 @@ export function Dropdown({
   placeholder = t('Choose…'),
   searchThreshold = 9,
   icon,
-  footnote,
-  accent = false,
 }: {
   value: string;
   options: DropdownOption[];
@@ -234,8 +244,6 @@ export function Dropdown({
   /** Show a search box when there are at least this many options. */
   searchThreshold?: number;
   icon?: ReactNode;
-  footnote?: string;
-  accent?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [placement, setPlacement] = useState<'up' | 'down'>('down');
@@ -271,7 +279,7 @@ export function Dropdown({
   return (
     <div
       ref={root}
-      className={`dd dd-${variant}${open ? ' open' : ''}${accent ? ' is-accent' : ''}`}
+      className={`dd ${variant === 'ghost' ? 'dd-ghost' : 'dd-soft'} ${open ? 'open' : ''}`}
     >
       <button
         ref={trigger}
@@ -303,7 +311,6 @@ export function Dropdown({
             onChoose={choose}
             onClose={close}
           />
-          {footnote && <div className="dd-foot">{footnote}</div>}
         </div>
       )}
     </div>

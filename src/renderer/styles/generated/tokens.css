@@ -13,10 +13,12 @@
   --text-md: 14px;
   --text-lg: 16px;
   --text-xl: 20px;
+  --text-2xl: 28px;
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
   --radius-xl: 12px;
+  --radius-2xl: 22px;
   --radius-full: 9999px;
   --z-base: 0;
   --z-raised: 1;

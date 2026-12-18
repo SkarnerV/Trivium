@@ -1079,7 +1079,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 9
+      "count": 8
     },
     "@typescript-eslint/switch-exhaustiveness-check": {
       "count": 1
@@ -1402,7 +1402,7 @@
       "count": 1
     },
     "curly": {
-      "count": 15
+      "count": 14
     },
     "jsx-a11y/click-events-have-key-events": {
       "count": 1
@@ -1411,21 +1411,15 @@
       "count": 1
     },
     "react-hooks/exhaustive-deps": {
-      "count": 5
+      "count": 3
     },
     "react-hooks/set-state-in-effect": {
       "count": 3
     }
   },
   "src/renderer/components/Composer.tsx": {
-    "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 1
-    },
     "curly": {
-      "count": 15
-    },
-    "jsx-a11y/no-static-element-interactions": {
-      "count": 1
+      "count": 8
     },
     "react-hooks/exhaustive-deps": {
       "count": 2
@@ -1437,10 +1431,7 @@
       "count": 1
     },
     "trivium-ui/no-inline-style": {
-      "count": 6
-    },
-    "trivium-ui/no-style-mutation": {
-      "count": 2
+      "count": 5
     }
   },
   "src/renderer/components/ConnectorDialog.tsx": {
@@ -1541,14 +1532,8 @@
     "@typescript-eslint/no-unused-expressions": {
       "count": 1
     },
-    "better-tailwindcss/no-concatenated-classes": {
-      "count": 1
-    },
-    "better-tailwindcss/no-unnecessary-whitespace": {
-      "count": 2
-    },
     "curly": {
-      "count": 14
+      "count": 12
     },
     "jsx-a11y/click-events-have-key-events": {
       "count": 1
@@ -1727,13 +1712,13 @@
       "count": 4
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 2
+      "count": 1
     },
     "better-tailwindcss/no-unknown-classes": {
       "count": 1
     },
     "curly": {
-      "count": 10
+      "count": 2
     },
     "jsx-a11y/no-noninteractive-element-interactions": {
       "count": 1
@@ -1743,13 +1728,7 @@
     }
   },
   "src/renderer/components/NewSession.tsx": {
-    "better-tailwindcss/no-unknown-classes": {
-      "count": 2
-    },
     "jsx-a11y/no-noninteractive-element-interactions": {
-      "count": 1
-    },
-    "react-hooks/exhaustive-deps": {
       "count": 1
     }
   },

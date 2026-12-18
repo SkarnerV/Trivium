@@ -21,6 +21,7 @@ import {
   type AgentSession,
   type AgentSessionEvent,
   createAgentSession,
+  type CreateAgentSessionOptions,
   createEventBus,
   type EventBus,
   createBashToolDefinition,
@@ -651,6 +652,17 @@ export class SessionHost {
   }
 
   async newSession(input: NewSessionInput): Promise<SessionView> {
+    const defaults = this.settings.app(input.app);
+    const choice = input.model ? input : defaults;
+    const model = choice.model ? this.findModel(choice.model) : undefined;
+    if (input.model && !model) {
+      throw new Error(t('Unknown model {model}', {model: input.model}));
+    }
+    const thinkingLevel = model
+      ? getSupportedThinkingLevels(model).find(
+          level => level === choice.thinkingLevel,
+        )
+      : undefined;
     // A worktree is made before the session, so a branch git refuses leaves no empty session behind.
     const project =
       input.cwd && input.worktree
@@ -665,9 +677,12 @@ export class SessionHost {
       manager.getSessionId(),
       input.app,
       Boolean(project),
-      this.settings.app(input.app).workMode,
+      defaults.workMode,
     );
-    const live = await this.start(input.app, cwd, manager, true);
+    const live = await this.start(input.app, cwd, manager, {
+      model,
+      thinkingLevel,
+    });
     return this.holding(live, async () => {
       this.appIndex[live.session.sessionId] = input.app;
       await this.saveIndex();
@@ -1012,17 +1027,20 @@ export class SessionHost {
     await live.session.abort();
   }
 
+  private findModel(key: string) {
+    const slash = key.indexOf('/');
+    return slash > 0
+      ? this.modelRuntime.getModel(key.slice(0, slash), key.slice(slash + 1))
+      : undefined;
+  }
+
   async setModel(
     path: string,
     modelKey: string,
     thinkingLevel: string,
   ): Promise<void> {
     const {session} = this.require(path);
-    const slash = modelKey.indexOf('/');
-    const model = this.modelRuntime.getModel(
-      modelKey.slice(0, slash),
-      modelKey.slice(slash + 1),
-    );
+    const model = this.findModel(modelKey);
     if (!model) {
       throw new Error(t('Unknown model {model}', {model: modelKey}));
     }
@@ -2271,7 +2289,7 @@ export class SessionHost {
     app: AppId,
     cwd: string,
     sessionManager: SessionManager,
-    isNew = false,
+    initial?: Pick<CreateAgentSessionOptions, 'model' | 'thinkingLevel'>,
   ): Promise<Live> {
     const profile = profileFor(app);
     // What the extension may write for this session: its session folder, the temp root and the project's .pi folder.
@@ -2436,9 +2454,6 @@ export class SessionHost {
     await resourceLoader.reload({
       resolveProjectTrust: () => this.projectTrusted(cwd, true),
     });
-    // A new session starts on the app's model when one is set; a reopened session keeps its own.
-    const appSettings = this.settings.app(app);
-    const slash = appSettings.model?.indexOf('/') ?? -1;
     // An extension's bash wins, long-commands' included, so this one runs only with that extension off.
     const ownBash = resourceLoader
       .getExtensions()
@@ -2453,13 +2468,6 @@ export class SessionHost {
             ) as ToolDefinition<any, any>,
           ]
         : undefined;
-    const model =
-      isNew && appSettings.model && slash > 0
-        ? this.modelRuntime.getModel(
-            appSettings.model.slice(0, slash),
-            appSettings.model.slice(slash + 1),
-          )
-        : undefined;
     const {session} = await createAgentSession({
       cwd,
       agentDir: this.agentDir,
@@ -2469,12 +2477,7 @@ export class SessionHost {
       sessionManager,
       tools: profile.tools,
       customTools,
-      model,
-      thinkingLevel: model
-        ? (appSettings.thinkingLevel as Parameters<
-            AgentSession['setThinkingLevel']
-          >[0])
-        : undefined,
+      ...initial,
     });
     const path = session.sessionFile ?? `memory:${randomUUID()}`;
     sessionPath = path;

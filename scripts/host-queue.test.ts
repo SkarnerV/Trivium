@@ -50,7 +50,10 @@ const provider = {
   baseUrl: await model.start(),
   api: 'openai-completions',
   apiKey: 'none',
-  models: [{id: 'scripted', contextWindow: 200_000, maxTokens: 8000}],
+  models: [
+    {id: 'scripted', contextWindow: 200_000, maxTokens: 8000},
+    {id: 'other', reasoning: true, contextWindow: 200_000, maxTokens: 8000},
+  ],
 };
 writeFileSync(
   join(folders.agent, 'models.json'),
@@ -647,6 +650,33 @@ void test('an edit shows the files its message carried, and sends the ones it is
   await host.editMessage(path, 0, 'plain', {prefix: '', images: []});
   await settled(path);
   assert.deepEqual(host.messageFiles(path, 0), []);
+});
+
+void test('a new session uses its chosen model from the first message without changing defaults', async () => {
+  let firstModel: string | undefined;
+  handlers.before_agent_start = (_, context: {model?: {id: string}}) => {
+    firstModel = context.model?.id;
+  };
+  const view = await host.newSession({
+    app: 'code',
+    cwd: folders.project,
+    model: 'scripted/other',
+    thinkingLevel: 'low',
+    message: 'hello',
+  });
+  await settled(view.path);
+  assert.equal(firstModel, 'other');
+  assert.equal(view.model, 'scripted/other');
+  assert.equal(view.thinkingLevel, 'low');
+  const next = await host.newSession({app: 'code', cwd: folders.project});
+  assert.equal(next.model, 'scripted/scripted');
+});
+
+void test('an unavailable explicit model cannot silently fall back on the first message', async () => {
+  await assert.rejects(
+    host.newSession({app: 'code', model: 'scripted/missing', message: 'hello'}),
+    /scripted\/missing/,
+  );
 });
 
 test('a new session shows at once, and its first message that fails is reported', async () => {

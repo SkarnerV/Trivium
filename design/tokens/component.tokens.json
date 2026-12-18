@@ -62,6 +62,12 @@
         "value": 20,
         "unit": "px"
       }
+    },
+    "2xl": {
+      "$value": {
+        "value": 28,
+        "unit": "px"
+      }
     }
   },
   "radius": {
@@ -87,6 +93,12 @@
     "xl": {
       "$value": {
         "value": 12,
+        "unit": "px"
+      }
+    },
+    "2xl": {
+      "$value": {
+        "value": 22,
         "unit": "px"
       }
     },

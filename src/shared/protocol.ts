@@ -889,6 +889,9 @@ export interface NewSessionInput {
   /** The project folder. Left out, the session is a chat in Trivium's own folder. */
   cwd?: string;
   message?: string;
+  /** Override the app default for this session, including its first message. */
+  model?: string;
+  thinkingLevel?: string;
   /** Work in a new worktree of the project's repository, on this new branch, instead of in the project folder. */
   worktree?: {branch: string};
 }

@@ -45,6 +45,25 @@ function rank(command: SlashCommand, query: string): number {
   return -1;
 }
 
+/** Refresh when either the slash suggestions or the Add panel is opened. */
+export function useCommands(path: string | undefined) {
+  const [commands, setCommands] = useState<SlashCommand[]>([]);
+  useEffect(() => {
+    if (!path) {
+      return;
+    }
+    let current = true;
+    void trivium
+      .commands(path)
+      .catch(() => [])
+      .then(list => current && setCommands(list));
+    return () => {
+      current = false;
+    };
+  }, [path]);
+  return commands;
+}
+
 /**
  * Suggestions for the message box while it starts with "/": matching commands while the name is
  * typed, then the command's own argument suggestions once a space follows it.
@@ -54,25 +73,12 @@ export function useCommandMenu(
   text: string,
   setText: (text: string) => void,
 ) {
-  const [commands, setCommands] = useState<SlashCommand[]>([]);
+  const commands = useCommands(text === '/' ? path : undefined);
   const [completions, setCompletions] = useState<CompletionItem[]>([]);
   const [active, setActive] = useState(0);
   const [dismissedFor, setDismissedFor] = useState<string>();
   const parsed = parse(text);
   const slashMode = parsed !== undefined;
-
-  // Load the list when "/" is typed, so commands from extensions that just loaded show up.
-  useEffect(() => {
-    if (text !== '/') return;
-    let current = true;
-    void trivium
-      .commands(path)
-      .then(list => current && setCommands(list))
-      .catch(() => {});
-    return () => {
-      current = false;
-    };
-  }, [text === '/', path]);
 
   useEffect(() => {
     if (!slashMode && dismissedFor) setDismissedFor(undefined);
@@ -167,6 +173,7 @@ export function useCommandMenu(
     items,
     active,
     setActive,
+    dismiss: () => setDismissedFor(text),
     choose,
     onKeyDown,
     argsMode: parsed?.args !== undefined,

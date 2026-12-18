@@ -1,7 +1,9 @@
 import {
+  type ComponentProps,
+  type ComponentPropsWithRef,
   type KeyboardEvent,
+  type ReactNode,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -10,8 +12,7 @@ import {
   PERMISSION_MODES,
   type PermissionModeId,
 } from '../../shared/permissions.ts';
-import {isWorkMode, WORK_MODES} from '../../shared/work-modes.ts';
-import {OrchestrateIcon} from '../icons.tsx';
+import {WORK_MODES} from '../../shared/work-modes.ts';
 import type {
   ContextInfo,
   LineMention,
@@ -20,13 +21,14 @@ import type {
 } from '../../shared/protocol.ts';
 import {tokens} from '../format.ts';
 import {
+  BotIcon,
+  OrchestrateIcon,
   PaperclipIcon,
   PenIcon,
   QueueIcon,
   SendIcon,
-  ShieldIcon,
-  SteerIcon,
   StopIcon,
+  SteerIcon,
   TrashIcon,
 } from '../icons.tsx';
 import {
@@ -47,16 +49,16 @@ import {
   useStore,
 } from '../store.ts';
 import {AttachmentChips, MentionChips, useAttachments} from './Attachments.tsx';
+import {AddMenu} from './AddMenu.tsx';
 import {withMentions} from '../select-area.ts';
 import {CommandMenu, useCommandMenu} from './CommandMenu.tsx';
 import {Dropdown, type DropdownOption} from './Dropdown.tsx';
 import {ModelMenu} from './ModelSelect.tsx';
-import {keyCombo, keyName} from '../platform.ts';
+import {commandKey, keyCombo, keyName} from '../platform.ts';
 import {t} from '../i18n.tsx';
 
-function ContextRing({context}: {context?: ContextInfo}) {
+function ContextRing({context}: {context: ContextInfo}) {
   const [open, setOpen] = useState(false);
-  if (!context) return <div className="ctx" />;
   const used = context.tokens ?? context.systemTokens;
   const percent = Math.min(100, (used / context.window) * 100);
   const circumference = 2 * Math.PI * 15;
@@ -68,7 +70,7 @@ function ContextRing({context}: {context?: ContextInfo}) {
     total: tokens(context.window),
   });
   return (
-    <div className="ctx">
+    <div className="ctx @max-xl:static">
       <button
         type="button"
         aria-label={label}
@@ -100,7 +102,10 @@ function ContextRing({context}: {context?: ContextInfo}) {
         </svg>
       </button>
       {open && (
-        <div className="ctx-card" role="tooltip">
+        <div
+          className="ctx-card pointer-events-none @max-xl:inset-x-0 @max-xl:bottom-14 @max-xl:mx-auto"
+          role="tooltip"
+        >
           <span className="ctx-title">{t('Context')}</span>
           <div className="ctx-head">
             <span className="ctx-percent">{Math.round(percent)}%</span>
@@ -161,31 +166,24 @@ function ContextRing({context}: {context?: ContextInfo}) {
   );
 }
 
-function ModelPicker({view}: {view: SessionView}) {
-  const change = async (key: string, level: string) => {
-    const ok = await attempt(() =>
-      trivium.setModel(view.path, key, level).then(() => true),
-    );
-    if (!ok) return;
-    setState(s => {
-      const current = s.views[view.path];
-      return current
-        ? {
-            views: {
-              ...s.views,
-              [view.path]: {...current, model: key, thinkingLevel: level},
-            },
-          }
-        : {};
-    });
-  };
-  return (
-    <ModelMenu
-      value={view.model}
-      level={view.thinkingLevel}
-      onChange={(k, l) => void change(k, l)}
-    />
+async function changeModel(path: string, key: string, level: string) {
+  const ok = await attempt(() =>
+    trivium.setModel(path, key, level).then(() => true),
   );
+  if (!ok) {
+    return;
+  }
+  setState(s => {
+    const current = s.views[path];
+    return current
+      ? {
+          views: {
+            ...s.views,
+            [path]: {...current, model: key, thinkingLevel: level},
+          },
+        }
+      : {};
+  });
 }
 
 /** Code's permission mode. Every Code session shares it, running ones included, from their next tool call. */
@@ -204,47 +202,7 @@ function PermissionPicker({permissions}: {permissions: PermissionSettings}) {
       value={permissions.level}
       options={options}
       variant="ghost"
-      icon={<ShieldIcon size={13} />}
       onChange={value => isPermissionMode(value) && void change(value)}
-    />
-  );
-}
-
-function WorkModePicker({view}: {view: SessionView}) {
-  const defaultMode = useStore(
-    s => s.settings?.apps.code.workMode ?? 'default',
-  );
-  const mode = t(
-    WORK_MODES.find(entry => entry.id === defaultMode)?.label ?? 'Default',
-  );
-  return (
-    <Dropdown
-      label={t('Work mode')}
-      value={view.workMode ?? 'default'}
-      variant="ghost"
-      icon={<OrchestrateIcon size={13} />}
-      accent={view.workMode === 'orchestrator'}
-      options={WORK_MODES.map(entry => ({
-        value: entry.id,
-        label: t(entry.label),
-        description: t(entry.hint),
-        group: t('Work mode'),
-      }))}
-      footnote={
-        view.running
-          ? t(
-              'Applies from your next message. For this session. New sessions start in {mode}. Change that in Settings → Code.',
-              {mode},
-            )
-          : t(
-              'For this session. New sessions start in {mode}. Change that in Settings → Code.',
-              {mode},
-            )
-      }
-      onChange={value =>
-        isWorkMode(value) &&
-        void attempt(() => trivium.setWorkMode(view.path, value))
-      }
     />
   );
 }
@@ -391,6 +349,135 @@ function Tray({
   );
 }
 
+interface ComposerBoxProps {
+  input: Pick<
+    ComponentPropsWithRef<'textarea'>,
+    | 'ref'
+    | 'aria-label'
+    | 'title'
+    | 'value'
+    | 'placeholder'
+    | 'onChange'
+    | 'onKeyDown'
+  >;
+  model: ComponentProps<typeof ModelMenu>;
+  add: ComponentProps<typeof AddMenu>;
+  controls: ReactNode;
+  context?: ContextInfo;
+  action: {
+    label: string;
+    title?: string;
+    onClick: () => void;
+    disabled?: boolean;
+    stop?: boolean;
+  };
+  toolbar?: ReactNode;
+  above?: ReactNode;
+  children?: ReactNode;
+  onFiles: (files: File[]) => void;
+}
+
+/** The same editor and controls for a first message and a reply. */
+export function ComposerBox({
+  input,
+  model,
+  add,
+  controls,
+  context,
+  action,
+  toolbar,
+  above,
+  children,
+  onFiles,
+}: ComposerBoxProps) {
+  const [dragging, setDragging] = useState(false);
+  return (
+    <div className="dock mx-auto w-full max-w-196 shrink-0 px-3 pb-3 @lg:px-6">
+      <div className="dock-inner">
+        {above}
+        {toolbar && (
+          <div className="relative mx-3 -mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-t-2xl bg-tray px-2.5 pt-1.5 pb-6.5 text-ink-2">
+            {toolbar}
+          </div>
+        )}
+        <div
+          role="presentation"
+          className={`composer gap-2 rounded-2xl pt-2.5 pr-2 pb-2 pl-3.5 ${dragging ? 'dropping' : ''}`}
+          onDragOver={event => {
+            if (event.dataTransfer.types.includes('Files')) {
+              event.preventDefault();
+              setDragging(true);
+            }
+          }}
+          onDragLeave={event => {
+            if (
+              event.relatedTarget instanceof Node &&
+              event.currentTarget.contains(event.relatedTarget)
+            ) {
+              return;
+            }
+            setDragging(false);
+          }}
+          onDrop={event => {
+            // Session drags belong to the split view.
+            if (event.dataTransfer.types.includes('Files')) {
+              event.preventDefault();
+              setDragging(false);
+              onFiles([...event.dataTransfer.files]);
+            }
+          }}
+        >
+          {children}
+          <textarea
+            {...input}
+            rows={2}
+            className={`field-sizing-content min-h-11 pt-1 leading-relaxed placeholder:text-ink-4 ${toolbar ? 'max-h-28' : ''}`}
+            onKeyDown={event => {
+              if (
+                commandKey(event) &&
+                event.key === 'u' &&
+                !event.altKey &&
+                !event.nativeEvent.isComposing
+              ) {
+                event.preventDefault();
+                add.pick();
+                return;
+              }
+              input.onKeyDown?.(event);
+            }}
+            onPaste={event => {
+              if (event.clipboardData.files.length) {
+                event.preventDefault();
+                onFiles([...event.clipboardData.files]);
+              }
+            }}
+          />
+          <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-1">
+              <AddMenu {...add} />
+              {controls}
+            </div>
+            <div className="ml-auto flex min-w-0 items-center gap-2">
+              {context && <ContextRing context={context} />}
+              <ModelMenu {...model} />
+              <button
+                type="button"
+                className={`round-btn size-7 ${action.stop ? 'bg-ink text-surface' : ''}`}
+                disabled={action.disabled}
+                aria-label={action.label}
+                title={action.title ?? action.label}
+                onClick={action.onClick}
+              >
+                {action.stop ? <StopIcon /> : <SendIcon />}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** `focus`: the box takes the keyboard when it shows; in a split, only the focused pane's does. */
 export function Composer({
   view,
@@ -457,7 +544,6 @@ export function Composer({
       return {drafts: rest};
     });
   }, [draft]);
-  const [dragging, setDragging] = useState(false);
   const models = useStore(s => s.models);
   const model = models.find(m => m.key === view.model);
   const imageWarning =
@@ -466,13 +552,6 @@ export function Composer({
           model: model.name,
         })
       : undefined;
-
-  useLayoutEffect(() => {
-    const area = ref.current;
-    if (!area) return;
-    area.style.height = 'auto';
-    area.style.height = `${Math.min(area.scrollHeight, 240)}px`;
-  }, [text]);
 
   useEffect(() => {
     if (focus) ref.current?.focus();
@@ -532,125 +611,130 @@ export function Composer({
   };
 
   return (
-    <div className="dock">
-      <div className="dock-inner">
-        <Tray view={view} onEdit={edit} />
-        {menu.open && (
-          <CommandMenu
-            items={menu.items}
-            active={menu.active}
-            argsMode={menu.argsMode}
-            onHover={menu.setActive}
-            onChoose={item => {
-              menu.choose(item);
-              ref.current?.focus();
-            }}
-          />
-        )}
-        <div
-          className={`composer${dragging ? ' dropping' : ''}`}
-          onDragOver={event => {
-            if (!event.dataTransfer.types.includes('Files')) return;
-            event.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={event => {
-            if (!event.currentTarget.contains(event.relatedTarget as Node))
-              setDragging(false);
-          }}
-          onDrop={event => {
-            // A session dragged from the sidebar goes on to the split view.
-            if (!event.dataTransfer.types.includes('Files')) return;
-            event.preventDefault();
-            setDragging(false);
-            files.addFiles([...event.dataTransfer.files]);
-          }}
-        >
-          <MentionChips
-            items={mentions}
-            onRemove={id => {
-              setMentions(list => list.filter(each => each.id !== id));
-              ref.current?.focus();
-            }}
-          />
-          <AttachmentChips
-            items={files.items}
-            pending={files.pending}
-            warning={imageWarning}
-            onRemove={files.remove}
-          />
-          <label style={{display: 'block'}}>
-            <span className="sr-only">{t('Message')}</span>
-            <textarea
-              ref={ref}
-              rows={1}
-              value={text}
-              placeholder={
-                running
-                  ? t(
-                      'Queue a message for after this run, or {keys} to steer it',
-                      {keys: keyCombo(['⌥', '↵'])},
-                    )
-                  : view.workMode === 'orchestrator'
-                    ? t(
-                        "Describe the task. The agent splits it if it's large, or type / for commands",
-                      )
-                    : t('Ask for the next change, or type / for commands')
-              }
-              onChange={event => setText(event.target.value)}
-              onPaste={event => {
-                const pasted = [...event.clipboardData.files];
-                if (!pasted.length) return;
-                event.preventDefault();
-                files.addFiles(pasted);
-              }}
-              onKeyDown={onKeyDown}
-            />
-          </label>
-          <div className="composer-bar">
-            <button
-              type="button"
-              className="icon-btn attach-btn"
-              aria-label={t('Attach files')}
-              title={t('Attach files or images')}
-              onClick={files.pick}
-            >
-              <PaperclipIcon />
-            </button>
-            {view.app === 'code' && !view.chat && (
-              <WorkModePicker view={view} />
-            )}
-            {view.permissions && (
-              <PermissionPicker permissions={view.permissions} />
-            )}
-            <ContextRing context={view.context} />
-            <ModelPicker view={view} />
-            {stoppable ? (
-              <button
-                type="button"
-                className="round-btn"
-                aria-label={t('Stop')}
-                title={t('Stop ({key})', {key: keyName('esc')})}
-                onClick={stop}
-              >
-                <StopIcon />
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="round-btn"
-                aria-label={t('Send')}
-                disabled={
-                  !text.trim() && !files.items.length && !mentions.length
+    <ComposerBox
+      input={{
+        ref,
+        'aria-label': t('Message'),
+        value: text,
+        placeholder: t('Work with Trivium'),
+        title: running
+          ? t('Queue a message for after this run, or {keys} to steer it', {
+              keys: keyCombo(['⌥', '↵']),
+            })
+          : view.workMode === 'orchestrator'
+            ? t(
+                "Describe the task. The agent splits it if it's large, or type / for commands",
+              )
+            : t('Ask for the next change, or type / for commands'),
+        onChange: event => setText(event.target.value),
+        onKeyDown,
+      }}
+      model={{
+        value: view.model,
+        level: view.thinkingLevel,
+        onChange: (key, level) => void changeModel(view.path, key, level),
+      }}
+      add={{
+        pick: files.pick,
+        items: view.chat
+          ? []
+          : WORK_MODES.map(mode => ({
+              group: t('Work mode'),
+              icon: mode.id === 'default' ? <BotIcon /> : <OrchestrateIcon />,
+              label: t(mode.label),
+              hint:
+                mode.id === 'default'
+                  ? t('Use subagents when needed')
+                  : t('Delegate tasks to subagents and review their work'),
+              selected: (view.workMode ?? 'default') === mode.id,
+              choose: () => {
+                if ((view.workMode ?? 'default') !== mode.id) {
+                  void attempt(() => trivium.setWorkMode(view.path, mode.id));
                 }
-                onClick={() => void send('prompt')}
-              >
-                <SendIcon />
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
+              },
+            })),
+        commands: {
+          path: view.path,
+          dismiss: menu.dismiss,
+          insert: name => {
+            const prefix = `/${name} `;
+            setText(current =>
+              current === '/'
+                ? prefix
+                : current.startsWith(prefix)
+                  ? current
+                  : prefix + current,
+            );
+            ref.current?.focus();
+          },
+        },
+      }}
+      controls={
+        <>
+          {view.permissions && (
+            <PermissionPicker permissions={view.permissions} />
+          )}
+          {!view.chat && view.workMode === 'orchestrator' && (
+            <span
+              className="flex min-w-0 items-center gap-1 text-sm text-muted"
+              title={t('Orchestrator')}
+            >
+              <span className="mr-1 h-4 w-px shrink-0 bg-line" />
+              <OrchestrateIcon size={14} />
+              <span className="truncate @max-md:hidden">
+                {t('Orchestrator')}
+              </span>
+            </span>
+          )}
+        </>
+      }
+      context={view.context}
+      action={
+        stoppable
+          ? {
+              stop: true,
+              label: t('Stop'),
+              title: t('Stop ({key})', {key: keyName('esc')}),
+              onClick: stop,
+            }
+          : {
+              label: t('Send'),
+              disabled: !text.trim() && !files.items.length && !mentions.length,
+              onClick: () => void send('prompt'),
+            }
+      }
+      onFiles={files.addFiles}
+      above={
+        <>
+          <Tray view={view} onEdit={edit} />
+          {menu.open && (
+            <CommandMenu
+              items={menu.items}
+              active={menu.active}
+              argsMode={menu.argsMode}
+              onHover={menu.setActive}
+              onChoose={item => {
+                menu.choose(item);
+                ref.current?.focus();
+              }}
+            />
+          )}
+        </>
+      }
+    >
+      <MentionChips
+        items={mentions}
+        onRemove={id => {
+          setMentions(list => list.filter(each => each.id !== id));
+          ref.current?.focus();
+        }}
+      />
+      <AttachmentChips
+        items={files.items}
+        pending={files.pending}
+        warning={imageWarning}
+        onRemove={files.remove}
+      />
+    </ComposerBox>
   );
 }

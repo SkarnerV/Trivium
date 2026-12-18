@@ -4,9 +4,24 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-18
+
+### Added
+
+- **A helper model names sessions, rewrites prompts and suggests your next message.** When a session's first message goes out, it gets a title in that message's language, unless you named it with /name. The sparkle button in the message box rewrites your draft so the agent can act on it. The draft dims while the rewrite runs, and Send waits for it. Esc or the cancel button stops it, Undo rewrite puts the original back, and Rewrite again starts over from the original. When a run finishes well, a suggested next message shows in the empty box, and Tab takes it. Pick the model and its thinking level in Settings → Agent → Helper model. If you leave it unset, each session's own model answers, without thinking.
+- **A Black theme, and Auto follows your system.** Settings → General → Theme offers Auto, Light or Black. Auto is the default for new and existing installs, and it switches between light and dark as soon as the operating system does. Menus, dialogs, scrollbars and the terminal follow the theme, and windows open without a light flash.
+- **Syntax highlighting, find and resizing for picked files.** File and diff views color code by language, and diffs keep those colors over the added and removed line backgrounds. Files over 200,000 characters stay plain. Ctrl+F (Cmd+F on macOS) opens a find bar with a match count. Drag the file's left edge to resize it; the width is kept between runs.
+- **Canvases open in Preview on their own.** When the agent writes a `canvas.json`, or you pick one in Files, it opens as boards in Preview.
+
 ### Changed
 
 - **Code's settings have three pages.** Settings → Agent has Code's model, work mode, permissions, browser sign-ins, tools and instructions; Settings → Extensions and Settings → Skills each have a page of their own, with their buttons at the top. The Code page is gone.
+- **Picked files open beside their list instead of in tabs of their own.** A file picked in Source Control or Files opens next to the list it came from. The list keeps its scroll position and commit message. Picking another file replaces it, and its close button or Escape closes it.
+- **New sessions share the message box with running ones.** The model and thinking effort you pick apply from the first message, and the first message can carry attachments. The Add menu groups attachments, projects, work mode, skills, extensions and commands.
+
+### Fixed
+
+- **Source Control section headers no longer grow on hover.** Showing Stage all and Discard all used to push the file list down.
 
 ## [0.23.0] - 2026-12-16
 

@@ -166,7 +166,7 @@ routes.
 
 ### Download
 
-Download the latest build from [GitHub Releases](https://github.com/SkarnerV/Trivium/releases/latest).
+Download the latest build from [GitHub Releases](https://github.com/SkarnerV/Trivium/releases/latest). See the [changelog](CHANGELOG.md) for what's new in each version.
 On macOS, choose the `arm64` (Apple Silicon) or `x64` (Intel) DMG and drag Trivium to Applications.
 On Windows, download the ZIP, extract the whole archive once, and run `Trivium.exe` inside
 the extracted folder. Keep its accompanying files together. The app includes its runtime.

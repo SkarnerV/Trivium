@@ -161,7 +161,7 @@ Trivium は、組み込みの [`@pify/memory`](https://www.npmjs.com/package/@pi
 
 ### ダウンロード
 
-最新版は [GitHub Releases](https://github.com/SkarnerV/Trivium/releases/latest) からダウンロードします。
+最新版は [GitHub Releases](https://github.com/SkarnerV/Trivium/releases/latest) からダウンロードします。各バージョンの変更点は[変更履歴](CHANGELOG.ja.md)をご覧ください。
 macOS では `arm64`（Apple Silicon）または `x64`（Intel）の DMG を選び、Trivium を「アプリケーション」にドラッグします。
 Windows では ZIP をダウンロードしてアーカイブ全体を一度展開し、展開したフォルダ内の `Trivium.exe` を実行します。
 付属のファイルはまとめて置いておいてください。アプリにはランタイムが含まれています。

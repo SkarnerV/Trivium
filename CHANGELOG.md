@@ -1,8 +1,19 @@
 # Changelog
 
+**English** · [简体中文](CHANGELOG.zh-CN.md) · [日本語](CHANGELOG.ja.md)
+
 All notable changes to Trivium are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+### Added
+
+- **Changelog in three languages.** The What's new dialog shows release notes in the app's language. The full changelog is available in English, Simplified Chinese and Japanese.
+
+### Changed
+
+- **Models are grouped by provider.** The model picker shows each provider once above its models. You can still search by model or provider name.
+- **Shorter message suggestions.** The message box shows just the suggested text. Press Tab to accept it.
 
 ## [0.24.0] - 2026-12-18
 

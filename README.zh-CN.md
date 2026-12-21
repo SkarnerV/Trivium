@@ -152,7 +152,7 @@ HTTP，请只在可信网络中开启，并要求使用 Key，否则网络中的
 
 ### 下载
 
-从 [GitHub Releases](https://github.com/SkarnerV/Trivium/releases/latest) 下载最新版本。
+从 [GitHub Releases](https://github.com/SkarnerV/Trivium/releases/latest) 下载最新版本。各版本的变化见[更新日志](CHANGELOG.zh-CN.md)。
 在 macOS 上，选择 `arm64`（Apple Silicon）或 `x64`（Intel）的 DMG，并将 Trivium 拖到“应用程序”文件夹。
 在 Windows 上，下载 ZIP，一次性解压整个压缩包，然后运行解压文件夹中的 `Trivium.exe`。
 请将随附的文件放在一起。应用已包含其运行时。较早的自解压便携版 EXE 仍可在 v0.1.0 中获取，但启动较慢。

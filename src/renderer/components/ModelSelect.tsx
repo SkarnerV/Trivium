@@ -44,7 +44,6 @@ function modelOptions(
   models: ModelOption[],
   value: string | undefined,
   emptyLabel?: string,
-  providerField: 'group' | 'hint' = 'group',
 ): DropdownOption[] {
   const known = models.some(m => m.key === value);
   return [
@@ -62,7 +61,7 @@ function modelOptions(
     ...models.map(m => ({
       value: m.key,
       label: m.name,
-      [providerField]: m.provider,
+      group: m.provider,
     })),
   ];
 }
@@ -208,7 +207,7 @@ export function ModelMenu({
         >
           <OptionList
             value={value ?? ''}
-            options={modelOptions(models, value, undefined, 'hint')}
+            options={modelOptions(models, value)}
             label={t('Model')}
             searchThreshold={1}
             searchLabel={t('Search models or providers')}

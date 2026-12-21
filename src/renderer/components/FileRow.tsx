@@ -4,7 +4,8 @@ import {baseName} from '../format.ts';
 import {t} from '../i18n.tsx';
 import {transition} from '../transition.ts';
 
-const MARK: Record<GitFile['status'], string> = {
+/** The letter a changed file shows for what happened to it. */
+export const MARK: Record<GitFile['status'], string> = {
   added: 'A',
   modified: 'M',
   deleted: 'D',

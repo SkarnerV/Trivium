@@ -22,8 +22,12 @@ import {
   parseDiff,
   parseHistory,
   parseLog,
+  parseRefList,
   parseRefs,
   parseStatus,
+  readBranchCompare,
+  readCompareDiff,
+  readCompareRefs,
   readFileAtCommit,
   readGitCommit,
   readGitCommitDiff,
@@ -415,6 +419,23 @@ test("a decoration names the current branch, others, remotes and tags, without t
   assert.deepEqual(parseRefs(''), []);
 });
 
+void test('a ref list marks the current branch and leaves out the remote HEAD', () => {
+  const lines = [
+    '*\0refs/heads/main',
+    ' \0refs/heads/fix/cart',
+    ' \0refs/remotes/origin/HEAD',
+    ' \0refs/remotes/origin/main',
+    ' \0refs/tags/v1',
+    '',
+  ];
+  assert.deepEqual(parseRefList(lines.join('\n')), [
+    {name: 'main', kind: 'branch', current: true},
+    {name: 'fix/cart', kind: 'branch'},
+    {name: 'origin/main', kind: 'remote'},
+    {name: 'v1', kind: 'tag'},
+  ]);
+});
+
 test("history lines give each commit's parents, author, time and subject", () => {
   const line = (...fields: string[]) => fields.join('\0');
   const commits = parseHistory(
@@ -747,5 +768,215 @@ test('a worktree checks out a new branch beside the repository, in the folder ma
     assert.match(git('worktree', 'list').toString(), /trivium-fix-cart/);
   } finally {
     rmSync(root, {recursive: true, force: true});
+  }
+});
+
+/** A feature branch that changes, adds, renames and deletes files, and a commit on main after it split off. */
+function compareSetup() {
+  const repo = setup();
+  const {git} = repo;
+  git('checkout', '-q', '-b', 'feature');
+  writeFileSync(join(repo.repo, 'README.md'), '# Shop\n\nNow with a cart.\n');
+  writeFileSync(
+    join(repo.repo, 'src', 'login.ts'),
+    'export const user = null;\n',
+  );
+  git('mv', 'old name.txt', 'new name.txt');
+  git('rm', '-q', 'src/cart.ts');
+  git('add', '.');
+  git('commit', '-q', '-m', 'Feature');
+  git('checkout', '-q', 'main');
+  writeFileSync(join(repo.repo, 'CHANGES.md'), 'Main moved on.\n');
+  git('add', '.');
+  git('commit', '-q', '-m', 'Main');
+  git('tag', 'v1');
+  return repo;
+}
+
+const branch = (name: string) => ({name, kind: 'branch' as const});
+
+void test("a compare lists the repository's branches and tags, and main as the base to compare with", async () => {
+  const {repo, root, cleanup} = compareSetup();
+  try {
+    const {refs, defaultBranch} = await readCompareRefs(join(repo, 'src'));
+    assert.deepEqual(refs.map(ref => `${ref.kind}:${ref.name}`).sort(), [
+      'branch:feature',
+      'branch:main',
+      'tag:v1',
+    ]);
+    assert.equal(refs.find(ref => ref.name === 'main')?.current, true);
+    assert.deepEqual(defaultBranch, {
+      name: 'main',
+      kind: 'branch',
+      current: true,
+    });
+    const plain = join(root, 'plain');
+    mkdirSync(plain);
+    assert.deepEqual(await readCompareRefs(plain), {refs: []});
+  } finally {
+    cleanup();
+  }
+});
+
+void test('since they split shows what the branch adds, and tip to tip what main has since too', async () => {
+  const {repo, cleanup} = compareSetup();
+  try {
+    const split = await readBranchCompare(
+      repo,
+      branch('main'),
+      branch('feature'),
+      'split',
+    );
+    assert.equal(split.same, false);
+    assert.deepEqual(
+      split.files
+        .map(file => [file.status, file.rel, file.from, file.adds, file.dels])
+        .sort(),
+      [
+        ['added', 'src/login.ts', undefined, 1, 0],
+        ['deleted', 'src/cart.ts', undefined, 0, 4],
+        ['modified', 'README.md', undefined, 2, 0],
+        ['renamed', 'new name.txt', 'old name.txt', 0, 0],
+      ].sort(),
+    );
+    const tips = await readBranchCompare(
+      repo,
+      branch('main'),
+      branch('feature'),
+      'tips',
+    );
+    assert.deepEqual(tips.files.map(file => file.rel).sort(), [
+      'CHANGES.md',
+      'README.md',
+      'new name.txt',
+      'src/cart.ts',
+      'src/login.ts',
+    ]);
+    assert.equal(
+      tips.files.find(file => file.rel === 'CHANGES.md')?.status,
+      'deleted',
+    );
+    assert.notEqual(tips.from, split.from);
+    assert.equal(tips.to, split.to);
+
+    const readme = await readCompareDiff(repo, split.from, split.to, {
+      rel: 'README.md',
+    });
+    assert.deepEqual([readme.adds, readme.dels], [2, 0]);
+    assert.deepEqual(
+      readme.lines.filter(line => line.kind === 'add').map(line => line.text),
+      ['', 'Now with a cart.'],
+    );
+    const renamed = await readCompareDiff(repo, split.from, split.to, {
+      rel: 'new name.txt',
+      from: 'old name.txt',
+    });
+    assert.deepEqual(renamed.lines, []);
+
+    // The other way round, the branch's new file is one main doesn't have.
+    const back = await readBranchCompare(
+      repo,
+      branch('feature'),
+      branch('main'),
+      'tips',
+    );
+    assert.equal(
+      back.files.find(file => file.rel === 'src/login.ts')?.status,
+      'deleted',
+    );
+  } finally {
+    cleanup();
+  }
+});
+
+void test('a branch compared with itself or a tag at the same commit has nothing to compare', async () => {
+  const {repo, cleanup} = compareSetup();
+  try {
+    const same = await readBranchCompare(
+      repo,
+      branch('main'),
+      {name: 'v1', kind: 'tag'},
+      'split',
+    );
+    assert.equal(same.same, true);
+    assert.deepEqual(same.files, []);
+    // Main's own commit is all it has since the split, and feature has nothing main lacks the other way.
+    const behind = await readBranchCompare(
+      repo,
+      branch('feature'),
+      branch('main'),
+      'split',
+    );
+    assert.deepEqual(
+      behind.files.map(file => file.rel),
+      ['CHANGES.md'],
+    );
+  } finally {
+    cleanup();
+  }
+});
+
+void test('branches with no history in common have no split to compare from, only their tips', async () => {
+  const {repo, git, cleanup} = compareSetup();
+  try {
+    git('checkout', '-q', '--orphan', 'pages');
+    git('rm', '-q', '-r', '--cached', '.');
+    writeFileSync(join(repo, 'index.html'), '<p>Pages</p>\n');
+    git('add', 'index.html');
+    git('commit', '-q', '-m', 'Pages');
+    await assert.rejects(
+      readBranchCompare(repo, branch('main'), branch('pages'), 'split'),
+      /share no history/,
+    );
+    const tips = await readBranchCompare(
+      repo,
+      branch('main'),
+      branch('pages'),
+      'tips',
+    );
+    assert.ok(
+      tips.files.some(
+        file => file.rel === 'index.html' && file.status === 'added',
+      ),
+    );
+  } finally {
+    cleanup();
+  }
+});
+
+void test('only refs the repository lists, and full commit ids, reach git in a compare', async () => {
+  const {repo, cleanup} = compareSetup();
+  try {
+    await assert.rejects(
+      readBranchCompare(repo, branch('main'), branch('missing'), 'split'),
+      /not a branch or tag/,
+    );
+    await assert.rejects(
+      readBranchCompare(repo, branch('--output=x'), branch('main'), 'split'),
+      /not a branch or tag/,
+    );
+    await assert.rejects(
+      readBranchCompare(
+        repo,
+        {name: 'HEAD', kind: 'head'},
+        branch('main'),
+        'split',
+      ),
+      /not a branch or tag/,
+    );
+    const split = await readBranchCompare(
+      repo,
+      branch('main'),
+      branch('feature'),
+      'split',
+    );
+    await assert.rejects(
+      readCompareDiff(repo, 'main', split.to, {rel: 'README.md'}),
+    );
+    await assert.rejects(
+      readCompareDiff(repo, split.from, '--cached', {rel: 'README.md'}),
+    );
+  } finally {
+    cleanup();
   }
 });

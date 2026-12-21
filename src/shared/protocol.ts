@@ -420,6 +420,33 @@ export interface GitCommitDetail {
   session?: string;
 }
 
+/**
+ * What a branch compare shows: "split" what one ref adds since it split from the other, as a pull request would,
+ * or "tips" every difference between their tips, what only the base has too.
+ */
+export type CompareMode = 'split' | 'tips';
+
+/** The branches, remote branches and tags a compare can pick from. */
+export interface GitCompareRefs {
+  /** The most recently committed first. */
+  refs: GitRef[];
+  /** The branch work merges into, as the base to compare with; unset when the repository has no main or master. */
+  defaultBranch?: GitRef;
+}
+
+/** The files that differ between two refs. */
+export interface GitCompare {
+  /** Full id of the commit the diff starts from: where the two split, or the base's tip. */
+  from: string;
+  /** Full id of the compared ref's tip. */
+  to: string;
+  /** Both refs point at the same commit. */
+  same: boolean;
+  files: GitCommitFile[];
+  /** More files differ than are listed. */
+  truncated: boolean;
+}
+
 export interface GitDiff {
   lines: DiffLine[];
   adds: number;
@@ -1640,6 +1667,22 @@ export interface TriviumApi {
   gitCommitDiff(
     path: string,
     id: string,
+    file: Pick<GitCommitFile, 'rel' | 'from'>,
+  ): Promise<GitDiff>;
+  /** The branches, remote branches and tags of the repository a Code session works in, to compare. */
+  gitCompareRefs(path: string): Promise<GitCompareRefs>;
+  /** The files that differ between two of those refs. */
+  gitCompare(
+    path: string,
+    base: GitRef,
+    compare: GitRef,
+    mode: CompareMode,
+  ): Promise<GitCompare>;
+  /** How one of those files differs, between the two commits the compare gave. */
+  gitCompareDiff(
+    path: string,
+    from: string,
+    to: string,
     file: Pick<GitCommitFile, 'rel' | 'from'>,
   ): Promise<GitDiff>;
   /** Stages, commits, pushes and the rest, in the repository a Code session works in; resolves with its git status after. */

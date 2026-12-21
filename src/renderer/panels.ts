@@ -35,12 +35,14 @@ export type ClosedTab =
 
 /**
  * A file picked in Files or Source Control, open beside the list in the same tab: a project file, a file git sees changed, a file of
- * a commit, or one of this session's edits outside a repository.
+ * a commit, a file that differs between two branches, by the commits their compare gave, or one of this session's edits outside
+ * a repository.
  */
 export type PickedFile =
   | {kind: 'project'; rel: string}
   | {kind: 'change'; rel: string; area: GitArea}
   | {kind: 'commit'; id: string; short: string; file: GitCommitFile}
+  | {kind: 'compare'; from: string; to: string; file: GitCommitFile}
   | {kind: 'session'; path: string; rel: string};
 
 /** A picked file's key, the same each time it is picked. */
@@ -52,7 +54,9 @@ export function pickedFileKey(file: PickedFile): string {
         ? `${file.area}:${file.rel}`
         : file.kind === 'commit'
           ? `${file.id}:${file.file.rel}`
-          : file.path;
+          : file.kind === 'compare'
+            ? `${file.from}..${file.to}:${file.file.rel}`
+            : file.path;
   return `${file.kind}:${id}`;
 }
 

@@ -49,12 +49,16 @@ import type {
   ExtensionInfo,
   ExtensionSource,
   FileChange,
+  CompareMode,
   GitAction,
   GitCommitDetail,
   GitCommitFile,
+  GitCompare,
+  GitCompareRefs,
   GitDiff,
   GitFile,
   GitHistory,
+  GitRef,
   GitStatus,
   HostEvent,
   ModelOption,
@@ -135,6 +139,9 @@ import {
   listProjectFiles,
   pullBranch,
   pushBranch,
+  readBranchCompare,
+  readCompareDiff,
+  readCompareRefs,
   readFileAtCommit,
   readGitCommit,
   readGitCommitDiff,
@@ -1267,6 +1274,29 @@ export class SessionHost {
     file: Pick<GitCommitFile, 'rel' | 'from'>,
   ): Promise<GitDiff> {
     return readGitCommitDiff(this.require(path).cwd, id, file);
+  }
+
+  async gitCompareRefs(path: string): Promise<GitCompareRefs> {
+    const live = this.require(path);
+    return this.hasGit(live) ? readCompareRefs(live.cwd) : {refs: []};
+  }
+
+  async gitCompare(
+    path: string,
+    base: GitRef,
+    compare: GitRef,
+    mode: CompareMode,
+  ): Promise<GitCompare> {
+    return readBranchCompare(this.require(path).cwd, base, compare, mode);
+  }
+
+  async gitCompareDiff(
+    path: string,
+    from: string,
+    to: string,
+    file: Pick<GitCommitFile, 'rel' | 'from'>,
+  ): Promise<GitDiff> {
+    return readCompareDiff(this.require(path).cwd, from, to, file);
   }
 
   async gitFileAt(path: string, id: string, rel: string): Promise<ProjectFile> {

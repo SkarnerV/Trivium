@@ -1846,7 +1846,7 @@ export default {
   'Publish': '公開',
   'Pull {n}': '{n} 件をプル',
   'Pull': 'プル',
-  'Pull, push and fetch': 'プル、プッシュ、フェッチ',
+  'Pull, push, fetch and compare': 'プル、プッシュ、フェッチ、比較',
   'Pulling': 'プル中',
   'Push {n}': '{n} 件をプッシュ',
   'Push': 'プッシュ',
@@ -2336,4 +2336,46 @@ export default {
   'Cancel rewrite ({key})': '書き直しをキャンセル（{key}）',
   'Wait for the rewrite, or press {key} to cancel it':
     '書き直しが終わるまでお待ちください。{key} でキャンセルできます',
+  '“{ref}” is not a branch or tag of this repository.':
+    '「{ref}」はこのリポジトリのブランチでもタグでもありません。',
+  '{base} and {compare} share no history, so they never split. Compare them tip to tip.':
+    '{base} と {compare} には共通の履歴がないため、分岐点がありません。先端どうしで比較してください。',
+  'Compare with {branch}': '{branch} と比較',
+  'This is {branch}.': '現在のブランチが {branch} です。',
+  'Check out a branch to compare it.':
+    '比較するにはブランチをチェックアウトしてください。',
+  'Compare branches…': 'ブランチを比較…',
+  'There are no branches to compare yet.':
+    '比較できるブランチがまだありません。',
+  'current': '現在',
+  'default': 'デフォルト',
+  'Branches': 'ブランチ',
+  'Remote branches': 'リモートブランチ',
+  'Tags': 'タグ',
+  'What {compare} adds since it split from {base}, as a pull request would show it.':
+    '{compare} が {base} から分岐して以降に加えた変更です。プルリクエストと同じ見え方です。',
+  'Every difference between {base} and {compare}, what only {base} has too.':
+    '{base} と {compare} のすべての違いです。{base} にしかない変更も含みます。',
+  'Nothing to compare: {base} and {compare} point at the same commit.':
+    '比較するものはありません。{base} と {compare} は同じコミットを指しています。',
+  '{compare} adds nothing since it split from {base}.':
+    '{compare} は {base} から分岐して以降、何も加えていません。',
+  'No files differ between {base} and {compare}.':
+    '{base} と {compare} の間で異なるファイルはありません。',
+  'Since they split': '分岐点から',
+  'What one adds to the other, as a pull request shows':
+    '一方が他方に加えた変更（プルリクエストと同じ）',
+  'Tip to tip': '先端どうし',
+  'Every difference, what only the base has too':
+    'すべての違い（基準にしかない変更も含む）',
+  'Compare branches': 'ブランチの比較',
+  'Back to changes': '変更に戻る',
+  'Compare again': 'もう一度比較',
+  'Base': '基準',
+  'Compare': '比較対象',
+  'Swap base and compare': '基準と比較対象を入れ替え',
+  'Changed files': '変更されたファイル',
+  'Comparing…': '比較中…',
+  'No changed file matches that name.':
+    'その名前に一致する変更ファイルはありません。',
 } satisfies Record<string, string>;

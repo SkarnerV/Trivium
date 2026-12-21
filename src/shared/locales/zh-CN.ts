@@ -1750,7 +1750,7 @@ export default {
   'Publish': '发布',
   'Pull {n}': '拉取 {n}',
   'Pull': '拉取',
-  'Pull, push and fetch': '拉取、推送和抓取',
+  'Pull, push, fetch and compare': '拉取、推送、抓取和对比',
   'Pulling': '正在拉取',
   'Push {n}': '推送 {n}',
   'Push': '推送',
@@ -2225,4 +2225,43 @@ export default {
   'Cancel rewrite ({key})': '取消改写（{key}）',
   'Wait for the rewrite, or press {key} to cancel it':
     '请等待改写完成，或按 {key} 取消',
+  '“{ref}” is not a branch or tag of this repository.':
+    '“{ref}”不是此仓库的分支或标签。',
+  '{base} and {compare} share no history, so they never split. Compare them tip to tip.':
+    '{base} 和 {compare} 没有共同的历史，因此没有分叉点。请改为末端对末端对比。',
+  'Compare with {branch}': '与 {branch} 对比',
+  'This is {branch}.': '当前就在 {branch} 上。',
+  'Check out a branch to compare it.': '请先检出一个分支再对比。',
+  'Compare branches…': '对比分支…',
+  'There are no branches to compare yet.': '还没有可以对比的分支。',
+  'current': '当前',
+  'default': '默认',
+  'Branches': '分支',
+  'Remote branches': '远程分支',
+  'Tags': '标签',
+  'What {compare} adds since it split from {base}, as a pull request would show it.':
+    '{compare} 自从 {base} 分叉以来新增的更改，与 Pull Request 显示的一致。',
+  'Every difference between {base} and {compare}, what only {base} has too.':
+    '{base} 与 {compare} 之间的全部差异，包括只有 {base} 才有的更改。',
+  'Nothing to compare: {base} and {compare} point at the same commit.':
+    '没有可对比的内容：{base} 和 {compare} 指向同一个提交。',
+  '{compare} adds nothing since it split from {base}.':
+    '{compare} 自从 {base} 分叉以来没有新增任何更改。',
+  'No files differ between {base} and {compare}.':
+    '{base} 与 {compare} 之间没有不同的文件。',
+  'Since they split': '自分叉点以来',
+  'What one adds to the other, as a pull request shows':
+    '一方相对另一方新增的更改，与 Pull Request 一致',
+  'Tip to tip': '末端对末端',
+  'Every difference, what only the base has too':
+    '全部差异，包括只有基准才有的更改',
+  'Compare branches': '分支对比',
+  'Back to changes': '返回更改',
+  'Compare again': '重新对比',
+  'Base': '基准',
+  'Compare': '查看',
+  'Swap base and compare': '交换基准与查看',
+  'Changed files': '变更文件',
+  'Comparing…': '正在对比…',
+  'No changed file matches that name.': '没有与该名称匹配的变更文件。',
 } satisfies Record<string, string>;

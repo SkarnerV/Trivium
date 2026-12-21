@@ -47,6 +47,7 @@ import {
   withoutClosed,
 } from './panels.ts';
 import {canvasWrites, type DrawnDiagram} from './preview.ts';
+import type {BranchCompareState} from './branch-compare.ts';
 import type {SubagentTarget} from './components/Subagents.tsx';
 import {
   type Split,
@@ -113,6 +114,8 @@ export interface State {
   previews: Record<string, {files: ReaderFile[]; active?: string}>;
   /** The file picked in each session's Files or Source Control, open beside the list in the same tab. */
   pickedFiles: Record<string, PickedFile>;
+  /** The refs each session's Source Control compares, while it shows the compare in place of its list. */
+  branchCompare: Record<string, BranchCompareState>;
   /** Every page open in a Browser tab, in every session, oldest first, as main keeps them. */
   browserTabs: BrowserTab[];
   /** The page each session's Browser shows, by its id. */
@@ -273,6 +276,7 @@ let state: State = {
   subagentShown: {},
   previews: {},
   pickedFiles: {},
+  branchCompare: {},
   browserTabs: [],
   browserActive: {},
   git: {},
@@ -990,6 +994,37 @@ export function closePickedFile(path: string, key: string): void {
     const next = {...s.pickedFiles};
     delete next[path];
     return {pickedFiles: next};
+  });
+}
+
+/** Shows a compare of two refs in the session's Source Control, in place of its list, closing the file open beside it. */
+export function openBranchCompare(
+  path: string,
+  compare: BranchCompareState,
+): void {
+  setState(s => {
+    const shown = s.pickedFiles[path];
+    const pickedFiles = {...s.pickedFiles};
+    if (shown && shown.kind !== 'compare' && shown.kind !== 'project') {
+      delete pickedFiles[path];
+    }
+    return {
+      branchCompare: {...s.branchCompare, [path]: compare},
+      pickedFiles,
+    };
+  });
+}
+
+/** Goes back to the session's Source Control list, closing a file of the compare open beside it. */
+export function closeBranchCompare(path: string): void {
+  setState(s => {
+    const branchCompare = {...s.branchCompare};
+    delete branchCompare[path];
+    const pickedFiles = {...s.pickedFiles};
+    if (pickedFiles[path]?.kind === 'compare') {
+      delete pickedFiles[path];
+    }
+    return {branchCompare, pickedFiles};
   });
 }
 
@@ -1970,6 +2005,9 @@ export async function deleteSessions(paths: string[]): Promise<void> {
     ),
     pickedFiles: Object.fromEntries(
       Object.entries(s.pickedFiles).filter(([path]) => !gone.has(path)),
+    ),
+    branchCompare: Object.fromEntries(
+      Object.entries(s.branchCompare).filter(([path]) => !gone.has(path)),
     ),
     subagentShown: Object.fromEntries(
       Object.entries(s.subagentShown).filter(([path]) => !gone.has(path)),

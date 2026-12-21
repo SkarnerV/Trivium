@@ -4,9 +4,12 @@ import {readdir, readFile, rm, stat} from 'node:fs/promises';
 import {basename, dirname, join, relative, resolve} from 'node:path';
 import {t} from '../shared/i18n.ts';
 import type {
+  CompareMode,
   DiffLine,
   GitArea,
   GitCommit,
+  GitCompare,
+  GitCompareRefs,
   GitCommitDetail,
   GitCommitFile,
   GitDiff,
@@ -249,25 +252,57 @@ export async function readGitStatus(cwd: string): Promise<GitStatus | null> {
   return status;
 }
 
-/** Reads a `%D` decoration printed with --decorate=full. The remote's own HEAD says nothing a branch's name doesn't. */
+/** A branch, remote branch or tag by its full name. The remote's own HEAD says nothing a branch's name doesn't. */
+function refOf(full: string, current: boolean): GitRef | undefined {
+  if (full.startsWith('refs/heads/')) {
+    return {
+      name: full.slice(11),
+      kind: 'branch',
+      ...(current ? {current} : {}),
+    };
+  }
+  if (full.startsWith('refs/tags/')) {
+    return {name: full.slice(10), kind: 'tag'};
+  }
+  if (full.startsWith('refs/remotes/') && !full.endsWith('/HEAD')) {
+    return {name: full.slice(13), kind: 'remote'};
+  }
+  return undefined;
+}
+
+const REF_PREFIX = new Map<GitRef['kind'], string>([
+  ['branch', 'refs/heads/'],
+  ['remote', 'refs/remotes/'],
+  ['tag', 'refs/tags/'],
+]);
+
+/** The full name of a branch, remote branch or tag, or undefined for any other kind. */
+function fullRef(ref: GitRef): string | undefined {
+  const prefix = REF_PREFIX.get(ref.kind);
+  return prefix && `${prefix}${ref.name}`;
+}
+
+/** Reads a `%D` decoration printed with --decorate=full. */
 export function parseRefs(text: string): GitRef[] {
   const refs: GitRef[] = [];
   for (const part of text.split(', ')) {
     const current = part.startsWith('HEAD -> ');
     const name = current ? part.slice(8) : part.replace(/^tag: /, '');
-    if (name === 'HEAD') refs.push({name, kind: 'head'});
-    else if (name.startsWith('refs/heads/'))
-      refs.push({
-        name: name.slice(11),
-        kind: 'branch',
-        ...(current ? {current} : {}),
-      });
-    else if (name.startsWith('refs/tags/'))
-      refs.push({name: name.slice(10), kind: 'tag'});
-    else if (name.startsWith('refs/remotes/') && !name.endsWith('/HEAD'))
-      refs.push({name: name.slice(13), kind: 'remote'});
+    const ref =
+      name === 'HEAD' ? {name, kind: 'head' as const} : refOf(name, current);
+    if (ref) {
+      refs.push(ref);
+    }
   }
   return refs;
+}
+
+/** Reads `git for-each-ref --format=%(HEAD)%00%(refname)`: a line per branch, remote branch and tag, the current branch marked "*". */
+export function parseRefList(text: string): GitRef[] {
+  return text.split('\n').flatMap(line => {
+    const [head = '', name = ''] = line.split('\0');
+    return refOf(name, head === '*') ?? [];
+  });
 }
 
 /** Reads `git log --format=%H%x00%P%x00%an%x00%at%x00%D%x00%s`: one commit per line. */
@@ -581,6 +616,160 @@ export async function readGitCommitDiff(
     '-U3',
     '-M',
     id,
+    '--',
+    ...paths,
+  ]);
+}
+
+/** The most branches, remote branches and tags a compare lists, the most recently committed first. */
+const MAX_REFS = 1000;
+
+/** Every branch, remote branch and tag of a repository, the most recently committed first. */
+async function listRefs(root: string): Promise<GitRef[]> {
+  return parseRefList(
+    await git(
+      root,
+      [
+        'for-each-ref',
+        '--sort=-committerdate',
+        `--count=${MAX_REFS}`,
+        '--format=%(HEAD)%00%(refname)',
+        'refs/heads',
+        'refs/remotes',
+        'refs/tags',
+      ],
+      LARGE_OUTPUT,
+    ),
+  );
+}
+
+/**
+ * The branches, remote branches and tags a compare can pick from, and the branch work merges into: the local one
+ * origin's HEAD names, else main or master, else origin's HEAD itself. Empty outside a repository.
+ */
+export async function readCompareRefs(cwd: string): Promise<GitCompareRefs> {
+  const root = await repoRoot(cwd);
+  if (!root) {
+    return {refs: []};
+  }
+  const refs = await listRefs(root);
+  let remoteHead = '';
+  try {
+    remoteHead = (
+      await git(root, [
+        'symbolic-ref',
+        '--quiet',
+        '--short',
+        'refs/remotes/origin/HEAD',
+      ])
+    ).trim();
+  } catch {
+    // origin names no HEAD, or there is no origin.
+  }
+  const branch = [remoteHead.replace(/^origin\//, ''), 'main', 'master']
+    .map(name => refs.find(ref => ref.kind === 'branch' && ref.name === name))
+    .find(Boolean);
+  const defaultBranch =
+    branch ??
+    refs.find(ref => ref.kind === 'remote' && ref.name === remoteHead);
+  return defaultBranch ? {refs, defaultBranch} : {refs};
+}
+
+/**
+ * The files that differ between two refs. "split" shows what `compare` adds since it split from `base`, as a pull
+ * request would; "tips" every difference between their tips. Each must be a branch, remote branch or tag the
+ * repository lists, so nothing else reaches git as a revision or an option.
+ */
+export async function readBranchCompare(
+  cwd: string,
+  base: GitRef,
+  compare: GitRef,
+  mode: CompareMode,
+): Promise<GitCompare> {
+  const root = await repoRoot(cwd);
+  if (!root) {
+    throw new Error(t('This folder is not in a git repository.'));
+  }
+  const listed = new Set((await listRefs(root)).map(fullRef));
+  const known = (ref: GitRef) => {
+    const name = fullRef(ref);
+    if (!name || !listed.has(name)) {
+      throw new Error(
+        t('“{ref}” is not a branch or tag of this repository.', {
+          ref: String(ref.name),
+        }),
+      );
+    }
+    return `${name}^{commit}`;
+  };
+  const [baseTip = '', to = ''] = (
+    await git(root, ['rev-parse', known(base), known(compare)])
+  )
+    .trim()
+    .split(/\r?\n/);
+  if (baseTip === to) {
+    return {from: baseTip, to, same: true, files: [], truncated: false};
+  }
+  let from = baseTip;
+  if (mode === 'split') {
+    try {
+      from = (await git(root, ['merge-base', baseTip, to])).trim();
+    } catch {
+      throw new Error(
+        t(
+          '{base} and {compare} share no history, so they never split. Compare them tip to tip.',
+          {base: base.name, compare: compare.name},
+        ),
+      );
+    }
+  }
+  const files = parseCommitFiles(
+    await git(
+      root,
+      [
+        'diff',
+        '--no-color',
+        '--no-ext-diff',
+        '-M',
+        '--raw',
+        '--numstat',
+        '-z',
+        from,
+        to,
+        '--',
+      ],
+      LARGE_OUTPUT,
+    ),
+  );
+  return {
+    from,
+    to,
+    same: false,
+    files: files.slice(0, MAX_FILES),
+    truncated: files.length > MAX_FILES,
+  };
+}
+
+/** How one file differs between the two commits a compare gave. A rename needs both paths, or git sees a new file. */
+export async function readCompareDiff(
+  cwd: string,
+  from: string,
+  to: string,
+  file: Pick<GitCommitFile, 'rel' | 'from'>,
+): Promise<GitDiff> {
+  const root = await commitRepo(cwd, from);
+  if (!FULL_ID.test(to)) {
+    throw new Error(t('That commit is not in this repository.'));
+  }
+  const paths = [...(file.from ? [file.from] : []), file.rel];
+  return boundedDiff(root, [
+    'diff',
+    '--no-color',
+    '--no-ext-diff',
+    '-U3',
+    '-M',
+    from,
+    to,
     '--',
     ...paths,
   ]);

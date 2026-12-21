@@ -38,10 +38,12 @@ import type {
   SubagentWindowInput,
   ConnectorInput,
   CustomProvider,
+  CompareMode,
   DialogAnswer,
   GitAction,
   GitCommitFile,
   GitFile,
+  GitRef,
   HostEvent,
   MemoryCategory,
   MemoryEntry,
@@ -1226,6 +1228,21 @@ function registerIpc(): void {
     'trivium:gitCommitDiff',
     (path: string, id: string, file: Pick<GitCommitFile, 'rel' | 'from'>) =>
       host.gitCommitDiff(path, id, file),
+  );
+  handle('trivium:gitCompareRefs', (path: string) => host.gitCompareRefs(path));
+  handle(
+    'trivium:gitCompare',
+    (path: string, base: GitRef, compare: GitRef, mode: CompareMode) =>
+      host.gitCompare(path, base, compare, mode),
+  );
+  handle(
+    'trivium:gitCompareDiff',
+    (
+      path: string,
+      from: string,
+      to: string,
+      file: Pick<GitCommitFile, 'rel' | 'from'>,
+    ) => host.gitCompareDiff(path, from, to, file),
   );
   handle('trivium:gitAction', (path: string, action: GitAction) =>
     host.gitAction(path, action),

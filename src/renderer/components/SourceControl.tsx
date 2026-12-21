@@ -44,6 +44,7 @@ import {
   type PaneMode,
   ListView,
 } from './ContentPane.tsx';
+import {BranchCompare, compareMenu} from './BranchCompare.tsx';
 import {ContextMenu, type MenuEntry} from './ContextMenu.tsx';
 import {DiffView} from './DiffView.tsx';
 import {dirName, emptyNote, FileRow} from './FileRow.tsx';
@@ -245,6 +246,16 @@ function usePaneContent(
     }
     let live = true;
     const load = async () => {
+      if (picked.kind === 'compare') {
+        const {from, to, file} = picked;
+        const [diff, shownFile] = await Promise.all([
+          trivium.gitCompareDiff(view.path, from, to, file),
+          mode === 'file'
+            ? trivium.gitFileAt(view.path, to, file.rel)
+            : undefined,
+        ]);
+        return shownFile ? {diff, file: shownFile} : {diff};
+      }
       if (picked.kind === 'commit') {
         return mode === 'file'
           ? {
@@ -307,6 +318,7 @@ export function SourceControlBody({
     entries: MenuEntry[];
   }>();
   const closed = useRef(0);
+  const comparing = useStore(s => s.branchCompare[view.path]);
 
   const pick = (next: Picked) => openPickedFile(view.path, next);
 
@@ -328,6 +340,23 @@ export function SourceControlBody({
     const rect = button.getBoundingClientRect();
     setMenu({x: rect.right, y: rect.bottom + 6, entries});
   };
+  // The compare entries name the branch work merges into, so the refs are read as the menu opens.
+  const openSyncMenu = async (button: HTMLElement, entries: MenuEntry[]) => {
+    if (Date.now() - closed.current < 300) {
+      return;
+    }
+    const rect = button.getBoundingClientRect();
+    const refs = await attempt(() => trivium.gitCompareRefs(view.path));
+    setMenu({
+      x: rect.right,
+      y: rect.bottom + 6,
+      entries: [
+        ...entries,
+        'separator',
+        ...compareMenu(view.path, refs ?? {refs: []}),
+      ],
+    });
+  };
 
   if (git === undefined) {
     return <div className="sc-body" />;
@@ -343,6 +372,13 @@ export function SourceControlBody({
         onInit={() => void run(t('Initializing'), {kind: 'init'})}
         busy={Boolean(busy)}
       />
+    );
+  }
+  if (comparing) {
+    return (
+      <div className="sc-body">
+        <BranchCompare view={view} git={git} state={comparing} />
+      </div>
     );
   }
 
@@ -760,9 +796,9 @@ export function SourceControlBody({
           type="button"
           className="icon-btn sc-action"
           aria-label={t('More git actions')}
-          title={t('Pull, push and fetch')}
+          title={t('Pull, push, fetch and compare')}
           disabled={Boolean(busy)}
-          onClick={event => openMenu(event.currentTarget, syncMenu)}
+          onClick={event => void openSyncMenu(event.currentTarget, syncMenu)}
         >
           <MoreIcon size={15} />
         </button>
@@ -983,7 +1019,7 @@ export function ChangeFileView({
     );
   }
 
-  if (tab.kind === 'commit') {
+  if (tab.kind === 'commit' || tab.kind === 'compare') {
     const {file} = tab;
     const hasFile = file.status !== 'deleted';
     const shownMode = hasFile ? mode : 'changes';
@@ -995,7 +1031,9 @@ export function ChangeFileView({
           title={file.from ? `${file.from} → ${file.rel}` : file.rel}
           meta={
             <>
-              {t('in {commit}', {commit: tab.short})}{' '}
+              {tab.kind === 'commit' && (
+                <>{t('in {commit}', {commit: tab.short})} </>
+              )}
               {(file.adds > 0 || file.dels > 0) && (
                 <span className="mono">
                   <span className="plus">+{file.adds}</span>{' '}
@@ -1012,7 +1050,11 @@ export function ChangeFileView({
           {shown?.error ? (
             <p className="diff-note">{shown.error}</p>
           ) : shownMode === 'file' && shown?.file ? (
-            <FileText file={shown.file} language={languageOf(file.rel)} />
+            <FileText
+              file={shown.file}
+              marks={changeMarks(shown.diff?.lines)}
+              language={languageOf(file.rel)}
+            />
           ) : shownMode === 'changes' && shown?.diff ? (
             <DiffView
               lines={shown.diff.lines}

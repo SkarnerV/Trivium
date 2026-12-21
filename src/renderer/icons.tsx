@@ -469,6 +469,14 @@ export const PlayIcon = ({size = 12}: {size?: number}) => (
     />
   </svg>
 );
+export const SwapIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M8 20V4" />
+    <path d="m4 8 4-4 4 4" />
+    <path d="M16 4v16" />
+    <path d="m12 16 4 4 4-4" />
+  </Svg>
+);
 export const ReloadIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M20 12a8 8 0 1 1-2.34-5.66" />

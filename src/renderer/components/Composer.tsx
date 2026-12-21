@@ -667,12 +667,7 @@ export function Composer({
         ref,
         'aria-label': t('Message'),
         value: text,
-        placeholder: suggestion
-          ? t('{suggestion} · {key} to use', {
-              suggestion,
-              key: keyName('tab'),
-            })
-          : t('Work with Trivium'),
+        placeholder: suggestion || t('Work with Trivium'),
         title: running
           ? t('Queue a message for after this run, or {keys} to steer it', {
               keys: keyCombo(['⌥', '↵']),

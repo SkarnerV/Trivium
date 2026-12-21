@@ -2332,7 +2332,6 @@ export default {
   'Rewrite again': 'もう一度書き直す',
   'Rewriting…': '書き直し中…',
   'Rewrite prompt': 'プロンプトを書き直す',
-  '{suggestion} · {key} to use': '{suggestion} · {key} で使う',
   'Cancel rewrite ({key})': '書き直しをキャンセル（{key}）',
   'Wait for the rewrite, or press {key} to cancel it':
     '書き直しが終わるまでお待ちください。{key} でキャンセルできます',

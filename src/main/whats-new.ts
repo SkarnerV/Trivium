@@ -1,5 +1,12 @@
+import type {Locale} from '../shared/i18n.ts';
 import type {ReleaseNotes} from '../shared/protocol.ts';
 import {newerThan} from './updater.ts';
+
+export const CHANGELOG_FILES: Record<Locale, string> = {
+  en: 'CHANGELOG.md',
+  'zh-CN': 'CHANGELOG.zh-CN.md',
+  ja: 'CHANGELOG.ja.md',
+};
 
 /**
  * The released versions in CHANGELOG.md, newest first: each `## [x.y.z] - date` heading and its `### Added`,

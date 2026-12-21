@@ -85,6 +85,8 @@ export const statics = [
   'src/assets/trivium-icon.ico',
   // Read by What's new.
   'CHANGELOG.md',
+  'CHANGELOG.zh-CN.md',
+  'CHANGELOG.ja.md',
 ].map(path => ({
   from: `${root}${path}`,
   to: `${dist}${path.split('/').pop() ?? path}`,

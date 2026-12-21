@@ -59,7 +59,7 @@ import type {
   TrustChoice,
 } from '../shared/protocol.ts';
 import {BROWSER_PARTITION} from '../shared/protocol.ts';
-import {resolveLocale, setLocale, t} from '../shared/i18n.ts';
+import {getLocale, resolveLocale, setLocale, t} from '../shared/i18n.ts';
 import {triviumDir, profileInfo} from './apps.ts';
 import {AttachmentStore} from './attachments.ts';
 import {ConnectorStore} from './connectors.ts';
@@ -102,7 +102,7 @@ import {LaunchManager} from './launch.ts';
 import {SettingsStore} from './settings.ts';
 import {CredentialStore, savedEnvironment} from './credentials.ts';
 import {Updater} from './updater.ts';
-import {whatsNew} from './whats-new.ts';
+import {CHANGELOG_FILES, whatsNew} from './whats-new.ts';
 import {UsageCounter} from './usage.ts';
 import {
   refreshWindowsIcons,
@@ -931,7 +931,7 @@ function registerIpc(): void {
   handle('trivium:previousReleases', () => updater.previousReleases());
   handle('trivium:whatsNew', async () =>
     whatsNew(
-      await readFile(join(assets, 'CHANGELOG.md'), 'utf8'),
+      await readFile(join(assets, CHANGELOG_FILES[getLocale()]), 'utf8'),
       app.getVersion(),
       settings.get().seenVersion,
     ),

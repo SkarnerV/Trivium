@@ -19,7 +19,7 @@ files:
   - dist/trivium-icon*.png
   - dist/trivium-icon*.ico
   # What's new reads the notes for the releases since the one last seen.
-  - dist/CHANGELOG.md
+  - dist/CHANGELOG*.md
   - package.json
   - LICENSE
   # node-pty's sources and debug symbols; only lib/ and prebuilds/ are needed at runtime.

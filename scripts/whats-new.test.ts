@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
+import {LOCALE_NAMES, LOCALES, type Locale} from '../src/shared/i18n.ts';
 import type {ReleaseNotes} from '../src/shared/protocol.ts';
-import {changelogReleases, whatsNew} from '../src/main/whats-new.ts';
+import {
+  CHANGELOG_FILES,
+  changelogReleases,
+  whatsNew,
+} from '../src/main/whats-new.ts';
 
 const CHANGELOG = `# Changelog
 
@@ -91,11 +96,25 @@ void test('a version with no changelog entry has nothing to show', () => {
   assert.deepEqual(whatsNew(CHANGELOG, '0.4.0', '0.3.0'), []);
 });
 
-void test("the real changelog's latest release has notes to show", () => {
-  const changelog = readFileSync(
-    new URL('../CHANGELOG.md', import.meta.url),
+function readChangelog(locale: Locale): string {
+  return readFileSync(
+    new URL(`../${CHANGELOG_FILES[locale]}`, import.meta.url),
     'utf8',
   );
+}
+
+void test('each language has the same release dates, groups and item counts', () => {
+  // Include Unreleased and the ungrouped first release, both omitted by the dialog.
+  const outline = (text: string) => text.match(/^## \[\d.*|^### |^- /gm);
+  const expected = outline(readChangelog('en'));
+  for (const locale of LOCALES) {
+    const text = readChangelog(locale);
+    assert.ok(text.includes(`**${LOCALE_NAMES[locale]}**`), locale);
+    assert.deepEqual(outline(text), expected, locale);
+  }
+});
+
+void test('the latest release has notes to show in every language', () => {
   const parsed: unknown = JSON.parse(
     readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
   );
@@ -106,7 +125,12 @@ void test("the real changelog's latest release has notes to show", () => {
       typeof parsed.version === 'string',
   );
   const {version} = parsed;
-  const [notes] = whatsNew(changelog, version, undefined);
-  assert.equal(notes?.version, version);
-  assert.ok(notes.groups.every(group => group.items.length > 0));
+  for (const locale of LOCALES) {
+    const [notes] = whatsNew(readChangelog(locale), version, undefined);
+    assert.equal(notes?.version, version, locale);
+    assert.ok(
+      notes.groups.every(group => group.items.length > 0),
+      locale,
+    );
+  }
 });

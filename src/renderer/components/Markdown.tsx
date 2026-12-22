@@ -1,6 +1,7 @@
 import {Fragment, type ReactNode} from 'react';
 import {filePath, usePreviewOpener} from '../preview.ts';
 import {t} from '../i18n.tsx';
+import {type Fence, parseFence} from '../fences.ts';
 import {type MarkdownList, parseList} from '../lists.ts';
 import {CodeBlock} from './CodeBlock.tsx';
 import {Diagram, diagramLanguage} from './Diagram.tsx';
@@ -71,26 +72,57 @@ function withBreaks(lines: string[], key: string, open?: Opener): ReactNode[] {
   });
 }
 
+/** A fenced block, drawn when it is a diagram and the text shows those. */
+function fenced(
+  {code, info, closed}: Fence,
+  key: string,
+  diagrams: boolean,
+): ReactNode {
+  // A reply still being written has an open fence; its diagram draws once the fence closes.
+  const language = diagrams && closed ? diagramLanguage(info) : undefined;
+  return language ? (
+    <Diagram key={key} language={language} code={code} />
+  ) : (
+    <CodeBlock key={key} code={code} info={info} closed={closed} />
+  );
+}
+
 /** A list, with the lists nested in its items under them. */
 function listOf(
   list: MarkdownList,
   key: string,
   open: Opener,
+  diagrams: boolean,
   nested = false,
 ): ReactNode {
   const items: ReactNode[] = [];
   for (const item of list.items) {
     const at = `${key}-${items.length}`;
-    const inside: ReactNode[] = [];
-    for (const each of item.nested) {
-      inside.push(listOf(each, `${at}-n${inside.length}`, open, true));
+    const parts: ReactNode[] = [];
+    for (const part of item) {
+      const partKey = `${at}-${parts.length}`;
+      if (part.kind === 'list') {
+        parts.push(listOf(part.list, partKey, open, diagrams, true));
+      } else if (part.kind === 'code') {
+        parts.push(
+          <div key={partKey} className="mt-1.5 mb-2.5">
+            {fenced(part.fence, partKey, diagrams)}
+          </div>,
+        );
+      } else {
+        const text = withBreaks(part.lines, partKey, open);
+        parts.push(
+          parts.length > 0 ? (
+            <p key={partKey} className="mt-1.5 mb-0">
+              {text}
+            </p>
+          ) : (
+            <Fragment key={partKey}>{text}</Fragment>
+          ),
+        );
+      }
     }
-    items.push(
-      <li key={at}>
-        {withBreaks(item.lines, at, open)}
-        {inside}
-      </li>,
-    );
+    items.push(<li key={at}>{parts}</li>);
   }
   // The gap below a list is for what follows it, not for the item it is nested in.
   const className = nested ? 'my-0' : undefined;
@@ -119,29 +151,10 @@ export function Markdown({
   while (i < lines.length) {
     const line = lines[i]!;
     const key = `b${i}`;
-    const fence = /^\s*(```|~~~)(.*)$/.exec(line);
-    if (fence) {
-      const body: string[] = [];
-      i++;
-      while (i < lines.length && !lines[i]!.trimStart().startsWith(fence[1]!))
-        body.push(lines[i++]!);
-      const closed = i < lines.length;
-      i++;
-      // A reply still being written has an open fence; its diagram draws once the fence closes.
-      const language =
-        diagrams && closed ? diagramLanguage(fence[2]!) : undefined;
-      blocks.push(
-        language ? (
-          <Diagram key={key} language={language} code={body.join('\n')} />
-        ) : (
-          <CodeBlock
-            key={key}
-            code={body.join('\n')}
-            info={fence[2]}
-            closed={closed}
-          />
-        ),
-      );
+    const code = parseFence(lines, i);
+    if (code) {
+      i = code.end;
+      blocks.push(fenced(code.fence, key, diagrams));
       continue;
     }
     if (!line.trim()) {
@@ -205,7 +218,7 @@ export function Markdown({
     const found = parseList(lines, i);
     if (found) {
       i = found.end;
-      blocks.push(listOf(found.list, key, open));
+      blocks.push(listOf(found.list, key, open, diagrams));
       continue;
     }
     const body: string[] = [];

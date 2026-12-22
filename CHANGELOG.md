@@ -23,6 +23,7 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 - **Settings and Memory are flatter.** Pages show their settings as plain rows, without cards, icon tiles or pills. The app uses fewer text sizes and corner shapes throughout.
 - **Keyboard shortcuts lists every shortcut.** The page now includes the side panel's tabs, the terminal, attaching files, find and rename, in two columns.
 - **Nested lists stay nested.** Lists inside list items in a reply are indented under them, and numbering carries on after them.
+- **Code blocks in lists look like code.** A code block under a list item keeps its colors and Copy button, stays with the item, and copies without the extra indentation. Text after it stays with the item too.
 - **Tab stays inside an open dialog.** When a dialog asks before deleting something or another risky step, Cancel has the focus, so pressing Enter no longer goes ahead by accident.
 - **Models are grouped by provider.** The model picker shows each provider once above its models. You can still search by model or provider name.
 - **Shorter message suggestions.** The message box shows just the suggested text. Press Tab to accept it.

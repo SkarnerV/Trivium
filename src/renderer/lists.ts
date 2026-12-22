@@ -1,3 +1,5 @@
+import {type Fence, parseFence} from './fences.ts';
+
 /** A Markdown list, as the indentation of its lines nests it. */
 export interface MarkdownList {
   ordered: boolean;
@@ -6,24 +8,31 @@ export interface MarkdownList {
   items: ListItem[];
 }
 
-export interface ListItem {
-  lines: string[];
-  nested: MarkdownList[];
-}
+/** What an item holds, in order. */
+export type ListItem = ItemPart[];
 
-const ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+export type ItemPart =
+  | {kind: 'text'; lines: string[]}
+  | {kind: 'list'; list: MarkdownList}
+  | {kind: 'code'; fence: Fence};
 
-/** How much deeper than its list, in columns, an item starts a list of its own. */
+const ITEM = /^\s*([-*+]|\d+[.)])\s+(.*)$/;
+
+/** How much deeper than its list, in columns, a line is part of the item above it. */
 const DEEPER = 2;
 
+/** How far in a line starts, in columns. */
+const indentOf = (line = '') =>
+  (/^\s*/.exec(line)?.[0] ?? '').replaceAll('\t', '    ').length;
+
 function itemAt(line = '') {
-  const [, space, marker, text] = ITEM.exec(line) ?? [];
-  if (space === undefined || marker === undefined || text === undefined) {
+  const [, marker, text] = ITEM.exec(line) ?? [];
+  if (marker === undefined || text === undefined) {
     return undefined;
   }
   const number = Number.parseInt(marker, 10);
   return {
-    indent: space.replaceAll('\t', '    ').length,
+    indent: indentOf(line),
     ordered: !Number.isNaN(number),
     start: Number.isNaN(number) ? 1 : number,
     text,
@@ -47,43 +56,75 @@ export function parseList(
   /** The lists an item can still join, outermost first. */
   const open = [{list, indent: first.indent}];
   let inner = open[0];
+  /** Leaves the lists that something indented by `indent` isn't in. */
+  const leave = (indent: number) => {
+    while (open.length > 1 && indent < inner.indent) {
+      open.pop();
+      inner = open[open.length - 1];
+    }
+  };
   let at = from;
   while (at < lines.length) {
     const line = lines[at];
     const item = itemAt(line);
     if (item) {
-      while (open.length > 1 && item.indent < inner.indent) {
-        open.pop();
-        inner = open[open.length - 1];
-      }
+      const {indent, ordered, start, text} = item;
+      leave(indent);
       const parent = inner.list.items.at(-1);
-      if (parent && item.indent >= inner.indent + DEEPER) {
-        const {indent, ordered, start} = item;
+      if (parent && indent >= inner.indent + DEEPER) {
         inner = {list: {ordered, start, items: []}, indent};
-        parent.nested.push(inner.list);
+        parent.push({kind: 'list', list: inner.list});
         open.push(inner);
       }
-      inner.list.items.push({lines: [item.text], nested: []});
-      at++;
-    } else if (line.trim()) {
-      // An indented line goes on with the item above it.
-      if (!/^\s{2,}/.test(line)) {
-        break;
-      }
-      inner.list.items.at(-1)?.lines.push(line.trim());
-      at++;
-    } else {
-      // A blank line ends the list, unless a nested one follows.
+      // An item can open a code block right after its marker.
+      const code = parseFence(lines, at, text.padStart(line.length));
+      inner.list.items.push([
+        code
+          ? {kind: 'code', fence: code.fence}
+          : {kind: 'text', lines: [text]},
+      ]);
+      at = code?.end ?? at + 1;
+      continue;
+    }
+    if (!line.trim()) {
+      // A blank line ends the list, unless something further in follows.
       let next = at;
       while (next < lines.length && !lines[next].trim()) {
         next++;
       }
-      const after = itemAt(lines[next]);
-      if (!after || after.indent < first.indent + DEEPER) {
+      if (indentOf(lines[next]) < first.indent + DEEPER) {
         break;
       }
       at = next;
+      continue;
     }
+    const indent = indentOf(line);
+    const code = parseFence(lines, at);
+    const last = inner.list.items.at(-1)?.at(-1);
+    if (
+      !code &&
+      last?.kind === 'text' &&
+      indent >= DEEPER &&
+      lines[at - 1].trim()
+    ) {
+      // An indented line goes on with the text above it.
+      last.lines.push(line.trim());
+      at++;
+      continue;
+    }
+    if (indent < first.indent + DEEPER) {
+      break;
+    }
+    // Anything else starts a part of the item it is indented under.
+    leave(indent - DEEPER);
+    inner.list.items
+      .at(-1)
+      ?.push(
+        code
+          ? {kind: 'code', fence: code.fence}
+          : {kind: 'text', lines: [line.trim()]},
+      );
+    at = code?.end ?? at + 1;
   }
   return {list, end: at};
 }

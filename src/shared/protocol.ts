@@ -1006,6 +1006,8 @@ export interface TriviumSettings {
   checkUpdates: boolean;
   /** Offer prereleases, such as 0.19.0-beta.1, as updates too. */
   betaUpdates: boolean;
+  /** Show What's new the first time a new version opens. */
+  showWhatsNew: boolean;
   /** The newest version whose What's new the user has seen; a new copy starts with its own. */
   seenVersion?: string;
   apps: Record<AppId, AppSettings>;

@@ -24,6 +24,7 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 - **Settings and Memory are flatter.** Pages show their settings as plain rows, without cards, icon tiles or pills. The app uses fewer text sizes and corner shapes throughout.
 - **Keyboard shortcuts lists every shortcut.** The page now includes the side panel's tabs, the terminal, attaching files, find and rename, in two columns.
+- **What's new is easier to read, and you can turn it off.** The dialog is wider, with Added, Changed and Fixed beside their notes. Don't show after updates stops it from opening, and Settings → About turns it back on.
 - **Nested lists stay nested.** Lists inside list items in a reply are indented under them, and numbering carries on after them.
 - **Code blocks in lists look like code.** A code block under a list item keeps its colors and Copy button, stays with the item, and copies without the extra indentation. Text after it stays with the item too.
 - **Long lines wrap when you view a file.** Files, diffs and Preview wrap lines to the width of the panel instead of scrolling sideways. Each line keeps its number, and copied text gets no extra line breaks.

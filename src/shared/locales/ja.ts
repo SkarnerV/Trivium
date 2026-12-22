@@ -494,6 +494,9 @@ export default {
     'ドロップダウンの最初／最後の選択肢へ移動',
   "What's new in Trivium {version}": 'Trivium {version} の新機能',
   'Got it': 'OK',
+  "Don't show after updates": 'アップデート後に表示しない',
+  'Turn this back on in Settings → About.': '設定 → 情報でオンに戻せます。',
+  'Open Settings': '設定を開く',
   'Close': '閉じる',
   'Check now': '今すぐ確認',
   'Asking GitHub for the latest release…':
@@ -528,6 +531,9 @@ export default {
   'Betas get new features first, and may have more bugs':
     'ベータ版では新機能をいち早く使えますが、不具合が多い場合があります',
   'Offer beta versions as updates': 'ベータ版もアップデートとして提案',
+  "Show what's new": '新機能を表示',
+  'The first time a new version opens': '新しいバージョンを初めて開いたとき',
+  "Show what's new after an update": 'アップデート後に新機能を表示',
   'Source code': 'ソースコード',
   'Issues and pull requests are welcome': 'Issue やプルリクエストを歓迎します',
   'License': 'ライセンス',

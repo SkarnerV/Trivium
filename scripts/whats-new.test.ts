@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import test from 'node:test';
 import {LOCALE_NAMES, LOCALES, type Locale} from '../src/shared/i18n.ts';
 import type {ReleaseNotes} from '../src/shared/protocol.ts';
+import {SettingsStore} from '../src/main/settings.ts';
 import {
   CHANGELOG_FILES,
   changelogReleases,
@@ -94,6 +97,20 @@ void test('a beta shows its own notes, and the release after it leaves betas out
 
 void test('a version with no changelog entry has nothing to show', () => {
   assert.deepEqual(whatsNew(CHANGELOG, '0.4.0', '0.3.0'), []);
+});
+
+void test("What's new stays on for settings saved before it could be turned off, and off once it is", async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'trivium-whats-new-'));
+  try {
+    const file = join(folder, 'settings.json');
+    writeFileSync(file, JSON.stringify({seenVersion: '0.2.0'}));
+    const settings = new SettingsStore(file);
+    assert.equal(settings.get().showWhatsNew, true);
+    await settings.update({showWhatsNew: false});
+    assert.equal(new SettingsStore(file).get().showWhatsNew, false);
+  } finally {
+    rmSync(folder, {recursive: true, force: true});
+  }
 });
 
 function readChangelog(locale: Locale): string {

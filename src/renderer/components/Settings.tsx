@@ -3067,6 +3067,18 @@ function About() {
             />
           </Item>
         )}
+        {settings && (
+          <Item
+            label={t("Show what's new")}
+            hint={t('The first time a new version opens')}
+          >
+            <Switch
+              on={settings.showWhatsNew}
+              label={t("Show what's new after an update")}
+              onChange={on => void updateSettings({showWhatsNew: on})}
+            />
+          </Item>
+        )}
       </Group>
       <PreviousVersions Frame={Group} />
       <Group title={t('Project')}>

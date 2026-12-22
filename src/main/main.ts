@@ -937,13 +937,20 @@ function registerIpc(): void {
   handle('trivium:checkForUpdates', () => updater.check());
   handle('trivium:installUpdate', () => updater.install());
   handle('trivium:previousReleases', () => updater.previousReleases());
-  handle('trivium:whatsNew', async () =>
-    whatsNew(
+  handle('trivium:whatsNew', async () => {
+    const {showWhatsNew, seenVersion} = settings.get();
+    const releases = whatsNew(
       await readFile(join(assets, CHANGELOG_FILES[getLocale()]), 'utf8'),
       app.getVersion(),
-      settings.get().seenVersion,
-    ),
-  );
+      seenVersion,
+    );
+    if (showWhatsNew || !releases.length) {
+      return releases;
+    }
+    // Counts as seen while turned off, so that turning it back on waits for the next version.
+    await settings.update({seenVersion: app.getVersion()});
+    return [];
+  });
   handle('trivium:dismissWhatsNew', async () => {
     await settings.update({seenVersion: app.getVersion()});
   });

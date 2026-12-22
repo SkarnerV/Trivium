@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   highlightDiff,
   highlightLines,
+  languageNamed,
   languageOf,
   markRuns,
   runsOf,
@@ -16,6 +17,16 @@ void test('a file is highlighted in the language its name says, or not at all', 
   assert.equal(languageOf('web/App.vue'), 'xml');
   assert.equal(languageOf('LICENSE'), undefined);
   assert.equal(languageOf('notes.unknownext'), undefined);
+});
+
+void test('a code fence names its language by name or extension, in any case', () => {
+  assert.equal(languageNamed('ts'), 'ts');
+  assert.equal(languageNamed('Python'), 'python');
+  assert.equal(languageNamed('jsonc'), 'json');
+  assert.equal(languageNamed(''), undefined);
+  assert.equal(languageNamed('text-with-no-language'), undefined);
+  // Not a property every object has.
+  assert.equal(languageNamed('constructor'), undefined);
 });
 
 void test("highlight.js's spans become runs by tone, split at line breaks, with entities decoded", () => {

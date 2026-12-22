@@ -327,7 +327,7 @@ const MARK =
   'rounded-sm bg-warn-bg text-inherit data-current:bg-warn data-current:text-surface data-current:*:text-surface';
 
 /** Runs of code, each in its tone's color, keyed by the column they start at from `at`. */
-function Runs({runs, at}: {runs: CodeRun[]; at: number}) {
+export function Runs({runs, at}: {runs: CodeRun[]; at: number}) {
   let column = at;
   return runs.map(run => {
     const start = column;

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import {mkdtempSync, rmSync} from 'node:fs';
+import {mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
-import {SessionManager} from '@earendil-works/pi-coding-agent';
+import {createEditTool, SessionManager} from '@earendil-works/pi-coding-agent';
 import {AttachmentStore} from '../src/main/attachments.ts';
 import {
   attachmentsOf,
@@ -15,7 +15,12 @@ import {
 type Messages = ConstructorParameters<typeof RunTracker>[0];
 type Event = Parameters<RunTracker['apply']>[0];
 
-function history(content: unknown[], result?: string, isError = false) {
+function history(
+  content: unknown[],
+  result?: string,
+  isError = false,
+  details?: unknown,
+) {
   return new RunTracker([
     {role: 'user', content: 'Inspect the project', timestamp: 1000},
     {role: 'assistant', content, timestamp: 2000},
@@ -27,6 +32,7 @@ function history(content: unknown[], result?: string, isError = false) {
             toolCallId: 'tool-1',
             toolName: 'bash',
             content: [{type: 'text', text: result}],
+            details,
             isError,
             timestamp: 3000,
           },
@@ -161,6 +167,44 @@ test('edit arguments preserve every replacement in expanded details', () => {
     'Successfully replaced 2 blocks',
   );
   assert.deepEqual(JSON.parse(tracker.all()[0]!.steps[0]!.input!), args);
+});
+
+void test('a finished edit carries the lines it changed, live and reopened', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'trivium-edit-'));
+  try {
+    writeFileSync(join(dir, 'a.ts'), 'one\r\ntwo\r\nthree\r\n');
+    const args = {path: 'a.ts', edits: [{oldText: 'two', newText: '2'}]};
+    const result = await createEditTool(dir).execute('tool-1', args);
+    const call = [
+      {type: 'toolCall', id: 'tool-1', name: 'edit', arguments: args},
+    ];
+    const diff = [
+      {kind: 'hunk', text: '@@ -1,3 +1,3 @@'},
+      {kind: 'ctx', oldNo: 1, newNo: 1, text: 'one'},
+      {kind: 'del', oldNo: 2, text: 'two'},
+      {kind: 'add', newNo: 2, text: '2'},
+      {kind: 'ctx', oldNo: 3, newNo: 3, text: 'three'},
+    ];
+    const reopened = history(call, 'Replaced', false, result.details);
+    assert.deepEqual(reopened.all()[0].steps[0].diff, diff);
+    const live = history(call);
+    assert.equal(live.all()[0].steps[0].diff, undefined);
+    live.apply({
+      type: 'tool_execution_end',
+      toolCallId: 'tool-1',
+      toolName: 'edit',
+      result,
+      isError: false,
+    });
+    assert.deepEqual(live.all()[0].steps[0].diff, diff);
+    // A failed edit, and one whose result kept no patch, have only their arguments to show.
+    for (const details of [undefined, {diff: '+2 2'}]) {
+      const plain = history(call, 'Failed', details === undefined, details);
+      assert.equal(plain.all()[0].steps[0].diff, undefined);
+    }
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
 });
 
 test('live expanded output updates independently of the short terminal tail', () => {

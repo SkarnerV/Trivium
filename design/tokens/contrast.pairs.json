@@ -243,6 +243,48 @@
       "bg": "del-bg",
       "kind": "text",
       "use": "Highlighted code: markup tag names on removed lines"
+    },
+    {
+      "fg": "ink-2",
+      "bg": "tray",
+      "kind": "text",
+      "use": "Code in a reply"
+    },
+    {
+      "fg": "syntax-keyword",
+      "bg": "tray",
+      "kind": "text",
+      "use": "Highlighted code: keywords in a reply"
+    },
+    {
+      "fg": "syntax-string",
+      "bg": "tray",
+      "kind": "text",
+      "use": "Highlighted code: strings in a reply"
+    },
+    {
+      "fg": "syntax-constant",
+      "bg": "tray",
+      "kind": "text",
+      "use": "Highlighted code: numbers, literals and types in a reply"
+    },
+    {
+      "fg": "syntax-comment",
+      "bg": "tray",
+      "kind": "text",
+      "use": "Highlighted code: comments in a reply"
+    },
+    {
+      "fg": "syntax-title",
+      "bg": "tray",
+      "kind": "text",
+      "use": "Highlighted code: function and class names in a reply"
+    },
+    {
+      "fg": "syntax-tag",
+      "bg": "tray",
+      "kind": "text",
+      "use": "Highlighted code: markup tag names in a reply"
     }
   ]
 }

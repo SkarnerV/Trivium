@@ -690,6 +690,7 @@ export default {
     '发送后将从这里重新开始。文件保持不变。',
   'Copied': '已复制',
   'Copy': '复制',
+  'Copy code': '复制代码',
   'Copy message': '复制消息',
   'Stop the run to edit an earlier message': '停止运行后才能编辑之前的消息',
   'Fork from here': '从这里分叉',

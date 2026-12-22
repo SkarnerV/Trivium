@@ -4,6 +4,7 @@ import {duration, oneLine} from '../format.ts';
 import {useNow} from '../hooks.ts';
 import {Chevron, EyeIcon} from '../icons.tsx';
 import {usePreviewOpener} from '../preview.ts';
+import {EditDetail} from './EditDetail.tsx';
 import {ImageTile} from './ImageTile.tsx';
 import {Markdown} from './Markdown.tsx';
 import {SubagentGroup} from './Subagents.tsx';
@@ -93,6 +94,7 @@ function StepRow({
   now: number;
   preview: ReturnType<typeof usePreviewOpener>;
 }) {
+  const [open, setOpen] = useState(false);
   const time =
     step.durationMs !== undefined
       ? duration(step.durationMs)
@@ -107,7 +109,7 @@ function StepRow({
         : step.tone;
   return (
     <li className={`step ${tone}`}>
-      <details>
+      <details onToggle={event => setOpen(event.currentTarget.open)}>
         <summary className="step-summary" title={oneLine(step.target, 2000)}>
           <span className="mark" aria-hidden="true" />
           <span className="tool ellipsis">{step.tool}</span>
@@ -142,36 +144,41 @@ function StepRow({
             <Chevron open={false} />
           </span>
         </summary>
-        <div className="step-detail">
-          {step.tool === 'think' ? (
-            <Markdown text={step.content ?? step.target} />
-          ) : (
-            <>
-              <div className="step-detail-label">{t('Input')}</div>
-              <pre>{step.input ?? step.target}</pre>
-              <div className="step-detail-label">{t('Output')}</div>
-              {step.images?.length ? (
-                <div className="step-images">
-                  {step.images.map(image => (
-                    <ImageTile key={image.id} image={image} size="large" />
-                  ))}
-                </div>
-              ) : null}
-              {/* Beside an image, a one-line result like "Read image file [image/png]" says nothing new. */}
-              {!(step.images?.length && !step.output?.includes('\n')) && (
-                <pre>
-                  {step.output ||
-                    step.tail ||
-                    t(
-                      step.status === 'running'
-                        ? 'Waiting for output…'
-                        : 'No text output.',
-                    )}
-                </pre>
-              )}
-            </>
-          )}
-        </div>
+        {/* Drawn once opened: a run can hold many edits, each highlighted line by line. */}
+        {step.diff ? (
+          open && <EditDetail step={step} diff={step.diff} />
+        ) : (
+          <div className="step-detail">
+            {step.tool === 'think' ? (
+              <Markdown text={step.content ?? step.target} />
+            ) : (
+              <>
+                <div className="step-detail-label">{t('Input')}</div>
+                <pre>{step.input ?? step.target}</pre>
+                <div className="step-detail-label">{t('Output')}</div>
+                {step.images?.length ? (
+                  <div className="step-images">
+                    {step.images.map(image => (
+                      <ImageTile key={image.id} image={image} size="large" />
+                    ))}
+                  </div>
+                ) : null}
+                {/* Beside an image, a one-line result like "Read image file [image/png]" says nothing new. */}
+                {!(step.images?.length && !step.output?.includes('\n')) && (
+                  <pre>
+                    {step.output ||
+                      step.tail ||
+                      t(
+                        step.status === 'running'
+                          ? 'Waiting for output…'
+                          : 'No text output.',
+                      )}
+                  </pre>
+                )}
+              </>
+            )}
+          </div>
+        )}
       </details>
     </li>
   );

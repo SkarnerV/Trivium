@@ -1,6 +1,7 @@
 import {Fragment, type ReactNode} from 'react';
 import {filePath, usePreviewOpener} from '../preview.ts';
 import {t} from '../i18n.tsx';
+import {CodeBlock} from './CodeBlock.tsx';
 import {Diagram, diagramLanguage} from './Diagram.tsx';
 
 // A small Markdown subset rendered straight to React elements, so model output
@@ -98,9 +99,12 @@ export function Markdown({
         language ? (
           <Diagram key={key} language={language} code={body.join('\n')} />
         ) : (
-          <pre key={key}>
-            <code>{body.join('\n')}</code>
-          </pre>
+          <CodeBlock
+            key={key}
+            code={body.join('\n')}
+            info={fence[2]}
+            closed={closed}
+          />
         ),
       );
       continue;

@@ -8,6 +8,7 @@ import type {
 } from '../../shared/protocol.ts';
 import {supervisorQuestions} from '../agents.ts';
 import {baseName, duration} from '../format.ts';
+import {useCopy} from '../hooks.ts';
 import {
   BranchIcon,
   CheckIcon,
@@ -255,25 +256,14 @@ function MessageEditor({
 
 /** Copies the text, and shows a tick for a moment once it is on the clipboard. */
 function CopyButton({text, label}: {text: string; label: string}) {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) {
-      return;
-    }
-    const timer = setTimeout(() => setCopied(false), 1500);
-    return () => clearTimeout(timer);
-  }, [copied]);
+  const {copied, copy} = useCopy();
   return (
     <button
       type="button"
       className="prompt-action"
       aria-label={copied ? t('Copied') : label}
       title={t(copied ? 'Copied' : 'Copy')}
-      onClick={() =>
-        void attempt(() => trivium.copyText(text).then(() => true)).then(
-          ok => ok && setCopied(true),
-        )
-      }
+      onClick={() => copy(text)}
     >
       {copied ? (
         <CheckIcon size={14} width={1.75} />

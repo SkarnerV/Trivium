@@ -734,6 +734,7 @@ export default {
     '送信するとここからやり直します。ファイルはそのままです。',
   'Copied': 'コピーしました',
   'Copy': 'コピー',
+  'Copy code': 'コードをコピー',
   'Copy message': 'メッセージをコピー',
   'Stop the run to edit an earlier message':
     '前のメッセージを編集するには実行を停止してください',

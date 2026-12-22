@@ -33,6 +33,13 @@ const NAMES: Record<string, string> = {
   gnumakefile: 'makefile',
 };
 
+/** The language a name or file extension stands for, such as "ts" or "Python", or undefined when highlight.js has none. */
+export function languageNamed(name: string): string | undefined {
+  const key = name.toLowerCase();
+  const language = Object.hasOwn(EXTRA, key) ? EXTRA[key] : key;
+  return hljs.getLanguage(language) ? language : undefined;
+}
+
 /** The language to highlight a file in, from its name, or undefined when it has none highlight.js knows. */
 export function languageOf(path: string): string | undefined {
   const name = path.slice(path.search(/[^\\/]*$/)).toLowerCase();
@@ -40,12 +47,7 @@ export function languageOf(path: string): string | undefined {
     return NAMES[name];
   }
   const dot = name.lastIndexOf('.');
-  if (dot < 0) {
-    return undefined;
-  }
-  const ext = name.slice(dot + 1);
-  const language = EXTRA[ext] ?? ext;
-  return hljs.getLanguage(language) ? language : undefined;
+  return dot < 0 ? undefined : languageNamed(name.slice(dot + 1));
 }
 
 /**

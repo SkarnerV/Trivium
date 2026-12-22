@@ -8,6 +8,8 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ### Added
 
+- **See what an edit changed in the conversation.** Opening an edit step shows its changed lines as a diff, colored by language as in Source Control. Raw shows the tool's input and output.
+- **Copy code from a reply.** Code blocks are colored by language, and each has a Copy button.
 - **Compare two branches.** Source Control's ⋯ menu compares the current branch with the default branch, or any two branches, remote branches or tags. See what one adds since they split, as a pull request shows it, or every difference tip to tip. The changed files keep their folders, and a picked file opens its diff beside the list.
 - **Changelog in three languages.** The What's new dialog shows release notes in the app's language. The full changelog is available in English, Simplified Chinese and Japanese.
 

@@ -6,11 +6,13 @@ import {
   sessionEntryToContextMessages,
 } from '@earendil-works/pi-coding-agent';
 import type {
+  DiffLine,
   ReplyTiming,
   Run,
   Step,
   TranscriptImage,
 } from '../shared/protocol.ts';
+import {parseDiff} from './git.ts';
 import {explainLimit} from './limits.ts';
 import {movedToBackground} from './long-commands.ts';
 import {
@@ -42,6 +44,7 @@ interface ToolState {
   status: Step['status'];
   result?: string;
   details?: unknown;
+  diff?: DiffLine[];
   durationMs?: number;
   startedAt?: number;
   tail?: string;
@@ -227,6 +230,21 @@ function countLines(text: string | undefined): number {
 
 function str(value: unknown): string {
   return typeof value === 'string' ? value : '';
+}
+
+/** What an edit changed, from the patch pi keeps with its result, or undefined for another tool or a result without one. */
+function editDiff(name: string, details: unknown): DiffLine[] | undefined {
+  if (
+    name !== 'edit' ||
+    typeof details !== 'object' ||
+    details === null ||
+    !('patch' in details) ||
+    typeof details.patch !== 'string'
+  ) {
+    return undefined;
+  }
+  const {lines} = parseDiff(details.patch);
+  return lines.length ? lines : undefined;
 }
 
 function describeTool(tool: ToolState): Pick<Step, 'target' | 'meta' | 'tone'> {
@@ -507,6 +525,7 @@ export class RunTracker {
         tool.status = event.isError ? 'error' : 'done';
         tool.result = textOf(result?.content);
         tool.details = result?.details;
+        tool.diff = editDiff(tool.name, tool.details);
         this.keepToolImages(tool, result?.content);
         tool.durationMs =
           event.durationMs ??
@@ -619,6 +638,7 @@ export class RunTracker {
       tool.status = message.isError ? 'error' : 'done';
       tool.result = textOf(message.content);
       tool.details = message.details;
+      tool.diff = editDiff(tool.name, tool.details);
       this.keepToolImages(tool, message.content);
     }
   }
@@ -730,6 +750,7 @@ export class RunTracker {
         durationMs: tool.durationMs,
         input: JSON.stringify(tool.args, null, 2),
         output: tool.result,
+        diff: tool.diff,
         images: tool.images,
         tail: tool.tail,
         subagent: launchesSubagents(tool.name, tool.args)

@@ -88,6 +88,8 @@ export interface Step {
   /** Serialized tool arguments and available text output for the expanded step. */
   input?: string;
   output?: string;
+  /** What a finished edit changed, with the unchanged lines around it. */
+  diff?: DiffLine[];
   /** Images the tool returned, such as a read of a PNG. */
   images?: TranscriptImage[];
   /** Last lines of live output, shown for a running bash step. */

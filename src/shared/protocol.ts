@@ -497,19 +497,38 @@ export type GitAction =
 
 /**
  * How the Preview panel shows a file. "web" is a local service's page, by its address; "diagram" one drawn from the
- * conversation; "canvas" a canvas.json, drawn as the design boards it lays out.
+ * conversation; "canvas" a canvas.json, drawn as the design boards it lays out; "slides" a presentation deck.
  */
 export type ReaderKind =
   | 'html'
   | 'markdown'
   | 'image'
   | 'pdf'
+  | 'slides'
   | 'table'
   | 'text'
   | 'binary'
   | 'web'
   | 'diagram'
   | 'canvas';
+
+export type SlidesRenderer = 'pdf' | 'builtin';
+
+export type SlidesEngine = 'libreoffice' | 'powerpoint';
+
+/** How a presentation file is currently being previewed. */
+export interface SlidesPreview {
+  /** "pdf" when converted by a local office engine; "builtin" when rendered directly from the .pptx snapshot. */
+  renderer: SlidesRenderer;
+  /** Which local engine produced or is producing the high-fidelity PDF. */
+  engine?: SlidesEngine;
+  /** True while a newer high-fidelity PDF conversion is running in the background. */
+  updating: boolean;
+  /** Number of slides when parsed directly from .pptx. */
+  count?: number;
+  /** Shown when no preview could be rendered (for example a legacy .ppt without LibreOffice or PowerPoint). */
+  problem?: string;
+}
 
 /** The files the Preview panel draws as a design canvas: canvas.json, or a name ending in .canvas.json. */
 export const CANVAS_FILE = /(?:^|[\\/.])canvas\.json$/i;
@@ -570,6 +589,8 @@ export interface ReaderFile {
   /** A canvas's boards and notes. Unset when its file can't be read as one, and `problem` says why. */
   canvas?: CanvasLayout;
   problem?: string;
+  /** Presentation preview state when `kind` is "slides". */
+  slides?: SlidesPreview;
 }
 
 export interface SessionView {

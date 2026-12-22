@@ -115,6 +115,11 @@ test('the kind comes from the extension, else from whether the bytes are text', 
   assert.equal(readerKind('logo.svg', text), 'image');
   assert.equal(readerKind('chart.PNG', new Uint8Array([0x89, 0])), 'image');
   assert.equal(readerKind('paper.pdf', new Uint8Array([0x25, 0])), 'pdf');
+  assert.equal(readerKind('deck.pptx', new Uint8Array([0x50, 0x4b])), 'slides');
+  assert.equal(
+    readerKind('legacy.PPT', new Uint8Array([0xd0, 0xcf])),
+    'slides',
+  );
   assert.equal(readerKind('results.tsv', text), 'table');
   assert.equal(readerKind('src/cart.ts', text), 'text');
   assert.equal(readerKind('Makefile', text), 'text');

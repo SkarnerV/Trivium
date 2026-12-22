@@ -16,9 +16,17 @@ import {
   type CanvasLayout,
   type ReaderFile,
   type ReaderKind,
+  type SlidesEngine,
+  type SlidesRenderer,
 } from '../shared/protocol.ts';
 import {t} from '../shared/i18n.ts';
 import {parseCanvas} from './canvas.ts';
+import {renderPptx, type VirtualAsset} from './pptx.ts';
+import {
+  createDefaultSlidesConverter,
+  readSlidesSnapshot,
+  type SlidesConverter,
+} from './slides.ts';
 
 /** The scheme the Preview panel's frames load files from, one token per open file. */
 export const READER_SCHEME = 'trivium-file';
@@ -29,6 +37,10 @@ const MAX_TEXT_BYTES = 2 * 1024 * 1024;
 const SNIFF_BYTES = 8192;
 /** Saving a file often writes it several times in a row; the panel reloads once. */
 const WATCH_MS = 150;
+/** Presentations are multi-part ZIP packages; give writers slightly longer to finish flushing. */
+const SLIDES_WATCH_MS = 350;
+const SLIDES_PREFIX = '/_slides/';
+const SLIDES_FILE = /\.(pptx|ppt)$/i;
 
 const KINDS: [RegExp, ReaderKind][] = [
   [CANVAS_FILE, 'canvas'],
@@ -37,6 +49,7 @@ const KINDS: [RegExp, ReaderKind][] = [
   // An SVG shows through <img>, where its scripts never run.
   [/\.(png|jpe?g|gif|webp|avif|bmp|ico|svg)$/i, 'image'],
   [/\.pdf$/i, 'pdf'],
+  [SLIDES_FILE, 'slides'],
   [/\.(csv|tsv)$/i, 'table'],
 ];
 
@@ -179,6 +192,20 @@ export async function resolveRequest(
   }
 }
 
+interface SlidesState {
+  assets: Map<string, VirtualAsset>;
+  renderer: SlidesRenderer;
+  engine?: SlidesEngine;
+  updating: boolean;
+  count?: number;
+  problem?: string;
+  sig?: string;
+  dirty: boolean;
+  rev: number;
+  generation: number;
+  abort?: AbortController;
+}
+
 interface Entry {
   id: string;
   file: string;
@@ -189,6 +216,11 @@ interface Entry {
   scripts: boolean;
   watcher?: FSWatcher;
   timer?: ReturnType<typeof setTimeout>;
+  slides?: SlidesState;
+}
+
+export interface ReaderStoreOptions {
+  slidesConverter?: SlidesConverter;
 }
 
 /**
@@ -198,10 +230,16 @@ interface Entry {
 export class ReaderStore {
   private entries = new Map<string, Entry>();
   private onChange: (id: string) => void;
+  private slidesConverter: SlidesConverter;
 
   /** `onChange` hears of a file that changed on disk, by its id. */
-  constructor(onChange: (id: string) => void) {
+  constructor(
+    onChange: (id: string) => void,
+    options: ReaderStoreOptions = {},
+  ) {
     this.onChange = onChange;
+    this.slidesConverter =
+      options.slidesConverter ?? createDefaultSlidesConverter();
   }
 
   /**
@@ -240,6 +278,8 @@ export class ReaderStore {
     }
     clearTimeout(entry.timer);
     entry.watcher?.close();
+    entry.slides?.abort?.abort();
+    entry.slides?.assets.clear();
     this.entries.delete(id);
   }
 
@@ -253,8 +293,26 @@ export class ReaderStore {
   async respond(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const entry = this.entries.get(url.host);
-    const file = entry && (await resolveRequest(entry.root, url.pathname));
-    if (!entry || !file) {
+    if (!entry) {
+      return new Response('Not found', {status: 404});
+    }
+    if (entry.slides && url.pathname.startsWith(SLIDES_PREFIX)) {
+      const key = url.pathname.slice(SLIDES_PREFIX.length);
+      const asset = entry.slides.assets.get(key);
+      if (!asset) {
+        return new Response('Not found', {status: 404});
+      }
+      return new Response(new Uint8Array(asset.body), {
+        headers: {
+          'Content-Type': asset.type,
+          'Content-Security-Policy': readerCsp(false),
+          'X-Content-Type-Options': 'nosniff',
+          'Cache-Control': 'no-store',
+        },
+      });
+    }
+    const file = await resolveRequest(entry.root, url.pathname);
+    if (!file) {
       return new Response('Not found', {status: 404});
     }
     try {
@@ -283,15 +341,28 @@ export class ReaderStore {
       const name = CANVAS_FILE.test(entry.file)
         ? undefined
         : basename(entry.file);
+      const delayMs = SLIDES_FILE.test(entry.file) ? SLIDES_WATCH_MS : WATCH_MS;
       entry.watcher = watch(dirname(entry.file), (_event, changed) => {
-        if (name && changed && changed.toString() !== name) {
-          return;
+        if (name && changed) {
+          const changedName = changed.toString();
+          const same =
+            process.platform === 'win32'
+              ? changedName.toLowerCase() === name.toLowerCase()
+              : changedName === name;
+          if (!same) {
+            return;
+          }
         }
         clearTimeout(entry.timer);
-        entry.timer = setTimeout(
-          () => this.entries.has(entry.id) && this.onChange(entry.id),
-          WATCH_MS,
-        );
+        entry.timer = setTimeout(() => {
+          if (!this.entries.has(entry.id)) {
+            return;
+          }
+          if (entry.slides) {
+            entry.slides.dirty = true;
+          }
+          this.onChange(entry.id);
+        }, delayMs);
       });
       entry.watcher.on('error', () => entry.watcher?.close());
     } catch {
@@ -313,18 +384,23 @@ export class ReaderStore {
     if (!info?.isFile()) {
       throw new Error(t('{file} is gone.', {file: entry.rel}));
     }
-    const head = await readHead(entry.file, Math.min(info.size, SNIFF_BYTES));
-    const kind = readerKind(entry.file, head);
     const base: ReaderFile = {
       id: entry.id,
       path: entry.file,
       rel: entry.rel,
       name: basename(entry.file),
-      kind,
+      kind: 'binary',
       size: info.size,
       mtime: info.mtimeMs,
       scripts: entry.scripts,
     };
+    if (SLIDES_FILE.test(entry.file)) {
+      base.kind = 'slides';
+      return this.describeSlides(entry, base, info);
+    }
+    const head = await readHead(entry.file, Math.min(info.size, SNIFF_BYTES));
+    const kind = readerKind(entry.file, head);
+    base.kind = kind;
     if (kind === 'html' || kind === 'image' || kind === 'pdf') {
       base.url = address(entry, entry.file, info.mtimeMs);
     }
@@ -338,6 +414,194 @@ export class ReaderStore {
     }
     return {...base, text, truncated};
   }
+
+  private async describeSlides(
+    entry: Entry,
+    base: ReaderFile,
+    info: {size: number; mtimeMs: number},
+  ): Promise<ReaderFile> {
+    const state: SlidesState = (entry.slides ??= {
+      assets: new Map(),
+      renderer: 'builtin',
+      updating: false,
+      dirty: true,
+      rev: 0,
+      generation: 0,
+    });
+    const sig = `${info.mtimeMs}:${info.size}`;
+    if (!state.dirty && state.sig === sig) {
+      return buildSlidesFile(entry, base, state);
+    }
+
+    const ext: '.pptx' | '.ppt' =
+      extname(entry.file).toLowerCase() === '.ppt' ? '.ppt' : '.pptx';
+    let snapshot: Uint8Array;
+    try {
+      snapshot = await readSlidesSnapshot(entry.file, ext === '.pptx');
+    } catch {
+      if (state.rev > 0) {
+        return buildSlidesFile(entry, base, state);
+      }
+      state.dirty = false;
+      state.sig = sig;
+      state.updating = false;
+      state.problem = t(
+        'Could not read this presentation right now. Try reloading once editing finishes.',
+      );
+      return buildSlidesFile(entry, base, state);
+    }
+
+    state.dirty = false;
+    state.sig = sig;
+
+    const engine = await this.slidesConverter.detect();
+    const hadPdf = state.renderer === 'pdf' && state.assets.has('preview.pdf');
+
+    if (ext === '.pptx') {
+      if (!hadPdf || !engine) {
+        this.applyBuiltinPptx(state, snapshot, !engine && state.rev > 0);
+      }
+      if (engine) {
+        this.startSlidesConversion(entry, state, snapshot, ext, engine, hadPdf);
+      } else {
+        state.updating = false;
+      }
+      return buildSlidesFile(entry, base, state);
+    }
+
+    if (engine) {
+      if (!hadPdf) {
+        state.renderer = 'pdf';
+        state.problem = undefined;
+      }
+      this.startSlidesConversion(entry, state, snapshot, ext, engine, hadPdf);
+    } else {
+      state.renderer = 'builtin';
+      state.updating = false;
+      state.problem = t(
+        'Install LibreOffice or Microsoft PowerPoint to preview legacy .ppt files.',
+      );
+    }
+    return buildSlidesFile(entry, base, state);
+  }
+
+  private applyBuiltinPptx(
+    state: SlidesState,
+    snapshot: Uint8Array,
+    keepPreviousOnError: boolean,
+  ): void {
+    try {
+      const rendered = renderPptx(snapshot);
+      state.assets.clear();
+      state.assets.set('index.html', {
+        body: new TextEncoder().encode(rendered.html),
+        type: 'text/html; charset=utf-8',
+      });
+      for (const [key, asset] of rendered.media) {
+        state.assets.set(key, asset);
+      }
+      state.renderer = 'builtin';
+      state.count = rendered.slideCount;
+      state.problem = undefined;
+      state.rev++;
+    } catch {
+      if (keepPreviousOnError && state.rev > 0) {
+        return;
+      }
+      state.assets.clear();
+      state.renderer = 'builtin';
+      state.problem = t(
+        'This presentation file appears incomplete or damaged.',
+      );
+    }
+  }
+
+  private startSlidesConversion(
+    entry: Entry,
+    state: SlidesState,
+    snapshot: Uint8Array,
+    ext: '.pptx' | '.ppt',
+    engine: SlidesEngine,
+    hadPdf: boolean,
+  ): void {
+    state.abort?.abort();
+    const controller = new AbortController();
+    state.abort = controller;
+    state.generation++;
+    const generation = state.generation;
+    state.updating = true;
+    state.engine = engine;
+
+    void this.slidesConverter.convert(snapshot, ext, controller.signal).then(
+      result => {
+        if (
+          controller.signal.aborted ||
+          state.generation !== generation ||
+          !this.entries.has(entry.id)
+        ) {
+          return;
+        }
+        state.assets.clear();
+        state.assets.set('preview.pdf', {
+          body: result.pdf,
+          type: 'application/pdf',
+        });
+        state.renderer = 'pdf';
+        state.engine = result.engine;
+        state.updating = false;
+        state.problem = undefined;
+        state.rev++;
+        this.onChange(entry.id);
+      },
+      () => {
+        if (
+          controller.signal.aborted ||
+          state.generation !== generation ||
+          !this.entries.has(entry.id)
+        ) {
+          return;
+        }
+        state.updating = false;
+        if (ext === '.pptx') {
+          if (hadPdf) {
+            this.applyBuiltinPptx(state, snapshot, false);
+          }
+        } else if (!state.assets.has('preview.pdf')) {
+          state.problem = t('Could not convert this .ppt file for preview.');
+        }
+        this.onChange(entry.id);
+      },
+    );
+  }
+}
+
+function buildSlidesFile(
+  entry: Entry,
+  base: ReaderFile,
+  state: SlidesState,
+): ReaderFile {
+  const assetPath =
+    state.renderer === 'pdf'
+      ? state.assets.has('preview.pdf')
+        ? 'preview.pdf'
+        : undefined
+      : state.assets.has('index.html')
+        ? 'index.html'
+        : undefined;
+  const url = assetPath
+    ? `${READER_SCHEME}://${entry.id}${SLIDES_PREFIX}${assetPath}?v=${state.rev}`
+    : undefined;
+  return {
+    ...base,
+    url,
+    slides: {
+      renderer: state.renderer,
+      engine: state.engine,
+      updating: state.updating,
+      count: state.count,
+      problem: state.problem,
+    },
+  };
 }
 
 /** Where a frame loads a file of this entry's root. The modified time keeps it from showing an old copy. */

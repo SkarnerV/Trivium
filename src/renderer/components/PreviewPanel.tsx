@@ -184,6 +184,16 @@ export function PreviewBody({
             </button>
           </div>
         )}
+      {file.kind === 'slides' && file.slides?.updating && file.url && (
+        <div className="preview-strip" role="status">
+          <FileIcon size={14} />
+          <span>
+            {file.slides.renderer === 'pdf'
+              ? t('Updating slide preview…')
+              : t('Rendering high-fidelity slide preview…')}
+          </span>
+        </div>
+      )}
       <FileView path={path} file={file} source={source} />
       {file.truncated && (
         <p className="preview-note">
@@ -243,6 +253,8 @@ function FileView({
           title={file.name}
         />
       );
+    case 'slides':
+      return <SlidesView file={file} />;
     case 'markdown':
       return (
         <div className="preview-scroll">
@@ -298,6 +310,97 @@ function FileView({
         </div>
       );
   }
+}
+
+function SlidesView({file}: {file: ReaderFile}) {
+  const slides = file.slides;
+  if (!file.url && slides?.updating) {
+    return (
+      <div className="preview-empty">
+        <span className="panel-empty-icon">
+          <FileIcon size={18} />
+        </span>
+        <h3>{t('Rendering slide preview…')}</h3>
+        <p>
+          {t(
+            'Converting a temporary copy so the file stays unlocked for editing.',
+          )}
+        </p>
+      </div>
+    );
+  }
+  if (!file.url) {
+    return (
+      <div className="preview-empty">
+        <span className="panel-empty-icon">
+          <FileIcon size={18} />
+        </span>
+        <h3>{t("Can't preview this presentation")}</h3>
+        <p>
+          {slides?.problem ?? t('Open it with your default app to view it.')}
+        </p>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => void attempt(() => trivium.openFile(file.path))}
+        >
+          {t('Open with default app')}
+        </button>
+      </div>
+    );
+  }
+  if (slides?.renderer === 'pdf') {
+    const engineLabel =
+      slides.engine === 'libreoffice'
+        ? 'LibreOffice'
+        : slides.engine === 'powerpoint'
+          ? 'PowerPoint'
+          : undefined;
+    return (
+      <>
+        <iframe
+          key={file.url}
+          className="preview-frame"
+          src={file.url}
+          title={file.name}
+        />
+        <p className="preview-note">
+          {engineLabel
+            ? t(
+                'High-fidelity preview ({engine}) · Original file stays unlocked for editing.',
+                {engine: engineLabel},
+              )
+            : t(
+                'High-fidelity preview · Original file stays unlocked for editing.',
+              )}
+        </p>
+      </>
+    );
+  }
+  const count = slides?.count ?? 0;
+  const slideCount =
+    count === 1 ? t('{n} slide', {n: count}) : t('{n} slides', {n: count});
+  return (
+    <>
+      <iframe
+        key={file.url}
+        className="preview-frame"
+        src={file.url}
+        title={file.name}
+        sandbox=""
+      />
+      <p className="preview-note">
+        {slides?.updating
+          ? t('{slides} · Quick preview while high-fidelity PDF renders', {
+              slides: slideCount,
+            })
+          : t(
+              '{slides} · Built-in preview (install LibreOffice for high-fidelity PDF)',
+              {slides: slideCount},
+            )}
+      </p>
+    </>
+  );
 }
 
 function ImageView({file}: {file: ReaderFile}) {

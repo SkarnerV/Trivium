@@ -1209,6 +1209,34 @@ export default {
   '{n} rows': '{n} 行',
   '{n} column': '{n} 列',
   '{n} columns': '{n} 列',
+  'Could not read this presentation right now. Try reloading once editing finishes.':
+    'このプレゼンテーションを今は読み込めません。編集が終わってから再読み込みしてください。',
+  'Install LibreOffice or Microsoft PowerPoint to preview legacy .ppt files.':
+    '旧形式の .ppt ファイルをプレビューするには、LibreOffice または Microsoft PowerPoint をインストールしてください。',
+  'This presentation file appears incomplete or damaged.':
+    'このプレゼンテーションファイルは不完全または破損しているようです。',
+  'Could not convert this .ppt file for preview.':
+    'この .ppt ファイルをプレビュー用に変換できませんでした。',
+  'Updating slide preview…': 'スライドのプレビューを更新中…',
+  'Rendering high-fidelity slide preview…':
+    '高精度なスライドプレビューを生成中…',
+  'Rendering slide preview…': 'スライドのプレビューを生成中…',
+  'Converting a temporary copy so the file stays unlocked for editing.':
+    '一時コピーを変換しているため、元のファイルはロックされず編集を続けられます。',
+  "Can't preview this presentation":
+    'このプレゼンテーションはプレビューできません',
+  'Open it with your default app to view it.':
+    '既定のアプリで開いて表示してください。',
+  'High-fidelity preview ({engine}) · Original file stays unlocked for editing.':
+    '高精度プレビュー（{engine}）・元のファイルはロックされず編集できます。',
+  'High-fidelity preview · Original file stays unlocked for editing.':
+    '高精度プレビュー・元のファイルはロックされず編集できます。',
+  '{n} slide': '{n} 枚のスライド',
+  '{n} slides': '{n} 枚のスライド',
+  '{slides} · Quick preview while high-fidelity PDF renders':
+    '{slides}・クイックプレビュー表示中（高精度 PDF をバックグラウンドで生成中）',
+  '{slides} · Built-in preview (install LibreOffice for high-fidelity PDF)':
+    '{slides}・内蔵プレビュー（高精度 PDF には LibreOffice をインストール）',
   'note': 'メモ',
   'tool quirk': 'ツールの癖',
   'convention': '規約',

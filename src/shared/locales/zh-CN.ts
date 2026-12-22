@@ -1153,6 +1153,31 @@ export default {
   '{n} rows': '{n} 行',
   '{n} column': '{n} 列',
   '{n} columns': '{n} 列',
+  'Could not read this presentation right now. Try reloading once editing finishes.':
+    '暂时无法读取此演示文稿，请等编辑完成后重新加载。',
+  'Install LibreOffice or Microsoft PowerPoint to preview legacy .ppt files.':
+    '请安装 LibreOffice 或 Microsoft PowerPoint 以预览旧版 .ppt 文件。',
+  'This presentation file appears incomplete or damaged.':
+    '此演示文稿文件似乎不完整或已损坏。',
+  'Could not convert this .ppt file for preview.':
+    '无法转换此 .ppt 文件进行预览。',
+  'Updating slide preview…': '正在更新幻灯片预览…',
+  'Rendering high-fidelity slide preview…': '正在生成高保真幻灯片预览…',
+  'Rendering slide preview…': '正在渲染幻灯片预览…',
+  'Converting a temporary copy so the file stays unlocked for editing.':
+    '正在转换临时副本，原文件保持未锁定状态，可继续编辑。',
+  "Can't preview this presentation": '无法预览此演示文稿',
+  'Open it with your default app to view it.': '请使用默认应用打开查看。',
+  'High-fidelity preview ({engine}) · Original file stays unlocked for editing.':
+    '高保真预览（{engine}）· 原文件未锁定，可随时编辑。',
+  'High-fidelity preview · Original file stays unlocked for editing.':
+    '高保真预览 · 原文件未锁定，可随时编辑。',
+  '{n} slide': '{n} 页幻灯片',
+  '{n} slides': '{n} 页幻灯片',
+  '{slides} · Quick preview while high-fidelity PDF renders':
+    '{slides} · 快速预览中，高保真 PDF 正在后台渲染',
+  '{slides} · Built-in preview (install LibreOffice for high-fidelity PDF)':
+    '{slides} · 内置预览（安装 LibreOffice 可获得高保真 PDF 预览）',
   'note': '笔记',
   'tool quirk': '工具怪癖',
   'convention': '约定',

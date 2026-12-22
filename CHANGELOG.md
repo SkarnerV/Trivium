@@ -13,11 +13,17 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 - **Retry a failed run.** When the last run ends in an error, Retry sends its message again with the same files and images, on the same model or another. Files on disk stay as they are.
 - **See active sessions with the sidebar folded.** The narrow bar counts the sessions that need an answer and those running. Click a count to list them and open one.
 - **Act on a notification.** “Waiting for your answer” has Open session, and archiving has Undo. Both stay up for eight seconds.
+- **Find in conversation.** Ctrl+F (Cmd+F on macOS) or the magnifier above a conversation marks every match in the text on screen and counts them. Enter and Shift+Enter move between them.
+- **Rename a session from the sidebar.** Right-click a session and choose Rename session, or press F2. Sessions that aren't open can be renamed too.
 - **Compare two branches.** Source Control's ⋯ menu compares the current branch with the default branch, or any two branches, remote branches or tags. See what one adds since they split, as a pull request shows it, or every difference tip to tip. The changed files keep their folders, and a picked file opens its diff beside the list.
 - **Changelog in three languages.** The What's new dialog shows release notes in the app's language. The full changelog is available in English, Simplified Chinese and Japanese.
 
 ### Changed
 
+- **Settings and Memory are flatter.** Pages show their settings as plain rows, without cards, icon tiles or pills. The app uses fewer text sizes and corner shapes throughout.
+- **Keyboard shortcuts lists every shortcut.** The page now includes the side panel's tabs, the terminal, attaching files, find and rename, in two columns.
+- **Nested lists stay nested.** Lists inside list items in a reply are indented under them, and numbering carries on after them.
+- **Tab stays inside an open dialog.** When a dialog asks before deleting something or another risky step, Cancel has the focus, so pressing Enter no longer goes ahead by accident.
 - **Models are grouped by provider.** The model picker shows each provider once above its models. You can still search by model or provider name.
 - **Shorter message suggestions.** The message box shows just the suggested text. Press Tab to accept it.
 

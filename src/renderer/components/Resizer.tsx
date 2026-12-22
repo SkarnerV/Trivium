@@ -26,7 +26,7 @@ const variable = (target: Target) => VARIABLES[target];
 
 /** Each handle's look and place; a file's sits on its left edge as the panel's does. */
 const CLASSES: Record<Target, string> = {
-  sidebar: 'resizer resizer-sidebar',
+  sidebar: 'resizer resizer-sidebar after:rounded-r-none',
   panel: 'resizer resizer-panel',
   split: 'resizer resizer-split',
   file: 'resizer resizer-panel',

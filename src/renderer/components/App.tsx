@@ -34,6 +34,7 @@ import {palette, sectionTheme, themeVars} from '../theme.ts';
 import {styleVars} from '../ui/style-vars.ts';
 import {panelOpen} from '../panels.ts';
 import {commandKey, IS_MAC, IS_WINDOWS} from '../platform.ts';
+import {installModalFocus} from '../modal-focus.ts';
 import {installSelectAll} from '../select-area.ts';
 import {t} from '../i18n.tsx';
 import {ChangesPanel} from './ChangesPanel.tsx';
@@ -367,6 +368,7 @@ export function App() {
   const scheme = useStore(s => s.scheme);
   useShortcuts();
   useEffect(() => installSelectAll(IS_MAC), []);
+  useEffect(installModalFocus, []);
   useDialogAlerts();
   const sidebarWidth = useStore(s => s.sidebarWidth);
   const panelWidth = useStore(s => s.panelWidth);

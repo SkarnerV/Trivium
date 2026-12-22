@@ -28,6 +28,9 @@ function useWidth(ref: RefObject<HTMLElement | null>): number | undefined {
   return width;
 }
 
+/** The ring over a half is square where the two meet. */
+const CORNERS = ['after:rounded-r-none', 'after:rounded-l-none'];
+
 /** The half a dragged session is over: 0 is the left. */
 function halfAt(event: DragEvent<HTMLElement>): 0 | 1 {
   const rect = event.currentTarget.getBoundingClientRect();
@@ -84,7 +87,7 @@ export function Panes({view}: {view: SessionView}) {
       {shown.map((pane, index) => (
         <div
           key={pane.path}
-          className={`split-slot${pane.path === view.path ? ' focused' : ''}`}
+          className={`split-slot ${side ? CORNERS[index] : ''} ${pane.path === view.path ? 'focused' : ''}`}
           onPointerDownCapture={event => {
             if (!(event.target as Element).closest('.resizer'))
               focusPane(pane.path);

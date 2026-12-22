@@ -1,6 +1,6 @@
 import {agentCounts} from '../agents.ts';
 import {OrchestrateIcon} from '../icons.tsx';
-import {type MouseEvent, useCallback, useEffect, useState} from 'react';
+import {type MouseEvent, useCallback, useEffect, useRef, useState} from 'react';
 import type {
   AppId,
   SessionSummary,
@@ -18,6 +18,7 @@ import {
   GearIcon,
   MemoryIcon,
   PanelIcon,
+  PenIcon,
   PinIcon,
   PinOffIcon,
   PlusIcon,
@@ -45,6 +46,7 @@ import {
   trivium,
   useStore,
 } from '../store.ts';
+import {MODAL} from '../modal-focus.ts';
 import {SESSION_DRAG_TYPE, type Split} from '../split.ts';
 import {THEMES} from '../theme.ts';
 import {t} from '../i18n.tsx';
@@ -52,6 +54,7 @@ import {ContextMenu, type MenuEntry} from './ContextMenu.tsx';
 import {RailStatus} from './RailStatus.tsx';
 import {Resizer} from './Resizer.tsx';
 import {serviceCount} from './ServicesPanel.tsx';
+import {SessionName} from './SessionName.tsx';
 
 interface ProjectGroup extends WorkspaceGroup {
   pinned: boolean;
@@ -165,8 +168,20 @@ function sessionMenu(
   session: SessionSummary,
   pinned: boolean,
   active: boolean,
+  rename: () => void,
 ): MenuEntry[] {
   return [
+    {
+      label: t('Rename session'),
+      icon: <PenIcon size={14} />,
+      hint: 'F2',
+      onSelect: rename,
+    },
+    {
+      label: t(pinned ? 'Unpin session' : 'Pin session'),
+      icon: pinned ? <PinOffIcon size={14} /> : <PinIcon size={14} />,
+      onSelect: () => togglePin('pinnedSessions', session.path),
+    },
     {
       label: t('Open in split view'),
       icon: <SplitIcon size={14} />,
@@ -174,12 +189,6 @@ function sessionMenu(
       // The session on screen has nothing to pair with but itself.
       disabled: active,
       onSelect: () => void openInSplit(session.path),
-    },
-    'separator',
-    {
-      label: t(pinned ? 'Unpin session' : 'Pin session'),
-      icon: pinned ? <PinOffIcon size={14} /> : <PinIcon size={14} />,
-      onSelect: () => togglePin('pinnedSessions', session.path),
     },
     'separator',
     {
@@ -244,11 +253,42 @@ function SessionRow({
     : (session.agents?.running ?? 0);
   const [menu, setMenu] = useState<{x: number; y: number}>();
   const closeMenu = useCallback(() => setMenu(undefined), []);
+  const [renaming, setRenaming] = useState(false);
+  const row = useRef<HTMLButtonElement>(null);
+  // F2 renames the row in focus, or else the session on screen.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'F2' || document.querySelector(MODAL)) {
+        return;
+      }
+      const inFocus = document.activeElement?.closest('.session-row');
+      if (inFocus ? inFocus === row.current : active) {
+        event.preventDefault();
+        setRenaming(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [active]);
+  if (renaming) {
+    return (
+      <SessionName
+        session={session}
+        onDone={keyboard => {
+          setRenaming(false);
+          if (keyboard) {
+            requestAnimationFrame(() => row.current?.focus());
+          }
+        }}
+      />
+    );
+  }
   return (
     <div
       className={`session-item${session.running ? ' running' : ''}${menu ? ' menu-open' : ''}${inSplit ? ' in-split' : ''}`}
     >
       <button
+        ref={row}
         type="button"
         className="session-row"
         aria-current={active ? 'page' : undefined}
@@ -344,7 +384,9 @@ function SessionRow({
           x={menu.x}
           y={menu.y}
           label={session.title}
-          entries={sessionMenu(session, pinned, active)}
+          entries={sessionMenu(session, pinned, active, () =>
+            setRenaming(true),
+          )}
           onClose={closeMenu}
         />
       )}

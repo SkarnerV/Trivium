@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
-import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
@@ -92,4 +98,21 @@ test('a settings file from before archiving reads as nothing archived', () => {
   const file = join(home, 'trivium', 'old-settings.json');
   writeFileSync(file, JSON.stringify({language: 'system'}));
   assert.deepEqual(new SettingsStore(file).get().archivedSessions, []);
+});
+
+void test('a session that is not open is renamed in its file', async () => {
+  const path = writeSession('named');
+  const settings = new SettingsStore(join(home, 'trivium', 'names.json'));
+  const titleOf = async (host: InstanceType<typeof SessionHost>) =>
+    (await host.listSessions()).find(session => session.path === path)?.title;
+  const host = hostFor(settings);
+  assert.equal(await titleOf(host), 'Hello from named');
+  host.renameSession(path, 'Parser speed');
+  assert.equal(await titleOf(host), 'Parser speed');
+  host.renameSession(path, 'Parser size');
+  assert.equal(await titleOf(hostFor(settings)), 'Parser size');
+
+  const gone = join(home, 'agent', 'sessions', '--project--', 'never.jsonl');
+  assert.throws(() => host.renameSession(gone, 'Name'), /no longer exists/);
+  assert.equal(existsSync(gone), false);
 });

@@ -1,0 +1,90 @@
+import type {ReactNode} from 'react';
+
+/** The name of a Settings or Memory page, what it is for, and what can be done with all of it. */
+export function PageHeader({
+  mark,
+  title,
+  subtitle,
+  actions,
+}: {
+  /** A picture of what the page is about, where it has one of its own. */
+  mark?: ReactNode;
+  title: string;
+  subtitle: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <header className="flex flex-wrap items-start gap-4">
+      {mark}
+      <div className="flex min-w-64 flex-1 flex-col gap-1">
+        <h2 className="m-0 text-xl font-semibold tracking-tight">{title}</h2>
+        <p className="m-0 text-pretty wrap-anywhere text-ink-3">{subtitle}</p>
+      </div>
+      {actions && <div className="flex items-center gap-1.5">{actions}</div>}
+    </header>
+  );
+}
+
+/** A page in the list beside it, with a word or a number on the right when there is something to know about it. */
+export function NavItem({
+  icon,
+  label,
+  current,
+  meta,
+  onClick,
+}: {
+  icon: ReactNode;
+  label: string;
+  current: boolean;
+  meta?: ReactNode;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`flex min-h-8.5 flex-none items-center gap-2.5 rounded-lg border-0 px-2.5 text-left ${
+        current
+          ? 'bg-surface font-medium text-ink'
+          : 'bg-transparent text-secondary hover:bg-tab'
+      }`}
+      aria-current={current ? 'page' : undefined}
+      onClick={onClick}
+    >
+      <span
+        className={`grid flex-none place-items-center ${current ? 'text-accent-text' : 'text-muted'}`}
+      >
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {meta}
+    </button>
+  );
+}
+
+const DOTS = {warn: 'bg-warn', error: 'bg-del'};
+
+/** What a NavItem says on its right: a count or a word, with a dot when it needs attention. */
+export function NavMeta({
+  tone,
+  title,
+  children,
+}: {
+  tone?: keyof typeof DOTS;
+  title?: string;
+  children: ReactNode;
+}) {
+  return (
+    <span
+      className="flex items-center gap-1.5 text-sm font-normal text-muted"
+      title={title}
+    >
+      {tone && (
+        <span
+          className={`size-1.5 rounded-full ${DOTS[tone]}`}
+          aria-hidden="true"
+        />
+      )}
+      {children}
+    </span>
+  );
+}

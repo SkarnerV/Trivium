@@ -1,6 +1,7 @@
 import {Fragment, type ReactNode} from 'react';
 import {filePath, usePreviewOpener} from '../preview.ts';
 import {t} from '../i18n.tsx';
+import {type MarkdownList, parseList} from '../lists.ts';
 import {CodeBlock} from './CodeBlock.tsx';
 import {Diagram, diagramLanguage} from './Diagram.tsx';
 
@@ -68,6 +69,40 @@ function withBreaks(lines: string[], key: string, open?: Opener): ReactNode[] {
     const parts = inline(line, `${key}-${index}`, open);
     return index === 0 ? parts : [<br key={`${key}-br-${index}`} />, ...parts];
   });
+}
+
+/** A list, with the lists nested in its items under them. */
+function listOf(
+  list: MarkdownList,
+  key: string,
+  open: Opener,
+  nested = false,
+): ReactNode {
+  const items: ReactNode[] = [];
+  for (const item of list.items) {
+    const at = `${key}-${items.length}`;
+    const inside: ReactNode[] = [];
+    for (const each of item.nested) {
+      inside.push(listOf(each, `${at}-n${inside.length}`, open, true));
+    }
+    items.push(
+      <li key={at}>
+        {withBreaks(item.lines, at, open)}
+        {inside}
+      </li>,
+    );
+  }
+  // The gap below a list is for what follows it, not for the item it is nested in.
+  const className = nested ? 'my-0' : undefined;
+  return list.ordered ? (
+    <ol key={key} start={list.start} className={className}>
+      {items}
+    </ol>
+  ) : (
+    <ul key={key} className={className}>
+      {items}
+    </ul>
+  );
 }
 
 export function Markdown({
@@ -167,35 +202,10 @@ export function Markdown({
       );
       continue;
     }
-    const listMatch = /^\s*([-*+]|\d+[.)])\s+/.exec(line);
-    if (listMatch) {
-      const ordered = /\d/.test(listMatch[1]!);
-      const items: string[][] = [];
-      while (i < lines.length) {
-        const current = lines[i]!;
-        const item = /^\s*([-*+]|\d+[.)])\s+(.*)$/.exec(current);
-        if (item) items.push([item[2]!]);
-        else if (current.trim() && /^\s{2,}/.test(current) && items.length)
-          items.at(-1)!.push(current.trim());
-        else break;
-        i++;
-      }
-      const children = items.map((item, index) => (
-        <li key={`${key}-${index}`}>
-          {withBreaks(item, `${key}-${index}`, open)}
-        </li>
-      ));
-      // Keep the list's own first number, such as a citation list that continues at 4.
-      const start = ordered ? Number.parseInt(listMatch[1]!, 10) : 1;
-      blocks.push(
-        ordered ? (
-          <ol key={key} start={start}>
-            {children}
-          </ol>
-        ) : (
-          <ul key={key}>{children}</ul>
-        ),
-      );
+    const found = parseList(lines, i);
+    if (found) {
+      i = found.end;
+      blocks.push(listOf(found.list, key, open));
       continue;
     }
     const body: string[] = [];

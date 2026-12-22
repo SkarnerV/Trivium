@@ -118,6 +118,30 @@
     },
     {"fg": "warn", "bg": "warn-bg", "kind": "text", "use": "Warning banners"},
     {
+      "fg": "surface",
+      "bg": "warn",
+      "kind": "text",
+      "use": "The match Find in conversation is on"
+    },
+    {
+      "fg": "ink",
+      "bg": "warn-bg",
+      "kind": "text",
+      "use": "Other matches of Find in conversation"
+    },
+    {
+      "fg": "warn",
+      "bg": "chrome",
+      "kind": "ui",
+      "use": "Dot by a page that needs something, in the list of pages"
+    },
+    {
+      "fg": "del",
+      "bg": "chrome",
+      "kind": "ui",
+      "use": "Dot by a page where something failed, in the list of pages"
+    },
+    {
       "fg": "accent",
       "bg": "surface",
       "kind": "ui",

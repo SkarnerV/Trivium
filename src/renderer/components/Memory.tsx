@@ -40,10 +40,11 @@ import {
   trivium,
   useStore,
 } from '../store.ts';
-import {MEMORY_COLORS, THEMES, palette, themeVars} from '../theme.ts';
+import {THEMES, palette, themeVars} from '../theme.ts';
 import {styleVars} from '../ui/style-vars.ts';
 import {transition} from '../transition.ts';
 import {Dropdown} from './Dropdown.tsx';
+import {NavItem, NavMeta, PageHeader} from './PageParts.tsx';
 import {getLocale, t, tx} from '../i18n.tsx';
 
 type Section =
@@ -181,22 +182,14 @@ export function MemoryPage() {
     icon: ReactNode,
     meta?: ReactNode,
   ) => (
-    <button
-      type="button"
+    <NavItem
       key={target.kind === 'project' ? target.cwd : target.kind}
-      className="set-nav-item"
-      aria-current={sameSection(section, target) ? 'page' : undefined}
+      icon={icon}
+      label={label}
+      current={sameSection(section, target)}
+      meta={meta}
       onClick={() => go(target)}
-    >
-      <span
-        className="s-nav-icon"
-        style={navIconStyle(MEMORY_COLORS[target.kind].accent)}
-      >
-        {icon}
-      </span>
-      <span className="s-nav-label ellipsis">{label}</span>
-      {meta}
-    </button>
+    />
   );
   const workspace =
     section.kind === 'project'
@@ -215,23 +208,23 @@ export function MemoryPage() {
           <BackIcon />
           {t('Back to {mode}', {mode: t(THEMES[app].name)})}
         </button>
-        <h1>{t('Memory')}</h1>
+        <h1 className="text-lg">{t('Memory')}</h1>
         {item(
           {kind: 'global'},
           t('Everywhere'),
-          <GlobeIcon size={14} />,
-          <span className="s-nav-meta">{overview?.global.entries ?? ''}</span>,
+          <GlobeIcon size={16} />,
+          <NavMeta>{overview?.global.entries ?? ''}</NavMeta>,
         )}
         <div className="set-nav-head">{t('Workspaces')}</div>
         {overview?.workspaces.map(entry =>
           item(
             {kind: 'project', cwd: entry.cwd},
             entry.name,
-            <FolderIcon size={14} />,
+            <FolderIcon size={16} />,
             entry.consent === false ? (
-              <span className="s-nav-meta warn">{t('Off')}</span>
+              <NavMeta tone="warn">{t('Off')}</NavMeta>
             ) : (
-              <span className="s-nav-meta">{entry.entries}</span>
+              <NavMeta>{entry.entries}</NavMeta>
             ),
           ),
         )}
@@ -246,23 +239,21 @@ export function MemoryPage() {
         {item(
           {kind: 'daily'},
           t('Daily log'),
-          <CalendarIcon size={14} />,
-          <span className="s-nav-meta">
+          <CalendarIcon size={16} />,
+          <NavMeta>
             {overview
               ? t(overview.days === 1 ? '{n} day' : '{n} days', {
                   n: overview.days,
                 })
               : ''}
-          </span>,
+          </NavMeta>,
         )}
         <span style={{flex: 1}} />
         {item(
           {kind: 'deleted'},
           t('Recently deleted'),
-          <TrashIcon size={14} />,
-          overview?.deleted ? (
-            <span className="s-nav-meta">{overview.deleted}</span>
-          ) : undefined,
+          <TrashIcon size={16} />,
+          overview?.deleted ? <NavMeta>{overview.deleted}</NavMeta> : undefined,
         )}
       </nav>
       <div className="workspace">
@@ -315,34 +306,6 @@ export function MemoryPage() {
   );
 }
 
-const navIconStyle = (color: string) => ({
-  color,
-  background: `color-mix(in srgb, ${color} 14%, var(--surface))`,
-});
-
-function Header({
-  icon,
-  title,
-  subtitle,
-  children,
-}: {
-  icon: ReactNode;
-  title: string;
-  subtitle: string;
-  children?: ReactNode;
-}) {
-  return (
-    <header className="s-head">
-      <span className="s-head-icon accent">{icon}</span>
-      <div className="s-head-text">
-        <h2>{title}</h2>
-        <p>{subtitle}</p>
-      </div>
-      {children && <div className="s-head-actions">{children}</div>}
-    </header>
-  );
-}
-
 function Search({
   value,
   onChange,
@@ -385,7 +348,7 @@ function Meter({file, off}: {file: MemoryFile; off?: boolean}) {
     {n: cut},
   );
   return (
-    <div className="s-card mem-meter">
+    <div className="mem-meter">
       <div className="mem-meter-top">
         <div>
           {tx('{used} of {limit} characters', {
@@ -436,7 +399,7 @@ function EntryRow({entry, actions}: {entry: MemoryEntry; actions: RowActions}) {
     actions.reload();
   };
   return (
-    <div className={`mem-entry${entry.loaded ? '' : ' out'}`}>
+    <div className={`mem-entry py-2.5${entry.loaded ? '' : ' out'}`}>
       {entry.time && <span className="mem-time">{entry.time}</span>}
       <Category category={entry.category} />
       <span className="mem-text">
@@ -452,7 +415,7 @@ function EntryRow({entry, actions}: {entry: MemoryEntry; actions: RowActions}) {
           {t('Recalled')}
         </span>
       )}
-      <span className="mem-actions">
+      <span className="mem-actions mr-0">
         {actions.canMoveUp && (
           <button
             type="button"
@@ -562,7 +525,7 @@ function EntryForm({
   );
   if (entry) {
     return (
-      <div className={`mem-edit${error ? ' bad' : ''}`}>
+      <div className={`mem-edit py-3${error ? ' bad' : ''}`}>
         <textarea
           ref={field}
           rows={2}
@@ -598,7 +561,7 @@ function EntryForm({
     );
   }
   return (
-    <div className={`mem-add${error ? ' bad' : ''}`}>
+    <div className={`mem-add py-3${error ? ' bad' : ''}`}>
       <div className="mem-add-row">
         {picker}
         <input
@@ -661,33 +624,35 @@ function FilePage({
   const global = target.kind === 'global';
   return (
     <>
-      <Header
-        icon={global ? <GlobeIcon size={20} /> : <FolderIcon size={20} />}
+      <PageHeader
         title={global ? t('Everywhere') : (workspace?.name ?? t('Workspace'))}
         subtitle={t(
           global
             ? 'Preferences and facts that follow you into every project.'
             : 'What the agent knows about this project, loaded into every session here.',
         )}
-      >
-        <Search
-          value={query}
-          onChange={setQuery}
-          placeholder={t(
-            global ? 'Search everywhere' : 'Search this workspace',
-          )}
-        />
-        {file.exists && (
-          <button
-            type="button"
-            className="s-btn"
-            onClick={() => void attempt(() => trivium.openFile(file.path))}
-          >
-            <ExternalIcon size={13} />
-            {t('Open file')}
-          </button>
-        )}
-      </Header>
+        actions={
+          <>
+            <Search
+              value={query}
+              onChange={setQuery}
+              placeholder={t(
+                global ? 'Search everywhere' : 'Search this workspace',
+              )}
+            />
+            {file.exists && (
+              <button
+                type="button"
+                className="s-btn"
+                onClick={() => void attempt(() => trivium.openFile(file.path))}
+              >
+                <ExternalIcon size={13} />
+                {t('Open file')}
+              </button>
+            )}
+          </>
+        }
+      />
       <Meter file={file} off={workspace?.consent === false} />
       <section className="s-group">
         <div className="s-group-head">
@@ -714,9 +679,9 @@ function FilePage({
             ))}
           </div>
         </div>
-        <div className="s-card mem-list">
+        <div className="mem-list">
           {!file.entries.length && (
-            <p className="s-empty">
+            <p className="s-empty m-0 py-4">
               {t(
                 global
                   ? 'Nothing yet. The agent saves here what you ask it to remember in every project.'
@@ -725,12 +690,12 @@ function FilePage({
             </p>
           )}
           {file.entries.length > 0 && !shown.length && (
-            <p className="s-empty">{t('No entries match.')}</p>
+            <p className="s-empty m-0 py-4">{t('No entries match.')}</p>
           )}
           {shown.map((entry, index) => (
             <div key={`${entry.line}:${entry.raw}`} className="mem-item">
               {index === firstOut && (
-                <div className="mem-cut">
+                <div className="mem-cut py-2">
                   <InfoIcon />
                   {t(
                     "Past {limit} characters. These don't load, but the agent can still find them with search.",
@@ -795,8 +760,8 @@ function WorkspaceSettings({
           <h3>{t('This workspace')}</h3>
         </div>
       </div>
-      <div className="s-card">
-        <div className="s-row">
+      <div className="border-t border-line">
+        <div className="s-row py-3">
           <div className="s-row-text">
             <span className="s-label">{t('Load in sessions here')}</span>
             <span className="s-hint">{hint}</span>
@@ -814,7 +779,7 @@ function WorkspaceSettings({
             </button>
           </div>
         </div>
-        <div className="s-row">
+        <div className="s-row py-3">
           <div className="s-row-text">
             <span className="s-label">{t('Memory file')}</span>
             <span className="s-hint">
@@ -890,20 +855,20 @@ function DailyPage({
     .filter(day => day.entries.length);
   return (
     <>
-      <Header
-        icon={<CalendarIcon size={20} />}
+      <PageHeader
         title={t('Daily log')}
         subtitle={t(
           'Notes the agent keeps as it works, by day, across every project.',
         )}
-      >
-        <Search
-          value={query}
-          onChange={setQuery}
-          placeholder={t('Search the log')}
-        />
-      </Header>
-      <div className="s-card mem-rules">
+        actions={
+          <Search
+            value={query}
+            onChange={setQuery}
+            placeholder={t('Search the log')}
+          />
+        }
+      />
+      <div className="mem-rules gap-x-6 border-t border-line pt-3">
         <div>
           <strong>{t('Loaded')}</strong>
           <span>{t('Today and yesterday, in every session')}</span>
@@ -924,18 +889,18 @@ function DailyPage({
             <p>{t('One file per day, newest first.')}</p>
           </div>
         </div>
-        <div className="s-card mem-list">
+        <div className="mem-list">
           {!days.length && (
-            <p className="s-empty">
+            <p className="s-empty m-0 py-4">
               {t('No log yet. The agent writes here as it works.')}
             </p>
           )}
           {days.length > 0 && !shown.length && (
-            <p className="s-empty">{t('No entries match.')}</p>
+            <p className="s-empty m-0 py-4">{t('No entries match.')}</p>
           )}
           {shown.map(({day, entries}) => (
             <div key={day.date} className="mem-item">
-              <div className="mem-day">
+              <div className="mem-day py-2">
                 <span>{dayLabel(day.date)}</span>
                 <span>
                   {day.file.loads
@@ -983,18 +948,19 @@ function DeletedPage({
   }
   return (
     <>
-      <Header
-        icon={<TrashIcon size={20} />}
+      <PageHeader
         title={t('Recently deleted')}
         subtitle={t(
           "What you or the agent deleted stays here until it's restored.",
         )}
       />
       <section className="s-group">
-        <div className="s-card mem-list">
-          {!list.length && <p className="s-empty">{t('Nothing deleted.')}</p>}
+        <div className="mem-list">
+          {!list.length && (
+            <p className="s-empty m-0 py-4">{t('Nothing deleted.')}</p>
+          )}
           {list.map(deletion => (
-            <div key={deletion.id} className="mem-entry mem-deleted">
+            <div key={deletion.id} className="mem-entry mem-deleted py-2.5">
               <span className="mem-time">
                 {relativeTime(deletion.timestamp)}
               </span>

@@ -807,6 +807,9 @@ function registerIpc(): void {
   handle('trivium:archiveSessions', (paths: string[], archived: boolean) =>
     host.archiveSessions(paths, archived),
   );
+  handle('trivium:renameSession', (path: string, name: string) =>
+    host.renameSession(path, name),
+  );
   handle('trivium:providers', () =>
     listProviders(
       host.runtime,

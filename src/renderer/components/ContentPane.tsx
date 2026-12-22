@@ -17,9 +17,10 @@ import {
   type Tone,
 } from '../highlight.ts';
 import {t} from '../i18n.tsx';
-import {Chevron, CloseIcon} from '../icons.tsx';
+import {CloseIcon} from '../icons.tsx';
 import {finder} from '../json-structure.ts';
 import {commandKey} from '../platform.ts';
+import {FindBar} from './FindBar.tsx';
 import {SelectionMention} from './SelectionMention.tsx';
 
 /** A tab's list, with the whole height of the tab. */
@@ -35,11 +36,6 @@ export type PaneMode = 'changes' | 'file';
 
 /** What the pane's find bar looks for; its lines mark each match. */
 const Find = createContext<RegExp | undefined>(undefined);
-
-const FIND_BOX =
-  'mr-1 mb-1.5 ml-4 flex min-h-7.5 flex-none items-center gap-1 rounded-lg bg-soft px-2.5 focus-within:bg-surface focus-within:ring-1 focus-within:ring-edge';
-const FIND_INPUT =
-  'min-w-0 flex-1 border-0 bg-transparent p-0 font-sans text-sm text-ink outline-none placeholder:text-ink-4';
 
 /**
  * Ctrl+F (⌘F on macOS) and its find bar: it opens once the user last clicked in the Code panel, the list beside the
@@ -133,67 +129,22 @@ function useFindBar(
     open,
     find,
     bar: open && (
-      <div className={FIND_BOX}>
-        <input
-          ref={input}
-          className={FIND_INPUT}
-          value={query}
-          spellCheck={false}
-          aria-label={t('Find')}
-          placeholder={t('Find')}
-          onChange={event => {
-            jump.current = true;
-            setAt(0);
-            setQuery(event.target.value);
-          }}
-          onKeyDown={event => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              step(event.shiftKey ? -1 : 1);
-            } else if (event.key === 'Escape') {
-              // Closes the bar, not the pane.
-              event.preventDefault();
-              close();
-            }
-          }}
-        />
-        {searched && (
-          <span className="flex-none text-xs text-ink-3" aria-live="polite">
-            {total
-              ? t('{n} of {total}', {n: current + 1, total})
-              : t('No matches')}
-          </span>
-        )}
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label={t('Previous match')}
-          title={t('Previous match')}
-          disabled={!total}
-          onClick={() => step(-1)}
-        >
-          <Chevron open down size={12} />
-        </button>
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label={t('Next match')}
-          title={t('Next match')}
-          disabled={!total}
-          onClick={() => step(1)}
-        >
-          <Chevron open size={12} />
-        </button>
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label={t('Close find')}
-          title={t('Close find')}
-          onClick={close}
-        >
-          <CloseIcon size={11} />
-        </button>
-      </div>
+      <FindBar
+        input={input}
+        className="mr-1 mb-1.5 ml-4 flex-none bg-soft"
+        label={t('Find')}
+        query={query}
+        searched={Boolean(searched)}
+        at={current}
+        total={total}
+        onQuery={next => {
+          jump.current = true;
+          setAt(0);
+          setQuery(next);
+        }}
+        onStep={step}
+        onClose={close}
+      />
     ),
   };
 }

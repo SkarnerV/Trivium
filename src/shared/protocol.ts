@@ -1624,6 +1624,7 @@ export interface TriviumApi {
   deleteSessions(paths: string[]): Promise<string[]>;
   /** Moves sessions to the Archived panel, or back to the sidebar. Returns the paths that moved. */
   archiveSessions(paths: string[], archived: boolean): Promise<string[]>;
+  renameSession(path: string, name: string): Promise<void>;
   /**
    * Resolves once the message has an outcome, not when its run ends. Rejects when pi refused it, and the message and
    * its attachments are still the caller's, as they are when it was stopped.

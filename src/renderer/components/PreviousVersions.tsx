@@ -119,7 +119,7 @@ export function PreviousVersions({Frame}: {Frame: GroupFrame}) {
         )
       }
     >
-      <div className="flex min-h-14 items-center gap-4 px-4 py-3">
+      <div className="flex min-h-14 items-center gap-4 py-3">
         <div className="flex min-w-0 flex-1 flex-col gap-0.75">
           <span className="font-medium text-ink">
             {t('Switch to an earlier release')}
@@ -143,7 +143,7 @@ export function PreviousVersions({Frame}: {Frame: GroupFrame}) {
         return (
           <div
             key={release.version}
-            className="flex flex-col gap-2.5 border-t border-line px-4 py-3"
+            className="flex flex-col gap-2.5 border-t border-line py-3"
           >
             <div className="flex items-center gap-4">
               <div className="flex min-w-0 flex-1 flex-col gap-0.75">

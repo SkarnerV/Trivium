@@ -35,6 +35,7 @@ const api: TriviumApi = {
   fork: call('fork') as TriviumApi['fork'],
   deleteSessions: call('deleteSessions') as TriviumApi['deleteSessions'],
   archiveSessions: call('archiveSessions') as TriviumApi['archiveSessions'],
+  renameSession: call('renameSession') as TriviumApi['renameSession'],
   pickAttachments: call('pickAttachments') as TriviumApi['pickAttachments'],
   attachPaths: call('attachPaths') as TriviumApi['attachPaths'],
   attachImageData: call('attachImageData') as TriviumApi['attachImageData'],

@@ -14,3 +14,10 @@
 
 /* Theming is [data-theme] driven; dark: is not used (and is lint-banned). */
 @custom-variant dark (&:where([data-color-scheme='dark'], [data-color-scheme='dark'] *));
+
+/*
+ * Text in an element that Find in conversation marks: every match, and the one
+ * it is on. The marks lie over the text, so there are no elements to style.
+ */
+@custom-variant found (& *::highlight(find));
+@custom-variant found-current (& *::highlight(find-current));

@@ -442,12 +442,22 @@ export default {
   "Added to pi's system prompt for every Code session.":
     'すべてのコードセッションで pi のシステムプロンプトに追加されます。',
   'to': '〜',
+  'or': 'または',
   'Keyboard shortcuts': 'キーボードショートカット',
   'Everything Trivium does from the keyboard.':
     'Trivium でキーボードからできること。',
   'Anywhere': 'どこでも',
   'New session': '新しいセッション',
   'Fold or unfold the sidebar': 'サイドバーを折りたたむ／展開する',
+  'Find in the conversation or open file': '会話または開いているファイルを検索',
+  'Rename the session': 'セッション名を変更',
+  'Or the one the keyboard is on in the sidebar':
+    'サイドバーでは、フォーカスのあるセッションが対象です',
+  'Side panel': 'サイドパネル',
+  'New tab, or jump to its search': '新しいタブを開く、またはその検索欄に移動',
+  'Reopen the last closed tab': '最後に閉じたタブを開き直す',
+  'Go to the terminal, or back to the message box':
+    'ターミナルに移動、またはメッセージ欄に戻る',
   'Open or close Settings': '設定を開く／閉じる',
   'Message box': 'メッセージ欄',
   'Send': '送信',
@@ -658,6 +668,9 @@ export default {
   'Session ID copied': 'セッション ID をコピーしました',
   'Unpin session': 'セッションの固定を解除',
   'Pin session': 'セッションを固定',
+  'Rename session': 'セッション名を変更',
+  'Session name': 'セッション名',
+  'Enter saves, Esc keeps the old name': 'Enter で保存、Esc で元の名前のまま',
   'Export messages…': 'メッセージを書き出す…',
   'Copy session ID': 'セッション ID をコピー',
   'Stop the session before archiving it':
@@ -2258,6 +2271,7 @@ export default {
     'プロキシをオンにすると一緒にオンになります。モデルへのリクエストを直近 200 件、プロンプトと返答ごとこのコンピューターに保存し、消去するまで保持します。キーは伏せられます。',
   'Find': '検索',
   'Find in {name}': '{name}内を検索',
+  'Find in conversation': '会話内を検索',
   '{n} of {total}': '{total} 件中 {n} 件目',
   'No matches': '一致なし',
   'Previous match': '前の一致',

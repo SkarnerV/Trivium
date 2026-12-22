@@ -1982,6 +1982,21 @@ export class SessionHost {
     );
   }
 
+  /** Gives a session a name, as /name does. One that isn't loaded gets it in its file. */
+  renameSession(path: string, name: string): void {
+    const live = this.live.get(path);
+    if (live) {
+      live.session.setSessionName(name);
+      return;
+    }
+    // pi would start a new session at a path that is gone.
+    if (!existsSync(path)) {
+      throw new Error(t('This session no longer exists.'));
+    }
+    SessionManager.open(path).appendSessionInfo(name);
+    this.scheduleList();
+  }
+
   /**
    * Moves sessions to the Archived panel, or back to the sidebar. Their files, changes and services stay.
    * Refuses to archive while any of them is running.

@@ -432,7 +432,7 @@ export function ModelList({
               />
             ))}
             {!shown.length && (
-              <li className="s-empty">
+              <li className="s-empty px-4 py-5.5 text-center">
                 {t('No model matches “{query}”.', {query})}
               </li>
             )}

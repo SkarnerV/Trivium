@@ -41,6 +41,7 @@ import {AttachmentChips, MentionChips, useAttachments} from './Attachments.tsx';
 import {useMentionTarget} from './SelectionMention.tsx';
 import {splitMentions, withMentions} from '../select-area.ts';
 import {Composer} from './Composer.tsx';
+import {ConversationFind} from './ConversationFind.tsx';
 import {serviceCount, useServices, useSessionInfra} from './ServicesPanel.tsx';
 import {LaunchButton} from './Launch.tsx';
 import {ImageTile} from './ImageTile.tsx';
@@ -355,7 +356,7 @@ function UserMessage({
         />
       ) : (
         <>
-          {text && <div className="bubble">{text}</div>}
+          {text && <div className="bubble rounded-br-sm">{text}</div>}
           <MessageActions
             run={run}
             view={view}
@@ -424,7 +425,7 @@ function QuotedMessage({run, from}: {run: Run; from?: string}) {
   return (
     <div className="prompt quoted">
       {from && <span className="prompt-from">{from}</span>}
-      {text && <div className="bubble">{text}</div>}
+      {text && <div className="bubble rounded-br-sm">{text}</div>}
       {text && (
         <div className="prompt-actions">
           <CopyButton text={text} label={t('Copy message')} />
@@ -702,6 +703,13 @@ export function SessionPane({
               <h1 className="ellipsis">{view.title}</h1>
             </div>
           )}
+          {view.runs.length > 0 && (
+            <ConversationFind
+              key={view.path}
+              scroller={scroll.ref}
+              focused={!split || split.focused}
+            />
+          )}
           <SubagentsMenu runs={view.runs} running={view.running} />
           <ServicesButton view={view} launch={agents} />
           {agents && <LaunchButton view={view} />}
@@ -730,7 +738,10 @@ export function SessionPane({
         <div className="thread-frame">
           <div className="scroller" ref={scroll.ref} onScroll={scroll.onScroll}>
             <div className="scroll-row">
-              <div className="thread" data-select-area>
+              <div
+                className="thread found:bg-warn-bg found-current:bg-warn found-current:text-surface"
+                data-select-area
+              >
                 <AgentSession.Provider value={agents ? view.path : undefined}>
                   <PreviewOpener.Provider value={preview}>
                     <PreviewSession.Provider value={view.path}>

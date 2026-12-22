@@ -259,8 +259,9 @@ export function ArchivedPanel() {
 
 export function ConfirmDialog() {
   const request = useStore(s => s.confirm);
-  const confirmButton = useRef<HTMLButtonElement>(null);
-  useEffect(() => confirmButton.current?.focus(), [request]);
+  // Enter answers with the button in focus, so going ahead with a risky step takes more than one key.
+  const first = useRef<HTMLButtonElement>(null);
+  useEffect(() => first.current?.focus(), [request]);
   if (!request) {
     return null;
   }
@@ -296,6 +297,7 @@ export function ConfirmDialog() {
         </p>
         <div className="modal-foot">
           <button
+            ref={request.safe ? undefined : first}
             type="button"
             className="btn ghost"
             onClick={() => request.resolve(false)}
@@ -303,7 +305,7 @@ export function ConfirmDialog() {
             {t('Cancel')}
           </button>
           <button
-            ref={confirmButton}
+            ref={request.safe ? first : undefined}
             type="button"
             className={`btn ${request.safe ? 'primary' : 'danger'}`}
             onClick={() => request.resolve(true)}

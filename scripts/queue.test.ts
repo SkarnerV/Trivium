@@ -7,6 +7,7 @@ import type {
   SendOutcome,
   SendResult,
   SessionStatus,
+  SessionSummary,
   SessionView,
 } from '../src/shared/protocol.ts';
 
@@ -1089,5 +1090,48 @@ void test('a model that could not be set leaves the session on its own', async (
     assert.equal(store.getState().views[path]?.thinkingLevel, 'high');
   } finally {
     delete host.setModel;
+  }
+});
+
+void test('a new session name shows at once, and the old one returns if it was not saved', async () => {
+  const path = open();
+  const session: SessionSummary = {
+    path,
+    id: path,
+    cwd: '/project',
+    title: 'Old',
+    app: 'code',
+    modified: 0,
+    messageCount: 1,
+    running: false,
+    unread: false,
+    chat: false,
+    archived: false,
+  };
+  store.setState({sessions: [session]});
+  const shown = () => [
+    store.getState().sessions[0]?.title,
+    store.getState().views[path]?.title,
+  ];
+  let answer: (saved: boolean) => void = () => {};
+  host.renameSession = () =>
+    new Promise<void>((resolve, reject) => {
+      answer = saved => (saved ? resolve() : reject(new Error('Disk full')));
+    });
+  try {
+    const saving = store.renameSession(session, 'New');
+    assert.deepEqual(shown(), ['New', 'New']);
+    answer(true);
+    await saving;
+    assert.deepEqual(shown(), ['New', 'New']);
+    const failing = store.renameSession({path, title: 'New'}, 'Newer');
+    assert.deepEqual(shown(), ['Newer', 'Newer']);
+    answer(false);
+    await failing;
+    assert.deepEqual(shown(), ['New', 'New']);
+    assert.match(store.getState().notices[0]?.message ?? '', /Disk full/);
+  } finally {
+    delete host.renameSession;
+    store.setState({sessions: []});
   }
 });

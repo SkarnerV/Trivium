@@ -2135,6 +2135,29 @@ export async function archiveSessions(
   }
 }
 
+/** Gives a session a name, shown at once. The old one comes back if it could not be saved. */
+export async function renameSession(
+  {path, title}: Pick<SessionSummary, 'path' | 'title'>,
+  name: string,
+): Promise<void> {
+  const show = (shown: string) =>
+    setState(s => ({
+      sessions: s.sessions.map(session =>
+        session.path === path ? {...session, title: shown} : session,
+      ),
+      views: s.views[path]
+        ? {...s.views, [path]: {...s.views[path], title: shown}}
+        : s.views,
+    }));
+  show(name);
+  const saved = await attempt(() =>
+    trivium.renameSession(path, name).then(() => true),
+  );
+  if (!saved) {
+    show(title);
+  }
+}
+
 /** Pins or unpins a project group ("app:cwd") or a session (its path) in the sidebar. */
 export function togglePin(
   kind: 'pinnedProjects' | 'pinnedSessions',

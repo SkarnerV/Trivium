@@ -8,6 +8,7 @@ export const commandKey = (event: {metaKey: boolean; ctrlKey: boolean}) =>
 /** Keys are written with macOS's symbols; elsewhere they go by their names. */
 const NAMES: Record<string, string> = {
   '⌘': 'Ctrl',
+  '⌃': 'Ctrl',
   '⌥': 'Alt',
   '⇧': 'Shift',
   '↵': 'Enter',

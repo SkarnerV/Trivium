@@ -271,7 +271,7 @@ export function SubagentThread({
                       <span className="prompt-from">
                         {t('From the main agent')}
                       </span>
-                      <div className="bubble">{task}</div>
+                      <div className="bubble rounded-br-sm">{task}</div>
                     </div>
                   )}
                   <p className="subagent-session-wait">

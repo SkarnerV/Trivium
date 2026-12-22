@@ -115,11 +115,19 @@ import {LoginDialog} from './LoginDialog.tsx';
 import {ModelSelect} from './ModelSelect.tsx';
 import {PresetModelsDialog} from './PresetModelsDialog.tsx';
 import {PreviousVersions} from './PreviousVersions.tsx';
+import {NavItem, NavMeta, PageHeader} from './PageParts.tsx';
 import {ProxyKeyDialog} from './ProxyKeyDialog.tsx';
 import {ProxyRequests} from './ProxyRequests.tsx';
 import {SkillDialog} from './SkillDialog.tsx';
 
 /* Building blocks */
+
+/** A button that reads as a word until it is pointed at. */
+const QUIET =
+  's-btn border-transparent bg-transparent text-ink-3 hover:bg-tray hover:text-ink';
+
+/** What says where an item comes from, or how it runs, beside its name. */
+const ASIDE = 'text-sm text-ink-3';
 
 function Switch({
   on,
@@ -144,32 +152,7 @@ function Switch({
   );
 }
 
-function PageHeader({
-  icon,
-  tone = 'neutral',
-  title,
-  subtitle,
-  actions,
-}: {
-  icon: ReactNode;
-  tone?: 'neutral' | 'accent' | 'logo';
-  title: string;
-  subtitle: ReactNode;
-  actions?: ReactNode;
-}) {
-  return (
-    <header className="s-head">
-      <span className={`s-head-icon ${tone}`}>{icon}</span>
-      <div className="s-head-text">
-        <h2>{title}</h2>
-        <p>{subtitle}</p>
-      </div>
-      {actions && <div className="s-head-actions">{actions}</div>}
-    </header>
-  );
-}
-
-/** A titled card of rows. */
+/** Rows under a title, ruled apart. */
 function Group({
   title,
   description,
@@ -177,7 +160,7 @@ function Group({
   footer,
   children,
 }: {
-  /** Left out where the page's own header already names the card. */
+  /** Left out where the page's own header already names the rows. */
   title?: string;
   description?: ReactNode;
   aside?: ReactNode;
@@ -195,13 +178,22 @@ function Group({
           {aside}
         </div>
       )}
-      <div className="s-card">{children}</div>
+      <div className="border-t border-line">{children}</div>
       {footer && <p className="s-foot">{footer}</p>}
     </section>
   );
 }
 
-/** One row in a card: a label with an optional hint on the left, a control on the right. */
+/** Where a page stands, in a line under its header. */
+function Stats({items}: {items: Array<string | false>}) {
+  return (
+    <p className="m-0 text-sm text-ink-3">
+      {items.filter(Boolean).join(' · ')}
+    </p>
+  );
+}
+
+/** One row: a label with an optional hint on the left, a control on the right. */
 function Item({
   label,
   hint,
@@ -212,7 +204,7 @@ function Item({
   children?: ReactNode;
 }) {
   return (
-    <div className="s-row">
+    <div className="s-row py-3">
       <div className="s-row-text">
         <span className="s-label">{label}</span>
         {hint && <span className="s-hint">{hint}</span>}
@@ -279,8 +271,6 @@ function General() {
   return (
     <>
       <PageHeader
-        icon={<SlidersIcon size={18} />}
-        tone="accent"
         title={t('General')}
         subtitle={t(
           'How Trivium looks, keeps sessions and gets your attention.',
@@ -435,15 +425,13 @@ function General() {
 /* Models and logins */
 
 /** The provider's logo, or its initial when Trivium has no logo for it. */
-function ProviderTile({id, name, on}: {id: string; name: string; on: boolean}) {
+function ProviderTile({id, name}: {id: string; name: string}) {
   const ink = palette(useStore(s => s.scheme)).global.ink;
   const logo = providerLogo(id, name, ink);
   return logo ? (
-    <span className="s-tile logo">
-      <img src={logo} alt="" draggable={false} />
-    </span>
+    <img className="size-5 flex-none" src={logo} alt="" draggable={false} />
   ) : (
-    <span className={`s-tile${on ? ' on' : ''}`}>
+    <span className="w-5 flex-none text-center font-semibold text-ink-3">
       {name.slice(0, 1).toUpperCase()}
     </span>
   );
@@ -474,11 +462,7 @@ function ProviderRow({
 }) {
   return (
     <div className="s-row s-provider">
-      <ProviderTile
-        id={provider.id}
-        name={provider.name}
-        on={provider.configured}
-      />
+      <ProviderTile id={provider.id} name={provider.name} />
       <div className="s-row-text">
         <span className="s-label">{provider.name}</span>
         {provider.configured && (
@@ -542,7 +526,7 @@ function CustomProviderRow({
   }
   return (
     <div className="s-row s-provider">
-      <ProviderTile id={provider.id} name={provider.name} on />
+      <ProviderTile id={provider.id} name={provider.name} />
       <div className="s-row-text">
         <span className="s-label">{provider.name}</span>
         <span className="s-hint">
@@ -638,8 +622,6 @@ function Models({
   return (
     <>
       <PageHeader
-        icon={<KeyIcon size={18} />}
-        tone="accent"
         title={t('Models and logins')}
         subtitle={tx('Shared with the pi CLI through {path}', {
           path: (
@@ -672,7 +654,7 @@ function Models({
         {connected.length ? (
           connected.map(row)
         ) : (
-          <div className="s-empty">
+          <div className="s-empty py-4">
             {t(
               'No provider is connected yet. Add one below to start a session.',
             )}
@@ -704,7 +686,7 @@ function Models({
             />
           ))
         ) : (
-          <div className="s-empty">
+          <div className="s-empty py-4">
             {t(
               'None yet. Add Ollama, LM Studio, vLLM or a proxy, and Trivium can fetch its models.',
             )}
@@ -741,7 +723,7 @@ function Models({
         {visible.length ? (
           visible.map(row)
         ) : (
-          <div className="s-empty">
+          <div className="s-empty py-4">
             {t('No provider matches “{query}”.', {query})}
           </div>
         )}
@@ -834,7 +816,7 @@ function ConnectorRow({
         <div className="s-ext-title">
           <span className="s-label">{server.name}</span>
           <span
-            className="s-tag"
+            className={ASIDE}
             title={t(
               server.transport === 'stdio'
                 ? 'Runs on this computer'
@@ -844,7 +826,7 @@ function ConnectorRow({
             {t(server.transport === 'stdio' ? 'Local' : 'Remote')}
           </span>
           {server.enabled && checking && !state ? (
-            <span className="s-tag">{t('Checking…')}</span>
+            <span className={ASIDE}>{t('Checking…')}</span>
           ) : (
             state &&
             server.enabled && (
@@ -891,11 +873,11 @@ function ConnectorRow({
               />
             </div>
             {server.tools.length > 0 ? (
-              <div className="cn-tools">
+              <div className="cn-tools border-y border-line">
                 {server.tools.map(tool => (
                   <div
                     key={tool.name}
-                    className={`cn-tool${tool.exposure === 'hidden' ? ' off' : ''}`}
+                    className={`cn-tool py-px pr-1 ${tool.exposure === 'hidden' ? 'off' : ''}`}
                   >
                     <span className="mono">{tool.name}</span>
                     <Dropdown
@@ -926,7 +908,7 @@ function ConnectorRow({
                 )}
               </p>
             )}
-            <dl className="s-ext-details cn-facts">
+            <dl className="s-ext-details">
               <div>
                 <dt>{t(server.transport === 'stdio' ? 'Runs' : 'URL')}</dt>
                 <dd
@@ -969,7 +951,7 @@ function ConnectorRow({
             {t(signingIn ? 'Waiting for browser…' : 'Sign in')}
           </button>
         )}
-        <button type="button" className="s-btn s-ext-remove" onClick={onEdit}>
+        <button type="button" className={QUIET} onClick={onEdit}>
           {t('Edit')}
         </button>
         <Switch
@@ -1060,8 +1042,6 @@ function Connectors({onCount}: {onCount: (count: number) => void}) {
   return (
     <>
       <PageHeader
-        icon={<PlugIcon size={18} />}
-        tone="accent"
         title={t('Connectors')}
         subtitle={tx(
           'MCP servers that give the agent tools. Shared with the pi CLI through {path}',
@@ -1077,7 +1057,7 @@ function Connectors({onCount}: {onCount: (count: number) => void}) {
           servers.length > 0 && (
             <button
               type="button"
-              className="s-btn soft"
+              className={QUIET}
               disabled={checking}
               onClick={() => void check()}
             >
@@ -1088,38 +1068,24 @@ function Connectors({onCount}: {onCount: (count: number) => void}) {
       />
 
       {view && servers.length > 0 && (
-        <div className="s-stats">
-          <span>
-            {tx('{on} of {total} servers on', {
-              on: <strong>{on.length}</strong>,
+        <Stats
+          items={[
+            t('{on} of {total} servers on', {
+              on: on.length,
               total: servers.length,
-            })}
-          </span>
-          {view.checked && (
-            <span>
-              {tx('{n} connected', {n: <strong>{connected.length}</strong>})}
-            </span>
-          )}
-          {view.checked && (
-            <span>
-              {tx(tools === 1 ? '{n} tool available' : '{n} tools available', {
-                n: <strong>{tools}</strong>,
-              })}
-            </span>
-          )}
-          {waiting > 0 && (
-            <span>
-              {tx(waiting === 1 ? '{n} needs sign-in' : '{n} need sign-in', {
-                n: <strong>{waiting}</strong>,
-              })}
-            </span>
-          )}
-          {failing > 0 && (
-            <span>
-              {tx("{n} can't connect", {n: <strong>{failing}</strong>})}
-            </span>
-          )}
-        </div>
+            }),
+            Boolean(view.checked) && t('{n} connected', {n: connected.length}),
+            Boolean(view.checked) &&
+              t(tools === 1 ? '{n} tool available' : '{n} tools available', {
+                n: tools,
+              }),
+            waiting > 0 &&
+              t(waiting === 1 ? '{n} needs sign-in' : '{n} need sign-in', {
+                n: waiting,
+              }),
+            failing > 0 && t("{n} can't connect", {n: failing}),
+          ]}
+        />
       )}
 
       {touched && (
@@ -1160,9 +1126,9 @@ function Connectors({onCount}: {onCount: (count: number) => void}) {
           {file: <span className="mono">.pi/mcp.json</span>},
         )}
       >
-        {!view && <div className="s-empty">{t('Loading…')}</div>}
+        {!view && <div className="s-empty py-4">{t('Loading…')}</div>}
         {view && !servers.length && (
-          <div className="s-empty">
+          <div className="s-empty py-4">
             {tx(
               'No MCP servers yet. Add one, or paste the {key} block from Claude, Cursor or VS Code.',
               {
@@ -1200,7 +1166,7 @@ function Connectors({onCount}: {onCount: (count: number) => void}) {
           title={t('Skipped entries')}
           description={t("pi leaves these out until they're fixed.")}
         >
-          <div className="s-row">
+          <div className="s-row py-3">
             <pre className="s-error mono cn-error">
               {view.errors.join('\n')}
             </pre>
@@ -1320,7 +1286,7 @@ function AgentPrompt({base, requireKey}: {base: string; requireKey: boolean}) {
         </button>
       }
     >
-      <pre className="m-0 max-h-80 overflow-auto px-4 py-3 font-mono text-sm/relaxed wrap-break-word whitespace-pre-wrap text-ink-2">
+      <pre className="m-0 max-h-80 overflow-auto py-3 font-mono text-sm/relaxed wrap-break-word whitespace-pre-wrap text-ink-2">
         {prompt}
       </pre>
     </Group>
@@ -1472,8 +1438,6 @@ function ApiProxy({
   const head = (
     <>
       <PageHeader
-        icon={<ServerIcon size={18} />}
-        tone="accent"
         title={t('API proxy')}
         subtitle={t(
           'Lets other apps use the models you set up in Trivium, through an OpenAI- or Anthropic-style API on this computer.',
@@ -1680,7 +1644,7 @@ function ApiProxy({
         }
       >
         {!status.keys.length && (
-          <div className="s-empty">
+          <div className="s-empty py-4">
             {t(
               status.requireKey
                 ? 'No keys yet. Apps need one to connect.'
@@ -1696,7 +1660,7 @@ function ApiProxy({
             <div className="s-row-text">
               <div className="s-ext-title">
                 <span className="s-label">{key.name}</span>
-                <span className="s-tag mono">{key.hint}</span>
+                <span className="mono text-sm text-ink-3">{key.hint}</span>
               </div>
               <span className="s-ext-desc">
                 {key.lastUsedAt
@@ -1716,7 +1680,7 @@ function ApiProxy({
             <div className="s-row-control">
               <button
                 type="button"
-                className="s-btn s-ext-remove"
+                className={QUIET}
                 onClick={() => setEditing(key)}
               >
                 {t('Edit')}
@@ -1750,7 +1714,7 @@ function ApiProxy({
         )}
       >
         {status.aliases.map(entry => (
-          <div key={entry.alias} className="s-row">
+          <div key={entry.alias} className="s-row py-3">
             <div className="s-row-text">
               <span className="s-label mono">{entry.alias}</span>
               <span className="s-hint">
@@ -1767,7 +1731,7 @@ function ApiProxy({
             <div className="s-row-control">
               <button
                 type="button"
-                className="s-btn s-ext-remove"
+                className={QUIET}
                 onClick={() =>
                   void apply(() =>
                     trivium.saveProxyAliases(
@@ -1783,7 +1747,7 @@ function ApiProxy({
             </div>
           </div>
         ))}
-        <div className="s-row px-alias">
+        <div className="s-row px-alias py-3">
           <input
             className="cm-input mono"
             value={alias}
@@ -1895,7 +1859,7 @@ function ExtensionRow({
         <div className="s-ext-title">
           <span className="s-label">{extension.name}</span>
           <span
-            className={`s-tag src-${extension.source.toLowerCase().replace(/[^a-z]/g, '')}`}
+            className={ASIDE}
             title={t(
               extension.source === 'Trivium' && !extension.builtIn
                 ? "Comes with Trivium. Turn it off if Code shouldn't have it."
@@ -1949,7 +1913,7 @@ function ExtensionRow({
         {onRemove && (
           <button
             type="button"
-            className="s-btn s-ext-remove"
+            className={QUIET}
             title={t('Remove {name} from Code', {
               name: extension.builtIn ?? '',
             })}
@@ -2005,15 +1969,12 @@ function SkillRow({
       <div className="s-row-text">
         <div className="s-ext-title">
           <span className="s-label mono">{skill.name}</span>
-          <span
-            className={`s-tag src-${skill.source.toLowerCase()}`}
-            title={t(SKILL_SOURCE_HINT[skill.source])}
-          >
+          <span className={ASIDE} title={t(SKILL_SOURCE_HINT[skill.source])}>
             {t(skill.source === 'App' ? 'Mode' : skill.source)}
           </span>
           {skill.manual && (
             <span
-              className="s-tag"
+              className={ASIDE}
               title={t(
                 "The agent isn't told about it; it runs only when you type /skill:{name}.",
                 {name: skill.name},
@@ -2052,11 +2013,7 @@ function SkillRow({
                 <span className="mono s-path" title={skill.path}>
                   {skill.display}
                 </span>
-                <button
-                  type="button"
-                  className="s-btn s-ext-remove"
-                  onClick={onReveal}
-                >
+                <button type="button" className={QUIET} onClick={onReveal}>
                   <FolderIcon size={13} />
                   {t('Show in folder')}
                 </button>
@@ -2081,14 +2038,14 @@ function SkillRow({
       </div>
       <div className="s-row-control">
         {onEdit && (
-          <button type="button" className="s-btn s-ext-remove" onClick={onEdit}>
+          <button type="button" className={QUIET} onClick={onEdit}>
             {t('Edit')}
           </button>
         )}
         {onCustomize && (
           <button
             type="button"
-            className="s-btn s-ext-remove"
+            className={QUIET}
             title={t(
               "Copies it into {mode}'s skills folder to edit. Your copy replaces this one in {mode} only, and updates leave it alone.",
               {mode},
@@ -2212,15 +2169,10 @@ function SetupNotice({setup}: {setup: CodeSetup}) {
   );
 }
 
-function Running({details}: {details: AppDetails}) {
-  return (
-    <span>
-      {details.running
-        ? tx('{n} running', {n: <strong>{details.running}</strong>})
-        : t('Nothing running')}
-    </span>
-  );
-}
+const running = (details: AppDetails) =>
+  details.running
+    ? t('{n} running', {n: details.running})
+    : t('Nothing running');
 
 function AgentPage() {
   const setup = useCodeSetup();
@@ -2240,23 +2192,16 @@ function AgentPage() {
   };
   return (
     <>
-      <PageHeader
-        icon={<BotIcon size={18} />}
-        tone="accent"
-        title={t('Agent')}
-        subtitle={t(APP_SUMMARY.code)}
-      />
+      <PageHeader title={t('Agent')} subtitle={t(APP_SUMMARY.code)} />
 
       {details && (
-        <div className="s-stats">
-          <span>
-            {tx('{n} tools', {n: <strong>{details.tools.length}</strong>})}
-          </span>
-          <span>
-            {tx('{n} prompts', {n: <strong>{details.prompts}</strong>})}
-          </span>
-          <Running details={details} />
-        </div>
+        <Stats
+          items={[
+            t('{n} tools', {n: details.tools.length}),
+            t('{n} prompts', {n: details.prompts}),
+            running(details),
+          ]}
+        />
       )}
 
       <SetupNotice setup={setup} />
@@ -2340,7 +2285,7 @@ function AgentPage() {
             'What the agent can call in Code. Extensions can add more.',
           )}
         >
-          <div className="s-row">
+          <div className="s-row py-3">
             <div className="s-chips big">
               {details.tools.map(tool => (
                 <span key={tool} className="s-chip mono">
@@ -2357,7 +2302,7 @@ function AgentPage() {
           title={t('Instructions')}
           description={t("Added to pi's system prompt for every Code session.")}
         >
-          <pre className="s-prompt">{details.systemPrompt}</pre>
+          <pre className="s-prompt py-4">{details.systemPrompt}</pre>
         </Group>
       )}
     </>
@@ -2405,8 +2350,6 @@ function ExtensionsPage() {
   return (
     <>
       <PageHeader
-        icon={<CodeIcon size={18} />}
-        tone="accent"
         title={t('Extensions')}
         subtitle={t(
           "pi's own extensions load first, then Code's folder. Turn off anything Code should skip.",
@@ -2416,7 +2359,7 @@ function ExtensionsPage() {
             <>
               <button
                 type="button"
-                className="s-btn soft"
+                className={QUIET}
                 onClick={() => openFolder(details.extensionDir)}
               >
                 <FolderIcon size={14} />
@@ -2436,15 +2379,15 @@ function ExtensionsPage() {
       />
 
       {details && (
-        <div className="s-stats">
-          <span>
-            {tx('{on} of {total} extensions on', {
-              on: <strong>{extensions.filter(e => e.on).length}</strong>,
+        <Stats
+          items={[
+            t('{on} of {total} extensions on', {
+              on: extensions.filter(e => e.on).length,
               total: extensions.length,
-            })}
-          </span>
-          <Running details={details} />
-        </div>
+            }),
+            running(details),
+          ]}
+        />
       )}
 
       <SetupNotice setup={setup} />
@@ -2462,9 +2405,9 @@ function ExtensionsPage() {
           )
         }
       >
-        {!details && <div className="s-empty">{t('Loading…')}</div>}
+        {!details && <div className="s-empty py-4">{t('Loading…')}</div>}
         {details && !extensions.length && (
-          <div className="s-empty">
+          <div className="s-empty py-4">
             {tx(
               "No extensions yet. Install a pi package, or put {ext} files in Code's folder.",
               {ext: <span className="mono">.ts</span>},
@@ -2653,8 +2596,6 @@ function SkillsPage() {
   return (
     <>
       <PageHeader
-        icon={<BookIcon size={18} />}
-        tone="accent"
         title={t('Skills')}
         subtitle={t(
           "Instructions the agent follows when a task calls for them. Code's own skills replace pi's skills of the same name.",
@@ -2664,7 +2605,7 @@ function SkillsPage() {
             <>
               <button
                 type="button"
-                className="s-btn soft"
+                className={QUIET}
                 title={t(
                   'Skills only {mode} loads. The others stay where they come from.',
                   {mode},
@@ -2676,7 +2617,7 @@ function SkillsPage() {
               </button>
               <button
                 type="button"
-                className="s-btn soft"
+                className={QUIET}
                 title={t(
                   "A skill's .md file, or a .zip or .skill archive of its folder. Drop a folder here to add it as it is.",
                 )}
@@ -2699,20 +2640,27 @@ function SkillsPage() {
       />
 
       {details && (
-        <div className="s-stats">
-          <span>
-            {tx('{on} of {total} skills on', {
-              on: <strong>{skills.filter(s => s.on).length}</strong>,
+        <Stats
+          items={[
+            t('{on} of {total} skills on', {
+              on: skills.filter(s => s.on).length,
               total: skills.length,
-            })}
-          </span>
-          <Running details={details} />
-        </div>
+            }),
+            running(details),
+          ]}
+        />
       )}
 
       <SetupNotice setup={setup} />
 
-      <div ref={zone} className={`s-skills${dropping ? ' dropping' : ''}`}>
+      <div
+        ref={zone}
+        className={
+          dropping
+            ? 'rounded-lg outline-2 outline-offset-8 outline-accent'
+            : undefined
+        }
+      >
         <Group
           footer={
             details &&
@@ -2726,9 +2674,9 @@ function SkillsPage() {
             )
           }
         >
-          {!details && <div className="s-empty">{t('Loading…')}</div>}
+          {!details && <div className="s-empty py-4">{t('Loading…')}</div>}
           {details && !skills.length && (
-            <div className="s-empty">
+            <div className="s-empty py-4">
               {tx(
                 'No skills yet. Create one, upload one, or drop a folder with a {file} here.',
                 {file: <span className="mono">SKILL.md</span>},
@@ -2737,7 +2685,7 @@ function SkillsPage() {
           )}
           {skills.length > 0 &&
             !skills.some(skill => skill.source === 'App') && (
-              <div className="s-empty s-skill-none">
+              <div className="s-empty s-skill-none py-3">
                 {t(
                   "{mode} has no skills of its own yet, so its skills folder is empty. The skills below come from pi and Trivium's packages: Show in folder under Details opens each one's file, and Customize copies one here to edit.",
                   {mode},
@@ -2778,95 +2726,134 @@ function SkillsPage() {
 /** Each entry is a list of alternatives; each alternative is the keys pressed together. */
 type Shortcut = [label: string, keys: string[][], hint?: string];
 
-const SHORTCUTS: [
+type ShortcutGroup = [
   title: string,
   description: string | undefined,
   rows: Shortcut[],
-][] = [
-  [
-    'Anywhere',
-    undefined,
-    [
-      ['New session', [['⌘', 'N']]],
-      ['Search sessions', [['⌘', 'K']]],
-      ['Fold or unfold the sidebar', [['⌘', '\\']]],
-      [
-        'Open or close split view',
-        [['⌘', '⇧', '\\']],
-        'Or drag a session from the sidebar into the window',
-      ],
-      ['Open or close Settings', [['⌘', ',']]],
-    ],
-  ],
-  [
-    'Message box',
-    undefined,
-    [
-      [
-        'Send',
-        [['↵']],
-        'While a run is going, this queues it for after the run',
-      ],
-      ['New line', [['⇧', '↵']]],
-      [
-        "Steer the run that's going",
-        [['⌥', '↵']],
-        'Reaches the agent after its current tool',
-      ],
-      ['Stop the run', [['esc']]],
-      ['Commands', [['/']], 'Prompt templates, skills and extension commands'],
-    ],
-  ],
-  [
-    'Command menu',
-    undefined,
-    [
-      ['Move through the list', [['↑'], ['↓']]],
-      ['Complete the command or suggestion', [['tab']]],
-      ['Complete, or send a command typed in full', [['↵']]],
-      ['Close the menu', [['esc']]],
-    ],
-  ],
-  [
-    'Questions from the agent',
-    'Shown in the conversation when an extension asks something.',
-    [
-      ['Pick an option', [['1'], ['–'], ['9']]],
-      ['Move between options', [['↑'], ['↓']]],
-      ['Pick the highlighted option or send an answer', [['↵']]],
-      ['Allow, or send a long answer', [['⌘', '↵']]],
-      ['Dismiss or decline', [['esc']]],
-    ],
-  ],
-  [
-    'Dialogs and lists',
-    undefined,
-    [
-      ['Start the new session', [['⌘', '↵']]],
-      ['Pick a project in New session', [['⌘', '1'], ['–'], ['⌘', '6']]],
-      ['Move through search results and dropdowns', [['↑'], ['↓']]],
-      ['Jump to the first or last dropdown option', [['home'], ['end']]],
-      ['Close', [['esc']]],
-    ],
-  ],
 ];
 
+/** The page's two columns, each read from the top. */
+const SHORTCUTS: Record<'left' | 'right', ShortcutGroup[]> = {
+  left: [
+    [
+      'Anywhere',
+      undefined,
+      [
+        ['New session', [['⌘', 'N']]],
+        ['Search sessions', [['⌘', 'K']]],
+        ['Find in the conversation or open file', [['⌘', 'F']]],
+        [
+          'Rename the session',
+          [['F2']],
+          'Or the one the keyboard is on in the sidebar',
+        ],
+        ['Fold or unfold the sidebar', [['⌘', '\\']]],
+        [
+          'Open or close split view',
+          [['⌘', '⇧', '\\']],
+          'Or drag a session from the sidebar into the window',
+        ],
+        ['Open or close Settings', [['⌘', ',']]],
+      ],
+    ],
+    [
+      'Side panel',
+      undefined,
+      [
+        [
+          'New tab, or jump to its search',
+          [
+            ['⌘', 'T'],
+            ['⌘', 'P'],
+          ],
+        ],
+        ['Reopen the last closed tab', [['⌘', '⇧', 'T']]],
+        ['Go to the terminal, or back to the message box', [['⌃', '`']]],
+      ],
+    ],
+    [
+      'Dialogs and lists',
+      undefined,
+      [
+        ['Start the new session', [['⌘', '↵']]],
+        ['Pick a project in New session', [['⌘', '1'], ['–'], ['⌘', '6']]],
+        ['Move through search results and dropdowns', [['↑'], ['↓']]],
+        ['Jump to the first or last dropdown option', [['home'], ['end']]],
+        ['Close', [['esc']]],
+      ],
+    ],
+  ],
+  right: [
+    [
+      'Message box',
+      undefined,
+      [
+        [
+          'Send',
+          [['↵']],
+          'While a run is going, this queues it for after the run',
+        ],
+        ['New line', [['⇧', '↵']]],
+        [
+          "Steer the run that's going",
+          [['⌥', '↵']],
+          'Reaches the agent after its current tool',
+        ],
+        ['Stop the run', [['esc']]],
+        ['Attach files', [['⌘', 'U']]],
+        [
+          'Commands',
+          [['/']],
+          'Prompt templates, skills and extension commands',
+        ],
+      ],
+    ],
+    [
+      'Command menu',
+      undefined,
+      [
+        ['Move through the list', [['↑'], ['↓']]],
+        ['Complete the command or suggestion', [['tab']]],
+        ['Complete, or send a command typed in full', [['↵']]],
+        ['Close the menu', [['esc']]],
+      ],
+    ],
+    [
+      'Questions from the agent',
+      'Shown in the conversation when an extension asks something.',
+      [
+        ['Pick an option', [['1'], ['–'], ['9']]],
+        ['Move between options', [['↑'], ['↓']]],
+        ['Pick the highlighted option or send an answer', [['↵']]],
+        ['Allow, or send a long answer', [['⌘', '↵']]],
+        ['Dismiss or decline', [['esc']]],
+      ],
+    ],
+  ],
+};
+
+const RANGE = '–';
+
+/** A shortcut's keys, with "or" between alternatives and "to" between the ends of a range. */
 function Keys({keys}: {keys: string[][]}) {
+  const between = keys.some(([key]) => key === RANGE) ? t('to') : t('or');
+  const combos = keys.filter(([key]) => key !== RANGE);
   return (
-    <span className="s-keys">
-      {keys.map((combo, index) =>
-        combo.length === 1 && combo[0] === '–' ? (
-          <span key={index} className="s-keys-sep">
-            {t('to')}
-          </span>
-        ) : (
-          <span key={index} className="s-combo">
+    <span className="s-keys flex-none">
+      {combos.map(combo => (
+        <Fragment key={combo.join('+')}>
+          {combo !== combos[0] && (
+            <span className="text-sm text-ink-3">{between}</span>
+          )}
+          <span className="inline-flex gap-0.75">
             {combo.map(key => (
-              <kbd key={key}>{keyName(key)}</kbd>
+              <kbd key={key} className="h-5.5 min-w-5.5 rounded-sm px-1.5">
+                {keyName(key)}
+              </kbd>
             ))}
           </span>
-        ),
-      )}
+        </Fragment>
+      ))}
     </span>
   );
 }
@@ -2875,24 +2862,39 @@ function Shortcuts() {
   return (
     <>
       <PageHeader
-        icon={<KeyboardIcon size={18} />}
-        tone="accent"
         title={t('Keyboard shortcuts')}
         subtitle={t('Everything Trivium does from the keyboard.')}
       />
-      {SHORTCUTS.map(([title, description, rows]) => (
-        <Group
-          key={title}
-          title={t(title)}
-          description={description && t(description)}
-        >
-          {rows.map(([label, keys, hint]) => (
-            <Item key={label} label={t(label)} hint={hint && t(hint)}>
-              <Keys keys={keys} />
-            </Item>
+      <div className="@container">
+        <div className="grid items-start gap-x-14 gap-y-8 @3xl:grid-cols-2">
+          {Object.entries(SHORTCUTS).map(([side, groups]) => (
+            <div key={side} className="flex flex-col gap-8">
+              {groups.map(([title, description, rows]) => (
+                <Group
+                  key={title}
+                  title={t(title)}
+                  description={description && t(description)}
+                >
+                  {rows.map(([label, keys, hint]) => (
+                    <div
+                      key={label}
+                      className="flex min-h-9 items-center justify-between gap-4 border-line py-1.5 not-first:border-t"
+                    >
+                      <span className="flex min-w-0 flex-col">
+                        <span className="text-ink-2">{t(label)}</span>
+                        {hint && (
+                          <span className="text-sm text-ink-3">{t(hint)}</span>
+                        )}
+                      </span>
+                      <Keys keys={keys} />
+                    </div>
+                  ))}
+                </Group>
+              ))}
+            </div>
           ))}
-        </Group>
-      ))}
+        </div>
+      </div>
     </>
   );
 }
@@ -3019,8 +3021,7 @@ function About() {
   return (
     <>
       <PageHeader
-        icon={<TriviumIcon size={30} />}
-        tone="logo"
+        mark={<TriviumIcon size={44} />}
         title="Trivium"
         subtitle={t('A desktop workspace for coding, built on pi.')}
       />
@@ -3248,7 +3249,7 @@ function UsageChart({
       ? dayLabel(bar.from)
       : `${dayLabel(bar.from)} – ${dayLabel(bar.to)}`;
   return (
-    <div className="s-card u-chart-card">
+    <div className="border-t border-line pt-3">
       <div className="u-readout">
         {shown ? (
           <>
@@ -3336,7 +3337,7 @@ function UsageCalendar({report}: {report: UsageReport}) {
           {streak > 1 && ` · ${t('{n}-day streak', {n: streak})}`}
         </span>
       </div>
-      <div className="s-card u-cal-card">
+      <div className="border-t border-line pt-3">
         <div className="u-readout">
           {hover ? (
             <>
@@ -3554,8 +3555,6 @@ function Usage() {
   );
   const header = (
     <PageHeader
-      icon={<ChartIcon size={18} />}
-      tone="accent"
       title={t('Usage')}
       subtitle={t(
         'Tokens and estimated cost, counted from your sessions on this computer.',
@@ -3574,7 +3573,9 @@ function Usage() {
     return (
       <>
         {header}
-        <div className="s-card s-empty">{t('Counting…')}</div>
+        <div className="s-empty border-t border-line py-4">
+          {t('Counting…')}
+        </div>
       </>
     );
   }
@@ -3633,7 +3634,7 @@ function Usage() {
       </div>
       {priced.sessions.length > 0 && <UsageCalendar report={priced} />}
       {all === 0 ? (
-        <div className="s-card s-empty">
+        <div className="s-empty border-t border-line py-4">
           {t(
             'No replies in this time. Usage shows once a session gets an answer.',
           )}
@@ -3685,7 +3686,7 @@ function Usage() {
             }
           >
             {summary.models.map(({provider, model, tally}) => (
-              <div key={`${provider}/${model}`} className="s-row u-row">
+              <div key={`${provider}/${model}`} className="s-row u-row py-2">
                 <div className="s-row-text">
                   <span className="s-label">{model}</span>
                   <span className="s-hint">
@@ -3718,19 +3719,21 @@ function Usage() {
               <button
                 key={session.path}
                 type="button"
-                className="s-row u-row u-session"
+                className="group s-row u-row u-session px-0 py-2"
                 onClick={() => {
                   closeSettings();
                   void openSession(session.path);
                 }}
               >
                 <div className="s-row-text">
-                  <span className="s-label u-title">{session.title}</span>
+                  <span className="s-label u-title group-hover:text-accent-text">
+                    {session.title}
+                  </span>
                   <span className="s-hint">
                     <span className="mono s-path">
                       {session.chat ? t('Chat') : shortPath(session.cwd)}
                     </span>
-                    · {dayLabel(last)}
+                    <span className="flex-none">· {dayLabel(last)}</span>
                   </span>
                 </div>
                 <span className="u-num">{tokens(tokensOf(tally))}</span>
@@ -3772,7 +3775,6 @@ const THEME_SETTINGS: ReadonlyArray<readonly [ThemeSetting, string]> = [
 
 export function SettingsPage() {
   const section = useStore(s => s.settingsSection);
-  const colors = palette(useStore(s => s.scheme));
   const app = useStore(s => s.app);
   const proxyOn = useStore(s => s.proxy?.running ?? false);
   /** Setup or Requests, kept here since Requests takes the page's whole width. */
@@ -3814,32 +3816,15 @@ export function SettingsPage() {
     id: SettingsSection,
     label: string,
     icon: ReactNode,
-    color?: string,
     meta?: ReactNode,
   ) => (
-    <button
-      key={id}
-      type="button"
-      className="set-nav-item"
-      aria-current={section === id ? 'page' : undefined}
+    <NavItem
+      icon={icon}
+      label={label}
+      current={section === id}
+      meta={meta}
       onClick={() => openSettings(id)}
-    >
-      <span
-        className="s-nav-icon"
-        style={
-          color
-            ? {
-                color,
-                background: `color-mix(in srgb, ${color} 14%, var(--surface))`,
-              }
-            : undefined
-        }
-      >
-        {icon}
-      </span>
-      <span className="s-nav-label">{label}</span>
-      {meta}
-    </button>
+    />
   );
   return (
     <>
@@ -3848,54 +3833,40 @@ export function SettingsPage() {
           <BackIcon />
           {t('Back to {mode}', {mode: t(THEMES[app].name)})}
         </button>
-        <h1>{t('Settings')}</h1>
-        {item(
-          'general',
-          t('General'),
-          <SlidersIcon />,
-          colors.sections.general.accent,
-        )}
+        <h1 className="text-lg">{t('Settings')}</h1>
+        {item('general', t('General'), <SlidersIcon size={16} />)}
         {item(
           'models',
           t('Models and logins'),
-          <KeyIcon />,
-          colors.sections.models.accent,
+          <KeyIcon size={16} />,
           connected ? (
-            <span className="s-nav-meta">{connected}</span>
+            <NavMeta>{connected}</NavMeta>
           ) : (
-            <span className="s-nav-meta warn">{t('Set up')}</span>
+            <NavMeta tone="warn">{t('Set up')}</NavMeta>
           ),
         )}
         {item(
           'connectors',
           t('Connectors'),
-          <PlugIcon />,
-          colors.sections.connectors.accent,
-          servers ? <span className="s-nav-meta">{servers}</span> : undefined,
+          <PlugIcon size={16} />,
+          servers ? <NavMeta>{servers}</NavMeta> : undefined,
         )}
         {item(
           'proxy',
           t('API proxy'),
-          <ServerIcon />,
-          colors.sections.proxy.accent,
-          proxyOn ? <span className="s-nav-meta">{t('On')}</span> : undefined,
+          <ServerIcon size={16} />,
+          proxyOn ? <NavMeta>{t('On')}</NavMeta> : undefined,
         )}
-        {item('usage', t('Usage'), <ChartIcon />, colors.sections.usage.accent)}
-        {item(
-          'shortcuts',
-          t('Keyboard shortcuts'),
-          <KeyboardIcon />,
-          colors.sections.shortcuts.accent,
-        )}
-        {item('agent', t('Agent'), <BotIcon />, colors.themes.code.accent)}
+        {item('usage', t('Usage'), <ChartIcon size={16} />)}
+        {item('shortcuts', t('Keyboard shortcuts'), <KeyboardIcon size={16} />)}
+        {item('agent', t('Agent'), <BotIcon size={16} />)}
         {item(
           'extensions',
           t('Extensions'),
-          <CodeIcon size={13} />,
-          colors.themes.code.accent,
+          <CodeIcon size={16} />,
           errors ? (
-            <span
-              className="s-nav-meta error"
+            <NavMeta
+              tone="error"
               title={t(
                 errors === 1
                   ? '{n} extension failed to load'
@@ -3904,12 +3875,12 @@ export function SettingsPage() {
               )}
             >
               {t(errors === 1 ? '{n} error' : '{n} errors', {n: errors})}
-            </span>
+            </NavMeta>
           ) : undefined,
         )}
-        {item('skills', t('Skills'), <BookIcon />, colors.themes.code.accent)}
-        <span style={{flex: 1}} />
-        {item('about', t('About'), <InfoIcon />, colors.sections.about.accent)}
+        {item('skills', t('Skills'), <BookIcon size={16} />)}
+        <span className="flex-1" />
+        {item('about', t('About'), <InfoIcon size={16} />)}
       </nav>
       <div className="workspace">
         <main className="card set-card">
@@ -3918,7 +3889,10 @@ export function SettingsPage() {
               section === 'proxy' && proxyView === 'requests'
                 ? // Requests fills the page, and its parts scroll on their own.
                   'set-content h-full max-w-none pb-8'
-                : 'set-content'
+                : section === 'shortcuts'
+                  ? // Room for two columns.
+                    'set-content max-w-5xl'
+                  : 'set-content'
             }
           >
             {section === 'general' && <General />}

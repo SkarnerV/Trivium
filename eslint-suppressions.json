@@ -1655,22 +1655,22 @@
   },
   "src/renderer/components/Markdown.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 20
+      "count": 15
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 19
+      "count": 15
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
     },
     "curly": {
-      "count": 14
+      "count": 11
     },
     "react/jsx-no-useless-fragment": {
       "count": 1
     },
     "react/no-array-index-key": {
-      "count": 5
+      "count": 4
     }
   },
   "src/renderer/components/Memory.tsx": {
@@ -1696,7 +1696,7 @@
       "count": 2
     },
     "trivium-ui/no-inline-style": {
-      "count": 3
+      "count": 2
     }
   },
   "src/renderer/components/ModelList.tsx": {
@@ -1871,7 +1871,7 @@
   },
   "src/renderer/components/Settings.tsx": {
     "@typescript-eslint/array-type": {
-      "count": 3
+      "count": 2
     },
     "@typescript-eslint/no-misused-promises": {
       "count": 1
@@ -1883,7 +1883,7 @@
       "count": 3
     },
     "better-tailwindcss/no-concatenated-classes": {
-      "count": 4
+      "count": 2
     },
     "better-tailwindcss/no-unnecessary-whitespace": {
       "count": 1
@@ -1907,10 +1907,10 @@
       "count": 1
     },
     "react/no-array-index-key": {
-      "count": 4
+      "count": 2
     },
     "trivium-ui/no-inline-style": {
-      "count": 5
+      "count": 3
     }
   },
   "src/renderer/components/Sidebar.tsx": {

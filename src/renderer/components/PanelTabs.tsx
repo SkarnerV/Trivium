@@ -227,7 +227,7 @@ export function PanelTabs({
           <div
             key={tab.key}
             data-key={tab.key}
-            className={`panel-tab${dragging === tab.key ? ' dragging' : ''}`}
+            className={`panel-tab rounded-b-none${dragging === tab.key ? ' dragging' : ''}`}
             aria-current={tab.current}
             title={tab.title ?? tab.name}
             onPointerDown={event => onPointerDown(event, tab)}

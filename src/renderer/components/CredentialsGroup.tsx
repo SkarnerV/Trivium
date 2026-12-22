@@ -243,7 +243,7 @@ export function CredentialsGroup({Frame}: {Frame: GroupFrame}) {
       }
     >
       {sites.length === 0 && open !== 'new' && (
-        <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+        <div className="flex items-center justify-between gap-4 py-3.5">
           <span className="text-base text-ink-3">
             {t('No sites yet. Add one to let the agent sign in for you.')}
           </span>
@@ -268,7 +268,7 @@ export function CredentialsGroup({Frame}: {Frame: GroupFrame}) {
             <button
               type="button"
               aria-expanded={isOpen}
-              className="flex min-h-15 w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-4 py-2.5 text-left text-ink"
+              className="flex min-h-15 w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-0 py-2.5 text-left text-ink"
               onClick={() => setOpen(isOpen ? undefined : index)}
             >
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -404,7 +404,7 @@ function SiteEditor({
       : undefined;
 
   return (
-    <div className="flex flex-col gap-4.5 px-4 pt-1 pb-4">
+    <div className="flex flex-col gap-4.5 pt-1 pb-4">
       <div className="flex flex-col gap-1.5">
         <span className="text-sm text-ink-3">{t('Match pages by')}</span>
         <div className="flex gap-2">

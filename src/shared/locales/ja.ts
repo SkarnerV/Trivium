@@ -86,6 +86,11 @@ export default {
   'Consulting': '相談中',
   'Delegating': '委任中',
   'Needs you': '回答が必要',
+  '1 session needs you': '1 件のセッションで回答が必要',
+  '{n} sessions need you': '{n} 件のセッションで回答が必要',
+  '1 session running': '1 件のセッションが実行中',
+  '{n} sessions running': '{n} 件のセッションが実行中',
+  'Active sessions': '進行中のセッション',
   '{n} waiting': '{n} 件が待機中',
   'Worktree kept': 'ワークツリーを保持',
   'The main agent is asking you something.':
@@ -735,6 +740,9 @@ export default {
   'Copied': 'コピーしました',
   'Copy': 'コピー',
   'Copy code': 'コードをコピー',
+  'Retry with another model': '別のモデルで再試行',
+  'Retrying starts over from your message. Files stay as they are.':
+    '再試行すると、メッセージの時点からやり直します。ファイルはそのままです。',
   'Copy message': 'メッセージをコピー',
   'Stop the run to edit an earlier message':
     '前のメッセージを編集するには実行を停止してください',

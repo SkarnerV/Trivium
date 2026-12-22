@@ -1,5 +1,4 @@
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
-import type {Notice} from '../../shared/protocol.ts';
 import {
   AlertIcon,
   Chevron,
@@ -16,6 +15,7 @@ import {
   closeSettings,
   openNewSession,
   openNewTab,
+  openSession,
   dismissNotice,
   getState,
   holdNotice,
@@ -24,6 +24,7 @@ import {
   openSettings,
   reopenPanelTab,
   setState,
+  type ShownNotice,
   showPanelView,
   toggleSplit,
   trivium,
@@ -103,7 +104,7 @@ function WindowTitleBar() {
 }
 
 /** One line high, so a long error doesn't cover the thread; the user can expand it to read the rest. */
-function Toast({notice}: {notice: Notice}) {
+function Toast({notice}: {notice: ShownNotice}) {
   const text = useRef<HTMLParagraphElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [clipped, setClipped] = useState(false);
@@ -155,6 +156,18 @@ function Toast({notice}: {notice: Notice}) {
           </div>
         )}
       </div>
+      {notice.action && (
+        <button
+          type="button"
+          className="min-h-7 flex-none rounded-md border-0 bg-transparent px-2 font-medium text-accent-text hover:bg-soft"
+          onClick={() => {
+            dismissNotice(notice.id);
+            notice.action?.run();
+          }}
+        >
+          {notice.action.label}
+        </button>
+      )}
       {(clipped || expanded) && (
         <button
           type="button"
@@ -322,6 +335,15 @@ function useDialogAlerts() {
           ? t('“{title}” is waiting for your answer', {title: session.title})
           : t('A session is waiting for your answer'),
         'warning',
+        {
+          action: {
+            label: t('Open session'),
+            run: () => {
+              setState({page: 'main'});
+              void openSession(dialog.sessionPath);
+            },
+          },
+        },
       );
     }
   }, [dialogs.length]);

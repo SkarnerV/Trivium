@@ -30,7 +30,7 @@ function levelsOf(model: ModelOption | undefined): string[] {
 }
 
 /** The level to keep when switching models: the current one if the new model has it, else a sensible middle. */
-function levelFor(
+export function levelFor(
   model: ModelOption | undefined,
   current: string | undefined,
 ): string {
@@ -40,7 +40,7 @@ function levelFor(
   return levels.includes('medium') ? 'medium' : levels[levels.length - 1]!;
 }
 
-function modelOptions(
+export function modelOptions(
   models: ModelOption[],
   value: string | undefined,
   emptyLabel?: string,

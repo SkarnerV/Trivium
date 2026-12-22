@@ -2,7 +2,6 @@ import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import type {
   AppId,
   AttachmentInfo,
-  LimitNotice,
   Run,
   SessionView,
 } from '../../shared/protocol.ts';
@@ -15,7 +14,6 @@ import {
   Chevron,
   CloseIcon,
   CopyIcon,
-  ExternalIcon,
   FileIcon,
   ImageIcon,
   PaperclipIcon,
@@ -47,6 +45,7 @@ import {serviceCount, useServices, useSessionInfra} from './ServicesPanel.tsx';
 import {LaunchButton} from './Launch.tsx';
 import {ImageTile} from './ImageTile.tsx';
 import {Markdown} from './Markdown.tsx';
+import {RunError} from './RunError.tsx';
 import {Steps} from './Steps.tsx';
 import {
   type SubagentOpener,
@@ -67,27 +66,6 @@ function fileKind(name: string, kind: 'image' | 'file'): string {
   return extension
     ? t('{ext} file', {ext: extension.toUpperCase()})
     : t('File');
-}
-
-/** A usage limit or empty balance, said plainly, with the provider's own message a click away. */
-function LimitCard({limit}: {limit: LimitNotice}) {
-  return (
-    <div className="run-error limit">
-      <p>{limit.message}</p>
-      <div className="limit-foot">
-        {limit.link && (
-          <a href={limit.link.url} target="_blank" rel="noreferrer">
-            {limit.link.label}
-            <ExternalIcon size={12} />
-          </a>
-        )}
-        <details>
-          <summary>{t("Provider's message")}</summary>
-          <div className="limit-detail">{limit.detail}</div>
-        </details>
-      </div>
-    </div>
-  );
 }
 
 /**
@@ -512,13 +490,9 @@ export function RunBlock({
             )}
           </div>
         )}
-        {run.error &&
-          run.status !== 'aborted' &&
-          (run.limit ? (
-            <LimitCard limit={run.limit} />
-          ) : (
-            <div className="run-error">{run.error}</div>
-          ))}
+        {run.error && run.status !== 'aborted' && (
+          <RunError run={run} view={view} index={index} />
+        )}
       </div>
       {run.compacted && (
         <div

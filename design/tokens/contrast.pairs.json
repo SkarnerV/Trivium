@@ -251,6 +251,12 @@
       "use": "Code in a reply"
     },
     {
+      "fg": "warn",
+      "bg": "surface",
+      "kind": "text",
+      "use": "Sessions that need an answer, in the folded sidebar's list"
+    },
+    {
       "fg": "syntax-keyword",
       "bg": "tray",
       "kind": "text",

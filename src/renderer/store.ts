@@ -68,6 +68,11 @@ declare global {
 
 export const trivium = window.trivium;
 
+/** A notice as the window shows it, which can offer to do something about what it says. */
+export interface ShownNotice extends Notice {
+  action?: {label: string; run: () => void};
+}
+
 export interface State {
   /** Always Code. Preferences saved while Research or Write was showing load as Code. */
   app: AppId;
@@ -78,7 +83,7 @@ export interface State {
   sessions: SessionSummary[];
   views: Record<string, SessionView>;
   dialogs: DialogRequest[];
-  notices: Notice[];
+  notices: ShownNotice[];
   models: ModelOption[];
   folded: boolean;
   peek: boolean;
@@ -395,17 +400,22 @@ const noticeTimers = new Map<string, ReturnType<typeof setTimeout>>();
 export function notify(
   message: string,
   level: Notice['level'] = 'error',
-  copy?: string,
+  extra: Pick<ShownNotice, 'copy' | 'action'> = {},
 ): void {
-  const notice: Notice = {id: crypto.randomUUID(), message, level, copy};
+  const notice: ShownNotice = {
+    id: crypto.randomUUID(),
+    message,
+    level,
+    ...extra,
+  };
   setState(s => ({notices: [...s.notices, notice]}));
   // A command to copy stays until it is dismissed.
-  if (!copy) {
+  if (!extra.copy) {
     noticeTimers.set(
       notice.id,
       setTimeout(
         () => dismissNotice(notice.id),
-        level === 'error' ? 8000 : 4000,
+        level === 'error' || extra.action ? 8000 : 4000,
       ),
     );
   }
@@ -513,7 +523,9 @@ function handleEvent(event: HostEvent): void {
       setState(s => ({dialogs: s.dialogs.filter(d => d.id !== event.id)}));
       break;
     case 'notice':
-      notify(event.notice.message, event.notice.level, event.notice.copy);
+      notify(event.notice.message, event.notice.level, {
+        copy: event.notice.copy,
+      });
       break;
     case 'login':
       setState(s =>
@@ -1922,6 +1934,32 @@ export async function editMessage(
   return result !== undefined && result.outcome !== 'returned';
 }
 
+/** Switches a session's model and thinking level. Resolves false when it could not. */
+export async function changeModel(
+  path: string,
+  key: string,
+  level: string,
+): Promise<boolean> {
+  const ok = await attempt(() =>
+    trivium.setModel(path, key, level).then(() => true),
+  );
+  if (!ok) {
+    return false;
+  }
+  setState(s => {
+    const current = s.views[path];
+    return current
+      ? {
+          views: {
+            ...s.views,
+            [path]: {...current, model: key, thinkingLevel: level},
+          },
+        }
+      : {};
+  });
+  return true;
+}
+
 /** Copies a session up to one of its runs into a new session and shows it, with that run's message to edit. */
 export async function forkFrom(path: string, run: number): Promise<void> {
   const ticket = ++navigation;
@@ -2065,6 +2103,8 @@ export async function archiveSessions(
     return;
   }
   const changed = new Set(moved);
+  const {app, selected} = getState();
+  const shown = selected[app];
   setState(s => ({
     sessions: s.sessions.map(session =>
       changed.has(session.path) ? {...session, archived} : session,
@@ -2079,6 +2119,18 @@ export async function archiveSessions(
         ? t('Session archived')
         : t('{n} sessions archived', {n: moved.length}),
       'info',
+      {
+        action: {
+          label: t('Undo'),
+          run: () =>
+            void archiveSessions(moved, false).then(() => {
+              // The one that was on screen comes back to it, unless another has taken its place.
+              if (shown && changed.has(shown) && !getState().selected[app]) {
+                void openSession(shown);
+              }
+            }),
+        },
+      },
     );
   }
 }

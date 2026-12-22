@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type {SessionSummary} from '../src/shared/protocol.ts';
-import {byWorkspace} from '../src/renderer/grouping.ts';
+import type {DialogRequest, SessionSummary} from '../src/shared/protocol.ts';
+import {activeSessions, byWorkspace} from '../src/renderer/grouping.ts';
 
 const session = (title: string, cwd: string, chat = false) =>
   ({title, cwd, chat, path: `/sessions/${title}.jsonl`}) as SessionSummary;
@@ -49,4 +49,39 @@ test('chats and sessions with no folder get a name of their own', () => {
 
 test('no sessions make no groups', () => {
   assert.deepEqual(byWorkspace([]), []);
+});
+
+void test('active sessions are those asking something, then the others running', () => {
+  const one = (title: string, rest: Partial<SessionSummary> = {}) => ({
+    ...session(title, '/work/shop'),
+    app: 'code' as const,
+    archived: false,
+    running: true,
+    ...rest,
+  });
+  const asks = (title: string): DialogRequest => ({
+    id: title,
+    sessionPath: `/sessions/${title}.jsonl`,
+    kind: 'confirm',
+    title: 'Allow?',
+    message: '',
+  });
+  const {waiting, running} = activeSessions(
+    [
+      one('runs'),
+      one('asks'),
+      one('idle', {running: false}),
+      one('archived', {archived: true}),
+    ],
+    [asks('asks'), asks('archived'), asks('gone')],
+    'code',
+  );
+  assert.deepEqual(
+    waiting.map(item => item.title),
+    ['asks'],
+  );
+  assert.deepEqual(
+    running.map(item => item.title),
+    ['runs'],
+  );
 });

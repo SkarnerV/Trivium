@@ -34,6 +34,7 @@ import {
 } from '../icons.tsx';
 import {
   attempt,
+  changeModel,
   deleteQueued,
   holdQueue,
   joinText,
@@ -171,26 +172,6 @@ function ContextRing({context}: {context: ContextInfo}) {
       )}
     </div>
   );
-}
-
-async function changeModel(path: string, key: string, level: string) {
-  const ok = await attempt(() =>
-    trivium.setModel(path, key, level).then(() => true),
-  );
-  if (!ok) {
-    return;
-  }
-  setState(s => {
-    const current = s.views[path];
-    return current
-      ? {
-          views: {
-            ...s.views,
-            [path]: {...current, model: key, thinkingLevel: level},
-          },
-        }
-      : {};
-  });
 }
 
 /** Code's permission mode. Every Code session shares it, running ones included, from their next tool call. */

@@ -1,5 +1,5 @@
 import {t} from '../shared/i18n.ts';
-import type {SessionSummary} from '../shared/protocol.ts';
+import type {AppId, DialogRequest, SessionSummary} from '../shared/protocol.ts';
 import {baseName} from './format.ts';
 
 export interface WorkspaceGroup {
@@ -29,4 +29,22 @@ export function byWorkspace(sessions: SessionSummary[]): WorkspaceGroup[] {
     group.sessions.push(session);
   }
   return [...groups.values()];
+}
+
+/** The sessions with something going on: those waiting for the user's answer, and the others that are running. */
+export function activeSessions(
+  sessions: SessionSummary[],
+  dialogs: DialogRequest[],
+  app: AppId,
+): {waiting: SessionSummary[]; running: SessionSummary[]} {
+  const asking = new Set(dialogs.map(dialog => dialog.sessionPath));
+  const mine = sessions.filter(
+    session => session.app === app && !session.archived,
+  );
+  return {
+    waiting: mine.filter(session => asking.has(session.path)),
+    running: mine.filter(
+      session => session.running && !asking.has(session.path),
+    ),
+  };
 }

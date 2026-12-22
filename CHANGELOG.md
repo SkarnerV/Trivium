@@ -10,6 +10,9 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 - **See what an edit changed in the conversation.** Opening an edit step shows its changed lines as a diff, colored by language as in Source Control. Raw shows the tool's input and output.
 - **Copy code from a reply.** Code blocks are colored by language, and each has a Copy button.
+- **Retry a failed run.** When the last run ends in an error, Retry sends its message again with the same files and images, on the same model or another. Files on disk stay as they are.
+- **See active sessions with the sidebar folded.** The narrow bar counts the sessions that need an answer and those running. Click a count to list them and open one.
+- **Act on a notification.** “Waiting for your answer” has Open session, and archiving has Undo. Both stay up for eight seconds.
 - **Compare two branches.** Source Control's ⋯ menu compares the current branch with the default branch, or any two branches, remote branches or tags. See what one adds since they split, as a pull request shows it, or every difference tip to tip. The changed files keep their folders, and a picked file opens its diff beside the list.
 - **Changelog in three languages.** The What's new dialog shows release notes in the app's language. The full changelog is available in English, Simplified Chinese and Japanese.
 

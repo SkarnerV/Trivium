@@ -1032,3 +1032,62 @@ void test('the host hears which sessions have messages waiting, and that one on 
     delete host.setQueued;
   }
 });
+
+void test('archiving can be undone from its notice, which brings back the session that was on screen', async () => {
+  const path = open();
+  store.setState({split: {}});
+  await store.openSession(path);
+  const asked: Array<[string[], boolean]> = [];
+  host.archiveSessions = (paths: string[], archived: boolean) => {
+    asked.push([paths, archived]);
+    return Promise.resolve(paths);
+  };
+  try {
+    await store.archiveSessions([path], true);
+    assert.equal(store.getState().selected.code, undefined);
+    const [notice, ...others] = store.getState().notices;
+    assert.deepEqual(others, []);
+    assert.equal(notice?.action?.label, 'Undo');
+    notice?.action?.run();
+    await settle();
+    assert.deepEqual(asked, [
+      [[path], true],
+      [[path], false],
+    ]);
+    assert.equal(store.getState().selected.code, path);
+  } finally {
+    delete host.archiveSessions;
+  }
+});
+
+void test('undoing an archive leaves a session opened since then on screen', async () => {
+  const path = open();
+  const next = open();
+  await store.openSession(path);
+  host.archiveSessions = (paths: string[]) => Promise.resolve(paths);
+  try {
+    await store.archiveSessions([path], true);
+    const undo = store.getState().notices[0]?.action;
+    await store.openSession(next);
+    undo?.run();
+    await settle();
+    assert.equal(store.getState().selected.code, next);
+  } finally {
+    delete host.archiveSessions;
+  }
+});
+
+void test('a model that could not be set leaves the session on its own', async () => {
+  const path = open();
+  host.setModel = () => Promise.resolve();
+  try {
+    assert.equal(await store.changeModel(path, 'a/b', 'high'), true);
+    assert.equal(store.getState().views[path]?.model, 'a/b');
+    host.setModel = () => Promise.reject(new Error('No key'));
+    assert.equal(await store.changeModel(path, 'c/d', 'low'), false);
+    assert.equal(store.getState().views[path]?.model, 'a/b');
+    assert.equal(store.getState().views[path]?.thinkingLevel, 'high');
+  } finally {
+    delete host.setModel;
+  }
+});

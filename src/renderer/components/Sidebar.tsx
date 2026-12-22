@@ -49,6 +49,7 @@ import {SESSION_DRAG_TYPE, type Split} from '../split.ts';
 import {THEMES} from '../theme.ts';
 import {t} from '../i18n.tsx';
 import {ContextMenu, type MenuEntry} from './ContextMenu.tsx';
+import {RailStatus} from './RailStatus.tsx';
 import {Resizer} from './Resizer.tsx';
 import {serviceCount} from './ServicesPanel.tsx';
 
@@ -799,6 +800,7 @@ export function Rail() {
       >
         <ArchiveIcon size={17} />
       </button>
+      <RailStatus />
       <span style={{flex: 1}} />
       <UpdateRailButton />
       <button

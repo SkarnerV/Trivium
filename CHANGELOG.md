@@ -8,6 +8,7 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ### Added
 
+- **Compare two branches.** Source Control's ⋯ menu compares the current branch with the default branch, or any two branches, remote branches or tags. See what one adds since they split, as a pull request shows it, or every difference tip to tip. The changed files keep their folders, and a picked file opens its diff beside the list.
 - **Changelog in three languages.** The What's new dialog shows release notes in the app's language. The full changelog is available in English, Simplified Chinese and Japanese.
 
 ### Changed

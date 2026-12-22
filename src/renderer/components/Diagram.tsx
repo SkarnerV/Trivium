@@ -270,7 +270,7 @@ export function Diagram({
     );
   return (
     <div className="md-diagram-source">
-      <pre>
+      <pre className="in-data-wrap:whitespace-pre-wrap">
         <code>{code}</code>
       </pre>
       <p className="md-diagram-note" role={current?.error ? 'alert' : 'status'}>

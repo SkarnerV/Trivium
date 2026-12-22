@@ -1,4 +1,4 @@
-import {useMemo, useState} from 'react';
+import {type ReactNode, useDeferredValue, useMemo, useState} from 'react';
 import type {ReaderFile} from '../../shared/protocol.ts';
 import {fileSize, relativeTime} from '../format.ts';
 import {
@@ -258,7 +258,7 @@ function FileView({
     case 'markdown':
       return (
         <div className="preview-scroll">
-          <article className="doc answer">
+          <article className="doc answer" data-wrap>
             <Markdown text={file.text ?? ''} diagrams />
           </article>
         </div>
@@ -428,23 +428,60 @@ function ImageView({file}: {file: ReaderFile}) {
   );
 }
 
-/** Text with line numbers: two columns of preformatted text, quick even for a long log. */
+/** How many lines of a text are added together. The first show at once, and the rest follow in the background. */
+const LINES_TOGETHER = 500;
+
+/** Text with line numbers. A long line wraps beside its number. */
 function TextView({text}: {text: string}) {
-  const numbers = useMemo(() => {
-    const lines = text.split('\n');
-    const count = Math.max(1, lines.length - (lines.at(-1) === '' ? 1 : 0));
-    return Array.from({length: count}, (_, index) => index + 1).join('\n');
+  const lines = useMemo(() => {
+    const all = text.split(/\r?\n/);
+    return all.length > 1 && all.at(-1) === '' ? all.slice(0, -1) : all;
   }, [text]);
+  const count = useDeferredValue(lines.length, LINES_TOGETHER);
+  // Kept while the lines are the same, as a long log is many rows.
+  const blocks = useMemo(() => {
+    // Every number is as wide as the last, so the text starts at one edge.
+    const digits = String(lines.length).length;
+    const out: ReactNode[] = [];
+    for (
+      let from = 0;
+      from < Math.min(count, lines.length);
+      from += LINES_TOGETHER
+    ) {
+      out.push(
+        <div key={from}>
+          {lines.slice(from, from + LINES_TOGETHER).map((line, index) => {
+            const no = from + index + 1;
+            return (
+              <pre
+                key={no}
+                className="preview-code flex wrap-anywhere whitespace-pre-wrap"
+              >
+                <span className="preview-gutter" aria-hidden="true">
+                  {String(no).padStart(digits)}
+                </span>
+                {/* The line's own break keeps an empty line's height, and copies as one. */}
+                <span className="min-w-0 flex-1">{`${line}\n`}</span>
+              </pre>
+            );
+          })}
+        </div>,
+      );
+    }
+    return out;
+  }, [lines, count]);
   return (
     <div className="preview-scroll">
-      <div className="preview-text">
-        <pre className="preview-gutter" aria-hidden="true">
-          {numbers}
-        </pre>
-        <pre className="preview-code">{text}</pre>
-      </div>
+      <div className="preview-text">{blocks}</div>
     </div>
   );
+}
+
+/** A short cell stays whole, so a number or date reads as one. A longer one wraps, though not to a sliver. */
+function cellClass(text: string): string {
+  return text.length > 10
+    ? 'min-w-24 align-top wrap-anywhere'
+    : 'align-top whitespace-nowrap';
 }
 
 function TableView({text, tabs}: {text: string; tabs: boolean}) {
@@ -460,7 +497,9 @@ function TableView({text, tabs}: {text: string; tabs: boolean}) {
         <thead>
           <tr>
             {Array.from({length: columns}, (_, index) => (
-              <th key={index}>{head[index] ?? ''}</th>
+              <th key={index} className={cellClass(head[index] ?? '')}>
+                {head[index] ?? ''}
+              </th>
             ))}
           </tr>
         </thead>
@@ -468,7 +507,9 @@ function TableView({text, tabs}: {text: string; tabs: boolean}) {
           {body.map((row, r) => (
             <tr key={r}>
               {Array.from({length: columns}, (_, c) => (
-                <td key={c}>{row[c] ?? ''}</td>
+                <td key={c} className={cellClass(row[c] ?? '')}>
+                  {row[c] ?? ''}
+                </td>
               ))}
             </tr>
           ))}

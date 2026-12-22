@@ -313,9 +313,17 @@ export function CodeText({runs, text}: {runs?: CodeRun[]; text: string}) {
   );
 }
 
+const ROW = 'file-line flex whitespace-pre-wrap before:w-0.75 before:flex-none';
+
+const MARKED_ROW = {
+  add: 'file-line is-add flex whitespace-pre-wrap before:w-0.75 before:flex-none',
+  change:
+    'file-line is-change flex whitespace-pre-wrap before:w-0.75 before:flex-none',
+} as const;
+
 /**
- * A file's text with line numbers, and git's added and changed lines marked in the margin. With `language`, its
- * code is highlighted.
+ * A file's text with line numbers, and git's added and changed lines marked in the margin. A long line wraps beside
+ * its number. With `language`, its code is highlighted.
  */
 export function FileText({
   file,
@@ -345,19 +353,23 @@ export function FileText({
     rows.pop();
   }
   return (
-    <div className="file-lines">
-      {rows.map((row, index) => (
-        <div
-          key={index}
-          className={`file-line${marks?.has(index + 1) ? ` is-${marks.get(index + 1)}` : ''}`}
-          data-line={index + 1}
-        >
-          <span className="no">{index + 1}</span>
-          <span className="text">
-            <CodeText runs={code?.[index]} text={row} />
-          </span>
-        </div>
-      ))}
+    <div>
+      {rows.map((row, index) => {
+        const no = index + 1;
+        const mark = marks?.get(no);
+        return (
+          <div
+            key={no}
+            className={mark ? MARKED_ROW[mark] : ROW}
+            data-line={no}
+          >
+            <span className="no w-11 flex-none">{no}</span>
+            <span className="text min-w-0 flex-1 wrap-anywhere">
+              <CodeText runs={code?.[index]} text={row} />
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }

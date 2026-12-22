@@ -7,7 +7,7 @@ import {Runs} from './ContentPane.tsx';
 
 /**
  * A fenced code block, highlighted in the language its fence names, with a button to copy it. One still being written
- * can't be copied yet.
+ * can't be copied yet. Long lines scroll sideways, or wrap in an element marked `data-wrap`, as a previewed file is.
  */
 export function CodeBlock({
   code,
@@ -45,7 +45,7 @@ export function CodeBlock({
           </button>
         )}
       </div>
-      <pre className="m-0 max-h-none overflow-x-auto rounded-none border-0 bg-transparent px-3.5 pt-0 pb-3 whitespace-pre text-ink-2">
+      <pre className="m-0 max-h-none overflow-x-auto rounded-none border-0 bg-transparent px-3.5 pt-0 pb-3 whitespace-pre text-ink-2 in-data-wrap:whitespace-pre-wrap">
         <code className="bg-transparent p-0 font-mono text-sm/5">
           <Runs runs={runs} at={0} />
         </code>

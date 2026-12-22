@@ -3062,37 +3062,20 @@ body.resizing * {
 	overflow: auto;
 }
 
-/* As wide as the longest line, so every line's color reaches the far edge when scrolled across. */
-.diff-lines {
-	width: max-content;
-	min-width: 100%;
-}
-
-/* The hunk header and the line numbers stay at the left edge while the code scrolls under them. */
 .diff-hunk {
-	position: sticky;
-	left: 0;
-	width: fit-content;
 	padding: 2px 12px;
 	color: var(--ink-4);
-	white-space: pre;
 }
 
 .diff-line {
-	display: grid;
-	grid-template-columns: 44px max-content;
 	color: var(--ink-2);
 	background: var(--surface);
-	white-space: pre;
 }
 
 .diff-line .no {
-	position: sticky;
-	left: 0;
 	padding-right: 10px;
 	text-align: right;
 	color: var(--ink-4);
-	background: inherit;
 	user-select: none;
 }
 
@@ -7838,8 +7821,6 @@ body.resizing * {
 }
 
 .preview-text {
-	display: flex;
-	min-width: max-content;
 	padding: 10px 0;
 	font-family: var(--mono);
 	font-size: var(--text-sm);
@@ -7853,12 +7834,9 @@ body.resizing * {
 }
 
 .preview-gutter {
-	position: sticky;
-	left: 0;
 	flex: none;
 	min-width: 34px;
 	padding: 0 12px 0 10px;
-	background: var(--surface);
 	color: var(--ink-4);
 	text-align: right;
 	user-select: none;
@@ -7904,7 +7882,6 @@ body.resizing * {
 	padding: 6px 12px;
 	border-bottom: 1px solid var(--line);
 	text-align: left;
-	white-space: nowrap;
 }
 
 .preview-table th {
@@ -8544,16 +8521,8 @@ body.resizing-rows * {
 }
 
 /* A whole file: line numbers, and a bar in the margin where git sees lines added or changed. */
-.file-lines {
-	width: max-content;
-	min-width: 100%;
-}
-
 .file-line {
-	display: grid;
-	grid-template-columns: 3px 44px max-content;
 	color: var(--ink-2);
-	white-space: pre;
 }
 
 .file-line::before {
@@ -8569,12 +8538,9 @@ body.resizing-rows * {
 }
 
 .file-line .no {
-	position: sticky;
-	left: 0;
 	padding-right: 12px;
 	text-align: right;
 	color: var(--ink-4);
-	background: var(--surface);
 	user-select: none;
 }
 

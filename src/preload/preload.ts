@@ -25,6 +25,8 @@ const api: TriviumApi = {
   projectBranch: call('projectBranch') as TriviumApi['projectBranch'],
   openSession: call('openSession') as TriviumApi['openSession'],
   setVisible: call('setVisible') as TriviumApi['setVisible'],
+  setQueued: call('setQueued') as TriviumApi['setQueued'],
+  updateGoal: call('updateGoal') as TriviumApi['updateGoal'],
   newSession: call('newSession') as TriviumApi['newSession'],
   editMessage: call('editMessage') as TriviumApi['editMessage'],
   messageAttachments: call(

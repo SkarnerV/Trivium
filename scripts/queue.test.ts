@@ -993,3 +993,42 @@ test('a deleted session takes its hold along', async () => {
   emit({type: 'status', ...status(path, true, {rev: 1})});
   assert.equal(store.getState().sessions[0].running, true);
 });
+
+void test('the host hears which sessions have messages waiting, and that one on its way no longer does', async () => {
+  const path = open(true);
+  const told: string[] = [];
+  const {send} = host;
+  host.send = (to: string, text: string, mode: string) => {
+    told.push(`send ${text}`);
+    return send?.(to, text, mode);
+  };
+  host.setQueued = (paths: string[]) => {
+    told.push(paths.includes(path) ? 'some wait' : 'none waits');
+    return Promise.resolve();
+  };
+  try {
+    queue(path, 'first');
+    queue(path, 'second');
+    await settle();
+    assert.deepEqual(told.splice(0), ['some wait']);
+    // The first goes out, and the second still waits.
+    tell(path, false);
+    await settle();
+    assert.deepEqual(told.splice(0), ['send first']);
+    await sent[0]?.take('started', {running: true});
+    // The host has the last one before it hears that none waits, and hears it before that one's outcome.
+    tell(path, false);
+    await settle();
+    assert.deepEqual(told.splice(0), ['send second', 'none waits']);
+    // Refused, it is held for the user, so it still counts as none.
+    await sent[1]?.refuse('No key');
+    assert.equal(held(path), true);
+    assert.deepEqual(told.splice(0), []);
+    store.resumeQueue(path);
+    await settle();
+    assert.deepEqual(told.splice(0), ['some wait']);
+  } finally {
+    host.send = send ?? host.send;
+    delete host.setQueued;
+  }
+});

@@ -326,6 +326,9 @@ export function setState(
   if ('app' in next || 'selected' in next || 'split' in next) {
     reportVisible();
   }
+  if ('queued' in next || 'held' in next) {
+    reportQueued();
+  }
   for (const listener of listeners) {
     listener();
   }
@@ -345,6 +348,30 @@ function reportVisible(): void {
   }
   visibleKey = key;
   void trivium.setVisible(paths).catch(console.error);
+}
+
+let queuedKey = '';
+
+/**
+ * Tells the host which sessions have messages that go out once their run ends, so a goal does not go on before them.
+ * One on its way no longer counts: its run may end before the window hears that it began. The host learns that right
+ * after it is handed the message, not before, when the goal would seem to have nothing left to wait for.
+ */
+function reportQueued(): void {
+  queueMicrotask(() => {
+    const paths = Object.entries(state.queued)
+      .filter(
+        ([path, list]) =>
+          !state.held[path] && list.some(message => !message.sending),
+      )
+      .map(([path]) => path);
+    const key = paths.join('\n');
+    if (key === queuedKey) {
+      return;
+    }
+    queuedKey = key;
+    void trivium.setQueued(paths).catch(console.error);
+  });
 }
 
 /** Calls `listener` after every change to the state, until the returned call; for what lives outside React. */
@@ -643,6 +670,7 @@ function patchView(
 function showStatus(status: SessionStatus): void {
   const {path, rev, running, compacting, context, queue, title, suggestion} =
     status;
+  const {goal, goalWaiting} = status;
   if (
     rev <= Math.max(statusRevs.get(path) ?? 0, getState().views[path]?.rev ?? 0)
   ) {
@@ -662,6 +690,8 @@ function showStatus(status: SessionStatus): void {
     queue,
     title,
     suggestion,
+    goal,
+    goalWaiting,
   }));
   void sendNextQueued(path);
 }
@@ -679,6 +709,7 @@ function withView(s: State, view: SessionView): State['views'] {
   if (known && (statusRevs.get(view.path) ?? 0) > view.rev) {
     const {running, compacting, context, queue, title, suggestion} = known;
     next = {...next, running, compacting, context, queue, title, suggestion};
+    next = {...next, goal: known.goal, goalWaiting: known.goalWaiting};
   }
   for (const patch of recent.get(view.path)?.values() ?? []) {
     if (patch.rev > view.rev) {

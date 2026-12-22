@@ -2377,4 +2377,35 @@ export default {
   'Comparing…': '比較中…',
   'No changed file matches that name.':
     'その名前に一致する変更ファイルはありません。',
+  'Goal': '目標',
+  'Pause': '一時停止',
+  'Resume': '再開',
+  'Edit goal': '目標を編集',
+  'Clear goal': '目標を消去',
+  'Updating the goal': '目標を更新中',
+  'Waiting for Plan mode': 'Plan モードの終了を待機中',
+  'It goes on once you accept a plan or leave Plan mode.':
+    'プランを承認するか Plan モードを終了すると続行します。',
+  'Waiting for background work': 'バックグラウンド作業を待機中',
+  'It goes on when a subagent or command reports back.':
+    'サブエージェントまたはコマンドの結果が届くと続行します。',
+  'Continuing {count} of {total}': '続行 {count}/{total} 回目',
+  'The agent ended its turn before the goal was reached, so Trivium asked it to go on.':
+    '目標の達成前にエージェントがターンを終えたため、Trivium が続行を指示しました。',
+  'Paused after an error': 'エラーのため一時停止',
+  'Paused at the limit': '上限に達して一時停止',
+  'Trivium continued it {count} times in a row. Resume to go on.':
+    'Trivium が {count} 回連続で続行しました。「再開」で続けられます。',
+  'You stopped the run. Resume to go on.':
+    '実行を停止しました。「再開」で続けられます。',
+  'Its run ended before the goal was reached. Resume to go on.':
+    '目標の達成前に実行が終了しました。「再開」で続けられます。',
+  'It came with the fork. Resume to work toward it here as well.':
+    'フォーク元から引き継いだ目標です。「再開」でこのセッションでも取り組みます。',
+  'Keep working toward the goal.': '目標に向けて作業を続けてください。',
+  '/goal clear takes no attachments. Remove them first.':
+    '/goal clear に添付ファイルは使えません。先に削除してください。',
+  'Say what to work toward: /goal <objective>':
+    '目標を入力してください：/goal <目標>',
+  "A goal can't start with “/”.": '目標を「/」で始めることはできません。',
 } satisfies Record<string, string>;

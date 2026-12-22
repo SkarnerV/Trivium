@@ -1,4 +1,5 @@
 import type {Step} from '../shared/protocol.ts';
+import {GOAL_TOOL} from '../shared/goals.ts';
 import {t} from '../shared/i18n.ts';
 
 /** What the agent is doing in a step, said as it happens, before its target: "Running" npm test. Each is a key for translation. */
@@ -13,6 +14,7 @@ export const VERBS: Record<string, string> = {
   find: 'Finding',
   ls: 'Listing',
   think: 'Thinking',
+  [GOAL_TOOL]: 'Updating the goal',
 };
 
 /** The thread's live label for a step: "Reading", or "Using {tool}" for a tool without a verb. */

@@ -13,6 +13,7 @@ import {
   type PermissionModeId,
 } from '../../shared/permissions.ts';
 import {WORK_MODES} from '../../shared/work-modes.ts';
+import {isGoalCommand} from '../../shared/goals.ts';
 import type {
   ContextInfo,
   LineMention,
@@ -52,6 +53,7 @@ import {AttachmentChips, MentionChips, useAttachments} from './Attachments.tsx';
 import {AddMenu} from './AddMenu.tsx';
 import {withMentions} from '../select-area.ts';
 import {CommandMenu, useCommandMenu} from './CommandMenu.tsx';
+import {GoalRow} from './GoalRow.tsx';
 import {
   type PromptRewrite,
   RewriteButtons,
@@ -304,12 +306,14 @@ function Tray({
   // stopped run left over go into the next.
   const {steering, followUp} = view.queue;
   if (
+    !view.goal &&
     !view.compacting &&
     !steering.length &&
     !followUp.length &&
     !queued.length
-  )
+  ) {
     return null;
+  }
   const row = (kind: 'steer' | 'queue', text: string, index: number) => (
     <div key={`${kind}-${index}`} className="tray-row">
       {kind === 'steer' ? <SteerIcon /> : <QueueIcon />}
@@ -332,6 +336,7 @@ function Tray({
   );
   return (
     <div className="tray" role="region" aria-label={t('Pending work')}>
+      {view.goal && <GoalRow view={view} goal={view.goal} />}
       {view.compacting && (
         <div className="tray-row" role="status">
           <span className="text shimmer">
@@ -604,8 +609,8 @@ export function Composer({
     setText('');
     setMentions([]);
     files.take();
-    // A message written while the session is busy waits above the box for the run to end.
-    if (mode === 'prompt' && stoppable) {
+    // A message written while the session is busy waits above the box for the run to end. A goal is set or cleared now.
+    if (mode === 'prompt' && stoppable && !isGoalCommand(message)) {
       queueMessage(view.path, {text: message, attachments: attached});
       return;
     }

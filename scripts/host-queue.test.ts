@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   realpathSync,
   writeFileSync,
 } from 'node:fs';
@@ -11,13 +12,15 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test, {after, afterEach} from 'node:test';
 import type {AgentSession, ExtensionAPI} from '@earendil-works/pi-coding-agent';
+import {GOAL_MESSAGE} from '../src/main/goals.ts';
+import {GOAL_TOOL, type SessionGoal} from '../src/shared/goals.ts';
 import {builtInPackages} from '../src/shared/recommended.ts';
 import type {
   FileChange,
   HostEvent,
   SessionStatus,
 } from '../src/shared/protocol.ts';
-import {ModelServer, messageText} from './real/model-server.ts';
+import {ModelServer, messageText, type Reply} from './real/model-server.ts';
 
 /**
  * How the host hands messages to pi around the edges of a run, with the real pi SDK on throwaway folders, a scripted
@@ -1383,4 +1386,555 @@ test('pi has what the dispatcher uses of it', async () => {
   );
   for (const name of ['_startRun', '_queueSteer', '_queueFollowUp'])
     assert.equal(typeof Object.getPrototypeOf(session)[name], 'function', name);
+});
+
+/**
+ * What the agent asked the model for a script: what the provider got, rather than what the transcript shows. Naming a
+ * session and suggesting the next message quote the prompt too, but offer no tools.
+ */
+const asked = (script: string) =>
+  model.seen.filter(
+    request => request.script === script && request.tools.length > 0,
+  );
+/** The hidden messages that had a run go on. */
+const nudges = (path: string) =>
+  live(path).session.messages.flatMap(message =>
+    message.role === 'custom' &&
+    message.customType === GOAL_MESSAGE &&
+    typeof message.content === 'string'
+      ? [message.content]
+      : [],
+  );
+const goalOf = (path: string): SessionGoal | undefined => last(path)?.goal;
+const standing = (path: string) => {
+  const goal = goalOf(path);
+  return goal && [goal.status, goal.reason, goal.continuations];
+};
+const finish = (status: 'complete' | 'blocked', summary: string): Reply => ({
+  tools: [{name: GOAL_TOOL, input: {status, summary}}],
+});
+/** Until the session is idle and what follows a settled run has been looked at. */
+const rested = async (path: string) => {
+  await settled(path);
+  await tick();
+};
+const hasSettleHandlers = (path: string) =>
+  live(path).session.extensionRunner.hasHandlers('agent_before_settle');
+
+void test('a session without a goal has neither its tool, its prompt nor a handler at the end of its runs', async () => {
+  const path = await open();
+  model.scripts.set('plain', [() => ({text: 'Hello.'})]);
+  await host.send(path, '@@plain@@', 'prompt');
+  await rested(path);
+  const [request, ...more] = asked('plain');
+  assert.deepEqual(more, []);
+  assert.ok(request?.tools.includes('read'));
+  assert.equal(request.tools.includes(GOAL_TOOL), false);
+  assert.doesNotMatch(JSON.stringify(request.messages), /session goal/i);
+  assert.equal(hasSettleHandlers(path), false);
+  assert.equal(goalOf(path), undefined);
+});
+
+void test('a goal goes on until the agent marks it complete, in one run with one message of the user', async () => {
+  const path = await open();
+  model.scripts.set('goal-done', [
+    () => ({text: 'Made a start.'}),
+    () => finish('complete', 'The parser ships.'),
+    () => ({text: 'All done.'}),
+  ]);
+  const sent = await host.send(path, '/goal @@goal-done@@ Ship it', 'prompt');
+  assert.equal(sent.outcome, 'started');
+  await rested(path);
+  assert.deepEqual(goalOf(path), {
+    text: '@@goal-done@@ Ship it',
+    status: 'complete',
+    note: 'The parser ships.',
+    continuations: 1,
+  });
+  // The window shows one message and one run; the continuation is hidden.
+  assert.deepEqual(prompts(path), ['@@goal-done@@ Ship it']);
+  assert.equal((await host.openSession(path)).runs.length, 1);
+  assert.equal(nudges(path).length, 1);
+  // The provider gets it as a user message that does not repeat the goal.
+  const requests = asked('goal-done');
+  assert.deepEqual(
+    requests.map(request => request.step),
+    [0, 1, 2],
+  );
+  assert.ok(requests.every(request => request.tools.includes(GOAL_TOOL)));
+  const texts = (requests[1]?.messages ?? [])
+    .filter(message => message.role === 'user')
+    .map(messageText);
+  assert.equal(texts.length, 2);
+  assert.match(texts[1] ?? '', /Automatic continuation 1 of 5/);
+  assert.doesNotMatch(texts[1] ?? '', /Ship it/);
+  // Done, it leaves the runs that follow as they are but for a line about it.
+  model.scripts.set('after', [() => ({text: 'Sure.'})]);
+  await host.send(path, '@@after@@', 'prompt');
+  await rested(path);
+  assert.equal(asked('after').length, 1);
+  assert.equal(asked('after')[0]?.tools.includes(GOAL_TOOL), false);
+  assert.equal(hasSettleHandlers(path), false);
+  assert.deepEqual(notices(), []);
+});
+
+void test('a goal the agent never finishes is paused after five continuations', async () => {
+  const path = await open();
+  model.scripts.set('endless', [() => ({text: 'Still at it.'})]);
+  await host.send(path, '/goal @@endless@@', 'prompt');
+  await rested(path);
+  assert.equal(asked('endless').length, 6);
+  assert.deepEqual(standing(path), ['paused', 'limit', 5]);
+  // Blocked by the agent, it stops at once.
+  model.scripts.set('stuck', [
+    () => finish('blocked', 'Which database?'),
+    () => ({text: 'I need to know which database.'}),
+  ]);
+  await host.send(path, '/goal @@stuck@@', 'prompt');
+  await rested(path);
+  assert.equal(asked('stuck').length, 2);
+  assert.deepEqual(standing(path), ['paused', 'blocked', 0]);
+  assert.equal(goalOf(path)?.note, 'Which database?');
+});
+
+void test('an update meant for the goal before an edit does not touch the new one', async () => {
+  const path = await open();
+  const reply = gate();
+  model.scripts.set('stale', [
+    async () => {
+      await reply.pass();
+      return finish('complete', 'The first is done.');
+    },
+    () => ({text: 'The goal changed.'}),
+    () => finish('complete', 'The second is done.'),
+    () => ({text: 'Done.'}),
+  ]);
+  await host.send(path, '/goal @@stale@@ first', 'prompt');
+  await until('the reply', reply.reached);
+  await host.updateGoal(path, {action: 'set', text: 'second'});
+  reply.open();
+  await rested(path);
+  assert.match(
+    messageText(asked('stale')[1]?.messages.at(-1) ?? {role: ''}),
+    /changed the session goal.*second/,
+  );
+  // The run was told of the first, so what has it go on names the second.
+  assert.match(nudges(path)[0] ?? '', /second/);
+  assert.deepEqual(goalOf(path), {
+    text: 'second',
+    status: 'complete',
+    note: 'The second is done.',
+    continuations: 1,
+  });
+});
+
+void test('a goal set while a run is going replaces the one before and joins that run', async () => {
+  const path = await open();
+  const reply = longRun();
+  await host.send(path, '/goal @@long@@', 'prompt');
+  await until('the reply', reply.reached);
+  model.scripts.set('next', [
+    () => finish('complete', 'Next is done.'),
+    () => ({text: 'Done.'}),
+  ]);
+  const sent = await host.send(path, '/goal @@next@@', 'prompt');
+  assert.equal(sent.outcome, 'queued');
+  assert.equal(goalOf(path)?.text, '@@next@@');
+  reply.open();
+  await rested(path);
+  assert.deepEqual(prompts(path), ['@@long@@', '@@next@@']);
+  // What it said of the goal before the run had heard of the new one was refused, and then it went on with that.
+  assert.match(nudges(path)[0] ?? '', /@@next@@/);
+  assert.equal(goalOf(path)?.status, 'complete');
+});
+
+void test('pausing or clearing a goal lets its run end, with no continuation', async () => {
+  for (const action of ['pause', 'clear'] as const) {
+    const path = await open();
+    const reply = gate();
+    model.scripts.set(action, [
+      async () => {
+        await reply.pass();
+        return {text: 'A first step.'};
+      },
+    ]);
+    await host.send(path, `/goal @@${action}@@`, 'prompt');
+    await until('the reply', reply.reached);
+    await host.updateGoal(path, {action});
+    reply.open();
+    await rested(path);
+    assert.equal(asked(action).length, 1);
+    assert.deepEqual(
+      standing(path),
+      action === 'pause' ? ['paused', 'user', 0] : undefined,
+    );
+  }
+  // An update on its way when the goal is cleared, by /goal clear this time, changes nothing.
+  const path = await open();
+  const reply = gate();
+  model.scripts.set('late', [
+    async () => {
+      await reply.pass();
+      return finish('complete', 'Done.');
+    },
+    () => ({text: 'Never mind.'}),
+  ]);
+  await host.send(path, '/goal @@late@@', 'prompt');
+  await until('the reply', reply.reached);
+  const cleared = await host.send(path, '/goal clear', 'prompt');
+  assert.deepEqual(
+    [cleared.outcome, cleared.status.goal],
+    ['handled', undefined],
+  );
+  reply.open();
+  await rested(path);
+  assert.match(
+    messageText(asked('late')[1]?.messages.at(-1) ?? {role: ''}),
+    /cleared the session goal/,
+  );
+  assert.equal(goalOf(path), undefined);
+});
+
+void test('a goal resumed during a run is taken up as that run ends', async () => {
+  const path = await open();
+  model.scripts.set('first', [() => finish('blocked', 'Wait.')]);
+  await host.send(path, '/goal @@first@@', 'prompt');
+  await until(
+    'the goal to be blocked',
+    () => goalOf(path)?.status !== 'active',
+  );
+  await host.abort(path);
+  await rested(path);
+  // Without its marker, so that naming the goal does not start the script again.
+  await host.updateGoal(path, {action: 'set', text: 'Ship the parser'});
+  const reply = gate();
+  model.scripts.set('other', [
+    async () => {
+      await reply.pass();
+      return {text: 'About something else.'};
+    },
+    () => finish('complete', 'Shipped.'),
+    () => ({text: 'Done.'}),
+  ]);
+  await host.send(path, '@@other@@', 'prompt');
+  await until('the reply', reply.reached);
+  await host.updateGoal(path, {action: 'resume'});
+  assert.deepEqual(standing(path), ['active', undefined, 0]);
+  reply.open();
+  await rested(path);
+  const [before, after] = asked('other');
+  assert.equal(before?.tools.includes(GOAL_TOOL), false);
+  assert.ok(after?.tools.includes(GOAL_TOOL));
+  assert.match(nudges(path).at(-1) ?? '', /Ship the parser/);
+  assert.equal(goalOf(path)?.status, 'complete');
+  assert.equal(prompts(path).includes('Keep working toward the goal.'), false);
+});
+
+void test('Stop pauses the goal, also before its run began, and a later message does not set it going', async () => {
+  const path = await open();
+  const auth = slowAuth();
+  const sent = host.send(path, '/goal @@endless@@', 'prompt');
+  await until('credentials', auth.asked);
+  await host.abort(path);
+  assert.deepEqual(standing(path), ['paused', 'stopped', 0]);
+  auth.open();
+  assert.equal((await sent).outcome, 'stopped');
+  fastAuth();
+  model.scripts.set('unrelated', [() => ({text: 'Sure.'})]);
+  await host.send(path, '@@unrelated@@', 'prompt');
+  await rested(path);
+  assert.equal(asked('unrelated').length, 1);
+  assert.equal(asked('unrelated')[0]?.tools.includes(GOAL_TOOL), false);
+  assert.deepEqual(standing(path), ['paused', 'stopped', 0]);
+  // The same for a run that is going.
+  const reply = longRun();
+  await host.send(path, '/goal @@long@@', 'prompt');
+  await until('the reply', reply.reached);
+  await host.abort(path);
+  reply.open();
+  await rested(path);
+  assert.deepEqual(standing(path), ['paused', 'stopped', 0]);
+  assert.deepEqual(nudges(path), []);
+});
+
+void test('a goal whose message starts no run is paused, and so is one that can not be resumed', async () => {
+  const path = await open();
+  failPreparation(path).open();
+  await assert.rejects(
+    host.send(path, '/goal @@endless@@', 'prompt'),
+    /cannot prepare/,
+  );
+  assert.deepEqual(standing(path), ['paused', 'error', 0]);
+  assert.equal(goalOf(path)?.note, 'cannot prepare');
+  failPreparation(path).open();
+  await assert.rejects(
+    host.updateGoal(path, {action: 'resume'}),
+    /cannot prepare/,
+  );
+  assert.deepEqual(standing(path), ['paused', 'error', 0]);
+  handlers.input = () => ({action: 'handled'});
+  await host.updateGoal(path, {action: 'resume'});
+  assert.deepEqual(standing(path), ['paused', 'interrupted', 0]);
+  handlers = {};
+  await host.updateGoal(path, {action: 'resume'});
+  assert.equal(goalOf(path)?.status, 'active');
+  assert.equal(goalOf(path)?.note, undefined);
+  await rested(path);
+  assert.deepEqual(prompts(path), ['Keep working toward the goal.']);
+  assert.deepEqual(standing(path), ['paused', 'limit', 5]);
+});
+
+void test('an error from the provider pauses the goal, and the next message is only itself', async () => {
+  const path = await open();
+  live(path).session.settingsManager.applyOverrides({retry: {enabled: false}});
+  model.scripts.set('broken', [
+    () => {
+      throw new Error('overloaded');
+    },
+  ]);
+  await host.send(path, '/goal @@broken@@', 'prompt');
+  await rested(path);
+  assert.deepEqual(standing(path), ['paused', 'error', 0]);
+  assert.equal(last(path)?.running, false);
+  assert.deepEqual(nudges(path), []);
+  model.scripts.set('fixed', [() => ({text: 'Hello again.'})]);
+  await host.send(path, '@@fixed@@', 'prompt');
+  await rested(path);
+  assert.equal(asked('fixed').length, 1);
+  assert.deepEqual(standing(path), ['paused', 'error', 0]);
+});
+
+void test('what the user sends starts the count again, and what an extension sends does not', async () => {
+  for (const [from, replies] of [
+    ['user', 3 + 1 + 5],
+    ['extension', 3 + 1 + 3],
+  ] as const) {
+    const path = await open();
+    const reply = gate();
+    const text = () => ({text: 'A step.'});
+    model.scripts.set(`count-${from}`, [
+      text,
+      text,
+      async () => {
+        await reply.pass();
+        return text();
+      },
+      text,
+    ]);
+    await host.send(path, `/goal @@count-${from}@@`, 'prompt');
+    await until('the third reply', reply.reached);
+    assert.deepEqual(standing(path), ['active', undefined, 2]);
+    if (from === 'user') {
+      await host.send(path, 'And mind the tests', 'steer');
+      assert.deepEqual(standing(path), ['active', undefined, 0]);
+    } else {
+      pi.sendUserMessage('Something happened', {deliverAs: 'steer'});
+      await tick();
+      assert.deepEqual(standing(path), ['active', undefined, 2]);
+    }
+    reply.open();
+    await rested(path);
+    assert.deepEqual(standing(path), ['paused', 'limit', 5]);
+    assert.equal(asked(`count-${from}`).length, replies);
+  }
+});
+
+void test('a goal keeps what other extensions add as a run ends, and leaves one they continue to them', async () => {
+  const path = await open();
+  const done = () => finish('complete', 'Done.');
+  model.scripts.set('shared', [() => ({text: 'A step.'}), done]);
+  let boundaries = 0;
+  const off = pi.on('agent_before_settle', event => {
+    boundaries++;
+    return boundaries === 1
+      ? {
+          entries: [
+            ...event.entries,
+            {type: 'custom', customType: 'probe', data: 'kept'},
+          ],
+        }
+      : undefined;
+  });
+  await host.send(path, '/goal @@shared@@', 'prompt');
+  await until('the end of the goal', () => goalOf(path)?.status === 'complete');
+  await host.abort(path);
+  await rested(path);
+  off();
+  const kept = live(path)
+    .session.sessionManager.getEntries()
+    .filter(entry => entry.type === 'custom' && entry.customType === 'probe');
+  assert.equal(kept.length, 1);
+  assert.equal(nudges(path).length, 1);
+
+  model.scripts.set('theirs', [
+    () => ({text: 'A step.'}),
+    () => finish('blocked', 'Stop here.'),
+    () => ({text: 'Stopped.'}),
+  ]);
+  let continued = false;
+  const stop = pi.on('agent_before_settle', event => {
+    if (continued) {
+      return undefined;
+    }
+    continued = true;
+    return {
+      entries: [
+        ...event.entries,
+        {
+          type: 'custom_message',
+          customType: 'probe',
+          content: 'Look at this first.',
+          display: false,
+        },
+      ],
+      continue: true,
+    };
+  });
+  await host.send(path, '/goal @@theirs@@', 'prompt');
+  await rested(path);
+  stop();
+  assert.deepEqual(standing(path), ['paused', 'blocked', 0]);
+  assert.equal(nudges(path).length, 1);
+});
+
+void test('a goal waits for a command in the background without using up a continuation', async () => {
+  const path = await open();
+  model.scripts.set('build', [
+    () => ({
+      tools: [{name: 'bash', input: {command: 'sleep 3', timeout: 1}}],
+    }),
+    () => ({text: 'Waiting for the build.'}),
+    () => ({text: 'The build is over.'}),
+    () => finish('complete', 'Built.'),
+    () => ({text: 'Done.'}),
+  ]);
+  await host.send(path, '/goal @@build@@', 'prompt');
+  await until(
+    'the session to wait',
+    () => last(path)?.goalWaiting === 'background',
+  );
+  await rested(path);
+  assert.deepEqual(standing(path), ['active', undefined, 0]);
+  assert.equal(asked('build').length, 2);
+  await until('the goal', () => goalOf(path)?.status === 'complete');
+  await rested(path);
+  assert.equal(goalOf(path)?.continuations, 1);
+  assert.equal(last(path)?.goalWaiting, undefined);
+  assert.equal(asked('build').length, 5);
+  assert.deepEqual(prompts(path), ['@@build@@']);
+});
+
+void test('a goal does not wait for a background command that the user stopped', async () => {
+  const path = await open();
+  model.scripts.set('serve', [
+    () => ({
+      tools: [{name: 'bash', input: {command: 'sleep 60', timeout: 1}}],
+    }),
+    () => ({text: 'Waiting for it.'}),
+  ]);
+  await host.send(path, '/goal @@serve@@', 'prompt');
+  await until(
+    'the session to wait',
+    () => last(path)?.goalWaiting === 'background',
+  );
+  await rested(path);
+  // As the panel does, once the scan for programs has found it.
+  await services.refresh();
+  await services.stopSession(path);
+  await until('the goal to rest', () => goalOf(path)?.status !== 'active');
+  assert.deepEqual(standing(path), ['paused', 'interrupted', 0]);
+  assert.equal(asked('serve').length, 2);
+});
+
+void test('messages waiting in the window go before a goal goes on', async () => {
+  const path = await open();
+  const text = () => ({text: 'A step.'});
+  model.scripts.set('window', [text]);
+  host.setQueued([path]);
+  await host.send(path, '/goal @@window@@', 'prompt');
+  await rested(path);
+  assert.equal(asked('window').length, 1);
+  assert.deepEqual(standing(path), ['active', undefined, 0]);
+  // As the window does: it hands the message over, and says right after that none is left.
+  const sent = host.send(path, 'From the window', 'prompt');
+  host.setQueued([]);
+  await sent;
+  await rested(path);
+  assert.deepEqual(standing(path), ['paused', 'limit', 5]);
+  assert.deepEqual(prompts(path), ['@@window@@', 'From the window']);
+  // One that never went out leaves the goal with nothing to do.
+  host.setQueued([path]);
+  await host.updateGoal(path, {action: 'resume'});
+  await rested(path);
+  assert.equal(goalOf(path)?.status, 'active');
+  host.setQueued([]);
+  await tick();
+  assert.deepEqual(standing(path), ['paused', 'interrupted', 0]);
+});
+
+void test('/goal takes attachments with its message, and refuses what it can not work with', async () => {
+  const path = await open();
+  model.scripts.set('files', [
+    () => finish('complete', 'Read.'),
+    () => ({text: 'Read it.'}),
+  ]);
+  const attachments = {
+    prefix: '<file name="notes.txt">hello</file>\n',
+    images: [],
+  };
+  await host.send(path, '/goal @@files@@ read', 'prompt', attachments);
+  await rested(path);
+  assert.equal(goalOf(path)?.text, '@@files@@ read');
+  assert.match(prompts(path)[0] ?? '', /^<file name="notes.txt">/);
+  await assert.rejects(
+    host.send(path, '/goal clear', 'prompt', attachments),
+    /no attachments/,
+  );
+  await assert.rejects(host.send(path, '/goal ', 'prompt'), /Say what/);
+  await assert.rejects(
+    host.send(path, '/goal /compact', 'prompt'),
+    /can't start with/,
+  );
+  await host.send(path, '/goal @@endless@@', 'prompt');
+  await rested(path);
+  await assert.rejects(
+    host.updateGoal(path, {action: 'set', text: '/name x'}),
+    /can't start with/,
+  );
+  assert.equal(goalOf(path)?.text, '@@endless@@');
+});
+
+void test('a goal stays with its session as that is unloaded, forked and deleted', async () => {
+  const path = await open();
+  host.setQueued([path]);
+  await host.send(path, '/goal @@endless@@', 'prompt');
+  await rested(path);
+  assert.equal(goalOf(path)?.status, 'active');
+  assert.equal(unload(path), true);
+  const again = await host.openSession(path);
+  host.setQueued([]);
+  assert.deepEqual(again.goal, {
+    text: '@@endless@@',
+    status: 'paused',
+    reason: 'interrupted',
+    continuations: 0,
+  });
+  const fork = await host.fork(path, 0);
+  assert.deepEqual(fork?.view.goal, {...again.goal, reason: 'forked'});
+  const index = join(folders.home, 'session-goals.json');
+  assert.ok(readFileSync(index, 'utf8').includes(again.id));
+  await host.deleteSessions([path], async () => {});
+  assert.equal(readFileSync(index, 'utf8').includes(again.id), false);
+});
+
+void test('a goal follows a session that had no file yet to the id it gets when opened again', async () => {
+  const path = await open();
+  failPreparation(path).open();
+  await assert.rejects(host.send(path, '/goal Ship it', 'prompt'));
+  const {id, goal} = await host.openSession(path);
+  assert.equal(goal?.reason, 'error');
+  assert.equal(unload(path), true);
+  const again = await host.openSession(path);
+  assert.notEqual(again.id, id);
+  assert.deepEqual(again.goal, goal);
 });

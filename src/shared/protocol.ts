@@ -1,6 +1,7 @@
 // Types shared by the main process, the preload bridge and the renderer.
 
 import type {DroppedFile} from './bridge.ts';
+import type {GoalUpdate, GoalWaiting, SessionGoal} from './goals.ts';
 import type {Language} from './i18n.ts';
 import type {PermissionModeId} from './permissions.ts';
 
@@ -593,6 +594,9 @@ export interface SessionView {
   permissions?: PermissionSettings;
   /** A message the model suggests sending next, once a run finished. Gone when the next run starts. */
   suggestion?: string;
+  goal?: SessionGoal;
+  /** Set while the goal is active and waits for something other than the run that is going. */
+  goalWaiting?: GoalWaiting;
 }
 
 /** The part of a session's view that changes as its runs come and go. */
@@ -606,6 +610,8 @@ export type SessionStatus = Pick<
   | 'queue'
   | 'title'
   | 'suggestion'
+  | 'goal'
+  | 'goalWaiting'
 >;
 
 /**
@@ -1592,6 +1598,10 @@ export interface TriviumApi {
   openSession(path: string): Promise<SessionView>;
   /** Says which sessions are on screen: one, or both halves of a split. */
   setVisible(paths: string[]): Promise<void>;
+  /** Says which sessions have messages waiting here that go out once their run ends. */
+  setQueued(paths: string[]): Promise<void>;
+  /** Edits, pauses, resumes or clears a session's goal. /goal sets one. */
+  updateGoal(path: string, update: GoalUpdate): Promise<void>;
   newSession(input: NewSessionInput): Promise<SessionView>;
   /** Sends a new version of a run's message, in place of it and the replies that followed. Undefined when an extension refused. */
   editMessage(

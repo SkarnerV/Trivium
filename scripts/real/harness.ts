@@ -49,6 +49,8 @@ export interface Real {
   answer: (
     reply: ((request: DialogRequest) => string | undefined) | undefined,
   ) => void;
+  /** Answers a dialog that was left open. */
+  reply: (request: DialogRequest, value: string) => void;
   setMode: (mode: PermissionModeId) => Promise<void>;
   /** A new Code session in the project. */
   open: (orchestrator?: boolean) => Promise<string>;
@@ -260,6 +262,7 @@ export async function startReal(): Promise<Real> {
     answer: next => {
       reply = next;
     },
+    reply: (request, value) => broker.answer(request.id, {value}),
     setMode: async mode => {
       await settings.update({permissionMode: mode});
     },

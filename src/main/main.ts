@@ -59,6 +59,7 @@ import type {
   TrustChoice,
 } from '../shared/protocol.ts';
 import {BROWSER_PARTITION} from '../shared/protocol.ts';
+import type {GoalUpdate} from '../shared/goals.ts';
 import {getLocale, resolveLocale, setLocale, t} from '../shared/i18n.ts';
 import {triviumDir, profileInfo} from './apps.ts';
 import {AttachmentStore} from './attachments.ts';
@@ -521,6 +522,10 @@ function registerIpc(): void {
       host.setWorkMode(path, mode),
   );
   handle('trivium:setVisible', (paths: string[]) => host.setVisible(paths));
+  handle('trivium:setQueued', (paths: string[]) => host.setQueued(paths));
+  handle('trivium:updateGoal', (path: string, update: GoalUpdate) =>
+    host.updateGoal(path, update),
+  );
   handle('trivium:newSession', (input: NewSessionInput) =>
     host.newSession(input),
   );

@@ -121,12 +121,20 @@ import {
 } from './subagents.ts';
 import {handoffRoots} from './extension-paths.ts';
 import {WorkModeIndex, workModeExtension} from './work-modes.ts';
+import {goalExtension, GoalIndex, pausedGoal, workflowHeld} from './goals.ts';
 import {launchTool, type LaunchToolHost} from './launch-tool.ts';
 import {browserTool} from './browser-tool.ts';
 import type {BrowserManager} from './browser.ts';
 import type {CredentialStore} from './credentials.ts';
 import {writerLock, writerOf} from './writer-lock.ts';
 import {isWorkMode, type WorkModeId} from '../shared/work-modes.ts';
+import {
+  type GoalReason,
+  type GoalUpdate,
+  type GoalWaiting,
+  isGoalCommand,
+  type SessionGoal,
+} from '../shared/goals.ts';
 import {packageName} from '../shared/packages.ts';
 import {ChangeTracker} from './changes.ts';
 import {
@@ -215,6 +223,8 @@ interface Live {
   titleAsked?: boolean;
   /** What the helper model suggests the user send next, since the last run finished. */
   suggestion?: string;
+  /** Tells the goal extension that this session's goal changed. */
+  goalChanged: () => void;
 }
 
 /** A session forked before a message, and that message taken back out to edit and send. */
@@ -320,6 +330,13 @@ const TRIVIUM_COMMANDS: SlashCommand[] = [
     source: 'trivium',
     completes: false,
   },
+  {
+    name: 'goal',
+    description: 'Set a goal the agent keeps working toward, or clear it',
+    argumentHint: '<objective> | clear',
+    source: 'trivium',
+    completes: false,
+  },
 ];
 
 /** The description in a package's package.json, if it has one. */
@@ -387,16 +404,19 @@ export class SessionHost {
    */
   private appIndex: Record<string, string> = {};
   private workModes: WorkModeIndex;
+  private readonly goals: GoalIndex;
   /** Sessions unloaded before their first message was saved, so they can start again where they were. */
   private unsaved = new Map<
     string,
-    {app: AppId; cwd: string; workMode?: WorkModeId}
+    {app: AppId; cwd: string; workMode?: WorkModeId; goal?: SessionGoal}
   >();
   private summaries: SessionSummary[] = [];
   private modelRuntime!: ModelRuntime;
   private readonly agentDir = getAgentDir();
   /** The sessions on screen, as the window last said: their runs finish read, and they are never unloaded for being idle. */
   private viewing = new Set<string>();
+  /** The sessions the window has messages for that go out as soon as their run ends. */
+  private queuedIn = new Set<string>();
   private listTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly emit: (event: HostEvent) => void;
   private readonly broker: DialogBroker;
@@ -459,6 +479,9 @@ export class SessionHost {
     this.workModes = new WorkModeIndex(
       join(dirname(options.indexFile), 'session-work-modes.json'),
     );
+    this.goals = new GoalIndex(
+      join(dirname(options.indexFile), 'session-goals.json'),
+    );
     this.settings = options.settings;
     this.onDone = options.onDone;
     this.thumbnail = options.thumbnail;
@@ -484,7 +507,13 @@ export class SessionHost {
   async init(): Promise<void> {
     this.modelRuntime = await ModelRuntime.create();
     this.trustStore = new ProjectTrustStore(this.agentDir);
-    this.idleTimer = setInterval(() => this.unloadIdle(), 60_000);
+    this.idleTimer = setInterval(() => {
+      // A subagent whose process was killed never says so, and a goal may be waiting for it.
+      for (const live of this.live.values()) {
+        this.restGoal(live, 'interrupted');
+      }
+      this.unloadIdle();
+    }, 60_000);
     if (existsSync(this.indexFile)) {
       try {
         const parsed = JSON.parse(
@@ -621,6 +650,18 @@ export class SessionHost {
     this.viewing = new Set(paths);
   }
 
+  /** Which sessions have messages waiting in the window for their run to end. A goal does not go on before those. */
+  setQueued(paths: string[]): void {
+    const before = this.queuedIn;
+    this.queuedIn = new Set(paths);
+    for (const path of before) {
+      const live = this.live.get(path);
+      if (live && !this.queuedIn.has(path)) {
+        this.goalAtRest(live, 'interrupted');
+      }
+    }
+  }
+
   async openSession(path: string): Promise<SessionView> {
     for (;;) {
       const live = await this.load(path);
@@ -666,6 +707,7 @@ export class SessionHost {
     }
     const app = unsaved?.app ?? 'code';
     await this.workModes.reopened(manager.getSessionId(), unsaved?.workMode);
+    await this.goals.reopened(manager.getSessionId(), unsaved?.goal);
     const live = await this.start(app, manager.getCwd(), manager);
     if (unsaved) {
       this.unsaved.delete(path);
@@ -758,8 +800,8 @@ export class SessionHost {
     return this.holding(live, async () => {
       try {
         const outcome =
-          text.startsWith('/') && !attachments
-            ? await this.runCommand(live, text, mode)
+          text.startsWith('/') && (!attachments || isGoalCommand(text))
+            ? await this.runCommand(live, text, mode, attachments)
             : // Attached files go in front of the message as <file> tags, like pi's CLI sends them.
               await this.dispatch(
                 live,
@@ -768,11 +810,21 @@ export class SessionHost {
                 attachments?.images.length ? attachments.images : undefined,
               );
         this.requireCurrent(live);
+        if (outcome === 'started' || outcome === 'queued') {
+          // The user has had a say, which nothing an extension sends counts as.
+          this.recountGoal(live);
+        } else {
+          this.goalAtRest(
+            live,
+            outcome === 'stopped' ? 'stopped' : 'interrupted',
+          );
+        }
         if (outcome === 'stopped') {
           this.emitStatus(live);
         }
         return {outcome, status: this.status(live)};
       } catch (error) {
+        this.goalAtRest(live, 'error');
         // A run that could not start may have shown as running while pi prepared it.
         this.emitStatusOf(live);
         throw error;
@@ -913,6 +965,7 @@ export class SessionHost {
       manager.newSession({parentSession: path});
     }
     await this.workModes.forked(live.session.sessionId, manager.getSessionId());
+    await this.goals.forked(live.session.sessionId, manager.getSessionId());
     const forked = await this.start(live.app, manager.getCwd(), manager);
     return this.holding(forked, async () => {
       this.appIndex[forked.session.sessionId] = live.app;
@@ -957,6 +1010,7 @@ export class SessionHost {
     live: Live,
     text: string,
     mode: 'prompt' | 'steer' | 'followUp',
+    attachments?: {prefix: string; images: ImageContent[]},
   ): Promise<SendOutcome> {
     const {session} = live;
     const [, name = '', args = ''] = /^\/(\S*)\s*([\s\S]*)$/.exec(text) ?? [];
@@ -977,7 +1031,165 @@ export class SessionHost {
       session.setSessionName(args.trim());
       return 'handled';
     }
+    if (name === 'goal') {
+      if (args.trim() === 'clear') {
+        if (attachments) {
+          throw new Error(
+            t('/goal clear takes no attachments. Remove them first.'),
+          );
+        }
+        this.changeGoal(live, undefined);
+        return 'handled';
+      }
+      const objective = objectiveOf(args);
+      this.changeGoal(live, {
+        text: objective,
+        status: 'active',
+        continuations: 0,
+      });
+      return this.pursue(live, objective, () =>
+        this.dispatch(
+          live,
+          (attachments?.prefix ?? '') + objective,
+          mode,
+          attachments?.images.length ? attachments.images : undefined,
+        ),
+      );
+    }
     return this.dispatch(live, text, mode);
+  }
+
+  private goalOf(live: Live): SessionGoal | undefined {
+    return this.goals.get(live.session.sessionId);
+  }
+
+  private changeGoal(live: Live, goal: SessionGoal | undefined): void {
+    const id = live.session.sessionId;
+    // It counts from now on; the file follows.
+    void (goal ? this.goals.set(id, goal) : this.goals.delete(id)).catch(
+      (error: unknown) => this.failed(error),
+    );
+    live.goalChanged();
+    this.emitStatusOf(live);
+  }
+
+  private recountGoal(live: Live): void {
+    const goal = this.goalOf(live);
+    if (goal?.status === 'active' && goal.continuations) {
+      this.changeGoal(live, {...goal, continuations: 0});
+    }
+  }
+
+  /**
+   * Sends the message that sets a goal to work. When no run comes of it the goal is paused, so that a later message
+   * about something else does not set it going. Not one the user has changed, paused or cleared meanwhile.
+   */
+  private async pursue(
+    live: Live,
+    objective: string,
+    send: () => Promise<SendOutcome>,
+  ): Promise<SendOutcome> {
+    const pause = (reason: GoalReason, note?: string) => {
+      const goal = this.goalOf(live);
+      if (
+        this.isCurrent(live) &&
+        goal?.status === 'active' &&
+        goal.text === objective
+      ) {
+        this.changeGoal(live, pausedGoal(goal, reason, note));
+      }
+    };
+    try {
+      const outcome = await send();
+      if (outcome === 'stopped') {
+        pause('stopped');
+      } else if (outcome === 'handled') {
+        pause('interrupted');
+      }
+      return outcome;
+    } catch (error) {
+      pause('error', error instanceof Error ? error.message : String(error));
+      throw error;
+    }
+  }
+
+  /** What an active goal waits for: a plan, or once nothing runs, subagents and commands in the background. */
+  private goalWaiting(live: Live): GoalWaiting | undefined {
+    if (workflowHeld(live.events, live.session.sessionManager)) {
+      return 'plan';
+    }
+    return this.hasLiveAgents(live) || this.services.hasBackground(live.path)
+      ? 'background'
+      : undefined;
+  }
+
+  /**
+   * An active goal has a run at work on it, or something it waits for. With neither, such as after a run that broke
+   * off, it is paused: it must not look busy, or set out again with a message about something else.
+   */
+  private restGoal(live: Live, reason: GoalReason): void {
+    const goal = this.goalOf(live);
+    if (
+      goal?.status !== 'active' ||
+      !this.isCurrent(live) ||
+      this.isRunning(live) ||
+      live.holds > 0 ||
+      live.dispatcher.busy ||
+      this.queuedIn.has(live.path) ||
+      this.goalWaiting(live)
+    ) {
+      return;
+    }
+    this.changeGoal(live, pausedGoal(goal, reason));
+  }
+
+  /** restGoal once what just ended has let go of the session, and what extensions put off until then has begun. */
+  private goalAtRest(live: Live, reason: GoalReason): void {
+    if (this.goalOf(live)?.status !== 'active') {
+      return;
+    }
+    void live.session
+      .waitForIdle()
+      .then(() => setImmediate(() => this.restGoal(live, reason)));
+  }
+
+  /** Changes a session's goal from the row above its message box. One that is gone or done by now stays so. */
+  async updateGoal(path: string, update: GoalUpdate): Promise<void> {
+    const live = this.require(path);
+    const goal = this.goalOf(live);
+    if (!goal) {
+      return;
+    }
+    if (update.action === 'clear') {
+      this.changeGoal(live, undefined);
+    } else if (update.action === 'set') {
+      const text = objectiveOf(update.text);
+      if (goal.status !== 'complete' && text !== goal.text) {
+        this.changeGoal(live, {...goal, text});
+      }
+    } else if (update.action === 'pause') {
+      if (goal.status === 'active') {
+        this.changeGoal(live, pausedGoal(goal, 'user'));
+      }
+    } else if (goal.status === 'paused') {
+      const {text} = goal;
+      this.changeGoal(live, {text, status: 'active', continuations: 0});
+      // A run that is going takes it up as it ends, and what it waits for starts one.
+      if (
+        !this.isRunning(live) &&
+        !live.dispatcher.busy &&
+        !this.goalWaiting(live)
+      ) {
+        await this.pursue(live, text, async () => {
+          const {outcome} = await this.sendTo(
+            live,
+            t('Keep working toward the goal.'),
+            'prompt',
+          );
+          return outcome;
+        });
+      }
+    }
   }
 
   commands(path: string): SlashCommand[] {
@@ -1047,6 +1259,11 @@ export class SessionHost {
   /** Stops the run, and gives back messages that have not reached one yet. */
   async abort(path: string): Promise<void> {
     const live = this.require(path);
+    const goal = this.goalOf(live);
+    if (goal?.status === 'active') {
+      // Here rather than as the run ends: one stopped before it began never says so.
+      this.changeGoal(live, pausedGoal(goal, 'stopped'));
+    }
     live.dispatcher.stop();
     await live.session.abort();
   }
@@ -1845,6 +2062,7 @@ export class SessionHost {
           ids.add(id);
           delete this.appIndex[id];
           await this.workModes.delete(id);
+          await this.goals.delete(id);
           await rm(join(triviumDir, 'changes', `${id}.json`), {force: true});
           // And what it kept to tell what the session's commands changed.
           for (const kept of ['git', 'blobs']) {
@@ -1895,6 +2113,7 @@ export class SessionHost {
         app: live.app,
         cwd: live.cwd,
         workMode: this.workModes.unsaved(live.session.sessionId, live.app),
+        goal: this.goalOf(live),
       });
     }
   }
@@ -2558,6 +2777,28 @@ export class SessionHost {
       },
     });
     const events = createEventBus();
+    await this.goals.loaded(sessionManager.getSessionId());
+    const goal = goalExtension({
+      get: () => this.goals.get(sessionManager.getSessionId()),
+      set: next => {
+        const live = this.live.get(sessionPath);
+        if (live) {
+          this.changeGoal(live, next);
+        }
+      },
+      hold: () => {
+        const live = this.live.get(sessionPath);
+        return (
+          live &&
+          (this.goalWaiting(live) ??
+            // What pi has queued goes into this run, and what the window has, into the next.
+            (live.session.agent.hasQueuedMessages() ||
+            this.queuedIn.has(live.path)
+              ? 'queued'
+              : undefined))
+        );
+      },
+    });
     const resourceLoader = this.resourceLoader(app, cwd, settingsManager, {
       events,
       sessionPath: () => sessionPath,
@@ -2607,6 +2848,7 @@ export class SessionHost {
               },
             ]
           : []),
+        ...(app === 'code' ? [{name: 'goal', factory: goal.factory}] : []),
         ...(app === 'code' && !isChat(cwd) && this.launchTool
           ? [
               {
@@ -2713,6 +2955,7 @@ export class SessionHost {
       sentRuns: 0,
       lastActive: Date.now(),
       runsStarted: 0,
+      goalChanged: goal.changed,
     };
     live.sentRuns = live.tracker.length;
     this.live.set(path, live);
@@ -2789,6 +3032,8 @@ export class SessionHost {
         this.failed(error);
         this.emitStatusOf(live);
       });
+    // One the user stopped starts no run, and a goal may be waiting for it.
+    this.goalAtRest(live, 'interrupted');
   }
 
   private onEvent(live: Live, event: AgentSessionEvent): void {
@@ -2895,6 +3140,7 @@ export class SessionHost {
     }
     this.scheduleList();
     this.scheduleGit(live);
+    this.goalAtRest(live, 'interrupted');
   }
 
   /**
@@ -2996,6 +3242,20 @@ export class SessionHost {
     return live.running || live.session.isStreaming;
   }
 
+  private goalStatus(live: Live): Pick<SessionView, 'goal' | 'goalWaiting'> {
+    const goal = this.goalOf(live);
+    if (goal?.status !== 'active') {
+      return {goal, goalWaiting: undefined};
+    }
+    const waiting = this.goalWaiting(live);
+    return {
+      goal,
+      // A run that is going is work on the goal, though not one that plans.
+      goalWaiting:
+        waiting === 'background' && this.isRunning(live) ? undefined : waiting,
+    };
+  }
+
   private status(live: Live): SessionStatus {
     return {
       path: live.path,
@@ -3006,6 +3266,7 @@ export class SessionHost {
       queue: this.queueOf(live),
       title: this.titleFor(live),
       suggestion: live.suggestion,
+      ...this.goalStatus(live),
     };
   }
 
@@ -3045,6 +3306,7 @@ export class SessionHost {
       changes,
       permissions: this.permissionsOf(live.app),
       suggestion: live.suggestion,
+      ...this.goalStatus(live),
       ...(live.app === 'code' && !isChat(live.cwd)
         ? {workMode: this.workModes.get(session.sessionId)}
         : {}),
@@ -3156,6 +3418,18 @@ export class SessionHost {
     await writeFile(tmp, JSON.stringify(this.appIndex, null, 2), {mode: 0o600});
     await rename(tmp, this.indexFile);
   }
+}
+
+/** The objective of a goal as the user wrote it, which goes out as their message and must not run a command. */
+function objectiveOf(text: string): string {
+  const objective = text.trim();
+  if (!objective) {
+    throw new Error(t('Say what to work toward: /goal <objective>'));
+  }
+  if (objective.startsWith('/')) {
+    throw new Error(t("A goal can't start with “/”."));
+  }
+  return objective;
 }
 
 /** What git said when it refused, without the command line Node puts in front of it. */

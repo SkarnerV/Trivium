@@ -2263,4 +2263,35 @@ export default {
   'Changed files': '变更文件',
   'Comparing…': '正在对比…',
   'No changed file matches that name.': '没有与该名称匹配的变更文件。',
+  'Goal': '目标',
+  'Pause': '暂停',
+  'Resume': '继续',
+  'Edit goal': '编辑目标',
+  'Clear goal': '清除目标',
+  'Updating the goal': '正在更新目标',
+  'Waiting for Plan mode': '等待 Plan 模式结束',
+  'It goes on once you accept a plan or leave Plan mode.':
+    '接受计划或退出 Plan 模式后会继续。',
+  'Waiting for background work': '等待后台工作完成',
+  'It goes on when a subagent or command reports back.':
+    '子代理或命令返回结果后会继续。',
+  'Continuing {count} of {total}': '第 {count}/{total} 次继续',
+  'The agent ended its turn before the goal was reached, so Trivium asked it to go on.':
+    '目标尚未达成智能体就结束了回合，因此 Trivium 让它继续。',
+  'Paused after an error': '出错后已暂停',
+  'Paused at the limit': '已达上限并暂停',
+  'Trivium continued it {count} times in a row. Resume to go on.':
+    'Trivium 已连续让它继续 {count} 次。点击“继续”可接着进行。',
+  'You stopped the run. Resume to go on.':
+    '你停止了运行。点击“继续”可接着进行。',
+  'Its run ended before the goal was reached. Resume to go on.':
+    '运行在目标达成前结束。点击“继续”可接着进行。',
+  'It came with the fork. Resume to work toward it here as well.':
+    '目标随分叉一同带来。点击“继续”可在此会话中也朝它推进。',
+  'Keep working toward the goal.': '继续朝目标推进。',
+  '/goal clear takes no attachments. Remove them first.':
+    '/goal clear 不接受附件，请先移除附件。',
+  'Say what to work toward: /goal <objective>':
+    '请说明要达成的目标：/goal <目标>',
+  "A goal can't start with “/”.": '目标不能以“/”开头。',
 } satisfies Record<string, string>;

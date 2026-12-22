@@ -7,6 +7,7 @@
 | `model-server.ts`      | A scripted model behind a local OpenAI-compatible endpoint. A marker such as `@@writer@@` in a prompt picks the script. |
 | `harness.ts`           | The throwaway folders, and `SessionHost` bundled from `src/` as `npm run build` bundles it.                             |
 | `pi-subagents.real.ts` | The automatic checks.                                                                                                   |
+| `goals.real.ts`        | Session goals next to subagents and Plan mode: they wait for both, then go on.                                          |
 | `live.ts`              | The same model and folders for a built or packaged app, driven by hand.                                                 |
 
 Run both after changing the pi-subagents version, or anything in `src/main` that reads what the package reports.

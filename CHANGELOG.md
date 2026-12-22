@@ -8,6 +8,8 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ### Added
 
+- **Give a session a goal.** Type /goal and what to work toward, and the agent keeps going until it gets there or needs you. If a run ends early, Trivium has it continue, up to five times in a row. A row above the message box shows where the goal stands and lets you pause, resume, edit or clear it.
+- **Preview presentations.** PPTX and PPT files open in Preview and update when the file changes. The file stays unlocked, so you or the agent can keep editing it. With LibreOffice, or PowerPoint on Windows, slides show as a high-fidelity PDF. Without either, PPTX files show in a simpler built-in view, and PPT files can't be previewed.
 - **See what an edit changed in the conversation.** Opening an edit step shows its changed lines as a diff, colored by language as in Source Control. Raw shows the tool's input and output.
 - **Copy code from a reply.** Code blocks are colored by language, and each has a Copy button.
 - **Retry a failed run.** When the last run ends in an error, Retry sends its message again with the same files and images, on the same model or another. Files on disk stay as they are.

@@ -457,6 +457,7 @@ test('a failed read of the process list leaves what it was checking to be checke
 async function withHeldReads(
   run: (held: {
     tracker: ServiceTracker;
+    file: string;
     probe: ReturnType<typeof fakeProbe>;
     reads: Array<{pass: () => void; fail: () => void}>;
     /** Passes every read from now on. */
@@ -466,6 +467,7 @@ async function withHeldReads(
   }) => Promise<void>,
 ): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'trivium-services-'));
+  const file = join(dir, 'services.json');
   const probe = fakeProbe();
   const reads: Array<{pass: () => void; fail: () => void}> = [];
   let holding = true;
@@ -489,7 +491,7 @@ async function withHeldReads(
     }
   };
   const tracker = new ServiceTracker({
-    file: join(dir, 'services.json'),
+    file,
     emit: () => {},
     probe,
     pollMs: 50,
@@ -497,6 +499,7 @@ async function withHeldReads(
   try {
     await run({
       tracker,
+      file,
       probe,
       reads,
       letThrough,
@@ -587,6 +590,53 @@ void test(
       letThrough();
       await until(() => probe.killed[0], 5000);
       assert.deepEqual(probe.killed, [[500]]);
+    });
+  },
+);
+
+void test(
+  'quitting waits for a read to look for every command, then counts what they left',
+  {skip: !hasShell() && 'no bash', timeout: 30_000},
+  async () => {
+    await withHeldReads(async ({tracker, reads, letThrough, leave}) => {
+      assert.equal(tracker.unsettled(), false);
+      await leave('a', 400);
+      await leave('b', 500);
+      assert.equal(tracker.count(), 0);
+      assert.equal(tracker.unsettled(), true);
+      const settled = tracker.settle(20_000);
+      reads[0].pass();
+      await until(() => reads[1], 5000);
+      assert.equal(tracker.unsettled(), true, 'the second is still to be read');
+      letThrough();
+      await settled;
+      assert.equal(tracker.unsettled(), false);
+      assert.equal(tracker.count(), 2);
+    });
+  },
+);
+
+void test(
+  'quitting does not wait for a read that hangs, and the next start finds what was left',
+  {skip: !hasShell() && 'no bash', timeout: 30_000},
+  async () => {
+    await withHeldReads(async ({tracker, file, probe, letThrough, leave}) => {
+      await leave('s', 500);
+      await tracker.settle(50);
+      assert.equal(tracker.unsettled(), true);
+      const next = new ServiceTracker({
+        file,
+        emit: () => {},
+        probe: {...fakeProbe(), list: () => Promise.resolve(probe.rows)},
+        pollMs: 60_000,
+      });
+      await next.init();
+      assert.deepEqual(
+        next.list().s.map(service => service.processes.map(p => p.pid)),
+        [[500]],
+      );
+      next.dispose();
+      letThrough();
     });
   },
 );

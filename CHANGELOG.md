@@ -35,6 +35,7 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 ### Fixed
 
 - **Deleting a session also stops commands it only just started.** A command that had just moved to the background, or a server a command had just started, could keep running after its session was deleted.
+- **Quitting checks for commands that only just started.** If you quit right after a command moved to the background or started a server, Trivium could close without asking and leave it running. It now checks first, which can take a few seconds.
 
 ## [0.24.0] - 2026-12-18
 

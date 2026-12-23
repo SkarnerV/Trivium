@@ -1099,14 +1099,40 @@ export class ServiceTracker {
       [...services.values()].filter(
         service => service.sessionPath === sessionPath,
       );
-    // The read under way may have begun before the command ended. The one after it looks for every command.
-    for (let read = 0; read < 2 && ofSession(this.pending).length; read++) {
-      await (this.refreshing ?? this.refresh());
-    }
+    await this.lookFor(() => ofSession(this.pending));
     for (const service of ofSession(this.pending)) {
       service.stopping = true;
     }
     await this.stopAll(ofSession(this.services));
+  }
+
+  /** Whether a command may have left something running that no read has looked for yet. */
+  unsettled(): boolean {
+    return this.pending.size > 0;
+  }
+
+  /**
+   * Waits up to `ms` for reads to look for every command, so quitting can count and stop what they left. Those no
+   * read got to are saved, for the next start to find.
+   */
+  async settle(ms: number): Promise<void> {
+    await Promise.race([
+      this.lookFor(() => [...this.pending.values()]),
+      new Promise<void>(resolve => {
+        setTimeout(resolve, ms).unref();
+      }),
+    ]);
+    if (this.pending.size) {
+      await this.save().catch(() => {});
+    }
+  }
+
+  /** Waits until reads have looked for these pending commands, or two reads have tried. */
+  private async lookFor(waiting: () => Tracked[]): Promise<void> {
+    // The read under way may have begun before the command ended. The one after it looks for every command.
+    for (let read = 0; read < 2 && waiting().length; read++) {
+      await (this.refreshing ?? this.refresh());
+    }
   }
 
   /** Asks each service to end, waits a moment, then forces whatever is left. */

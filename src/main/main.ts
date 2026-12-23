@@ -1621,10 +1621,16 @@ function isLocalPage(url: string): boolean {
 /** Set once the user agreed to stop the services, or there were none, so quitting goes ahead. */
 let stopConfirmed = false;
 
-/** Whether quitting has anything to stop: services, launches under way, or Compose projects. */
+/**
+ * Whether quitting has anything to stop: services, launches under way, or Compose projects. Or may have: commands
+ * that just ended or moved to the background, until a read has looked for what they left.
+ */
 function running(): boolean {
-  return services.count() + launcher.count() > 0;
+  return services.unsettled() || services.count() + launcher.count() > 0;
 }
+
+/** How long quitting waits for reads of the process list, which take a few seconds each on a busy Windows machine. */
+const QUIT_READS_MS = 10_000;
 
 /** How long quitting waits for Docker to stop what Launch started. */
 const QUIT_DOCKER_MS = 20_000;
@@ -1653,7 +1659,12 @@ function showBox(
  * can try again, quit anyway and keep its record for next time, or stay.
  */
 async function askAndStop(): Promise<boolean> {
+  await services.settle(QUIT_READS_MS);
   const count = services.count() + launcher.count();
+  if (!count) {
+    stopConfirmed = true;
+    return true;
+  }
   const {response} = await showBox({
     type: 'question',
     buttons: [t('Stop and quit'), t('Cancel')],
@@ -1671,6 +1682,8 @@ async function askAndStop(): Promise<boolean> {
     return false;
   }
   launcher.shutdown();
+  // Sessions may have gone on running commands while the question was open.
+  await services.settle(QUIT_READS_MS);
   await services.stopAll().catch(() => {});
   for (;;) {
     const left = await launcher.stopInfraForQuit(QUIT_DOCKER_MS);

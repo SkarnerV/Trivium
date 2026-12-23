@@ -6,6 +6,8 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-23
+
 ### Added
 
 - **Set your own colors.** Settings → Theme sets the main color, text, page background and window frame, for Light and Black. The other 28 colors follow, and each can be set too. Start from one of six presets or save your own. Colors that are hard to read are marked, with a one-click fix.

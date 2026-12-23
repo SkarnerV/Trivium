@@ -1838,8 +1838,13 @@ void test('a goal does not wait for a background command that the user stopped',
     () => last(path)?.goalWaiting === 'background',
   );
   await rested(path);
-  // As the panel does, once the scan for programs has found it.
-  await services.refresh();
+  // As the panel does, once the scan for programs has found it. That can take a second scan: one still going from
+  // before the command moved to the background does not look for it.
+  await until(
+    'the command to be listed',
+    () => services.list()[path]?.length,
+    30_000,
+  );
   await services.stopSession(path);
   await until('the goal to rest', () => goalOf(path)?.status !== 'active');
   assert.deepEqual(standing(path), ['paused', 'interrupted', 0]);

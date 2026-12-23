@@ -1116,12 +1116,14 @@ export class ServiceTracker {
    * read got to are saved, for the next start to find.
    */
   async settle(ms: number): Promise<void> {
+    let limit: ReturnType<typeof setTimeout> | undefined;
     await Promise.race([
       this.lookFor(() => [...this.pending.values()]),
       new Promise<void>(resolve => {
-        setTimeout(resolve, ms).unref();
+        limit = setTimeout(resolve, ms);
       }),
     ]);
+    clearTimeout(limit);
     if (this.pending.size) {
       await this.save().catch(() => {});
     }

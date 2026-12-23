@@ -453,6 +453,144 @@ test('a failed read of the process list leaves what it was checking to be checke
   }
 });
 
+/** A tracker whose reads of the process list each wait for the test to pass or fail them, until it lets them all through. */
+async function withHeldReads(
+  run: (held: {
+    tracker: ServiceTracker;
+    probe: ReturnType<typeof fakeProbe>;
+    reads: Array<{pass: () => void; fail: () => void}>;
+    /** Passes every read from now on. */
+    letThrough: () => void;
+    /** Runs a command that leaves a process with this id running, in the given session. */
+    leave: (session: string, pid: number) => Promise<void>;
+  }) => Promise<void>,
+): Promise<void> {
+  const dir = mkdtempSync(join(tmpdir(), 'trivium-services-'));
+  const probe = fakeProbe();
+  const reads: Array<{pass: () => void; fail: () => void}> = [];
+  let holding = true;
+  probe.list = async () => {
+    // What a read sees is what ran when it began.
+    const rows = probe.rows;
+    if (holding) {
+      await new Promise<void>((resolve, reject) =>
+        reads.push({
+          pass: resolve,
+          fail: () => reject(new Error('timed out')),
+        }),
+      );
+    }
+    return rows;
+  };
+  const letThrough = () => {
+    holding = false;
+    for (const read of reads) {
+      read.pass();
+    }
+  };
+  const tracker = new ServiceTracker({
+    file: join(dir, 'services.json'),
+    emit: () => {},
+    probe,
+    pollMs: 50,
+  });
+  try {
+    await run({
+      tracker,
+      probe,
+      reads,
+      letThrough,
+      leave: async (session, pid) => {
+        let output = '';
+        await tracker
+          .bashOperations(() => session)
+          .exec(`echo "id=$${MARKER}"`, dir, {
+            onData: data => {
+              output += String(data);
+              const id = /id=(\w+)/.exec(output)?.[1];
+              if (id && !probe.rows.some(entry => entry.pid === pid)) {
+                probe.rows = [...probe.rows, row(pid, 1, {marker: id})];
+              }
+            },
+          });
+      },
+    });
+  } finally {
+    letThrough();
+    tracker.dispose();
+    await removeFolder(dir);
+  }
+}
+
+void test(
+  'deleting a session stops what a command left before any read has found it',
+  {skip: !hasShell() && 'no bash', timeout: 30_000},
+  async () => {
+    await withHeldReads(async ({tracker, probe, reads, letThrough, leave}) => {
+      // The first read begins before the second command ends, so only the read after it can find that one.
+      await leave('other', 400);
+      await leave('s', 500);
+      assert.equal(reads.length, 1);
+      let stopped = false;
+      const stopping = tracker.stopSession('s').then(() => (stopped = true));
+      reads[0].pass();
+      await until(() => reads[1], 5000);
+      assert.equal(stopped, false, 'it waits for a read that looks for it');
+      assert.deepEqual(probe.killed, []);
+      letThrough();
+      await stopping;
+      assert.deepEqual(probe.killed, [[500]]);
+      assert.deepEqual(Object.keys(tracker.list()), ['other']);
+    });
+  },
+);
+
+void test(
+  'deleting a session stops what the read under way is looking for',
+  {skip: !hasShell() && 'no bash', timeout: 30_000},
+  async () => {
+    await withHeldReads(async ({tracker, probe, letThrough, leave}) => {
+      await leave('s', 500);
+      const stopping = tracker.stopSession('s');
+      letThrough();
+      await stopping;
+      assert.deepEqual(probe.killed, [[500]]);
+      assert.equal(tracker.count(), 0);
+    });
+  },
+);
+
+void test(
+  'deleting a session that left nothing to look for does not wait for a read',
+  {skip: !hasShell() && 'no bash', timeout: 30_000},
+  async () => {
+    await withHeldReads(async ({tracker, reads, leave}) => {
+      await leave('other', 400);
+      await tracker.stopSession('s');
+      assert.equal(reads.length, 1, 'the read is still under way');
+    });
+  },
+);
+
+void test(
+  'a session is deleted though reads fail, and what it left ends once one works',
+  {skip: !hasShell() && 'no bash', timeout: 30_000},
+  async () => {
+    await withHeldReads(async ({tracker, probe, reads, letThrough, leave}) => {
+      await leave('s', 500);
+      const stopping = tracker.stopSession('s');
+      reads[0].fail();
+      await until(() => reads[1], 5000);
+      reads[1].fail();
+      await stopping;
+      assert.deepEqual(probe.killed, []);
+      letThrough();
+      await until(() => probe.killed[0], 5000);
+      assert.deepEqual(probe.killed, [[500]]);
+    });
+  },
+);
+
 function hasShell(): boolean {
   try {
     getShellConfig();

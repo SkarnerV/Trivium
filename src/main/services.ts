@@ -658,7 +658,7 @@ export class ServiceTracker {
   private outputTimer: ReturnType<typeof setTimeout> | undefined;
   /** The shell commands run in, which Windows needs to read command ids. */
   private shell: string | undefined;
-  /** Commands that just ended, to check for processes they left. */
+  /** Commands that just ended or moved to the background, until a read has looked for their processes. */
   private pending = new Map<string, Tracked>();
   private refreshing: Promise<void> | undefined;
   private again = false;
@@ -1090,13 +1090,23 @@ export class ServiceTracker {
     }
   }
 
-  /** Stops a session's services, such as when it is deleted. */
-  stopSession(sessionPath: string): Promise<void> {
-    return this.stopAll(
-      [...this.services.values()].filter(
+  /**
+   * Stops a session's services, such as when it is deleted, with those of commands no read has looked for yet.
+   * Failed reads don't hold the deletion up: what such a command left is ended once a read finds it.
+   */
+  async stopSession(sessionPath: string): Promise<void> {
+    const ofSession = (services: Map<string, Tracked>) =>
+      [...services.values()].filter(
         service => service.sessionPath === sessionPath,
-      ),
-    );
+      );
+    // The read under way may have begun before the command ended. The one after it looks for every command.
+    for (let read = 0; read < 2 && ofSession(this.pending).length; read++) {
+      await (this.refreshing ?? this.refresh());
+    }
+    for (const service of ofSession(this.pending)) {
+      service.stopping = true;
+    }
+    await this.stopAll(ofSession(this.services));
   }
 
   /** Asks each service to end, waits a moment, then forces whatever is left. */
@@ -1175,33 +1185,34 @@ export class ServiceTracker {
   }
 
   private async scan(): Promise<void> {
-    let pending = [...this.pending.values()];
-    this.pending.clear();
-    let rows: ProcessRow[];
-    try {
-      // Most commands leave nothing running; on Windows a quick look for their ids saves reading every process.
-      // A detached command's programs carry no id that can be read, so it is always checked.
-      if (!this.services.size && pending.length && this.probe.markers) {
-        const ids = await this.probe.markers(this.shell);
-        pending = pending.filter(
-          service => ids.has(service.id) || service.detached,
-        );
+    // They stay pending until this read is done: if it fails, they are not known to have ended, and wait for the next.
+    const checked = [...this.pending.values()];
+    const dropChecked = () => {
+      for (const service of checked) {
+        this.pending.delete(service.id);
       }
-      if (!this.services.size && !pending.length) return;
-      rows = await this.probe.list(this.shell);
-    } catch (error) {
-      // Not read, so not known to have ended: they wait for the next read instead of being dropped.
-      for (const service of pending)
-        if (!this.pending.has(service.id))
-          this.pending.set(service.id, service);
-      throw error;
+    };
+    let pending = checked;
+    // Most commands leave nothing running; on Windows a quick look for their ids saves reading every process.
+    // A detached command's programs carry no id that can be read, so it is always checked.
+    if (!this.services.size && pending.length && this.probe.markers) {
+      const ids = await this.probe.markers(this.shell);
+      pending = pending.filter(
+        service => ids.has(service.id) || service.detached,
+      );
     }
+    if (!this.services.size && !pending.length) {
+      dropChecked();
+      return;
+    }
+    const rows = await this.probe.list(this.shell);
     const all = [...this.services.values(), ...pending];
     const groups = groupProcesses(rows, all);
     const live = all.filter(service => groups.has(service.id));
     const ports = live.length
       ? await this.probe.listening().catch(() => new Map<number, number[]>())
       : new Map<number, number[]>();
+    dropChecked();
     let changed = false;
     for (const service of all) {
       const processes = groups.get(service.id);
@@ -1234,6 +1245,11 @@ export class ServiceTracker {
         service.output.onChange = () => this.outputChanged();
       }
     }
+    // Their session was deleted while no read worked.
+    const orphans = pending.filter(
+      service => service.stopping && this.services.has(service.id),
+    );
+    void this.stopAll(orphans).catch(() => {});
     if (changed) {
       this.changed();
       await this.save();

@@ -32,6 +32,10 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 - **Models are grouped by provider.** The model picker shows each provider once above its models. You can still search by model or provider name.
 - **Shorter message suggestions.** The message box shows just the suggested text. Press Tab to accept it.
 
+### Fixed
+
+- **Deleting a session also stops commands it only just started.** A command that had just moved to the background, or a server a command had just started, could keep running after its session was deleted.
+
 ## [0.24.0] - 2026-12-18
 
 ### Added

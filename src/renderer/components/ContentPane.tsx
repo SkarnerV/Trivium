@@ -45,6 +45,7 @@ const Find = createContext<RegExp | undefined>(undefined);
 function useFindBar(
   pane: RefObject<HTMLElement | null>,
   body: RefObject<HTMLDivElement | null>,
+  barClassName = 'mr-1 mb-1.5 ml-4 flex-none bg-soft',
 ) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -131,7 +132,7 @@ function useFindBar(
     bar: open && (
       <FindBar
         input={input}
-        className="mr-1 mb-1.5 ml-4 flex-none bg-soft"
+        className={barClassName}
         label={t('Find')}
         query={query}
         searched={Boolean(searched)}
@@ -295,12 +296,12 @@ export function Runs({runs, at}: {runs: CodeRun[]; at: number}) {
 
 /**
  * A line of code: its highlighted runs, or its plain text without them, with each match of the pane's find bar
- * marked. An empty line keeps its height.
+ * marked. An empty line is its own break, which keeps its height and copies as one.
  */
 export function CodeText({runs, text}: {runs?: CodeRun[]; text: string}) {
   const find = useContext(Find);
   if (!text) {
-    return ' ';
+    return '\n';
   }
   return markRuns(runs?.length ? runs : [{text}], find).map(piece =>
     piece.match ? (
@@ -321,6 +322,112 @@ const MARKED_ROW = {
     'file-line is-change flex whitespace-pre-wrap before:w-0.75 before:flex-none',
 } as const;
 
+/** How many lines are mounted together; the first batch shows at once and the rest follow in the background. */
+const LINES_TOGETHER = 500;
+
+/**
+ * Lines of text with line numbers, syntax highlighting when `language` is given, find-bar match highlights, and
+ * optional git margin marks. Long files stream in batches unless a search is open.
+ */
+export function CodeLines({
+  text,
+  marks,
+  language,
+}: {
+  text: string;
+  marks?: Map<number, 'add' | 'change'>;
+  language?: string;
+}) {
+  const find = useContext(Find);
+  const code = useMemo(
+    () => (text ? highlightLines(text, language) : undefined),
+    [text, language],
+  );
+  const rows = useMemo(() => {
+    if (!text) {
+      return [];
+    }
+    const all = text.split(/\r?\n/);
+    if (all.length > 1 && all.at(-1) === '') {
+      all.pop();
+    }
+    return all;
+  }, [text]);
+  const deferred = useDeferredValue(rows.length, LINES_TOGETHER);
+  const shown = find ? rows.length : Math.min(deferred, rows.length);
+  // Kept while the lines are the same: a long log is many rows, and the panel is drawn again with each step of a run.
+  const blocks = useMemo(() => {
+    const out: ReactNode[] = [];
+    for (let from = 0; from < shown; from += LINES_TOGETHER) {
+      out.push(
+        <div key={from}>
+          {rows.slice(from, from + LINES_TOGETHER).map((row, offset) => {
+            const no = from + offset + 1;
+            const mark = marks?.get(no);
+            return (
+              <div
+                key={no}
+                className={mark ? MARKED_ROW[mark] : ROW}
+                data-line={no}
+              >
+                <span className="no min-w-11 flex-none">{no}</span>
+                <span className="text min-w-0 flex-1 wrap-anywhere">
+                  <CodeText runs={code?.[from + offset]} text={row} />
+                </span>
+              </div>
+            );
+          })}
+        </div>,
+      );
+    }
+    return out;
+  }, [rows, code, marks, shown]);
+
+  if (!text) {
+    return <p className="diff-note">{t('Empty file.')}</p>;
+  }
+  return <div>{blocks}</div>;
+}
+
+/**
+ * Scrollable code view used by standalone file tabs (Preview text and source views): shares the same syntax
+ * highlighting, Ctrl+F find bar, selection styling and line mentions as `ContentPane`.
+ */
+export function CodeScrollPane({
+  text,
+  language,
+  mention,
+}: {
+  text: string;
+  language?: string;
+  mention?: {session: string; rel: string};
+}) {
+  const pane = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const findBar = useFindBar(pane, body, 'mx-3 mt-2 mb-1.5 flex-none bg-soft');
+  return (
+    <div ref={pane} className="flex min-h-0 flex-1 flex-col">
+      {findBar.bar}
+      <div
+        className="cp-body pt-2.5 tab-4 selection:bg-accent/20 selection:text-ink"
+        ref={body}
+        data-select-area
+      >
+        <Find.Provider value={findBar.find}>
+          <CodeLines text={text} language={language} />
+        </Find.Provider>
+      </div>
+      {mention && (
+        <SelectionMention
+          body={body}
+          session={mention.session}
+          rel={mention.rel}
+        />
+      )}
+    </div>
+  );
+}
+
 /**
  * A file's text with line numbers, and git's added and changed lines marked in the margin. A long line wraps beside
  * its number. With `language`, its code is highlighted.
@@ -334,42 +441,11 @@ export function FileText({
   marks?: Map<number, 'add' | 'change'>;
   language?: string;
 }) {
-  const text = file.tooLarge || file.binary ? null : file.text;
-  const code = useMemo(
-    () => (text ? highlightLines(text, language) : undefined),
-    [text, language],
-  );
   if (file.tooLarge) {
     return <p className="diff-note">{t('This file is too large to show.')}</p>;
   }
   if (file.binary || file.text === null) {
     return <p className="diff-note">{t('Binary file.')}</p>;
   }
-  if (!file.text) {
-    return <p className="diff-note">{t('Empty file.')}</p>;
-  }
-  const rows = file.text.split(/\r?\n/);
-  if (rows.at(-1) === '') {
-    rows.pop();
-  }
-  return (
-    <div>
-      {rows.map((row, index) => {
-        const no = index + 1;
-        const mark = marks?.get(no);
-        return (
-          <div
-            key={no}
-            className={mark ? MARKED_ROW[mark] : ROW}
-            data-line={no}
-          >
-            <span className="no w-11 flex-none">{no}</span>
-            <span className="text min-w-0 flex-1 wrap-anywhere">
-              <CodeText runs={code?.[index]} text={row} />
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
+  return <CodeLines text={file.text} marks={marks} language={language} />;
 }

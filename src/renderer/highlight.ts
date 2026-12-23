@@ -24,6 +24,7 @@ const EXTRA: Record<string, string> = {
   svelte: 'xml',
   jsonc: 'json',
   json5: 'json',
+  mdx: 'markdown',
 };
 
 /** Files whose language is in their whole name rather than an extension. */

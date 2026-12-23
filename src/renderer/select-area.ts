@@ -161,9 +161,9 @@ export function selectedLines(
       part.setEnd(range.endContainer, range.endOffset);
     }
     lines.push(Number(row.dataset.line));
-    // An empty line shows as one space, so that it keeps its height.
+    // An empty line holds its own break, so that it keeps its height.
     const value = part.toString();
-    parts.push(value === ' ' ? '' : value);
+    parts.push(value === '\n' ? '' : value);
   }
   return {lines, text: parts.join('\n')};
 }

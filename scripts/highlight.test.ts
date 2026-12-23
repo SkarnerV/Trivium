@@ -15,6 +15,9 @@ void test('a file is highlighted in the language its name says, or not at all', 
   assert.equal(languageOf('build/Dockerfile'), 'dockerfile');
   assert.equal(languageOf('scripts/setup.ps1'), 'ps1');
   assert.equal(languageOf('web/App.vue'), 'xml');
+  assert.equal(languageOf('docs/guide.mdx'), 'markdown');
+  assert.equal(languageOf('report/index.html'), 'html');
+  assert.equal(languageOf('design/canvas.json'), 'json');
   assert.equal(languageOf('LICENSE'), undefined);
   assert.equal(languageOf('notes.unknownext'), undefined);
 });

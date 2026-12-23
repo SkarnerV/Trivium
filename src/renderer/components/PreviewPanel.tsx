@@ -1,6 +1,7 @@
-import {type ReactNode, useDeferredValue, useMemo, useState} from 'react';
+import {useMemo, useState} from 'react';
 import type {ReaderFile} from '../../shared/protocol.ts';
 import {fileSize, relativeTime} from '../format.ts';
+import {languageOf} from '../highlight.ts';
 import {
   CodeIcon,
   CopyIcon,
@@ -22,6 +23,7 @@ import {
   trivium,
 } from '../store.ts';
 import {CanvasView} from './CanvasView.tsx';
+import {CodeScrollPane} from './ContentPane.tsx';
 import type {MenuEntry} from './ContextMenu.tsx';
 import {parseTable} from '../preview.ts';
 import {downloadEntries} from './Diagram.tsx';
@@ -217,7 +219,15 @@ function FileView({
   source: boolean;
 }) {
   if (source && file.text !== undefined) {
-    return <TextView text={file.text} />;
+    const isDiagram = file.kind === 'diagram';
+    return (
+      <CodeScrollPane
+        key={file.path}
+        text={file.text}
+        language={isDiagram ? undefined : languageOf(file.name)}
+        mention={isDiagram ? undefined : {session: path, rel: file.rel}}
+      />
+    );
   }
   switch (file.kind) {
     case 'web':
@@ -283,7 +293,14 @@ function FileView({
         <TableView text={file.text ?? ''} tabs={/\.tsv$/i.test(file.name)} />
       );
     case 'text':
-      return <TextView text={file.text ?? ''} />;
+      return (
+        <CodeScrollPane
+          key={file.path}
+          text={file.text ?? ''}
+          language={languageOf(file.name)}
+          mention={{session: path, rel: file.rel}}
+        />
+      );
     default:
       return (
         <div className="preview-empty">
@@ -425,55 +442,6 @@ function ImageView({file}: {file: ReaderFile}) {
         {fileSize(file.size)}
       </p>
     </>
-  );
-}
-
-/** How many lines of a text are added together. The first show at once, and the rest follow in the background. */
-const LINES_TOGETHER = 500;
-
-/** Text with line numbers. A long line wraps beside its number. */
-function TextView({text}: {text: string}) {
-  const lines = useMemo(() => {
-    const all = text.split(/\r?\n/);
-    return all.length > 1 && all.at(-1) === '' ? all.slice(0, -1) : all;
-  }, [text]);
-  const count = useDeferredValue(lines.length, LINES_TOGETHER);
-  // Kept while the lines are the same, as a long log is many rows.
-  const blocks = useMemo(() => {
-    // Every number is as wide as the last, so the text starts at one edge.
-    const digits = String(lines.length).length;
-    const out: ReactNode[] = [];
-    for (
-      let from = 0;
-      from < Math.min(count, lines.length);
-      from += LINES_TOGETHER
-    ) {
-      out.push(
-        <div key={from}>
-          {lines.slice(from, from + LINES_TOGETHER).map((line, index) => {
-            const no = from + index + 1;
-            return (
-              <pre
-                key={no}
-                className="preview-code flex wrap-anywhere whitespace-pre-wrap"
-              >
-                <span className="preview-gutter" aria-hidden="true">
-                  {String(no).padStart(digits)}
-                </span>
-                {/* The line's own break keeps an empty line's height, and copies as one. */}
-                <span className="min-w-0 flex-1">{`${line}\n`}</span>
-              </pre>
-            );
-          })}
-        </div>,
-      );
-    }
-    return out;
-  }, [lines, count]);
-  return (
-    <div className="preview-scroll">
-      <div className="preview-text">{blocks}</div>
-    </div>
   );
 }
 

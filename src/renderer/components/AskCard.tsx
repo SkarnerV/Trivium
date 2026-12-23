@@ -64,7 +64,11 @@ function SelectCard({
             onMouseEnter={() => setActive(index)}
             onClick={() => pick(index)}
           >
-            <span className="num">{index < 9 ? index + 1 : '·'}</span>
+            <span
+              className={index === active ? 'num text-(--on-accent)' : 'num'}
+            >
+              {index < 9 ? index + 1 : '·'}
+            </span>
             <span className="option-label">{option}</span>
           </button>
         ))}
@@ -123,7 +127,7 @@ function ConfirmCard({
         </button>
         <button
           type="button"
-          className="btn primary"
+          className="btn primary text-(--on-accent)"
           onClick={() => answer(request.id, {confirmed: true})}
         >
           {t('Allow')}
@@ -183,7 +187,7 @@ function TextCard({
           )}
           <button
             type="button"
-            className="btn primary"
+            className="btn primary text-(--on-accent)"
             style={{minHeight: 30}}
             onClick={submit}
           >

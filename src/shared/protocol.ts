@@ -4,6 +4,8 @@ import type {DroppedFile} from './bridge.ts';
 import type {GoalUpdate, GoalWaiting, SessionGoal} from './goals.ts';
 import type {Language} from './i18n.ts';
 import type {PermissionModeId} from './permissions.ts';
+import type {Theme} from './theme-colors.ts';
+import type {ThemeState} from './theme-file.ts';
 
 export type {DroppedFile} from './bridge.ts';
 
@@ -710,6 +712,8 @@ export type HostEvent =
   | {type: 'dialog'; request: DialogRequest}
   | {type: 'dialog_closed'; id: string}
   | {type: 'notice'; notice: Notice}
+  /** The theme file or a saved preset changed on disk, by an agent or an editor. */
+  | {type: 'theme'; theme: ThemeState}
   | {type: 'login'; event: LoginEvent}
   | {type: 'focus_session'; path: string}
   | {type: 'unloaded'; paths: string[]}
@@ -1827,6 +1831,13 @@ export interface TriviumApi {
   ): Promise<string | undefined>;
   getSettings(): Promise<TriviumSettings>;
   updateSettings(patch: Partial<TriviumSettings>): Promise<TriviumSettings>;
+  getTheme(): Promise<ThemeState>;
+  /** Puts a theme in use, over whatever the theme file holds. */
+  saveTheme(theme: Theme): Promise<ThemeState>;
+  /** Saves a preset, in place of one with the same name. */
+  saveThemePreset(name: string, theme: Theme): Promise<ThemeState>;
+  /** Moves a saved preset's file to the trash. */
+  deleteThemePreset(name: string): Promise<ThemeState>;
   /** The sign-in variables with these names, read again from the environment. */
   credentialVariables(names: string[]): Promise<CredentialVariable[]>;
   /** Saves these values to the user's environment variables, then reads them again. */

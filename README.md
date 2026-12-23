@@ -253,6 +253,8 @@ flowchart LR
 | `~/.trivium/apps/code/extensions/`            | Extensions loaded only in Trivium                                                                                                                             |
 | `~/.trivium/apps/code/skills/`                | Skills loaded only in Trivium, overriding pi's skill of the same name                                                                                         |
 | `~/.trivium/settings.json`                    | Language, text size, conversation width, idle unloading, notifications, Code's model and extension/skill switches                                             |
+| `~/.trivium/theme.json`                       | Every color in Light and Black. Edits show when the file is saved; `theme.schema.json` beside it describes each color                                         |
+| `~/.trivium/themes/`                          | Theme presets you saved, one file each                                                                                                                        |
 | `~/.trivium/session-apps.json`                | Which mode each session was started in. Sessions from the retired Research and Write modes stay on disk but don't show in Trivium                             |
 | `~/.trivium/changes/`                         | File contents from before the agent's changes, until you revert or commit them, and each session's snapshot of its project, kept until the session is deleted |
 | `~/.trivium/chats/`                           | The working folder for sessions started with No project                                                                                                       |

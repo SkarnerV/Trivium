@@ -222,7 +222,7 @@ export function PresetModelsDialog({
             </button>
             <button
               type="button"
-              className="btn primary"
+              className="btn primary text-(--on-accent)"
               disabled={saving || !preset}
               onClick={() => void save()}
             >

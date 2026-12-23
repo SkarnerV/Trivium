@@ -118,7 +118,7 @@ await test('the dark palettes agree with the shipped [data-color-scheme=dark] CS
     ['neutral', themeVars(dark.neutral)],
   ]);
   for (const name of Object.keys(SECTION_COLORS)) {
-    contexts.set('section-' + name, themeVars(sectionTheme(name, 'dark')));
+    contexts.set('section-' + name, themeVars(sectionTheme(name, dark)));
   }
   for (const [name, accent] of Object.entries(dark.memory)) {
     contexts.set('memory-' + name, themeVars({...dark.neutral, ...accent}));

@@ -244,6 +244,8 @@ flowchart LR
 | `~/.trivium/apps/code/extensions/`            | Trivium でだけ読み込む拡張機能                                                                                                                                           |
 | `~/.trivium/apps/code/skills/`                | Trivium でだけ読み込むスキル（同名の pi スキルを上書き）                                                                                                                 |
 | `~/.trivium/settings.json`                    | 言語、文字サイズ、会話の幅、アイドル時のアンロード、通知、コードのモデルと拡張機能・スキルのスイッチ                                                                     |
+| `~/.trivium/theme.json`                       | ライトとブラックのすべての色。ファイルを保存すると反映。各色の説明は隣の `theme.schema.json` に記載                                                                      |
+| `~/.trivium/themes/`                          | 保存したテーマのプリセット（1 つにつき 1 ファイル）                                                                                                                      |
 | `~/.trivium/session-apps.json`                | 各セッションを始めたモード。廃止したリサーチとライティングのセッションはディスクに残りますが、Trivium には表示されません                                                 |
 | `~/.trivium/changes/`                         | エージェントが変更する前のファイル内容。元に戻すか、コミットするまで保持。各セッションがプロジェクトについて保存するスナップショットも含み、セッションを削除するまで保持 |
 | `~/.trivium/chats/`                           | 「プロジェクトなし」で始めたセッションの作業フォルダ                                                                                                                     |

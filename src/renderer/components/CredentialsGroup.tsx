@@ -49,7 +49,7 @@ export type GroupFrame = (props: {
 const BUTTON =
   'inline-flex min-h-7.5 flex-none cursor-pointer items-center gap-1.5 rounded-lg border border-edge bg-surface px-3 text-sm whitespace-nowrap text-ink hover:bg-tray';
 const PRIMARY =
-  'inline-flex min-h-7.5 cursor-pointer items-center rounded-lg border border-transparent bg-accent px-3.5 text-sm font-medium text-surface disabled:cursor-default disabled:bg-tab disabled:text-muted';
+  'inline-flex min-h-7.5 cursor-pointer items-center rounded-lg border border-transparent bg-accent px-3.5 text-sm font-medium text-(--on-accent) disabled:cursor-default disabled:bg-tab disabled:text-muted';
 
 type Variables = Record<string, CredentialVariable>;
 

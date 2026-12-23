@@ -30,7 +30,7 @@ import {
   trivium,
   useStore,
 } from '../store.ts';
-import {palette, sectionTheme, themeVars} from '../theme.ts';
+import {sectionTheme, themeVars} from '../theme.ts';
 import {styleVars} from '../ui/style-vars.ts';
 import {panelOpen} from '../panels.ts';
 import {commandKey, IS_MAC, IS_WINDOWS} from '../platform.ts';
@@ -365,7 +365,7 @@ export function App() {
   const open = view && !drawer ? panelOpen(view, hidden) : false;
   const page = useStore(s => s.page);
   const section = useStore(s => s.settingsSection);
-  const scheme = useStore(s => s.scheme);
+  const colors = useStore(s => s.palette);
   useShortcuts();
   useEffect(() => installSelectAll(IS_MAC), []);
   useEffect(installModalFocus, []);
@@ -373,13 +373,12 @@ export function App() {
   const sidebarWidth = useStore(s => s.sidebarWidth);
   const panelWidth = useStore(s => s.panelWidth);
   const splitWidth = useStore(s => s.splitWidth);
-  const vars =
-    page === 'settings'
-      ? themeVars(
-          isCodeSection(section) ? 'code' : sectionTheme(section, scheme),
-          scheme,
-        )
-      : themeVars(app, scheme);
+  // Theme shows what it edits, so it is in Code's colors like the conversation.
+  const inCode =
+    page !== 'settings' || section === 'theme' || isCodeSection(section);
+  const vars = themeVars(
+    inCode ? colors.themes[app] : sectionTheme(section, colors),
+  );
   const conversationWidth = useStore(s => s.settings?.conversationWidth);
   const widths: Record<string, string> = {};
   if (conversationWidth !== undefined) {
@@ -409,10 +408,7 @@ export function App() {
   }, [vars['--chrome']]);
   if (page === 'memory') {
     return (
-      <div
-        className="shell"
-        style={styleVars(themeVars(palette(scheme).neutral))}
-      >
+      <div className="shell" style={styleVars(themeVars(colors.neutral))}>
         <WindowTitleBar />
         <MemoryPage />
         <ConfirmDialog />

@@ -12,9 +12,12 @@ import {
   errorText,
   openSubagent,
   showSettings,
+  showTheme,
   trivium,
   useStore,
 } from '../store.ts';
+import {themeVars} from '../theme.ts';
+import {styleVars} from '../ui/style-vars.ts';
 import {t} from '../i18n.tsx';
 import {RunBlock, useStickToBottom} from './SessionPane.tsx';
 import {
@@ -363,9 +366,23 @@ export function SubagentWindow() {
     void attempt(() => trivium.getSettings()).then(
       settings => settings && showSettings(settings),
     );
+    void attempt(() => trivium.getTheme()).then(
+      theme => theme && showTheme(theme),
+    );
+    // This window runs none of the main one's event handling.
+    return trivium.onEvent(event => {
+      if (event.type === 'theme') {
+        showTheme(event.theme);
+      }
+    });
   }, [title]);
+  const colors = useStore(s => s.palette);
   return (
-    <div className="subagent-window" data-theme="code" key={locale}>
+    <div
+      className="subagent-window"
+      style={styleVars(themeVars(colors.themes.code))}
+      key={locale}
+    >
       <SubagentThread
         parent={parent}
         target={target}

@@ -1611,9 +1611,6 @@
     "better-tailwindcss/no-concatenated-classes": {
       "count": 1
     },
-    "better-tailwindcss/no-unknown-classes": {
-      "count": 1
-    },
     "curly": {
       "count": 12
     },
@@ -1748,7 +1745,7 @@
       "count": 5
     },
     "trivium-ui/no-inline-style": {
-      "count": 11
+      "count": 10
     }
   },
   "src/renderer/components/PanelTabs.tsx": {

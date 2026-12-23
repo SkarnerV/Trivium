@@ -41,7 +41,7 @@ function Retry({
     <>
       <button
         type="button"
-        className="flex min-h-8 items-center gap-2 rounded-lg border-0 bg-accent px-3.5 font-medium text-surface"
+        className="flex min-h-8 items-center gap-2 rounded-lg border-0 bg-accent px-3.5 font-medium text-(--on-accent)"
         disabled={sending}
         onClick={() => void retry()}
       >

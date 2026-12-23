@@ -55,6 +55,12 @@ export const CodeIcon = (p: IconProps) => (
     <path d="m16 7 5 5-5 5" />
   </Svg>
 );
+export const PaletteIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2 0-1.5 1-2 2-2h2a3 3 0 0 0 3-3c0-6-4-11-9-11z" />
+    <path d="M7.5 12h.01M10 7.5h.01M15 7.5h.01" />
+  </Svg>
+);
 export const SearchIcon = (p: IconProps) => (
   <Svg {...p}>
     <circle cx="11" cy="11" r="7" />

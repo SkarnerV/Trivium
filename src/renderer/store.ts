@@ -31,6 +31,8 @@ import type {
 } from '../shared/protocol.ts';
 import {type Locale, resolveLocale, setLocale, t} from '../shared/i18n.ts';
 import type {PermissionModeId} from '../shared/permissions.ts';
+import {DEFAULT_THEME, type Theme} from '../shared/theme-colors.ts';
+import type {ThemeState} from '../shared/theme-file.ts';
 import {
   browserTabKey,
   type ClosedTab,
@@ -57,7 +59,14 @@ import {
   withoutSessions,
 } from './split.ts';
 import {transition} from './transition.ts';
-import {type ColorScheme, resolveScheme} from './theme.ts';
+import {
+  type ColorScheme,
+  globalVars,
+  type Palette,
+  resolveScheme,
+  themedPalette,
+} from './theme.ts';
+import {applyStyleVars} from './ui/style-vars.ts';
 import {baseName} from './format.ts';
 
 declare global {
@@ -145,6 +154,10 @@ export interface State {
   locale: Locale;
   /** The colors in use, from the Theme setting and, on Auto, the system's appearance. */
   scheme: ColorScheme;
+  /** The theme file and the presets saved, once read. */
+  theme?: ThemeState;
+  /** The theme's colors in the scheme in use. */
+  palette: Palette;
   /** Text to put in a session's message box when it next shows. */
   drafts: Record<string, Draft>;
   /** Messages written while a session ran, by session path, oldest first. They go out one by one as its runs end. */
@@ -194,6 +207,7 @@ export type CodeSection = (typeof CODE_SECTIONS)[number];
 
 export type SettingsSection =
   | 'general'
+  | 'theme'
   | 'models'
   | 'connectors'
   | 'proxy'
@@ -254,13 +268,19 @@ function loadPrefs(): Pick<State, (typeof PREF_KEYS)[number]> {
 
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
 
-/** Puts the page in the scheme a theme setting shows; the dark tokens apply under [data-color-scheme='dark']. */
-function applyScheme(
+/**
+ * Puts the page in the scheme a theme setting shows, in the theme's colors. The dark tokens apply under
+ * [data-color-scheme='dark'], and the theme's own over them.
+ */
+function applyColors(
   setting: TriviumSettings['theme'] | undefined,
-): ColorScheme {
+  theme: Theme = DEFAULT_THEME,
+): Pick<State, 'scheme' | 'palette'> {
   const scheme = resolveScheme(setting, systemDark.matches);
+  const palette = themedPalette(scheme, theme);
   document.documentElement.dataset['colorScheme'] = scheme;
-  return scheme;
+  applyStyleVars(document.documentElement, globalVars(palette));
+  return {scheme, palette};
 }
 
 let state: State = {
@@ -297,14 +317,14 @@ let state: State = {
   overlay: null,
   update: {state: 'idle'},
   locale: 'en',
-  scheme: applyScheme(undefined),
+  ...applyColors(undefined),
 };
 
 const listeners = new Set<() => void>();
 
 // On Auto, the app turns light or dark with the system.
 systemDark.addEventListener('change', () =>
-  setState({scheme: applyScheme(state.settings?.theme)}),
+  setState(applyColors(state.settings?.theme, state.theme?.theme)),
 );
 
 export function getState(): State {
@@ -526,6 +546,12 @@ function handleEvent(event: HostEvent): void {
       notify(event.notice.message, event.notice.level, {
         copy: event.notice.copy,
       });
+      break;
+    case 'theme':
+      // Its answer to a save still on its way would put back an older theme.
+      if (!savingTheme) {
+        showTheme(event.theme);
+      }
       break;
     case 'login':
       setState(s =>
@@ -2279,8 +2305,57 @@ export function showSettings(settings: TriviumSettings): void {
   const locale = resolveLocale(settings.language, navigator.languages);
   setLocale(locale);
   document.documentElement.lang = locale;
-  setState({settings, locale, scheme: applyScheme(settings.theme)});
+  setState({
+    settings,
+    locale,
+    ...applyColors(settings.theme, state.theme?.theme),
+  });
 }
+
+export function showTheme(theme: ThemeState): void {
+  setState({theme, ...applyColors(state.settings?.theme, theme.theme)});
+}
+
+/** The newest theme still to be written, while an older one is. */
+let unsaved: Theme | undefined;
+let savingTheme = false;
+
+/** Puts a theme in use at once, and writes the theme file as fast as the disk allows: a slider asks many times a second. */
+export async function setTheme(theme: Theme): Promise<void> {
+  if (!state.theme) {
+    return;
+  }
+  showTheme({...state.theme, theme, problem: undefined});
+  unsaved = theme;
+  if (savingTheme) {
+    return;
+  }
+  savingTheme = true;
+  while (unsaved) {
+    const next: Theme = unsaved;
+    unsaved = undefined;
+    await attempt(() => trivium.saveTheme(next));
+  }
+  savingTheme = false;
+}
+
+/** Shows the presets a call to the main process left. The theme in use may already be newer than its answer. */
+async function changePresets(
+  change: () => Promise<ThemeState>,
+): Promise<boolean> {
+  const next = await attempt(change);
+  if (next && state.theme) {
+    const {saved, skipped} = next;
+    setState({theme: {...state.theme, saved, skipped}});
+  }
+  return Boolean(next);
+}
+
+export const savePreset = (name: string, theme: Theme) =>
+  changePresets(() => trivium.saveThemePreset(name, theme));
+
+export const deletePreset = (name: string) =>
+  changePresets(() => trivium.deleteThemePreset(name));
 
 export async function updateSettings(
   patch: Partial<TriviumSettings>,
@@ -2293,7 +2368,13 @@ export async function updateSettings(
 
 export async function init(): Promise<void> {
   trivium.onEvent(handleEvent);
-  const settings = await attempt(() => trivium.getSettings());
+  const [settings, theme] = await Promise.all([
+    attempt(() => trivium.getSettings()),
+    attempt(() => trivium.getTheme()),
+  ]);
+  if (theme) {
+    showTheme(theme);
+  }
   if (settings) {
     showSettings(settings);
   }

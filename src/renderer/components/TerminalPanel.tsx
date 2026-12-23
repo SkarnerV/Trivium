@@ -13,7 +13,7 @@ import {
   terminalHooks,
   trivium,
 } from '../store.ts';
-import {type ColorScheme, palette} from '../theme.ts';
+import type {ColorScheme, Palette} from '../theme.ts';
 import {t} from '../i18n.tsx';
 import {ContextMenu, type MenuEntry} from './ContextMenu.tsx';
 
@@ -89,11 +89,11 @@ function draw(
 }
 
 /**
- * The terminal's colors, from the design tokens: the card's ink on its surface, the Code accent for the cursor and its
+ * The terminal's colors, from the theme: the card's ink on its surface, the Code accent for the cursor and its
  * light fill for selections, and ANSI colors from the diff and syntax colors, so each reads on the scheme's background.
  */
-function theme(scheme: ColorScheme) {
-  const {themes, global: g} = palette(scheme);
+function theme({scheme, palette}: {scheme: ColorScheme; palette: Palette}) {
+  const {themes, global: g} = palette;
   const code = themes.code;
   const dark = scheme === 'dark';
   return {
@@ -122,14 +122,14 @@ function theme(scheme: ColorScheme) {
   };
 }
 
-// Open terminals take the new colors when the app turns light or dark.
-let shownScheme = getState().scheme;
+// Open terminals take the new colors when the theme changes or the app turns light or dark.
+let shownPalette = getState().palette;
 subscribe(() => {
-  const {scheme} = getState();
-  if (scheme !== shownScheme) {
-    shownScheme = scheme;
+  const state = getState();
+  if (state.palette !== shownPalette) {
+    shownPalette = state.palette;
     for (const entry of held.values()) {
-      entry.term.options.theme = theme(scheme);
+      entry.term.options.theme = theme(state);
     }
   }
 });
@@ -176,7 +176,7 @@ async function create(session: string): Promise<Held> {
     fontSize: FONT_SIZE,
     lineHeight: 1.25,
     scrollback: 5000,
-    theme: theme(getState().scheme),
+    theme: theme(getState()),
   });
   const fit = new FitAddon();
   term.loadAddon(fit);

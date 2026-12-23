@@ -35,7 +35,6 @@ import type {
   SessionUsage,
   SkillInfo,
   SkillSource,
-  ThemeSetting,
   UsageReport,
 } from '../../shared/protocol.ts';
 import {EXPOSURES, joinCommand} from '../../shared/connectors.ts';
@@ -72,6 +71,7 @@ import {
   InfoIcon,
   KeyboardIcon,
   KeyIcon,
+  PaletteIcon,
   PlugIcon,
   PlusIcon,
   SearchIcon,
@@ -98,7 +98,7 @@ import {
   updateSettings,
   useStore,
 } from '../store.ts';
-import {THEMES, palette} from '../theme.ts';
+import {THEMES} from '../theme.ts';
 import {t, tx} from '../i18n.tsx';
 import {
   getLocale,
@@ -119,6 +119,7 @@ import {NavItem, NavMeta, PageHeader} from './PageParts.tsx';
 import {ProxyKeyDialog} from './ProxyKeyDialog.tsx';
 import {ProxyRequests} from './ProxyRequests.tsx';
 import {SkillDialog} from './SkillDialog.tsx';
+import {ThemePage} from './ThemePage.tsx';
 
 /* Building blocks */
 
@@ -297,26 +298,6 @@ function General() {
             }
           />
         </Item>
-        <Item
-          label={t('Theme')}
-          hint={t('Auto follows light or dark mode on your computer')}
-        >
-          <Dropdown
-            label={t('Theme')}
-            value={settings.theme ?? 'auto'}
-            options={THEME_SETTINGS.map(([value, label]) => ({
-              value,
-              label: t(label),
-            }))}
-            align="right"
-            onChange={value => {
-              const theme = THEME_SETTINGS.find(([id]) => id === value)?.[0];
-              if (theme) {
-                void updateSettings({theme});
-              }
-            }}
-          />
-        </Item>
         <Item label={t('Text size')} hint={t('Scales the whole window')}>
           <Dropdown
             label={t('Text size')}
@@ -426,7 +407,7 @@ function General() {
 
 /** The provider's logo, or its initial when Trivium has no logo for it. */
 function ProviderTile({id, name}: {id: string; name: string}) {
-  const ink = palette(useStore(s => s.scheme)).global.ink;
+  const ink = useStore(s => s.palette.global.ink);
   const logo = providerLogo(id, name, ink);
   return logo ? (
     <img className="size-5 flex-none" src={logo} alt="" draggable={false} />
@@ -669,7 +650,7 @@ function Models({
         aside={
           <button
             type="button"
-            className="s-btn accent"
+            className="s-btn accent text-(--on-accent)"
             onClick={() => setEditing(null)}
           >
             <PlusIcon size={12} width={2.6} />
@@ -944,7 +925,7 @@ function ConnectorRow({
         {server.enabled && server.state === 'needs-auth' && (
           <button
             type="button"
-            className="s-btn accent"
+            className="s-btn accent text-(--on-accent)"
             disabled={signingIn}
             onClick={onSignIn}
           >
@@ -1114,7 +1095,7 @@ function Connectors({onCount}: {onCount: (count: number) => void}) {
         aside={
           <button
             type="button"
-            className="s-btn accent"
+            className="s-btn accent text-(--on-accent)"
             onClick={() => setEditing(null)}
           >
             <PlusIcon size={12} width={2.6} />
@@ -1627,7 +1608,7 @@ function ApiProxy({
         aside={
           <button
             type="button"
-            className="s-btn accent"
+            className="s-btn accent text-(--on-accent)"
             onClick={() => setEditing(null)}
           >
             <PlusIcon size={12} width={2.6} />
@@ -2367,7 +2348,7 @@ function ExtensionsPage() {
               </button>
               <button
                 type="button"
-                className="s-btn accent"
+                className="s-btn accent text-(--on-accent)"
                 onClick={() => setAdding(true)}
               >
                 <PlusIcon size={12} width={2.6} />
@@ -2628,7 +2609,7 @@ function SkillsPage() {
               </button>
               <button
                 type="button"
-                className="s-btn accent"
+                className="s-btn accent text-(--on-accent)"
                 onClick={() => setEditing('new')}
               >
                 <PlusIcon size={12} width={2.6} />
@@ -2942,7 +2923,7 @@ function UpdateItem() {
       action = (
         <button
           type="button"
-          className="s-btn accent"
+          className="s-btn accent text-(--on-accent)"
           onClick={() => void installUpdate()}
         >
           {t(update.release.installable ? 'Update and restart' : 'Download')}
@@ -2970,7 +2951,7 @@ function UpdateItem() {
       action = (
         <button
           type="button"
-          className="s-btn accent"
+          className="s-btn accent text-(--on-accent)"
           onClick={() => void installUpdate()}
         >
           {t('Restart now')}
@@ -3535,7 +3516,7 @@ function ModelPriceDialog({
             </button>
             <button
               type="button"
-              className="btn primary"
+              className="btn primary text-(--on-accent)"
               onClick={() => void save()}
             >
               {t('Save')}
@@ -3776,13 +3757,6 @@ function Usage() {
   );
 }
 
-/** The Theme setting's choices, each with its label (translated where it shows). */
-const THEME_SETTINGS: ReadonlyArray<readonly [ThemeSetting, string]> = [
-  ['auto', 'Auto'],
-  ['light', 'Light'],
-  ['black', 'Black'],
-];
-
 /* Page */
 
 export function SettingsPage() {
@@ -3847,6 +3821,7 @@ export function SettingsPage() {
         </button>
         <h1 className="text-lg">{t('Settings')}</h1>
         {item('general', t('General'), <SlidersIcon size={16} />)}
+        {item('theme', t('Theme'), <PaletteIcon size={16} />)}
         {item(
           'models',
           t('Models and logins'),
@@ -3908,6 +3883,7 @@ export function SettingsPage() {
             }
           >
             {section === 'general' && <General />}
+            {section === 'theme' && <ThemePage />}
             {section === 'models' && (
               <Models providers={providers} reload={loadProviders} />
             )}

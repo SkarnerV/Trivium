@@ -545,7 +545,7 @@ export function SourceControlBody({
           <span className="sc-split">
             <button
               type="button"
-              className="sc-primary"
+              className="sc-primary text-(--on-accent)"
               disabled={nothing || !message.trim() || Boolean(busy)}
               onClick={() => void commit()}
             >
@@ -556,7 +556,7 @@ export function SourceControlBody({
             </button>
             <button
               type="button"
-              className="sc-primary sc-more"
+              className="sc-primary sc-more text-(--on-accent)"
               aria-label={t('More commit actions')}
               title={t('More commit actions')}
               disabled={Boolean(busy)}

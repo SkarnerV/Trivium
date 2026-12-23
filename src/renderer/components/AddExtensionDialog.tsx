@@ -163,7 +163,7 @@ export function AddExtensionDialog({
             />
             <button
               type="button"
-              className="btn primary"
+              className="btn primary text-(--on-accent)"
               style={{minHeight: 30}}
               disabled={!source || Boolean(busy)}
               onClick={install}

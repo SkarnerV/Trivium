@@ -96,9 +96,7 @@ export function SearchOverlay() {
               onMouseEnter={() => setActive(index)}
               onClick={() => pick(session)}
             >
-              <span
-                style={{color: THEMES[session.app].accent, display: 'grid'}}
-              >
+              <span className="grid text-accent">
                 <CodeIcon size={13} />
               </span>
               <span className="title ellipsis">{session.title}</span>
@@ -148,7 +146,7 @@ export function ArchivedPanel() {
         aria-labelledby="archived-title"
       >
         <div className="modal-head">
-          <span className="app-badge">
+          <span className="app-badge text-(--on-accent)">
             <ArchiveIcon />
           </span>
           <h2 id="archived-title">{t('Archived {mode} sessions', {mode})}</h2>
@@ -307,7 +305,7 @@ export function ConfirmDialog() {
           <button
             ref={request.safe ? first : undefined}
             type="button"
-            className={`btn ${request.safe ? 'primary' : 'danger'}`}
+            className={`btn ${request.safe ? 'primary text-(--on-accent)' : 'danger'}`}
             onClick={() => request.resolve(true)}
           >
             {request.confirmLabel}
@@ -393,7 +391,7 @@ export function StartingSessionDialog() {
           <button
             ref={allowButton}
             type="button"
-            className="btn primary"
+            className="btn primary text-(--on-accent)"
             onClick={() => answer(request.id, {confirmed: true})}
           >
             {t('Allow')}
@@ -474,7 +472,7 @@ export function TrustDialog() {
           <button
             ref={trustButton}
             type="button"
-            className="btn primary"
+            className="btn primary text-(--on-accent)"
             onClick={() => answer('trust')}
           >
             {t('Trust')}

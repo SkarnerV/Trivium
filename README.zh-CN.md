@@ -233,6 +233,8 @@ flowchart LR
 | `~/.trivium/apps/code/extensions/`            | 仅在 Trivium 中加载的扩展                                                                    |
 | `~/.trivium/apps/code/skills/`                | 仅在 Trivium 中加载的技能，可覆盖同名的 pi 技能                                              |
 | `~/.trivium/settings.json`                    | 语言、文字大小、对话宽度、闲置卸载、通知、代码模式的模型以及扩展和技能开关                   |
+| `~/.trivium/theme.json`                       | 浅色和黑色的所有颜色。保存文件后立即生效；旁边的 `theme.schema.json` 说明了每种颜色          |
+| `~/.trivium/themes/`                          | 你保存的主题预设，每个一个文件                                                               |
 | `~/.trivium/session-apps.json`                | 每个会话开始时所在的模式。已移除的研究和写作模式的会话仍留在磁盘上，但不再显示在 Trivium 中  |
 | `~/.trivium/changes/`                         | Agent 更改之前的文件内容，直到你还原或提交；以及每个会话为其项目保存的快照，保留到会话被删除 |
 | `~/.trivium/chats/`                           | 以“无项目”启动的会话的工作文件夹                                                             |

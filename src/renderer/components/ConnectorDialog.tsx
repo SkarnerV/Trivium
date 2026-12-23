@@ -345,7 +345,7 @@ export function ConnectorDialog({
             </button>
             <button
               type="button"
-              className="btn primary"
+              className="btn primary text-(--on-accent)"
               disabled={saving}
               onClick={() => void save()}
             >

@@ -135,7 +135,7 @@ export function LoginDialog() {
               />
               <button
                 type="button"
-                className="btn primary"
+                className="btn primary text-(--on-accent)"
                 style={{minHeight: 30}}
                 disabled={!value}
                 onClick={() => answer(value)}

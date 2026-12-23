@@ -14,6 +14,7 @@ import {EXPOSURES} from '../src/shared/connectors.ts';
 import {PERMISSION_MODES} from '../src/shared/permissions.ts';
 import {WORK_MODES} from '../src/shared/work-modes.ts';
 import {RECOMMENDED} from '../src/shared/recommended.ts';
+import {COLOR_GROUPS, COLOR_INFO} from '../src/shared/theme-colors.ts';
 
 const SRC = join(import.meta.dirname, '..', 'src');
 
@@ -108,6 +109,8 @@ test('text the shared lists hand to t() has a translation in each language', () 
     ...EXPOSURES.flatMap(entry => [entry.label, entry.hint]),
     ...PERMISSION_MODES.flatMap(mode => [mode.label, mode.hint]),
     ...WORK_MODES.flatMap(mode => [mode.label, mode.hint]),
+    ...COLOR_GROUPS.map(group => group.label),
+    ...Object.values(COLOR_INFO).flatMap(color => [color.label, color.paints]),
     ...Object.values(RECOMMENDED).flatMap(list =>
       list.flatMap(item => [
         item.adds,

@@ -116,7 +116,7 @@ export function WhatsNew() {
         <button
           type="button"
           ref={done}
-          className="inline-flex min-h-7.5 cursor-pointer items-center rounded-lg border border-transparent bg-accent px-3 text-sm font-medium text-surface"
+          className="inline-flex min-h-7.5 cursor-pointer items-center rounded-lg border border-transparent bg-accent px-3 text-sm font-medium text-(--on-accent)"
           onClick={dismiss}
         >
           {t('Got it')}

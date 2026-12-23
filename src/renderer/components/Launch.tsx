@@ -461,7 +461,7 @@ export function LaunchConfirm() {
           <button
             ref={confirm}
             type="button"
-            className="btn primary launch-go"
+            className="btn primary text-(--on-accent)"
             onClick={() => void confirmLaunch()}
           >
             {t(plan.restart ? 'Restart' : 'Launch')}

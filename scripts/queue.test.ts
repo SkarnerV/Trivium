@@ -111,7 +111,7 @@ Object.assign(globalThis, {
   },
   matchMedia: () => ({matches: false, addEventListener: () => {}}),
   document: {
-    documentElement: {dataset: {}},
+    documentElement: {dataset: {}, style: {setProperty: () => {}}},
     hidden: false,
     startViewTransition: (update: () => void) => {
       if (slowTransitions) {

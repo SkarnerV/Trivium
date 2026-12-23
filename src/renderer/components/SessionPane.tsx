@@ -222,7 +222,7 @@ function MessageEditor({
         </button>
         <button
           type="button"
-          className="btn primary"
+          className="btn primary text-(--on-accent)"
           disabled={!ready}
           onClick={() => void send()}
         >

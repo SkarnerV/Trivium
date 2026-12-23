@@ -214,6 +214,8 @@ export function NewSessionPane({closable}: {closable: boolean}) {
 
   const mod = (key: string) => keyCombo(['⌘', key]);
   const row = (selected: boolean) => `ns-row${selected ? ' selected' : ''}`;
+  const mark = (selected: boolean) =>
+    selected ? 'ns-icon text-(--on-accent)' : 'ns-icon';
   const hasMessage = Boolean(text.trim() || files.items.length);
   const action = busy
     ? t('Starting…')
@@ -450,7 +452,7 @@ export function NewSessionPane({closable}: {closable: boolean}) {
                         className={row(selected)}
                         onClick={() => choose(path)}
                       >
-                        <span className="ns-icon">
+                        <span className={mark(selected)}>
                           <FolderIcon size={14} />
                         </span>
                         <span className="ns-text">
@@ -478,7 +480,7 @@ export function NewSessionPane({closable}: {closable: boolean}) {
                     className={row(cwd === null)}
                     onClick={() => choose(null)}
                   >
-                    <span className="ns-icon">
+                    <span className={mark(cwd === null)}>
                       <ChatIcon size={14} />
                     </span>
                     <span className="ns-text">

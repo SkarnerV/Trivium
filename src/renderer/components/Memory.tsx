@@ -40,7 +40,7 @@ import {
   trivium,
   useStore,
 } from '../store.ts';
-import {THEMES, palette, themeVars} from '../theme.ts';
+import {THEMES, themeVars} from '../theme.ts';
 import {styleVars} from '../ui/style-vars.ts';
 import {transition} from '../transition.ts';
 import {Dropdown} from './Dropdown.tsx';
@@ -128,7 +128,7 @@ interface Undo {
 
 export function MemoryPage() {
   const app = useStore(s => s.app);
-  const colors = palette(useStore(s => s.scheme));
+  const colors = useStore(s => s.palette);
   const [section, setSection] = useState<Section>({kind: 'global'});
   const [overview, setOverview] = useState<MemoryOverview>();
   const [version, setVersion] = useState(0);
@@ -550,7 +550,7 @@ function EntryForm({
           </button>
           <button
             type="button"
-            className="s-btn accent"
+            className="s-btn accent text-(--on-accent)"
             disabled={!text.trim() || busy}
             onClick={() => void save()}
           >
@@ -579,7 +579,7 @@ function EntryForm({
         />
         <button
           type="button"
-          className="s-btn accent"
+          className="s-btn accent text-(--on-accent)"
           disabled={!text.trim() || busy}
           onClick={() => void save()}
         >

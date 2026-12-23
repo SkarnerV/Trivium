@@ -20,6 +20,13 @@ import type {
   ThemeTokens,
 } from '../shared/design-tokens.generated.ts';
 import type {AppId, ThemeSetting} from '../shared/protocol.ts';
+import {
+  DEFAULT_THEME,
+  readable,
+  resolveColors,
+  sameTheme,
+  type Theme,
+} from '../shared/theme-colors.ts';
 
 /** The colors in use: light, or the Black theme's dark ones. */
 export type ColorScheme = 'light' | 'dark';
@@ -117,6 +124,8 @@ export interface Palette {
   memory: Record<keyof typeof MEMORY_COLORS, AccentColors>;
   /** Colors every theme shares: the card, ink, diff and syntax colors. */
   global: Record<keyof typeof GLOBAL_TOKENS, string>;
+  /** Text on a theme's accent. */
+  onAccent: string;
 }
 
 const LIGHT: Palette = {
@@ -125,6 +134,7 @@ const LIGHT: Palette = {
   sections: SECTION_COLORS,
   memory: MEMORY_COLORS,
   global: GLOBAL_TOKENS,
+  onAccent: GLOBAL_TOKENS.surface,
 };
 
 const DARK: Palette = {
@@ -143,10 +153,90 @@ const DARK: Palette = {
     deleted: toAccent(DARK_MEMORY_ACCENTS.deleted),
   },
   global: DARK_GLOBAL_TOKENS,
+  onAccent: DARK_GLOBAL_TOKENS.surface,
 };
 
 export function palette(scheme: ColorScheme): Palette {
   return scheme === 'dark' ? DARK : LIGHT;
+}
+
+/**
+ * The palette with a user's theme on it. Settings and Memory pages keep their own accents while the theme keeps
+ * Trivium's main color, on the theme's other colors; with another main color they all take that.
+ */
+export function themedPalette(scheme: ColorScheme, theme: Theme): Palette {
+  const base = palette(scheme);
+  if (sameTheme(theme, DEFAULT_THEME)) {
+    return base;
+  }
+  const mode = scheme === 'dark' ? 'black' : 'light';
+  const colors = resolveColors(mode, theme[mode]);
+  const code: AppTheme = {
+    name: base.themes.code.name,
+    chrome: colors.frame,
+    tab: colors.hover,
+    border: colors.border,
+    muted: colors.frameTextMuted,
+    secondary: colors.frameText,
+    accent: colors.main,
+    accentText: colors.link,
+    soft: colors.selection,
+    edge: colors.outline,
+    line: colors.divider,
+    tray: colors.panel,
+    ringTrack: colors.track,
+    dot: colors.marker,
+  };
+  const keepsMain = colors.main === DEFAULT_THEME[mode].main;
+  const accent = (own: AccentColors): AccentColors =>
+    keepsMain
+      ? {
+          accent: own.accent,
+          accentText: readable(
+            own.accentText,
+            [colors.background, colors.selection],
+            4.5,
+          ),
+        }
+      : {accent: colors.main, accentText: colors.link};
+  return {
+    themes: {code},
+    neutral: {
+      ...code,
+      name: base.neutral.name,
+      ...accent({accent: colors.text, accentText: colors.text}),
+    },
+    sections: Object.fromEntries(
+      Object.entries(base.sections).map(([name, own]) => [name, accent(own)]),
+    ),
+    memory: {
+      global: accent(base.memory.global),
+      project: accent(base.memory.project),
+      daily: accent(base.memory.daily),
+      deleted: accent(base.memory.deleted),
+    },
+    global: {
+      surface: colors.background,
+      ink: colors.text,
+      ink2: colors.textSecondary,
+      ink3: colors.textMuted,
+      ink4: colors.textFaint,
+      add: colors.added,
+      addBg: colors.addedBackground,
+      del: colors.removed,
+      delBg: colors.removedBackground,
+      warn: colors.warning,
+      warnBg: colors.warningBackground,
+      syntaxKeyword: colors.codeKeyword,
+      syntaxString: colors.codeString,
+      syntaxConstant: colors.codeConstant,
+      syntaxComment: colors.codeComment,
+      syntaxTitle: colors.codeTitle,
+      syntaxTag: colors.codeTag,
+      scrim: colors.overlay,
+    },
+    onAccent: colors.buttonText,
+  };
 }
 
 /** The scheme a theme setting shows: Auto, or no setting, follows the system's. */
@@ -165,9 +255,8 @@ export function resolveScheme(
 
 export function sectionTheme(
   section: string,
-  scheme: ColorScheme = 'light',
+  colors: Palette = LIGHT,
 ): AppTheme {
-  const colors = palette(scheme);
   return {...colors.neutral, ...colors.sections[section]};
 }
 
@@ -191,5 +280,30 @@ export function themeVars(
     '--tray': theme.tray,
     '--ring-track': theme.ringTrack,
     '--dot': theme.dot,
+  };
+}
+
+/** The colors every theme shares, as the variables the design tokens set for the whole page. */
+export function globalVars({global, onAccent}: Palette) {
+  return {
+    '--surface': global.surface,
+    '--ink': global.ink,
+    '--ink-2': global.ink2,
+    '--ink-3': global.ink3,
+    '--ink-4': global.ink4,
+    '--add': global.add,
+    '--add-bg': global.addBg,
+    '--del': global.del,
+    '--del-bg': global.delBg,
+    '--warn': global.warn,
+    '--warn-bg': global.warnBg,
+    '--syntax-keyword': global.syntaxKeyword,
+    '--syntax-string': global.syntaxString,
+    '--syntax-constant': global.syntaxConstant,
+    '--syntax-comment': global.syntaxComment,
+    '--syntax-title': global.syntaxTitle,
+    '--syntax-tag': global.syntaxTag,
+    '--scrim': global.scrim,
+    '--on-accent': onAccent,
   };
 }

@@ -478,7 +478,7 @@ export function ComposerBox({
               <ModelMenu {...model} />
               <button
                 type="button"
-                className={`round-btn size-7 ${action.stop ? 'bg-ink text-surface' : ''}`}
+                className={`round-btn size-7 ${action.stop ? 'bg-ink text-surface' : 'text-(--on-accent)'}`}
                 disabled={action.disabled || waiting}
                 aria-label={action.label}
                 title={

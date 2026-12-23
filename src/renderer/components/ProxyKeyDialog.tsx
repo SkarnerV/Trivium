@@ -143,7 +143,7 @@ export function ProxyKeyDialog({
               />
               <button
                 type="button"
-                className="s-btn accent"
+                className="s-btn accent text-(--on-accent)"
                 onClick={() => void copy()}
               >
                 <CopyIcon size={13} />
@@ -151,7 +151,11 @@ export function ProxyKeyDialog({
               </button>
             </div>
             <div className="modal-foot" style={{justifyContent: 'flex-end'}}>
-              <button type="button" className="btn primary" onClick={onClose}>
+              <button
+                type="button"
+                className="btn primary text-(--on-accent)"
+                onClick={onClose}
+              >
                 {t('Done')}
               </button>
             </div>
@@ -231,7 +235,7 @@ export function ProxyKeyDialog({
                 </button>
                 <button
                   type="button"
-                  className="btn primary"
+                  className="btn primary text-(--on-accent)"
                   disabled={saving}
                   onClick={() => void save()}
                 >

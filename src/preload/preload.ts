@@ -107,6 +107,12 @@ const api: TriviumApi = {
   saveDiagram: call('saveDiagram') as TriviumApi['saveDiagram'],
   getSettings: call('getSettings') as TriviumApi['getSettings'],
   updateSettings: call('updateSettings') as TriviumApi['updateSettings'],
+  getTheme: call('getTheme') as TriviumApi['getTheme'],
+  saveTheme: call('saveTheme') as TriviumApi['saveTheme'],
+  saveThemePreset: call('saveThemePreset') as TriviumApi['saveThemePreset'],
+  deleteThemePreset: call(
+    'deleteThemePreset',
+  ) as TriviumApi['deleteThemePreset'],
   credentialVariables: call(
     'credentialVariables',
   ) as TriviumApi['credentialVariables'],

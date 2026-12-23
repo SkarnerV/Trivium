@@ -8,7 +8,7 @@ import type {GroupFrame} from './CredentialsGroup.tsx';
 const BUTTON =
   'inline-flex min-h-7.5 flex-none cursor-pointer items-center rounded-lg border border-transparent bg-soft px-3 text-sm font-medium whitespace-nowrap text-ink no-underline hover:bg-tab disabled:cursor-default disabled:opacity-45';
 const PRIMARY =
-  'inline-flex min-h-7.5 flex-none cursor-pointer items-center rounded-lg border border-transparent bg-accent px-3 text-sm font-medium whitespace-nowrap text-surface';
+  'inline-flex min-h-7.5 flex-none cursor-pointer items-center rounded-lg border border-transparent bg-accent px-3 text-sm font-medium whitespace-nowrap text-(--on-accent)';
 const QUIET =
   'inline-flex min-h-7.5 flex-none cursor-pointer items-center rounded-lg border border-transparent bg-transparent px-3 text-sm font-medium whitespace-nowrap text-ink hover:bg-tab';
 

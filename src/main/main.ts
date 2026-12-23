@@ -27,12 +27,8 @@ import {
   shell,
 } from 'electron';
 import {APP_USER_MODEL_ID, appIconFilename} from '../shared/branding.ts';
-import {
-  DARK_GLOBAL_TOKENS,
-  DARK_THEME_TOKENS,
-  GLOBAL_TOKENS,
-  THEME_TOKENS,
-} from '../shared/design-tokens.generated.ts';
+import {resolveColors} from '../shared/theme-colors.ts';
+import type {ThemeState} from '../shared/theme-file.ts';
 import type {
   AppId,
   SubagentWindowInput,
@@ -101,6 +97,7 @@ import {runBrowserAction} from './browser-tool.ts';
 import {InfraManager} from './compose.ts';
 import {LaunchManager} from './launch.ts';
 import {SettingsStore} from './settings.ts';
+import {ThemeStore} from './themes.ts';
 import {CredentialStore, savedEnvironment} from './credentials.ts';
 import {Updater} from './updater.ts';
 import {CHANGELOG_FILES, whatsNew} from './whats-new.ts';
@@ -143,6 +140,14 @@ const settings = new SettingsStore(settingsFile);
 if (firstRun) {
   void settings.update({seenVersion: app.getVersion()});
 }
+const themes = new ThemeStore({
+  dir: triviumDir,
+  onChange: state => {
+    send({type: 'theme', theme: state});
+    sendSubagentWindows(state);
+  },
+  trash: path => shell.trashItem(path),
+});
 // Before anything starts a process, so the sign-ins' variables don't reach one.
 const credentials = new CredentialStore(process.env, savedEnvironment());
 credentials.capture(settings.get().credentials);
@@ -167,11 +172,9 @@ function applyTheme(): void {
 
 /** What a window shows before its page paints: the Code chrome, or for a subagent's window the card. */
 function windowBackground(part: 'chrome' | 'surface'): string {
-  const dark = nativeTheme.shouldUseDarkColors;
-  if (part === 'chrome') {
-    return (dark ? DARK_THEME_TOKENS : THEME_TOKENS).code.chrome;
-  }
-  return (dark ? DARK_GLOBAL_TOKENS : GLOBAL_TOKENS).surface;
+  const mode = nativeTheme.shouldUseDarkColors ? 'black' : 'light';
+  const colors = resolveColors(mode, themes.state().theme[mode]);
+  return part === 'chrome' ? colors.frame : colors.background;
 }
 
 function send(event: HostEvent): void {
@@ -379,6 +382,15 @@ function fromSubagentWindow(event: IpcMainInvokeEvent): boolean {
       other => !other.isDestroyed() && event.sender === other.webContents,
     )
   );
+}
+
+/** A subagent's window has no page to change the theme, so it hears of every change. */
+function sendSubagentWindows(theme: ThemeState): void {
+  for (const child of subagentWindows.values()) {
+    if (!child.isDestroyed()) {
+      child.webContents.send('trivium:event', {type: 'theme', theme});
+    }
+  }
 }
 
 /**
@@ -677,6 +689,18 @@ function registerIpc(): void {
     }
     return next;
   });
+  handle('trivium:getTheme', () => themes.state(), true);
+  handle('trivium:saveTheme', async (theme: unknown) => {
+    const state = await themes.save(theme);
+    sendSubagentWindows(state);
+    return state;
+  });
+  handle('trivium:saveThemePreset', (name: unknown, theme: unknown) =>
+    themes.savePreset(name, theme),
+  );
+  handle('trivium:deleteThemePreset', (name: unknown) =>
+    themes.deletePreset(name),
+  );
   handle('trivium:credentialVariables', async (names: string[]) => {
     await credentials.refresh(names);
     return credentials.variables(names);
@@ -1734,6 +1758,7 @@ app.on('will-quit', () => {
   // Whatever is left, such as a service that started while the question was open.
   services.dispose();
   terminals.dispose();
+  themes.dispose();
   reader.dispose();
   proxy.dispose();
 });

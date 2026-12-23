@@ -8,6 +8,8 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ### Added
 
+- **Set your own colors.** Settings → Theme sets the main color, text, page background and window frame, for Light and Black. The other 28 colors follow, and each can be set too. Start from one of six presets or save your own. Colors that are hard to read are marked, with a one-click fix.
+- **Let an agent change the theme.** Every color is in `~/.trivium/theme.json`, with a schema beside it that says what each one is for. Any agent or editor can change it, and Trivium updates when the file is saved. If the file has a mistake, Trivium keeps the last working colors and says which line to fix.
 - **Give a session a goal.** Type /goal and what to work toward, and the agent keeps going until it gets there or needs you. If a run ends early, Trivium has it continue, up to five times in a row. A row above the message box shows where the goal stands and lets you pause, resume, edit or clear it.
 - **Preview presentations.** PPTX and PPT files open in Preview and update when the file changes. The file stays unlocked, so you or the agent can keep editing it. With LibreOffice, or PowerPoint on Windows, slides show as a high-fidelity PDF. Without either, PPTX files show in a simpler built-in view, and PPT files can't be previewed.
 - **See what an edit changed in the conversation.** Opening an edit step shows its changed lines as a diff, colored by language as in Source Control. Raw shows the tool's input and output.
@@ -23,6 +25,7 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ### Changed
 
+- **Theme has its own page.** Choosing Auto, Light or Black moved from Settings → General to Settings → Theme.
 - **Settings and Memory are flatter.** Pages show their settings as plain rows, without cards, icon tiles or pills. The app uses fewer text sizes and corner shapes throughout.
 - **Keyboard shortcuts lists every shortcut.** The page now includes the side panel's tabs, the terminal, attaching files, find and rename, in two columns.
 - **What's new is easier to read, and you can turn it off.** The dialog is wider, with Added, Changed and Fixed beside their notes. Don't show after updates stops it from opening, and Settings → About turns it back on.

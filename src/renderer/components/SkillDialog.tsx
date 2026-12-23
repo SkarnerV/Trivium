@@ -272,7 +272,7 @@ export function SkillDialog({
             </button>
             <button
               type="button"
-              className="btn primary"
+              className="btn primary text-(--on-accent)"
               disabled={saving || (skill && text === undefined)}
               onClick={() => void save()}
             >

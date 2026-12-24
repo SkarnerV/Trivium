@@ -247,6 +247,15 @@ function editDiff(name: string, details: unknown): DiffLine[] | undefined {
   return lines.length ? lines : undefined;
 }
 
+/** What a design call left: its canvas, and the board the user picked. */
+function designOf(details: unknown): {canvas: string; picked: string} {
+  const has = typeof details === 'object' && details !== null;
+  return {
+    canvas: has && 'canvas' in details ? str(details.canvas) : '',
+    picked: has && 'picked' in details ? str(details.picked) : '',
+  };
+}
+
 function describeTool(tool: ToolState): Pick<Step, 'target' | 'meta' | 'tone'> {
   const {args, result} = tool;
   const path = str(args.path) || str(args.file_path);
@@ -349,6 +358,12 @@ function describeTool(tool: ToolState): Pick<Step, 'target' | 'meta' | 'tone'> {
         tone: 'plain',
       };
     }
+    case 'design':
+      return {
+        target: firstLine(str(args.name), 120),
+        meta: designOf(tool.details).picked,
+        tone: 'plain',
+      };
     default: {
       const first = Object.values(args).find(
         value => typeof value === 'string',
@@ -757,6 +772,9 @@ export class RunTracker {
           ? subagentOf(tool.args, tool.details, status, this.sessionFile)
           : undefined,
         reply: supervisorReply(tool.name, tool.args, tool.details),
+        canvas:
+          (tool.name === 'design' && designOf(tool.details).canvas) ||
+          undefined,
       });
     });
     return {

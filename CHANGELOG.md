@@ -6,6 +6,10 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ## [Unreleased]
 
+### Added
+
+- **See a design before it's built.** When there is more than one good way to lay out a screen, the agent draws the options on a canvas in Preview and waits for you to choose, even if you didn't ask for a design. Pick one with Use this or by its number in the conversation, ask for a change, or leave the choice to the agent. Drafts are kept with the session, outside your project, and deleted with it.
+
 ## [0.25.0] - 2026-12-23
 
 ### Added

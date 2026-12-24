@@ -101,6 +101,8 @@ function StepRow({
       : step.status === 'running' && step.startedAt
         ? duration(now - step.startedAt)
         : '';
+  const shows =
+    step.canvas ?? (FILE_TOOLS.has(step.tool) ? step.target : undefined);
   const tone =
     step.status === 'error'
       ? 'error'
@@ -119,24 +121,21 @@ function StepRow({
             {oneLine(step.target)}
           </span>
           <span className="meta">
-            {preview &&
-              FILE_TOOLS.has(step.tool) &&
-              step.target &&
-              step.status !== 'error' && (
-                <button
-                  type="button"
-                  className="step-preview"
-                  aria-label={t('Preview {file}', {file: step.target})}
-                  title={t('Preview')}
-                  onClick={event => {
-                    // Inside the step's summary: open the file, not the step.
-                    event.preventDefault();
-                    preview(step.target);
-                  }}
-                >
-                  <EyeIcon size={13} />
-                </button>
-              )}
+            {preview && shows && step.status !== 'error' && (
+              <button
+                type="button"
+                className="step-preview"
+                aria-label={t('Preview {file}', {file: step.target})}
+                title={t('Preview')}
+                onClick={event => {
+                  // Inside the step's summary: open the file, not the step.
+                  event.preventDefault();
+                  preview(shows);
+                }}
+              >
+                <EyeIcon size={13} />
+              </button>
+            )}
             {step.meta}
           </span>
           <span className="time">{time}</span>

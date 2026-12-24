@@ -2,7 +2,7 @@ import type {CanvasNote} from '../shared/protocol.ts';
 import {t} from '../shared/i18n.ts';
 
 /** The longest side a board may have, in CSS pixels: a bigger one would cost the panel a huge frame. */
-const MAX_SIDE = 8000;
+export const MAX_SIDE = 8000;
 
 /** A board as canvas.json lists it, before main finds its file. */
 export interface BoardSpec {

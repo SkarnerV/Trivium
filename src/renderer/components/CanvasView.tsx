@@ -11,8 +11,9 @@ import type {CanvasLayout, ReaderFile} from '../../shared/protocol.ts';
 import {FitIcon, MinusIcon, PlusIcon} from '../icons.tsx';
 import {t} from '../i18n.tsx';
 import {canvasBounds, type CanvasView as View, fitCanvas} from '../preview.ts';
-import {openPreview} from '../store.ts';
+import {openPreview, useStore} from '../store.ts';
 import {styleVars} from '../ui/style-vars.ts';
+import {answer} from './AskCard.tsx';
 
 const MIN_SCALE = 0.02;
 const MAX_SCALE = 4;
@@ -29,9 +30,18 @@ const TOOL =
 /**
  * A canvas.json in the Preview panel: its boards are pages in sandboxed frames, laid out as the file says, with
  * their titles and the canvas's notes over them at a size that stays readable. Dragging or scrolling moves it,
- * Ctrl or ⌘ with the wheel (or a pinch) zooms at the pointer, and a board's title opens that page on its own.
+ * Ctrl or ⌘ with the wheel (or a pinch) zooms at the pointer, and a board's title opens that page on its own. While
+ * the agent waits to hear which board to build, each has a button that picks it.
  */
 export function CanvasView({path, file}: {path: string; file: ReaderFile}) {
+  const question = useStore(s =>
+    s.dialogs.find(
+      dialog =>
+        dialog.kind === 'design' &&
+        dialog.sessionPath === path &&
+        dialog.canvas === file.path,
+    ),
+  );
   if (!file.canvas) {
     return (
       <Message
@@ -52,7 +62,14 @@ export function CanvasView({path, file}: {path: string; file: ReaderFile}) {
       />
     );
   }
-  return <Canvas path={path} canvas={file.canvas} scripts={file.scripts} />;
+  return (
+    <Canvas
+      path={path}
+      canvas={file.canvas}
+      scripts={file.scripts}
+      onPick={question && (board => answer(question.id, {board}))}
+    />
+  );
 }
 
 function Message({title, text}: {title: string; text: string}) {
@@ -68,10 +85,13 @@ function Canvas({
   path,
   canvas,
   scripts,
+  onPick,
 }: {
   path: string;
   canvas: CanvasLayout;
   scripts: boolean;
+  /** Answers the agent's question with a board, by its file. */
+  onPick?: (board: string) => void;
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>();
@@ -273,25 +293,39 @@ function Canvas({
             </p>
           ))}
           {canvas.boards.map(board => (
-            <button
+            <div
               key={board.file}
-              type="button"
-              title={t('Open {name} on its own', {name: board.file})}
-              className="absolute top-(--y) left-(--x) max-w-(--w) -translate-y-full cursor-pointer truncate border-0 bg-transparent p-0 pb-1 text-left text-xs text-ink-3 hover:text-ink"
+              className="absolute top-(--y) left-(--x) flex w-(--w) -translate-y-full items-end justify-between gap-2 pb-1 text-xs"
               style={styleVars({
                 '--x': `${view.x + board.x * view.scale}px`,
                 '--y': `${view.y + board.y * view.scale}px`,
                 '--w': `${Math.max(48, board.w * view.scale)}px`,
               })}
-              onClick={() => void openPreview(path, board.path)}
             >
-              {board.missing
-                ? t('{title} (no file {file})', {
-                    title: board.title,
-                    file: board.file,
-                  })
-                : board.title}
-            </button>
+              <button
+                type="button"
+                title={t('Open {name} on its own', {name: board.file})}
+                className="min-w-0 cursor-pointer truncate border-0 bg-transparent p-0 text-left text-ink-3 hover:text-ink"
+                onClick={() => void openPreview(path, board.path)}
+              >
+                {board.missing
+                  ? t('{title} (no file {file})', {
+                      title: board.title,
+                      file: board.file,
+                    })
+                  : board.title}
+              </button>
+              {onPick && !board.missing && (
+                <button
+                  type="button"
+                  aria-label={t('Use {title}', {title: board.title})}
+                  className="flex-none cursor-pointer rounded-md border-0 bg-accent px-2 py-0.5 font-medium whitespace-nowrap text-(--on-accent)"
+                  onClick={() => onPick(board.file)}
+                >
+                  {t('Use this')}
+                </button>
+              )}
+            </div>
           ))}
           <div
             role="toolbar"

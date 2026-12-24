@@ -14,6 +14,7 @@ export const VERBS: Record<string, string> = {
   find: 'Finding',
   ls: 'Listing',
   think: 'Thinking',
+  design: 'Designing',
   [GOAL_TOOL]: 'Updating the goal',
 };
 

@@ -100,6 +100,8 @@ export interface Step {
   subagent?: Subagent;
   /** The main agent's answer to a subagent's question: which request it names, and whether it got there. */
   reply?: {request: string; message: string};
+  /** The canvas a design step drew, to open again in Preview. */
+  canvas?: string;
 }
 
 /** One child agent started by the subagent tool. */
@@ -687,10 +689,28 @@ export type DialogRequest =
       kind: 'editor';
       title: string;
       prefill?: string;
-    };
+    }
+  | ({id: string; sessionPath: string; kind: 'design'} & DesignQuestion);
+
+/** A board to choose, named as its canvas names it. */
+export interface DesignChoice {
+  file: string;
+  title: string;
+}
+
+/** Which of the boards on a canvas the agent should build. */
+export interface DesignQuestion {
+  title: string;
+  /** The canvas's file, as the Preview panel knows it. */
+  canvas: string;
+  boards: DesignChoice[];
+}
+
+/** The board picked by its file, a change to draw first, or leave for the agent to choose. */
+export type DesignAnswer = {board: string} | {change: string} | {youPick: true};
 
 export type DialogAnswer =
-  {cancelled: true} | {value: string} | {confirmed: boolean};
+  {cancelled: true} | {value: string} | {confirmed: boolean} | DesignAnswer;
 
 export interface Notice {
   id: string;
@@ -724,6 +744,8 @@ export type HostEvent =
   | {type: 'launch'; state: LaunchState}
   /** Every page open in a Browser tab, whenever one opens, closes or changes. */
   | {type: 'browser'; tabs: BrowserTab[]}
+  /** The agent drew a design: shows its canvas in the session's Preview panel. */
+  | {type: 'canvas_show'; path: string; file: string}
   /** The agent opened a page: shows it in its session's panel. */
   | {type: 'browser_show'; session: string; id: string}
   /** Where the agent just clicked in a page, in its CSS pixels, to mark it. */

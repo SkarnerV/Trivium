@@ -1,8 +1,14 @@
-import {type KeyboardEvent, useEffect, useRef, useState} from 'react';
+import {
+  type FormEvent,
+  type KeyboardEvent,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import type {DialogAnswer, DialogRequest} from '../../shared/protocol.ts';
 import {WarnIcon} from '../icons.tsx';
 import {commandKey} from '../platform.ts';
-import {attempt, trivium, setState} from '../store.ts';
+import {attempt, openPreview, trivium, setState} from '../store.ts';
 import {t} from '../i18n.tsx';
 
 export function answer(id: string, value: DialogAnswer): void {
@@ -18,35 +24,38 @@ function Waiting() {
   );
 }
 
-function SelectCard({
-  request,
+/** A question with answers to choose from: by number, with the arrows and Enter, or by clicking. */
+function Choices({
+  title,
+  options,
+  onPick,
+  onCancel,
 }: {
-  request: Extract<DialogRequest, {kind: 'select'}>;
+  title: string;
+  options: string[];
+  onPick: (index: number) => void;
+  onCancel: () => void;
 }) {
   const [active, setActive] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => ref.current?.focus(), []);
-  const pick = (index: number) =>
-    answer(request.id, {value: request.options[index]});
   return (
     <div
       ref={ref}
-      className="ask"
+      className="flex flex-col gap-3.5 outline-none"
       tabIndex={-1}
       onKeyDown={event => {
         const digit = Number(event.key);
-        if (digit >= 1 && digit <= Math.min(9, request.options.length)) {
-          pick(digit - 1);
+        if (digit >= 1 && digit <= Math.min(9, options.length)) {
+          onPick(digit - 1);
         } else if (event.key === 'ArrowDown') {
-          setActive((active + 1) % request.options.length);
+          setActive((active + 1) % options.length);
         } else if (event.key === 'ArrowUp') {
-          setActive(
-            (active - 1 + request.options.length) % request.options.length,
-          );
+          setActive((active - 1 + options.length) % options.length);
         } else if (event.key === 'Enter') {
-          pick(active);
+          onPick(active);
         } else if (event.key === 'Escape') {
-          answer(request.id, {cancelled: true});
+          onCancel();
         } else {
           return;
         }
@@ -54,15 +63,15 @@ function SelectCard({
       }}
     >
       <Waiting />
-      <p className="ask-q">{request.title}</p>
+      <p className="ask-q">{title}</p>
       <div className="options">
-        {request.options.map((option, index) => (
+        {options.map((option, index) => (
           <button
             key={option}
             type="button"
             className={`option${index === active ? ' active' : ''}`}
             onMouseEnter={() => setActive(index)}
-            onClick={() => pick(index)}
+            onClick={() => onPick(index)}
           >
             <span
               className={index === active ? 'num text-(--on-accent)' : 'num'}
@@ -73,6 +82,89 @@ function SelectCard({
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+function SelectCard({
+  request,
+}: {
+  request: Extract<DialogRequest, {kind: 'select'}>;
+}) {
+  return (
+    <div className="ask">
+      <Choices
+        title={request.title}
+        options={request.options}
+        onPick={index => answer(request.id, {value: request.options[index]})}
+        onCancel={() => answer(request.id, {cancelled: true})}
+      />
+    </div>
+  );
+}
+
+/**
+ * Which of the boards on a canvas to build. The boards are in Preview, each with a button that answers this too; here
+ * they can also be told by name, changed first, or left to the agent.
+ */
+function DesignCard({
+  request,
+}: {
+  request: Extract<DialogRequest, {kind: 'design'}>;
+}) {
+  const [change, setChange] = useState('');
+  const {boards} = request;
+  const cancel = () => answer(request.id, {cancelled: true});
+  const send = (event: FormEvent) => {
+    event.preventDefault();
+    if (change.trim()) {
+      answer(request.id, {change: change.trim()});
+    }
+  };
+  return (
+    <div className="ask">
+      <Choices
+        title={request.title}
+        // With a single board there is nothing to leave to the agent.
+        options={[
+          ...boards.map(board => board.title),
+          ...(boards.length > 1 ? [t('You pick')] : []),
+        ]}
+        onPick={index =>
+          answer(
+            request.id,
+            index < boards.length
+              ? {board: boards[index].file}
+              : {youPick: true},
+          )
+        }
+        onCancel={cancel}
+      />
+      <form className="ask-field" onSubmit={send}>
+        <input
+          type="text"
+          value={change}
+          aria-label={t('Ask for a change')}
+          placeholder={t('Ask for a change')}
+          onChange={event => setChange(event.target.value)}
+          onKeyDown={event => {
+            if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              cancel();
+            }
+          }}
+        />
+        <button type="submit" className="btn" disabled={!change.trim()}>
+          {t('Send')}
+        </button>
+      </form>
+      <button
+        type="button"
+        className="cursor-pointer self-start border-0 bg-transparent p-0 text-sm text-ink-3 hover:text-ink"
+        onClick={() => void openPreview(request.sessionPath, request.canvas)}
+      >
+        {t('Show the canvas')}
+      </button>
     </div>
   );
 }
@@ -202,6 +294,9 @@ function TextCard({
 export function AskCard({request}: {request: DialogRequest}) {
   if (request.kind === 'select') {
     return <SelectCard request={request} />;
+  }
+  if (request.kind === 'design') {
+    return <DesignCard request={request} />;
   }
   if (request.kind === 'confirm') {
     return <ConfirmCard request={request} />;

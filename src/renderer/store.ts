@@ -577,6 +577,9 @@ function handleEvent(event: HostEvent): void {
     case 'browser':
       setBrowserTabs(event.tabs);
       break;
+    case 'canvas_show':
+      openCanvas(event.path, event.file);
+      break;
     case 'browser_show':
       showBrowserPage(event.session, event.id);
       break;

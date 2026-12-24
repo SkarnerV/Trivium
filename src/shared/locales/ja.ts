@@ -2376,6 +2376,12 @@ export default {
   'Its boards go under "boards" in the file, each an HTML page beside it.':
     'ボードはファイルの "boards" に書きます。各ボードは同じフォルダーにある HTML ページです。',
   'Design canvas': 'デザインキャンバス',
+  'Use this': 'これを使う',
+  'Use {title}': '「{title}」を使う',
+  'You pick': 'おまかせ',
+  'Ask for a change': '変更を依頼',
+  'Show the canvas': 'キャンバスを表示',
+  'Designing': 'デザイン中',
   'Open {name} on its own': '{name} を単独で開く',
   '{title} (no file {file})': '{title}（ファイル {file} がありません）',
   'Write a message to rewrite first.':

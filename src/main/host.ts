@@ -123,6 +123,8 @@ import {handoffRoots} from './extension-paths.ts';
 import {WorkModeIndex, workModeExtension} from './work-modes.ts';
 import {goalExtension, GoalIndex, pausedGoal, workflowHeld} from './goals.ts';
 import {launchTool, type LaunchToolHost} from './launch-tool.ts';
+import {designTool} from './design-tool.ts';
+import {deleteDesigns, designsDir, sessionDesigns} from './designs.ts';
 import {browserTool} from './browser-tool.ts';
 import type {BrowserManager} from './browser.ts';
 import type {CredentialStore} from './credentials.ts';
@@ -1398,8 +1400,8 @@ export class SessionHost {
   }
 
   /**
-   * A file the Preview panel may show: one in the session's project, or one this session changed. Resolves
-   * it past any links, with the folder its page may load from and the name the panel gives it.
+   * A file the Preview panel may show: one in the session's project, one this session changed, or a design an agent
+   * drew. Resolves it past any links, with the folder its page may load from and the name the panel gives it.
    */
   async previewTarget(
     path: string,
@@ -1420,7 +1422,12 @@ export class SessionHost {
         rel: relative(project, real).split(sep).join('/'),
       };
     }
-    if (live.changes.has(absolute) || live.changes.has(real)) {
+    const designs = await realpath(designsDir).catch(() => undefined);
+    if (
+      live.changes.has(absolute) ||
+      live.changes.has(real) ||
+      (designs && isInside(designs, real))
+    ) {
       return {file: real, root: dirname(real), rel: real};
     }
     throw new Error(
@@ -2079,6 +2086,8 @@ export class SessionHost {
           await this.workModes.delete(id);
           await this.goals.delete(id);
           await rm(join(triviumDir, 'changes', `${id}.json`), {force: true});
+          // Drafts that can't be deleted are no reason to keep the session.
+          await deleteDesigns(id).catch(() => {});
           // And what it kept to tell what the session's commands changed.
           for (const kept of ['git', 'blobs']) {
             await rm(join(triviumDir, 'changes', `${id}.${kept}`), {
@@ -2884,6 +2893,31 @@ export class SessionHost {
                   () => sessionPath,
                   this.credentials,
                 ),
+              },
+            ]
+          : []),
+        ...(app === 'code'
+          ? [
+              {
+                name: 'design',
+                factory: designTool({
+                  dir: () => sessionDesigns(sessionManager.getSessionId()),
+                  show: file =>
+                    this.emit({type: 'canvas_show', path: sessionPath, file}),
+                  ask: async (question, signal) => {
+                    const answer = await this.broker.ask(
+                      sessionPath,
+                      {kind: 'design', ...question},
+                      {signal},
+                    );
+                    return answer &&
+                      ('board' in answer ||
+                        'change' in answer ||
+                        'youPick' in answer)
+                      ? answer
+                      : undefined;
+                  },
+                }),
               },
             ]
           : []),

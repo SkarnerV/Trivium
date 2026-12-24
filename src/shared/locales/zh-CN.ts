@@ -2262,6 +2262,12 @@ export default {
   'Its boards go under "boards" in the file, each an HTML page beside it.':
     '画板写在文件的 "boards" 下，每个画板都是与它同目录的 HTML 页面。',
   'Design canvas': '设计画布',
+  'Use this': '用这个',
+  'Use {title}': '使用“{title}”',
+  'You pick': '你来选',
+  'Ask for a change': '提出修改',
+  'Show the canvas': '显示画布',
+  'Designing': '正在设计',
   'Open {name} on its own': '单独打开 {name}',
   '{title} (no file {file})': '{title}（没有文件 {file}）',
   'Write a message to rewrite first.': '请先写下要改写的消息。',

@@ -1400,8 +1400,9 @@ export class SessionHost {
   }
 
   /**
-   * A file the Preview panel may show: one in the session's project, one this session changed, or a design an agent
-   * drew. Resolves it past any links, with the folder its page may load from and the name the panel gives it.
+   * A file the Preview panel may show: one in the session's project, or in the folder chats share, one this session
+   * changed, or a design an agent drew. Resolves it past any links, with the folder its page may load from and the
+   * name the panel gives it.
    */
   async previewTarget(
     path: string,
@@ -1412,9 +1413,7 @@ export class SessionHost {
     const real = await realpath(absolute).catch(() => {
       throw new Error(t("There's no file at {path}.", {path: file}));
     });
-    const project = isChat(live.cwd)
-      ? undefined
-      : await realpath(live.cwd).catch(() => undefined);
+    const project = await realpath(live.cwd).catch(() => undefined);
     if (project && isInside(project, real)) {
       return {
         file: real,

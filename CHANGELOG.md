@@ -10,6 +10,18 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 - **See a design before it's built.** When there is more than one good way to lay out a screen, the agent draws the options on a canvas in Preview and waits for you to choose, even if you didn't ask for a design. Pick one with Use this or by its number in the conversation, ask for a change, or leave the choice to the agent. Drafts are kept with the session, outside your project, and deleted with it.
 
+### Changed
+
+- **PPTX files preview with charts, SmartArt and shapes.** Preview draws them itself, with nothing to install. Charts used to show as empty boxes, and arrows and other shapes were left out. Speaker notes no longer show under the slides.
+- **Clearer words when a presentation can't be shown.** Preview says why and offers to open the file in its default app, instead of asking you to install LibreOffice.
+
+### Fixed
+
+- **Presentations open from Files.** Picking a PPTX or PPT file in Files shows it in Preview. It used to say only “Binary file.”
+- **Links to files in a reply work.** A link such as `[Report](reports/report.pptx)` opens the file in Preview instead of showing as plain text. Paths with names in Chinese, Japanese and other languages open too. Chats without a project can open files in the folder they share.
+- **PDFs show in Preview.** They opened as an empty dark page. Presentations converted with LibreOffice or PowerPoint did too.
+- **Text in slides keeps its design.** Decks made with python-pptx showed all their text in one size and color, and small text was cut off.
+
 ## [0.25.0] - 2026-12-23
 
 ### Added

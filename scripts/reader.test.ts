@@ -12,6 +12,7 @@ import {join} from 'node:path';
 import test from 'node:test';
 import {
   isInside,
+  isPdfViewerLoad,
   looksBinary,
   READER_SCHEME,
   ReaderStore,
@@ -19,7 +20,7 @@ import {
   readerKind,
   resolveRequest,
 } from '../src/main/reader.ts';
-import {filePath, parseTable} from '../src/renderer/preview.ts';
+import {filePath, linkedFile, parseTable} from '../src/renderer/preview.ts';
 
 /** A project with a report page beside its stylesheet and chart, and a secret outside it. */
 function setup() {
@@ -279,6 +280,44 @@ test('file paths in a reply are told apart from other code', () => {
   assert.equal(filePath('v1.2'), undefined);
   assert.equal(filePath('foo()'), undefined);
   assert.equal(filePath('src/'), undefined);
+  assert.equal(
+    filePath('out/GPT-4.1_洞察报告.pptx'),
+    'out/GPT-4.1_洞察报告.pptx',
+  );
+  assert.equal(filePath('C:\\R&D\\deck.pptx'), 'C:\\R&D\\deck.pptx');
+  assert.equal(filePath('&self.name'), undefined);
+});
+
+void test('only the PDF viewer may load a document into its own frame', () => {
+  const viewer = 'chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/';
+  const file = `${READER_SCHEME}://${'0'.repeat(32)}/report.html`;
+  assert.equal(isPdfViewerLoad(`${viewer}1234`, `${viewer}index.html`), true);
+  assert.equal(isPdfViewerLoad(`${viewer}index.html`, file), false);
+  assert.equal(isPdfViewerLoad(`${viewer}1234`, undefined), false);
+  assert.equal(
+    isPdfViewerLoad('https://example.com/', `${viewer}index.html`),
+    false,
+  );
+});
+
+void test('a link in a reply names a file on this machine, never an address', () => {
+  assert.equal(
+    linkedFile('out/GPT-4.1_洞察报告.pptx'),
+    'out/GPT-4.1_洞察报告.pptx',
+  );
+  assert.equal(linkedFile('<Q3 deck.pptx>'), 'Q3 deck.pptx');
+  assert.equal(linkedFile('Q3%20deck.pptx'), 'Q3 deck.pptx');
+  assert.equal(linkedFile('100%.pptx'), '100%.pptx');
+  assert.equal(linkedFile('C:/work/deck.pptx'), 'C:/work/deck.pptx');
+  assert.equal(linkedFile('src/cart.ts#L12-L20'), 'src/cart.ts');
+  assert.equal(linkedFile('src/cart.ts:12'), 'src/cart.ts');
+  assert.equal(linkedFile('docs/guide.md#install'), 'docs/guide.md');
+  assert.equal(linkedFile('#install'), undefined);
+  assert.equal(linkedFile('src/'), undefined);
+  assert.equal(linkedFile('https://example.com/a.html'), undefined);
+  assert.equal(linkedFile('javascript:alert.call'), undefined);
+  assert.equal(linkedFile('//server/share/a.pptx'), undefined);
+  assert.equal(linkedFile('%5C%5Cserver%5Cshare%5Ca.pptx'), undefined);
 });
 
 test('tables keep quoted separators, quotes and line breaks in their cells', () => {

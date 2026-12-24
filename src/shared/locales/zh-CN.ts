@@ -1161,29 +1161,17 @@ export default {
   '{n} columns': '{n} 列',
   'Could not read this presentation right now. Try reloading once editing finishes.':
     '暂时无法读取此演示文稿，请等编辑完成后重新加载。',
-  'Install LibreOffice or Microsoft PowerPoint to preview legacy .ppt files.':
-    '请安装 LibreOffice 或 Microsoft PowerPoint 以预览旧版 .ppt 文件。',
-  'This presentation file appears incomplete or damaged.':
-    '此演示文稿文件似乎不完整或已损坏。',
+  "This file uses PowerPoint's pre-2007 format (.ppt), which Trivium can't show. Open it in another app, or save it as .pptx to preview it here.":
+    '这个文件是 PowerPoint 2007 之前的格式（.ppt），Trivium 无法显示。请用其他应用打开，或另存为 .pptx 后在这里预览。',
+  'It may be damaged, or too large to show here.':
+    '文件可能已损坏，或因过大而无法在此显示。',
+  'Preparing a more exact view…': '正在准备更精确的视图…',
+  'You can keep editing the file meanwhile.': '加载期间可以继续编辑该文件。',
   'Could not convert this .ppt file for preview.':
     '无法转换此 .ppt 文件进行预览。',
   'Updating slide preview…': '正在更新幻灯片预览…',
-  'Rendering high-fidelity slide preview…': '正在生成高保真幻灯片预览…',
   'Rendering slide preview…': '正在渲染幻灯片预览…',
-  'Converting a temporary copy so the file stays unlocked for editing.':
-    '正在转换临时副本，原文件保持未锁定状态，可继续编辑。',
   "Can't preview this presentation": '无法预览此演示文稿',
-  'Open it with your default app to view it.': '请使用默认应用打开查看。',
-  'High-fidelity preview ({engine}) · Original file stays unlocked for editing.':
-    '高保真预览（{engine}）· 原文件未锁定，可随时编辑。',
-  'High-fidelity preview · Original file stays unlocked for editing.':
-    '高保真预览 · 原文件未锁定，可随时编辑。',
-  '{n} slide': '{n} 页幻灯片',
-  '{n} slides': '{n} 页幻灯片',
-  '{slides} · Quick preview while high-fidelity PDF renders':
-    '{slides} · 快速预览中，高保真 PDF 正在后台渲染',
-  '{slides} · Built-in preview (install LibreOffice for high-fidelity PDF)':
-    '{slides} · 内置预览（安装 LibreOffice 可获得高保真 PDF 预览）',
   'note': '笔记',
   'tool quirk': '工具怪癖',
   'convention': '约定',

@@ -58,6 +58,24 @@ export const bundles = {
       ),
     },
   },
+  // Draws a presentation inside the Preview panel's frame, which loads this by itself.
+  slidesFrame: {
+    entryPoints: [`${root}src/renderer/slides-frame.ts`],
+    outfile: `${dist}slides-frame.js`,
+    bundle: true,
+    platform: 'browser',
+    format: 'iife',
+    minify: true,
+    // For drawings the viewer would open with PDF.js, which Trivium doesn't ship.
+    external: ['pdfjs-dist'],
+    define: {'process.env.NODE_ENV': JSON.stringify('production')},
+    // Their licenses ask for this where the code is shipped; esbuild keeps the notices of the others by itself.
+    banner: {
+      js: `/*! Includes @aiden0z/pptx-renderer and Apache ECharts (Apache-2.0, https://www.apache.org/licenses/LICENSE-2.0),
+and mtx-decompressor 1.4.2 (MPL-2.0, https://mozilla.org/MPL/2.0/), unmodified, with its source at
+https://github.com/ChristopherVR/mtx-decompressor/tree/v1.4.2 */`,
+    },
+  },
   // The one stylesheet: xterm.css and the frozen legacy.css in the legacy
   // layer, then Tailwind's theme and utilities (see styles/app.css).
   styles: {

@@ -12,7 +12,6 @@ import {tmpdir} from 'node:os';
 import {delimiter, join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import type {SlidesEngine} from '../shared/protocol.ts';
-import {isZipArchive} from './pptx.ts';
 
 const CONVERSION_TIMEOUT_MS = 30_000;
 const SNAPSHOT_RETRY_DELAYS = [120, 250, 400];
@@ -74,6 +73,31 @@ export async function readSlidesSnapshot(
   throw lastError instanceof Error
     ? lastError
     : new Error('Could not read presentation snapshot.');
+}
+
+/** Fast structural check so snapshot reading can tell a complete ZIP from a half-written file. */
+export function isZipArchive(bytes: Uint8Array): boolean {
+  if (bytes.length < 22) {
+    return false;
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (view.getUint32(0, true) !== 0x04034b50) {
+    return false;
+  }
+  return findEocd(bytes, view) >= 0;
+}
+
+function findEocd(bytes: Uint8Array, view: DataView): number {
+  const minOffset = Math.max(0, bytes.length - 65_557);
+  for (let offset = bytes.length - 22; offset >= minOffset; offset--) {
+    if (view.getUint32(offset, true) === 0x06054b50) {
+      const commentLen = view.getUint16(offset + 20, true);
+      if (offset + 22 + commentLen === bytes.length) {
+        return offset;
+      }
+    }
+  }
+  return -1;
 }
 
 function errorCode(error: unknown): string | undefined {

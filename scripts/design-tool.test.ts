@@ -371,6 +371,24 @@ void test('the run waits for a pick, and the model hears which board to build', 
   assert.equal(target.root, dirname(step.canvas));
 });
 
+void test('a chat previews files in the folder chats share, and none outside it', async () => {
+  const {path, cwd} = await host.newSession({app: 'code'});
+  writeFileSync(join(cwd, 'deck.pptx'), 'deck');
+  writeFileSync(join(folders.home, 'private.txt'), 'private');
+  assert.deepEqual(await host.previewTarget(path, './deck.pptx'), {
+    file: join(cwd, 'deck.pptx'),
+    root: cwd,
+    rel: 'deck.pptx',
+  });
+  for (const outside of [
+    '../private.txt',
+    join(folders.home, 'private.txt'),
+    join(folders.home, 'settings.json'),
+  ]) {
+    await assert.rejects(host.previewTarget(path, outside), /can be previewed/);
+  }
+});
+
 void test('a change, or leaving it to the agent, is what the model hears', async () => {
   const change = await draw(ASKED, () => ({change: 'Make the rows denser'}));
   assert.match(change.heard, /Make the rows denser/);

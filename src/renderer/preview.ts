@@ -35,17 +35,39 @@ export function usePreviewSession(): string | undefined {
 
 /**
  * Text that reads as a path to a file, such as `src/main.ts`, `./report/index.html` or `README.md:12`: no
- * spaces, and a name with an extension. A trailing line number is dropped.
+ * spaces, and a name with an extension. Letters may be of any language. A trailing line number is dropped.
  */
 export function filePath(text: string): string | undefined {
   const match =
-    /^((?:\.{1,2}[\\/]|~[\\/]|[A-Za-z]:[\\/]|\/)?(?:[\w@.+-]+[\\/])*[\w@+-][\w@.+-]*\.[A-Za-z][A-Za-z0-9]{0,7})(?::\d+(?::\d+)?)?$/.exec(
+    /^((?:\.{1,2}[\\/]|~[\\/]|[A-Za-z]:[\\/]|\/)?(?:[\p{L}\p{M}\p{N}_@.+&-]+[\\/])*[\p{L}\p{N}_@+-][\p{L}\p{M}\p{N}_@.+-]*\.[A-Za-z][A-Za-z0-9]{0,7})(?::\d+(?::\d+)?)?$/u.exec(
       text.trim(),
     );
   if (!match || /^[a-z][a-z0-9+.-]*:\/\//i.test(text)) {
     return undefined;
   }
   return match[1];
+}
+
+/**
+ * The file a Markdown link's target names, such as `./report.html`, `<Q3 deck.pptx>` or `src/cart.ts#L12`, without
+ * its line or heading. Unset for a web address, a network share, or a name with no extension.
+ */
+export function linkedFile(target: string): string | undefined {
+  const path = target
+    .replace(/^<(.*)>$/, '$1')
+    .replace(/#[^\\/.]*$/, '')
+    .replace(/:\d+(?::\d+)?$/, '');
+  let file = path;
+  try {
+    file = decodeURIComponent(path);
+  } catch {
+    // A bare % is part of the name.
+  }
+  // Two slashes start another machine's address, which must not be reached from a reply.
+  if (/^(?:[a-z][a-z0-9+.-]+:|[\\/]{2})/i.test(file)) {
+    return undefined;
+  }
+  return /[^\\/]\.[A-Za-z][A-Za-z0-9]{0,7}$/.test(file) ? file : undefined;
 }
 
 /** A table this long is still quick to show; past it, the rest stays in the file. */

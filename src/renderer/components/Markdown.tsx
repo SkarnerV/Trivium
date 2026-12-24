@@ -1,5 +1,5 @@
 import {Fragment, type ReactNode} from 'react';
-import {filePath, usePreviewOpener} from '../preview.ts';
+import {filePath, linkedFile, usePreviewOpener} from '../preview.ts';
 import {t} from '../i18n.tsx';
 import {type Fence, parseFence} from '../fences.ts';
 import {type MarkdownList, parseList} from '../lists.ts';
@@ -12,7 +12,7 @@ import {Diagram, diagramLanguage} from './Diagram.tsx';
 // `diagrams`, fenced Mermaid and PlantUML blocks are drawn.
 
 const INLINE =
-  /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*|_[^_\n]+_)|\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g;
+  /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*|_[^_\n]+_)|\[([^\]\n]+)\]\((?:(https?:\/\/[^)\s]+)|(<[^<>\n]+>|[^)\s]+))\)/g;
 
 /** Opens a file path in the Preview panel, where the conversation has one. */
 type Opener = ((file: string) => void) | undefined;
@@ -42,10 +42,38 @@ export function inline(
           {match[4]}
         </a>,
       );
+    else if (match[4] && match[6]) {
+      out.push(...fileLink(match[4], match[6], key, open));
+    }
     last = start + match[0].length;
   }
   if (last < text.length) out.push(text.slice(last));
   return out;
+}
+
+/** A link to a file, which opens in Preview where the conversation has one; otherwise the link as it was written. */
+function fileLink(
+  text: string,
+  target: string,
+  key: string,
+  open: Opener,
+): ReactNode[] {
+  const label = inline(text, key);
+  const file = open && linkedFile(target);
+  if (!file) {
+    return ['[', ...label, `](${target})`];
+  }
+  return [
+    <button
+      key={key}
+      type="button"
+      className="path-link text-left text-accent-text underline"
+      title={t('Preview {file}', {file})}
+      onClick={() => open(file)}
+    >
+      {label}
+    </button>,
+  ];
 }
 
 /** Inline code, as a link to the file when it names one and the conversation can preview it. */

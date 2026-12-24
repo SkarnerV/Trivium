@@ -522,20 +522,24 @@ export type SlidesEngine = 'libreoffice' | 'powerpoint';
 
 /** How a presentation file is currently being previewed. */
 export interface SlidesPreview {
-  /** "pdf" when converted by a local office engine; "builtin" when rendered directly from the .pptx snapshot. */
+  /** "pdf" when converted by a local office engine; "builtin" when the panel's own viewer draws the .pptx. */
   renderer: SlidesRenderer;
   /** Which local engine produced or is producing the high-fidelity PDF. */
   engine?: SlidesEngine;
   /** True while a newer high-fidelity PDF conversion is running in the background. */
   updating: boolean;
-  /** Number of slides when parsed directly from .pptx. */
-  count?: number;
   /** Shown when no preview could be rendered (for example a legacy .ppt without LibreOffice or PowerPoint). */
   problem?: string;
 }
 
 /** The files the Preview panel draws as a design canvas: canvas.json, or a name ending in .canvas.json. */
 export const CANVAS_FILE = /(?:^|[\\/.])canvas\.json$/i;
+
+/** What the slides page posts to the panel when it can't draw the presentation. */
+export const SLIDES_FAILED = 'trivium-slides-failed';
+
+/** The files the Preview panel shows as slides. */
+export const SLIDES_FILE = /\.(pptx|ppt)$/i;
 
 /** One board of a design canvas: an HTML page beside its canvas.json, where it sits and its size, in CSS pixels. */
 export interface CanvasBoard {

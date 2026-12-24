@@ -1,5 +1,5 @@
-import {useMemo, useState} from 'react';
-import type {ReaderFile} from '../../shared/protocol.ts';
+import {useEffect, useMemo, useRef, useState} from 'react';
+import {type ReaderFile, SLIDES_FAILED} from '../../shared/protocol.ts';
 import {fileSize, relativeTime} from '../format.ts';
 import {languageOf} from '../highlight.ts';
 import {
@@ -192,7 +192,7 @@ export function PreviewBody({
           <span>
             {file.slides.renderer === 'pdf'
               ? t('Updating slide preview…')
-              : t('Rendering high-fidelity slide preview…')}
+              : t('Preparing a more exact view…')}
           </span>
         </div>
       )}
@@ -331,22 +331,34 @@ function FileView({
 
 function SlidesView({file}: {file: ReaderFile}) {
   const slides = file.slides;
-  if (!file.url && slides?.updating) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  // The address the viewer couldn't draw. The file gets another once it changes, and is tried again.
+  const [failed, setFailed] = useState<string>();
+  useEffect(() => {
+    const onMessage = (event: MessageEvent<unknown>) => {
+      if (
+        event.source === frame.current?.contentWindow &&
+        event.data === SLIDES_FAILED
+      ) {
+        setFailed(file.url);
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [file.url]);
+  const url = file.url === failed ? undefined : file.url;
+  if (!url && slides?.updating) {
     return (
       <div className="preview-empty">
         <span className="panel-empty-icon">
           <FileIcon size={18} />
         </span>
         <h3>{t('Rendering slide preview…')}</h3>
-        <p>
-          {t(
-            'Converting a temporary copy so the file stays unlocked for editing.',
-          )}
-        </p>
+        <p>{t('You can keep editing the file meanwhile.')}</p>
       </div>
     );
   }
-  if (!file.url) {
+  if (!url) {
     return (
       <div className="preview-empty">
         <span className="panel-empty-icon">
@@ -354,7 +366,8 @@ function SlidesView({file}: {file: ReaderFile}) {
         </span>
         <h3>{t("Can't preview this presentation")}</h3>
         <p>
-          {slides?.problem ?? t('Open it with your default app to view it.')}
+          {slides?.problem ??
+            t('It may be damaged, or too large to show here.')}
         </p>
         <button
           type="button"
@@ -366,57 +379,17 @@ function SlidesView({file}: {file: ReaderFile}) {
       </div>
     );
   }
-  if (slides?.renderer === 'pdf') {
-    const engineLabel =
-      slides.engine === 'libreoffice'
-        ? 'LibreOffice'
-        : slides.engine === 'powerpoint'
-          ? 'PowerPoint'
-          : undefined;
-    return (
-      <>
-        <iframe
-          key={file.url}
-          className="preview-frame"
-          src={file.url}
-          title={file.name}
-        />
-        <p className="preview-note">
-          {engineLabel
-            ? t(
-                'High-fidelity preview ({engine}) · Original file stays unlocked for editing.',
-                {engine: engineLabel},
-              )
-            : t(
-                'High-fidelity preview · Original file stays unlocked for editing.',
-              )}
-        </p>
-      </>
-    );
-  }
-  const count = slides?.count ?? 0;
-  const slideCount =
-    count === 1 ? t('{n} slide', {n: count}) : t('{n} slides', {n: count});
+  // A PDF opens in Chromium's viewer, which a sandboxed frame would block. Trivium's slide viewer runs scripts, but
+  // on an opaque origin it cannot reach Trivium.
   return (
-    <>
-      <iframe
-        key={file.url}
-        className="preview-frame"
-        src={file.url}
-        title={file.name}
-        sandbox=""
-      />
-      <p className="preview-note">
-        {slides?.updating
-          ? t('{slides} · Quick preview while high-fidelity PDF renders', {
-              slides: slideCount,
-            })
-          : t(
-              '{slides} · Built-in preview (install LibreOffice for high-fidelity PDF)',
-              {slides: slideCount},
-            )}
-      </p>
-    </>
+    <iframe
+      key={url}
+      ref={frame}
+      className="preview-frame"
+      src={url}
+      title={file.name}
+      sandbox={slides?.renderer === 'pdf' ? undefined : 'allow-scripts'}
+    />
   );
 }
 

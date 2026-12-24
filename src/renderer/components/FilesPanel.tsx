@@ -7,6 +7,7 @@ import {
   type ProjectFile,
   type ProjectTree,
   type SessionView,
+  SLIDES_FILE,
 } from '../../shared/protocol.ts';
 import {languageOf} from '../highlight.ts';
 import {t} from '../i18n.tsx';
@@ -216,9 +217,9 @@ export function FilesBody({
       }
       return next;
     });
-  // A canvas shows as its boards in Preview; its source is a toggle away there.
+  // A canvas shows as its boards in Preview; its source is a toggle away there. A presentation has no text to show here.
   const pick = (rel: string) =>
-    CANVAS_FILE.test(rel)
+    CANVAS_FILE.test(rel) || SLIDES_FILE.test(rel)
       ? void openPreview(view.path, rel)
       : openPickedFile(view.path, {kind: 'project', rel});
 

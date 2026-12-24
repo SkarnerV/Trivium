@@ -16,12 +16,11 @@ import {
   type CanvasLayout,
   type ReaderFile,
   type ReaderKind,
+  SLIDES_FILE,
   type SlidesEngine,
-  type SlidesRenderer,
 } from '../shared/protocol.ts';
 import {t} from '../shared/i18n.ts';
 import {parseCanvas} from './canvas.ts';
-import {renderPptx, type VirtualAsset} from './pptx.ts';
 import {
   createDefaultSlidesConverter,
   readSlidesSnapshot,
@@ -40,7 +39,6 @@ const WATCH_MS = 150;
 /** Presentations are multi-part ZIP packages; give writers slightly longer to finish flushing. */
 const SLIDES_WATCH_MS = 350;
 const SLIDES_PREFIX = '/_slides/';
-const SLIDES_FILE = /\.(pptx|ppt)$/i;
 
 const KINDS: [RegExp, ReaderKind][] = [
   [CANVAS_FILE, 'canvas'],
@@ -151,6 +149,22 @@ export function readerCsp(scripts: boolean): string {
   ].join('; ');
 }
 
+/** Chromium's PDF viewer, a built-in extension with a fixed id. */
+const PDF_VIEWER = 'chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/';
+
+/**
+ * Whether a frame's navigation is the PDF viewer loading its document, which it does in a frame of its own. A
+ * previewed page is never inside the viewer, so it can't go there itself.
+ */
+export function isPdfViewerLoad(
+  url: string,
+  parentUrl: string | undefined,
+): boolean {
+  return (
+    url.startsWith(PDF_VIEWER) && Boolean(parentUrl?.startsWith(PDF_VIEWER))
+  );
+}
+
 /** Whether `target` is `root` or inside it. Both must already be resolved; Windows paths compare without case. */
 export function isInside(root: string, target: string): boolean {
   const fold = (path: string) =>
@@ -193,11 +207,12 @@ export async function resolveRequest(
 }
 
 interface SlidesState {
-  assets: Map<string, VirtualAsset>;
-  renderer: SlidesRenderer;
+  /** The .pptx as last read, for the panel's own viewer to draw. */
+  deck?: Uint8Array;
+  /** What a local engine converted it to, shown in place of the viewer. */
+  pdf?: Uint8Array;
   engine?: SlidesEngine;
   updating: boolean;
-  count?: number;
   problem?: string;
   sig?: string;
   dirty: boolean;
@@ -221,6 +236,60 @@ interface Entry {
 
 export interface ReaderStoreOptions {
   slidesConverter?: SlidesConverter;
+  /** The built slides-frame.js, which draws a .pptx in the panel's frame. */
+  slidesViewer?: string;
+}
+
+/** The page a .pptx is drawn in. The viewer fills `#deck` with one element per slide, each with its `data-number`. */
+const SLIDES_PAGE = `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  /* Room for the scrollbar at all times: slides sized with and without it could make it come and go forever. */
+  html { height: 100%; overflow: hidden; }
+  body {
+    box-sizing: border-box;
+    height: 100%;
+    margin: 0;
+    padding: 12px 16px;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    background: #eef0f4;
+  }
+  /* No padding here: the viewer sizes slides to this element, padding included. */
+  #deck { max-width: 960px; margin: 0 auto; }
+  /* Returning to a slide shows all of it, so the viewer still counts it as the one on screen. */
+  [data-number] { scroll-margin-top: 12px; }
+  [data-number]::before {
+    content: attr(data-number);
+    display: block;
+    padding-bottom: 6px;
+    text-align: right;
+    font: 11px system-ui, sans-serif;
+    color: #64748b;
+  }
+</style>
+</head>
+<body>
+<div id="deck"></div>
+<script src="deck.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>`;
+
+/** The slides page runs Trivium's viewer and nothing else, and loads nothing the presentation points to. */
+function slidesCsp(id: string): string {
+  return [
+    "default-src 'none'",
+    `script-src ${READER_SCHEME}://${id}${SLIDES_PREFIX}`,
+    "style-src 'unsafe-inline'",
+    'img-src data: blob:',
+    'font-src data: blob:',
+    'media-src data: blob:',
+    "form-action 'none'",
+    "base-uri 'none'",
+  ].join('; ');
 }
 
 /**
@@ -231,6 +300,7 @@ export class ReaderStore {
   private entries = new Map<string, Entry>();
   private onChange: (id: string) => void;
   private slidesConverter: SlidesConverter;
+  private slidesViewer?: string;
 
   /** `onChange` hears of a file that changed on disk, by its id. */
   constructor(
@@ -240,6 +310,7 @@ export class ReaderStore {
     this.onChange = onChange;
     this.slidesConverter =
       options.slidesConverter ?? createDefaultSlidesConverter();
+    this.slidesViewer = options.slidesViewer;
   }
 
   /**
@@ -279,7 +350,6 @@ export class ReaderStore {
     clearTimeout(entry.timer);
     entry.watcher?.close();
     entry.slides?.abort?.abort();
-    entry.slides?.assets.clear();
     this.entries.delete(id);
   }
 
@@ -297,19 +367,11 @@ export class ReaderStore {
       return new Response('Not found', {status: 404});
     }
     if (entry.slides && url.pathname.startsWith(SLIDES_PREFIX)) {
-      const key = url.pathname.slice(SLIDES_PREFIX.length);
-      const asset = entry.slides.assets.get(key);
-      if (!asset) {
-        return new Response('Not found', {status: 404});
-      }
-      return new Response(new Uint8Array(asset.body), {
-        headers: {
-          'Content-Type': asset.type,
-          'Content-Security-Policy': readerCsp(false),
-          'X-Content-Type-Options': 'nosniff',
-          'Cache-Control': 'no-store',
-        },
-      });
+      return this.respondSlides(
+        entry.id,
+        entry.slides,
+        url.pathname.slice(SLIDES_PREFIX.length),
+      );
     }
     const file = await resolveRequest(entry.root, url.pathname);
     if (!file) {
@@ -331,6 +393,42 @@ export class ReaderStore {
     } catch {
       return new Response('Not found', {status: 404});
     }
+  }
+
+  /** Serves the slides page and what it loads, or the PDF an engine made. */
+  private async respondSlides(
+    id: string,
+    {deck, pdf}: SlidesState,
+    name: string,
+  ): Promise<Response> {
+    const send = (
+      body: string | Uint8Array<ArrayBuffer>,
+      type: string,
+      csp = slidesCsp(id),
+    ) =>
+      new Response(body, {
+        headers: {
+          'Content-Type': type,
+          'Content-Security-Policy': csp,
+          'X-Content-Type-Options': 'nosniff',
+          'Cache-Control': 'no-store',
+        },
+      });
+    if (pdf && name === 'preview.pdf') {
+      return send(new Uint8Array(pdf), 'application/pdf', readerCsp(false));
+    }
+    if (deck && name === 'index.html') {
+      return send(SLIDES_PAGE, 'text/html; charset=utf-8');
+    }
+    if (deck && name === 'deck.js') {
+      // As a script, since the page's policy lets it fetch nothing.
+      const data = Buffer.from(deck.buffer, deck.byteOffset, deck.byteLength);
+      return send(`var DECK = '${data.toString('base64')}';`, TYPES['.js']);
+    }
+    if (deck && name === 'viewer.js' && this.slidesViewer) {
+      return send(await readFile(this.slidesViewer), TYPES['.js']);
+    }
+    return new Response('Not found', {status: 404});
   }
 
   private add(entry: Entry): Entry {
@@ -421,8 +519,6 @@ export class ReaderStore {
     info: {size: number; mtimeMs: number},
   ): Promise<ReaderFile> {
     const state: SlidesState = (entry.slides ??= {
-      assets: new Map(),
-      renderer: 'builtin',
       updating: false,
       dirty: true,
       rev: 0,
@@ -455,65 +551,20 @@ export class ReaderStore {
     state.sig = sig;
 
     const engine = await this.slidesConverter.detect();
-    const hadPdf = state.renderer === 'pdf' && state.assets.has('preview.pdf');
-
-    if (ext === '.pptx') {
-      if (!hadPdf || !engine) {
-        this.applyBuiltinPptx(state, snapshot, !engine && state.rev > 0);
-      }
-      if (engine) {
-        this.startSlidesConversion(entry, state, snapshot, ext, engine, hadPdf);
-      } else {
-        state.updating = false;
-      }
-      return buildSlidesFile(entry, base, state);
+    // With an engine, the last PDF stays up until the new one is ready.
+    const hadPdf = Boolean(state.pdf);
+    if (ext === '.pptx' && !hadPdf) {
+      showDeck(state, snapshot);
     }
-
     if (engine) {
-      if (!hadPdf) {
-        state.renderer = 'pdf';
-        state.problem = undefined;
-      }
+      state.problem = undefined;
       this.startSlidesConversion(entry, state, snapshot, ext, engine, hadPdf);
-    } else {
-      state.renderer = 'builtin';
-      state.updating = false;
+    } else if (ext === '.ppt') {
       state.problem = t(
-        'Install LibreOffice or Microsoft PowerPoint to preview legacy .ppt files.',
+        "This file uses PowerPoint's pre-2007 format (.ppt), which Trivium can't show. Open it in another app, or save it as .pptx to preview it here.",
       );
     }
     return buildSlidesFile(entry, base, state);
-  }
-
-  private applyBuiltinPptx(
-    state: SlidesState,
-    snapshot: Uint8Array,
-    keepPreviousOnError: boolean,
-  ): void {
-    try {
-      const rendered = renderPptx(snapshot);
-      state.assets.clear();
-      state.assets.set('index.html', {
-        body: new TextEncoder().encode(rendered.html),
-        type: 'text/html; charset=utf-8',
-      });
-      for (const [key, asset] of rendered.media) {
-        state.assets.set(key, asset);
-      }
-      state.renderer = 'builtin';
-      state.count = rendered.slideCount;
-      state.problem = undefined;
-      state.rev++;
-    } catch {
-      if (keepPreviousOnError && state.rev > 0) {
-        return;
-      }
-      state.assets.clear();
-      state.renderer = 'builtin';
-      state.problem = t(
-        'This presentation file appears incomplete or damaged.',
-      );
-    }
   }
 
   private startSlidesConversion(
@@ -541,12 +592,8 @@ export class ReaderStore {
         ) {
           return;
         }
-        state.assets.clear();
-        state.assets.set('preview.pdf', {
-          body: result.pdf,
-          type: 'application/pdf',
-        });
-        state.renderer = 'pdf';
+        state.pdf = result.pdf;
+        state.deck = undefined;
         state.engine = result.engine;
         state.updating = false;
         state.problem = undefined;
@@ -564,9 +611,9 @@ export class ReaderStore {
         state.updating = false;
         if (ext === '.pptx') {
           if (hadPdf) {
-            this.applyBuiltinPptx(state, snapshot, false);
+            showDeck(state, snapshot);
           }
-        } else if (!state.assets.has('preview.pdf')) {
+        } else if (!state.pdf) {
           state.problem = t('Could not convert this .ppt file for preview.');
         }
         this.onChange(entry.id);
@@ -575,30 +622,29 @@ export class ReaderStore {
   }
 }
 
+/** Has the panel's own viewer draw the presentation. */
+function showDeck(state: SlidesState, deck: Uint8Array): void {
+  state.deck = deck;
+  state.pdf = undefined;
+  state.problem = undefined;
+  state.rev++;
+}
+
 function buildSlidesFile(
   entry: Entry,
   base: ReaderFile,
   state: SlidesState,
 ): ReaderFile {
-  const assetPath =
-    state.renderer === 'pdf'
-      ? state.assets.has('preview.pdf')
-        ? 'preview.pdf'
-        : undefined
-      : state.assets.has('index.html')
-        ? 'index.html'
-        : undefined;
-  const url = assetPath
-    ? `${READER_SCHEME}://${entry.id}${SLIDES_PREFIX}${assetPath}?v=${state.rev}`
-    : undefined;
+  const page = state.pdf ? 'preview.pdf' : state.deck && 'index.html';
   return {
     ...base,
-    url,
+    url:
+      page &&
+      `${READER_SCHEME}://${entry.id}${SLIDES_PREFIX}${page}?v=${state.rev}`,
     slides: {
-      renderer: state.renderer,
+      renderer: state.pdf ? 'pdf' : 'builtin',
       engine: state.engine,
       updating: state.updating,
-      count: state.count,
       problem: state.problem,
     },
   };

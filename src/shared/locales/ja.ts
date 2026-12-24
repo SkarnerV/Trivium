@@ -1217,32 +1217,19 @@ export default {
   '{n} columns': '{n} 列',
   'Could not read this presentation right now. Try reloading once editing finishes.':
     'このプレゼンテーションを今は読み込めません。編集が終わってから再読み込みしてください。',
-  'Install LibreOffice or Microsoft PowerPoint to preview legacy .ppt files.':
-    '旧形式の .ppt ファイルをプレビューするには、LibreOffice または Microsoft PowerPoint をインストールしてください。',
-  'This presentation file appears incomplete or damaged.':
-    'このプレゼンテーションファイルは不完全または破損しているようです。',
+  "This file uses PowerPoint's pre-2007 format (.ppt), which Trivium can't show. Open it in another app, or save it as .pptx to preview it here.":
+    'このファイルは PowerPoint 2007 より前の形式（.ppt）のため、Trivium では表示できません。別のアプリで開くか、.pptx で保存するとここでプレビューできます。',
+  'It may be damaged, or too large to show here.':
+    'ファイルが破損しているか、大きすぎるため表示できません。',
+  'Preparing a more exact view…': 'より正確な表示を準備中…',
+  'You can keep editing the file meanwhile.':
+    'その間もファイルの編集を続けられます。',
   'Could not convert this .ppt file for preview.':
     'この .ppt ファイルをプレビュー用に変換できませんでした。',
   'Updating slide preview…': 'スライドのプレビューを更新中…',
-  'Rendering high-fidelity slide preview…':
-    '高精度なスライドプレビューを生成中…',
   'Rendering slide preview…': 'スライドのプレビューを生成中…',
-  'Converting a temporary copy so the file stays unlocked for editing.':
-    '一時コピーを変換しているため、元のファイルはロックされず編集を続けられます。',
   "Can't preview this presentation":
     'このプレゼンテーションはプレビューできません',
-  'Open it with your default app to view it.':
-    '既定のアプリで開いて表示してください。',
-  'High-fidelity preview ({engine}) · Original file stays unlocked for editing.':
-    '高精度プレビュー（{engine}）・元のファイルはロックされず編集できます。',
-  'High-fidelity preview · Original file stays unlocked for editing.':
-    '高精度プレビュー・元のファイルはロックされず編集できます。',
-  '{n} slide': '{n} 枚のスライド',
-  '{n} slides': '{n} 枚のスライド',
-  '{slides} · Quick preview while high-fidelity PDF renders':
-    '{slides}・クイックプレビュー表示中（高精度 PDF をバックグラウンドで生成中）',
-  '{slides} · Built-in preview (install LibreOffice for high-fidelity PDF)':
-    '{slides}・内蔵プレビュー（高精度 PDF には LibreOffice をインストール）',
   'note': 'メモ',
   'tool quirk': 'ツールの癖',
   'convention': '規約',

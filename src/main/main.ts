@@ -89,7 +89,7 @@ import {packageSource} from '../shared/packages.ts';
 import {renderPlantUml} from './plantuml.ts';
 import {ProxyService} from './proxy.ts';
 import {ProxyLog} from './proxy-log.ts';
-import {READER_SCHEME, ReaderStore} from './reader.ts';
+import {isPdfViewerLoad, READER_SCHEME, ReaderStore} from './reader.ts';
 import {ServiceTracker} from './services.ts';
 import {TerminalManager} from './terminals.ts';
 import {BrowserManager} from './browser.ts';
@@ -300,7 +300,9 @@ function thumbnail(data: string, mimeType: string): string | undefined {
     : small.toDataURL();
 }
 const attachments = new AttachmentStore();
-const reader = new ReaderStore(id => send({type: 'reader_changed', id}));
+const reader = new ReaderStore(id => send({type: 'reader_changed', id}), {
+  slidesViewer: join(assets, 'slides-frame.js'),
+});
 const usage = new UsageCounter(join(triviumDir, 'usage-cache.json'));
 const connectors = new ConnectorStore(
   getAgentDir(),
@@ -1466,12 +1468,13 @@ function createWindow(): void {
     }
   });
   // A previewed page stays on Trivium's files, whose random tokens it cannot guess, or on a local service's
-  // pages; other web links open in the browser.
+  // pages, and the PDF viewer loads its document; other web links open in the browser.
   window.webContents.on('will-frame-navigate', event => {
     if (
       event.isMainFrame ||
       event.url.startsWith(`${READER_SCHEME}://`) ||
-      isLocalPage(event.url)
+      isLocalPage(event.url) ||
+      isPdfViewerLoad(event.url, event.frame?.parent?.url)
     ) {
       return;
     }

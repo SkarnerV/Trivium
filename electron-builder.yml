@@ -13,6 +13,8 @@ files:
   - dist/child-permissions.mjs
   - dist/preload.cjs
   - dist/renderer.js
+  # Loaded by the Preview panel's frame for presentations.
+  - dist/slides-frame.js
   - dist/chunks/**
   - dist/index.html
   - dist/styles.css

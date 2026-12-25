@@ -1870,6 +1870,8 @@ export default {
   'Mention lines {lines}': '{lines} 行目に言及',
   'Mention line {lines}': '{lines} 行目に言及',
   'Mention selected text': '選択したテキストに言及',
+  'This selection is larger than 1 MB. Select less text.':
+    '選択したテキストは 1 MB を超えています。もっと短い範囲を選択してください。',
   'Mention text on slide {slides}': 'スライド {slides} のテキストに言及',
   'Mention text on slides {slides}': 'スライド {slides} のテキストに言及',
   'Selected text': '選択したテキスト',

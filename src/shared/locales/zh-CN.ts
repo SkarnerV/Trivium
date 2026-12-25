@@ -1773,6 +1773,8 @@ export default {
   'Mention lines {lines}': '提及第 {lines} 行',
   'Mention line {lines}': '提及第 {lines} 行',
   'Mention selected text': '提及所选文字',
+  'This selection is larger than 1 MB. Select less text.':
+    '所选文字大于 1 MB。请选择较少的文字。',
   'Mention text on slide {slides}': '提及第 {slides} 张幻灯片中的文字',
   'Mention text on slides {slides}': '提及第 {slides} 张幻灯片中的文字',
   'Selected text': '所选文字',

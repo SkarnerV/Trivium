@@ -37,6 +37,7 @@
     "hooks:doctor": "node scripts/standards/setup.mjs --doctor",
     "predev": "npm run hooks:doctor",
     "prestart": "npm run hooks:doctor",
+    "pretest": "install-electron",
     "tokens": "node scripts/standards/ui/tokens.mjs --write",
     "tokens:check": "node scripts/standards/ui/tokens.mjs --check",
     "format:check": "node scripts/standards/gate.mjs --working-tree --only format",

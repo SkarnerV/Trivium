@@ -1,4 +1,4 @@
-import type {LineMention} from '../shared/protocol.ts';
+import {type LineMention, MAX_ATTACHED_TEXT} from '../shared/protocol.ts';
 
 /**
  * Select all, kept to one part of the window. An element marked `data-select-area` is a part Ctrl+A (⌘A on macOS)
@@ -75,6 +75,11 @@ export function lineRanges(numbers: number[]): string {
     at = end + 1;
   }
   return runs.join(', ');
+}
+
+/** Whether text is more than a mention can hold. */
+export function isTooLong(text: string): boolean {
+  return new TextEncoder().encode(text).length > MAX_ATTACHED_TEXT;
 }
 
 /** Where in its file a mention is, after the file's path: ":12-18", " (slides 3-4)", or " (as shown)" without lines. */

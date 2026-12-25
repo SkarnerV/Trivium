@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   isSelectAll,
+  isTooLong,
   lineRanges,
   mentionText,
   sourceLines,
@@ -60,6 +61,14 @@ void test('lines selected in a drawn file are quoted from its source, with what 
     sourceLines({lines: [3, 6], text: 'a\nb', partial: false}, undefined),
     {lines: [3, 6], text: 'a\nb'},
   );
+});
+
+void test('a mention holds as much text as an attached file, counted in bytes', () => {
+  assert.equal(isTooLong('a'.repeat(1024 * 1024)), false);
+  assert.equal(isTooLong('a'.repeat(1024 * 1024 + 1)), true);
+  // Three bytes each.
+  assert.equal(isTooLong('字'.repeat(349_525)), false);
+  assert.equal(isTooLong('字'.repeat(349_526)), true);
 });
 
 void test('a mention names the file and lines, then quotes the text in a fence longer than any in it', () => {

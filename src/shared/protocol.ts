@@ -44,6 +44,9 @@ export interface ModelOption {
   images: boolean;
 }
 
+/** The most bytes of text an attached file or a mention can be. More would crowd out the conversation. */
+export const MAX_ATTACHED_TEXT = 1024 * 1024;
+
 /** An attachment waiting in the message box. Its content stays in the main process until sent. */
 export interface AttachmentInfo {
   id: string;

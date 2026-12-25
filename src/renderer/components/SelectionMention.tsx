@@ -10,12 +10,13 @@ import {
 import type {LineMention} from '../../shared/protocol.ts';
 import {t} from '../i18n.tsx';
 import {
+  isTooLong,
   lineRanges,
   type SelectedLines,
   selectedLines,
   sourceLines,
 } from '../select-area.ts';
-import {setState, useStore} from '../store.ts';
+import {notify, setState, useStore} from '../store.ts';
 import {applyStyleVars} from '../ui/style-vars.ts';
 
 /** Room the button keeps from the edges of the lines' view. */
@@ -51,6 +52,10 @@ export function useMentionTarget(session: string, mentions: MentionList) {
 
 /** Puts a mention in the session's message box, or in a sent message being edited. */
 function addMention(session: string, picked: Omit<LineMention, 'id'>): void {
+  if (isTooLong(picked.text)) {
+    notify(t('This selection is larger than 1 MB. Select less text.'));
+    return;
+  }
   const mention = {id: crypto.randomUUID(), ...picked};
   const editor = editors.get(session)?.at(-1);
   if (editor) {

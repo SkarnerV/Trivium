@@ -8,12 +8,10 @@ import {
   formatDimensionNote,
   resizeImage,
 } from '@earendil-works/pi-coding-agent';
-import type {AttachmentInfo} from '../shared/protocol.ts';
+import {type AttachmentInfo, MAX_ATTACHED_TEXT} from '../shared/protocol.ts';
 import {t} from '../shared/i18n.ts';
 import type {MessageFile} from './transcript.ts';
 
-/** Larger text files are refused: they would crowd out the conversation. */
-const MAX_TEXT_BYTES = 1024 * 1024;
 const INLINE_IMAGE_TYPES = new Set([
   'image/png',
   'image/jpeg',
@@ -64,7 +62,7 @@ export class AttachmentStore {
         );
         continue;
       }
-      if (stats.size > MAX_TEXT_BYTES) {
+      if (stats.size > MAX_ATTACHED_TEXT) {
         throw new Error(
           t('{name} is larger than 1 MB. Attach a smaller file.', {
             name: basename(path),

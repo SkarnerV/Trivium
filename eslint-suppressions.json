@@ -1646,10 +1646,10 @@
   },
   "src/renderer/components/Markdown.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 11
+      "count": 10
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 11
+      "count": 10
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
@@ -1661,7 +1661,7 @@
       "count": 1
     },
     "react/no-array-index-key": {
-      "count": 4
+      "count": 2
     }
   },
   "src/renderer/components/Memory.tsx": {
@@ -1795,9 +1795,6 @@
   },
   "src/renderer/components/PreviewPanel.tsx": {
     "react-hooks/purity": {
-      "count": 1
-    },
-    "react/no-array-index-key": {
       "count": 1
     }
   },

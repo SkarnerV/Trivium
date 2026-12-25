@@ -601,6 +601,18 @@ export interface ReaderFile {
   slides?: SlidesPreview;
 }
 
+/** Text selected in a frame the Preview panel shows a file in: a page, a presentation or a PDF. */
+export interface ReaderSelection {
+  /** The open file's token. */
+  id: string;
+  /** The file it is in, named as `ReaderFile.rel` is: the open one, or another that a link in the page led to. */
+  rel: string;
+  /** Empty once nothing is selected. */
+  text: string;
+  /** The slides it is on, from 1, where the panel's own viewer draws them. */
+  slides?: number[];
+}
+
 export interface SessionView {
   workMode?: import('./work-modes.ts').WorkModeId;
   path: string;
@@ -744,6 +756,7 @@ export type HostEvent =
   | {type: 'trust'; request: TrustRequest}
   | {type: 'trust_closed'; id: string}
   | {type: 'reader_changed'; id: string}
+  | {type: 'reader_selection'; selection: ReaderSelection}
   | {type: 'services'; services: Record<string, ServiceInfo[]>}
   | {type: 'launch'; state: LaunchState}
   /** Every page open in a Browser tab, whenever one opens, closes or changes. */
@@ -968,8 +981,10 @@ export interface LineMention {
   id: string;
   /** The file's path from the session's project, or whole when outside it. */
   rel: string;
-  /** Their numbers in the file as it is now. */
+  /** Their numbers in the file as it is now. None for text picked in a page or PDF, which shows no lines. */
   lines: number[];
+  /** The numbers are of slides in a presentation, not lines. */
+  slides?: boolean;
   text: string;
 }
 

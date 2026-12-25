@@ -9,6 +9,7 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 ### Added
 
 - **See a design before it's built.** When there is more than one good way to lay out a screen, the agent draws the options on a canvas in Preview and waits for you to choose, even if you didn't ask for a design. Pick one with Use this or by its number in the conversation, ask for a change, or leave the choice to the agent. Drafts are kept with the session, outside your project, and deleted with it.
+- **Mention text from any file in Preview.** Select text in a rendered Markdown file, table, page, presentation or PDF and click Mention to quote it in your message, as you can in code. Markdown and tables give the line numbers in the file, and PPTX slides their numbers, unless LibreOffice or PowerPoint shows them as a PDF. On a page with scripts turned off, select from its source instead.
 
 ### Changed
 
@@ -21,6 +22,7 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 - **Links to files in a reply work.** A link such as `[Report](reports/report.pptx)` opens the file in Preview instead of showing as plain text. Paths with names in Chinese, Japanese and other languages open too. Chats without a project can open files in the folder they share.
 - **PDFs show in Preview.** They opened as an empty dark page. Presentations converted with LibreOffice or PowerPoint did too.
 - **Text in slides keeps its design.** Decks made with python-pptx showed all their text in one size and color, and small text was cut off.
+- **Selecting lines no longer jumps to the end of the file.** The Mention button could get under the pointer while you dragged. It now shows once you let go.
 
 ## [0.25.0] - 2026-12-23
 

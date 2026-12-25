@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {type ReactNode, useEffect, useMemo, useRef, useState} from 'react';
 import {type ReaderFile, SLIDES_FAILED} from '../../shared/protocol.ts';
 import {fileSize, relativeTime} from '../format.ts';
 import {languageOf} from '../highlight.ts';
@@ -28,6 +28,7 @@ import type {MenuEntry} from './ContextMenu.tsx';
 import {parseTable} from '../preview.ts';
 import {downloadEntries} from './Diagram.tsx';
 import {Markdown} from './Markdown.tsx';
+import {FrameMention, SelectionMention} from './SelectionMention.tsx';
 import {ZoomView} from './ZoomView.tsx';
 import {t} from '../i18n.tsx';
 
@@ -132,6 +133,13 @@ export function previewMenu(
   return entries;
 }
 
+/** Files shown in a frame of their own, whose selected text the main process reads. */
+const FRAMED: ReadonlySet<ReaderFile['kind']> = new Set([
+  'html',
+  'pdf',
+  'slides',
+]);
+
 /** The Preview view's body: the file showing, edge to edge, or how to open one. */
 export function PreviewBody({
   path,
@@ -166,7 +174,7 @@ export function PreviewBody({
   }
   return (
     <div
-      className="preview-body"
+      className="preview-body relative"
       role="tabpanel"
       aria-label={file.rel}
       data-select-area
@@ -197,6 +205,9 @@ export function PreviewBody({
         </div>
       )}
       <FileView path={path} file={file} source={source} />
+      {!source && FRAMED.has(file.kind) && (
+        <FrameMention key={file.url} session={path} id={file.id} />
+      )}
       {file.truncated && (
         <p className="preview-note">
           {t(
@@ -267,11 +278,16 @@ function FileView({
       return <SlidesView file={file} />;
     case 'markdown':
       return (
-        <div className="preview-scroll">
+        <TextScroll
+          key={file.path}
+          session={path}
+          rel={file.rel}
+          text={file.text ?? ''}
+        >
           <article className="doc answer" data-wrap>
             <Markdown text={file.text ?? ''} diagrams />
           </article>
-        </div>
+        </TextScroll>
       );
     case 'image':
       return <ImageView file={file} />;
@@ -290,7 +306,14 @@ function FileView({
       return <CanvasView path={path} file={file} />;
     case 'table':
       return (
-        <TableView text={file.text ?? ''} tabs={/\.tsv$/i.test(file.name)} />
+        <TextScroll
+          key={file.path}
+          session={path}
+          rel={file.rel}
+          text={file.text ?? ''}
+        >
+          <TableView text={file.text ?? ''} tabs={/\.tsv$/i.test(file.name)} />
+        </TextScroll>
       );
     case 'text':
       return (
@@ -327,6 +350,33 @@ function FileView({
         </div>
       );
   }
+}
+
+/** A file drawn from its text. Lines selected in it can be mentioned, as they can in its source. */
+function TextScroll({
+  session,
+  rel,
+  text,
+  children,
+}: {
+  session: string;
+  rel: string;
+  text: string;
+  children: ReactNode;
+}) {
+  const body = useRef<HTMLDivElement>(null);
+  return (
+    <>
+      <div
+        ref={body}
+        className="preview-scroll selection:bg-accent/20 selection:text-ink"
+        data-select-area
+      >
+        {children}
+      </div>
+      <SelectionMention body={body} session={session} rel={rel} source={text} />
+    </>
+  );
 }
 
 function SlidesView({file}: {file: ReaderFile}) {
@@ -426,17 +476,17 @@ function cellClass(text: string): string {
 }
 
 function TableView({text, tabs}: {text: string; tabs: boolean}) {
-  const {rows, more} = useMemo(
+  const {rows, lines, more} = useMemo(
     () => parseTable(text, tabs ? '\t' : ','),
     [text, tabs],
   );
   const [head = [], ...body] = rows;
   const columns = Math.max(0, ...rows.map(row => row.length));
   return (
-    <div className="preview-scroll">
+    <>
       <table className="preview-table">
         <thead>
-          <tr>
+          <tr data-line={lines[0]?.[0]} data-line-end={lines[0]?.[1]}>
             {Array.from({length: columns}, (_, index) => (
               <th key={index} className={cellClass(head[index] ?? '')}>
                 {head[index] ?? ''}
@@ -446,7 +496,11 @@ function TableView({text, tabs}: {text: string; tabs: boolean}) {
         </thead>
         <tbody>
           {body.map((row, r) => (
-            <tr key={r}>
+            <tr
+              key={lines[r + 1]?.[0]}
+              data-line={lines[r + 1]?.[0]}
+              data-line-end={lines[r + 1]?.[1]}
+            >
               {Array.from({length: columns}, (_, c) => (
                 <td key={c} className={cellClass(row[c] ?? '')}>
                   {row[c] ?? ''}
@@ -464,6 +518,6 @@ function TableView({text, tabs}: {text: string; tabs: boolean}) {
             })}{' '}
         · {t(columns === 1 ? '{n} column' : '{n} columns', {n: columns})}
       </p>
-    </div>
+    </>
   );
 }

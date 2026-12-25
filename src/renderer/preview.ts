@@ -73,13 +73,19 @@ export function linkedFile(target: string): string | undefined {
 /** A table this long is still quick to show; past it, the rest stays in the file. */
 const MAX_ROWS = 2000;
 
-/** Rows of a CSV or TSV file, with quoted cells that may hold separators, quotes and line breaks. */
+/**
+ * Rows of a CSV or TSV file, with quoted cells that may hold separators, quotes and line breaks, and the numbers of
+ * the first and last line each row takes in the file.
+ */
 export function parseTable(
   text: string,
   separator: ',' | '\t',
   limit = MAX_ROWS,
-): {rows: string[][]; more: boolean} {
+): {rows: string[][]; lines: Array<[number, number]>; more: boolean} {
   const rows: string[][] = [];
+  const lines: Array<[number, number]> = [];
+  let first = 1;
+  let line = 1;
   let row: string[] = [];
   let cell = '';
   let quoted = false;
@@ -88,6 +94,9 @@ export function parseTable(
     if (quoted) {
       if (char !== '"') {
         cell += char;
+        if (char === '\n') {
+          line++;
+        }
       } else if (text[i + 1] === '"') {
         cell += '"';
         i++;
@@ -105,11 +114,14 @@ export function parseTable(
       }
       row.push(cell);
       rows.push(row);
+      lines.push([first, line]);
+      line++;
+      first = line;
       row = [];
       cell = '';
       // The header row and `limit` more.
       if (rows.length > limit) {
-        return {rows, more: i < text.length - 1};
+        return {rows, lines, more: i < text.length - 1};
       }
     } else {
       cell += char;
@@ -117,8 +129,9 @@ export function parseTable(
   }
   if (cell || row.length) {
     rows.push([...row, cell]);
+    lines.push([first, line]);
   }
-  return {rows, more: false};
+  return {rows, lines, more: false};
 }
 
 /**

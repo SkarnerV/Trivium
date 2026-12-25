@@ -164,8 +164,21 @@ export function AttachmentChips({
   );
 }
 
+/** Where in its file a mention's text is, as its chip says it. */
+function placeOf({lines, slides}: LineMention): string {
+  if (!lines.length) {
+    return t('Selected text');
+  }
+  const ranges = lineRanges(lines);
+  return slides
+    ? t(lines.length === 1 ? 'Slide {slides}' : 'Slides {slides}', {
+        slides: ranges,
+      })
+    : t(lines.length === 1 ? 'Line {lines}' : 'Lines {lines}', {lines: ranges});
+}
+
 /**
- * Lines mentioned in the message box, each one chip: the file and its line numbers, with the text on hover. Its
+ * Text mentioned in the message box, each one chip: the file and its line or slide numbers, with the text on hover. Its
  * button, or Backspace or Delete on it, takes the whole mention out.
  */
 export function MentionChips({
@@ -181,12 +194,7 @@ export function MentionChips({
   return (
     <div className="attach-row">
       {items.map(item => {
-        const lines = t(
-          item.lines.length === 1 ? 'Line {lines}' : 'Lines {lines}',
-          {
-            lines: lineRanges(item.lines),
-          },
-        );
+        const lines = placeOf(item);
         return (
           <div
             key={item.id}

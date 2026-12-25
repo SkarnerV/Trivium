@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {dirname, join} from 'node:path';
 import test from 'node:test';
 import {
   isInside,
@@ -20,6 +20,7 @@ import {
   readerKind,
   resolveRequest,
 } from '../src/main/reader.ts';
+import {readAnswer} from '../src/main/reader-selection.ts';
 import {filePath, linkedFile, parseTable} from '../src/renderer/preview.ts';
 
 /** A project with a report page beside its stylesheet and chart, and a secret outside it. */
@@ -234,6 +235,45 @@ test('an open page is served with its neighbours, and nothing once it is closed'
   }
 });
 
+void test('text selected in a frame is named by the file showing there, even after following a link', async () => {
+  const {project, cleanup} = setup();
+  const store = new ReaderStore(() => {});
+  try {
+    const file = join(project, 'report', 'index.html');
+    const page = await store.open(file, project, 'report/index.html');
+    const at = (path: string) => `${READER_SCHEME}://${page.id}/${path}`;
+    assert.deepEqual(await store.fileAt(page.url ?? ''), {
+      id: page.id,
+      rel: 'report/index.html',
+      slides: false,
+    });
+    assert.equal((await store.fileAt(at('chart.png')))?.rel, 'chart.png');
+    assert.equal(await store.fileAt(at('gone.html')), undefined);
+
+    // A file outside the project goes by its whole path, and so does what it links to.
+    const outside = await store.open(file, dirname(file), file);
+    assert.equal((await store.fileAt(outside.url ?? ''))?.rel, file);
+
+    store.close(page.id);
+    assert.equal(await store.fileAt(page.url ?? ''), undefined);
+  } finally {
+    store.dispose();
+    cleanup();
+  }
+});
+
+void test('only text and slide numbers are taken from what a frame answers', () => {
+  assert.deepEqual(readAnswer({text: ' one\r\ntwo\n', other: 1}), {
+    text: 'one\ntwo',
+  });
+  assert.deepEqual(readAnswer({text: 'a', slides: [2, '3', -1, 4.5, 5]}), {
+    text: 'a',
+    slides: [2, 5],
+  });
+  assert.deepEqual(readAnswer({text: 5, slides: 'x'}), {text: ''});
+  assert.deepEqual(readAnswer(null), {text: ''});
+});
+
 test('images come as a URL, text as text, and a long file is cut at a whole line', async () => {
   const {project, cleanup} = setup();
   const store = new ReaderStore(() => {});
@@ -321,7 +361,7 @@ void test('a link in a reply names a file on this machine, never an address', ()
 });
 
 test('tables keep quoted separators, quotes and line breaks in their cells', () => {
-  const {rows, more} = parseTable(
+  const {rows, lines, more} = parseTable(
     'suite,note\napi,"fast, mostly"\nui,"said ""ok"""\ncli,"two\nlines"\r\n',
     ',',
   );
@@ -330,6 +370,12 @@ test('tables keep quoted separators, quotes and line breaks in their cells', () 
     ['api', 'fast, mostly'],
     ['ui', 'said "ok"'],
     ['cli', 'two\nlines'],
+  ]);
+  assert.deepEqual(lines, [
+    [1, 1],
+    [2, 2],
+    [3, 3],
+    [4, 5],
   ]);
   assert.equal(more, false);
   assert.deepEqual(parseTable('a\tb\n1\t2', '\t').rows, [

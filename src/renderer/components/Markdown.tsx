@@ -9,7 +9,8 @@ import {Diagram, diagramLanguage} from './Diagram.tsx';
 // A small Markdown subset rendered straight to React elements, so model output
 // never reaches the DOM as HTML. Covers what agents write most: paragraphs,
 // headings, lists, quotes, fenced code, inline code, emphasis and links. With
-// `diagrams`, fenced Mermaid and PlantUML blocks are drawn.
+// `diagrams`, fenced Mermaid and PlantUML blocks are drawn. Each line of text is marked
+// with its number in the source, so lines selected in a previewed file can be mentioned.
 
 const INLINE =
   /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*|_[^_\n]+_)|\[([^\]\n]+)\]\((?:(https?:\/\/[^)\s]+)|(<[^<>\n]+>|[^)\s]+))\)/g;
@@ -93,17 +94,29 @@ function code(text: string, key: string, open: Opener): ReactNode {
   );
 }
 
-function withBreaks(lines: string[], key: string, open?: Opener): ReactNode[] {
-  return lines.flatMap((line, index) => {
-    const parts = inline(line, `${key}-${index}`, open);
-    return index === 0 ? parts : [<br key={`${key}-br-${index}`} />, ...parts];
+/** Lines of text, broken where the source breaks them. `line` is the number of the first. */
+function withBreaks(
+  lines: string[],
+  key: string,
+  line: number,
+  open?: Opener,
+): ReactNode[] {
+  return lines.flatMap((text, index) => {
+    const number = line + index;
+    const part = (
+      <span key={`${key}-${number}`} data-line={number}>
+        {inline(text, `${key}-${number}`, open)}
+      </span>
+    );
+    return index === 0 ? [part] : [<br key={`${key}-br-${number}`} />, part];
   });
 }
 
-/** A fenced block, drawn when it is a diagram and the text shows those. */
+/** A fenced block that opens on `line`, drawn when it is a diagram and the text shows those. */
 function fenced(
   {code, info, closed}: Fence,
   key: string,
+  line: number,
   diagrams: boolean,
 ): ReactNode {
   // A reply still being written has an open fence; its diagram draws once the fence closes.
@@ -111,7 +124,13 @@ function fenced(
   return language ? (
     <Diagram key={key} language={language} code={code} />
   ) : (
-    <CodeBlock key={key} code={code} info={info} closed={closed} />
+    <CodeBlock
+      key={key}
+      code={code}
+      info={info}
+      closed={closed}
+      line={line + 1}
+    />
   );
 }
 
@@ -134,11 +153,11 @@ function listOf(
       } else if (part.kind === 'code') {
         parts.push(
           <div key={partKey} className="mt-1.5 mb-2.5">
-            {fenced(part.fence, partKey, diagrams)}
+            {fenced(part.fence, partKey, part.line, diagrams)}
           </div>,
         );
       } else {
-        const text = withBreaks(part.lines, partKey, open);
+        const text = withBreaks(part.lines, partKey, part.line, open);
         parts.push(
           parts.length > 0 ? (
             <p key={partKey} className="mt-1.5 mb-0">
@@ -179,10 +198,11 @@ export function Markdown({
   while (i < lines.length) {
     const line = lines[i]!;
     const key = `b${i}`;
+    const number = i + 1;
     const code = parseFence(lines, i);
     if (code) {
       i = code.end;
-      blocks.push(fenced(code.fence, key, diagrams));
+      blocks.push(fenced(code.fence, key, number, diagrams));
       continue;
     }
     if (!line.trim()) {
@@ -203,19 +223,21 @@ export function Markdown({
       const body: string[][] = [];
       while (i < lines.length && /^\s*\|/.test(lines[i]!))
         body.push(cells(lines[i++]!));
+      // The rows follow the header and the separator under it.
+      const rows = body.map((row, r) => ({row, at: number + 2 + r}));
       blocks.push(
         <div key={key} className="md-table">
           <table>
             <thead>
-              <tr>
+              <tr data-line={number}>
                 {head.map((cell, index) => (
                   <th key={index}>{inline(cell, `${key}-h${index}`, open)}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {body.map((row, r) => (
-                <tr key={r}>
+              {rows.map(({row, at}, r) => (
+                <tr key={at} data-line={at}>
                   {row.map((cell, c) => (
                     <td key={c}>{inline(cell, `${key}-${r}-${c}`, open)}</td>
                   ))}
@@ -230,7 +252,11 @@ export function Markdown({
     const heading = /^(#{1,4})\s+(.*)$/.exec(line);
     if (heading) {
       const Tag = `h${heading[1]!.length}` as 'h1' | 'h2' | 'h3' | 'h4';
-      blocks.push(<Tag key={key}>{inline(heading[2]!, key, open)}</Tag>);
+      blocks.push(
+        <Tag key={key} data-line={number}>
+          {inline(heading[2] ?? '', key, open)}
+        </Tag>,
+      );
       i++;
       continue;
     }
@@ -239,7 +265,9 @@ export function Markdown({
       while (i < lines.length && /^\s*>/.test(lines[i]!))
         body.push(lines[i++]!.replace(/^\s*>\s?/, ''));
       blocks.push(
-        <blockquote key={key}>{withBreaks(body, key, open)}</blockquote>,
+        <blockquote key={key}>
+          {withBreaks(body, key, number, open)}
+        </blockquote>,
       );
       continue;
     }
@@ -258,7 +286,7 @@ export function Markdown({
       body.push(lines[i++]!);
     }
     if (!body.length) body.push(lines[i++]!);
-    blocks.push(<p key={key}>{withBreaks(body, key, open)}</p>);
+    blocks.push(<p key={key}>{withBreaks(body, key, number, open)}</p>);
   }
   return <Fragment>{blocks}</Fragment>;
 }

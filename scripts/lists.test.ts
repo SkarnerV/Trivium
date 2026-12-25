@@ -62,6 +62,17 @@ void test('a blank line ends the list unless something further in follows', () =
   assert.deepEqual(parse('- a\n\n\n'), ['ul[a]', 1]);
 });
 
+void test('each part knows the line it starts on', () => {
+  const lines = ({items}: MarkdownList): unknown[] =>
+    items.flat().map(part => {
+      return part.kind === 'list' ? lines(part.list) : part.line;
+    });
+  const text =
+    'text\n- a\n  more\n  - b\n\n    later\n- ```js\n  x\n  ```\n- c';
+  const found = parseList(text.split('\n'), 1);
+  assert.deepEqual(found && lines(found.list), [2, [4, 6], 7, 10]);
+});
+
 void test('a list can start on any line, and only where there is an item', () => {
   assert.deepEqual(parse('text\n- a', 1), ['ul[a]', 2]);
   assert.equal(parse('text\n- a'), undefined);

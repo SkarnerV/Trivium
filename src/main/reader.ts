@@ -152,6 +152,11 @@ export function readerCsp(scripts: boolean): string {
 /** Chromium's PDF viewer, a built-in extension with a fixed id. */
 const PDF_VIEWER = 'chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/';
 
+/** Whether a frame is Chromium's PDF viewer, by its address. */
+export function isPdfViewer(url: string): boolean {
+  return url.startsWith(PDF_VIEWER);
+}
+
 /**
  * Whether a frame's navigation is the PDF viewer loading its document, which it does in a frame of its own. A
  * previewed page is never inside the viewer, so it can't go there itself.
@@ -160,9 +165,7 @@ export function isPdfViewerLoad(
   url: string,
   parentUrl: string | undefined,
 ): boolean {
-  return (
-    url.startsWith(PDF_VIEWER) && Boolean(parentUrl?.startsWith(PDF_VIEWER))
-  );
+  return isPdfViewer(url) && Boolean(parentUrl && isPdfViewer(parentUrl));
 }
 
 /** Whether `target` is `root` or inside it. Both must already be resolved; Windows paths compare without case. */
@@ -393,6 +396,31 @@ export class ReaderStore {
     } catch {
       return new Response('Not found', {status: 404});
     }
+  }
+
+  /**
+   * The open file whose frame is at `url`, and how the panel names the file showing there: a link in a page may have
+   * led to another. `slides` is set where the panel's own viewer draws a presentation.
+   */
+  async fileAt(
+    url: string,
+  ): Promise<{id: string; rel: string; slides: boolean} | undefined> {
+    const {host: id, pathname} = new URL(url);
+    const entry = this.entries.get(id);
+    if (!entry) {
+      return undefined;
+    }
+    if (entry.slides) {
+      return {id, rel: entry.rel, slides: !entry.slides.pdf};
+    }
+    const file = await resolveRequest(entry.root, pathname);
+    if (!file) {
+      return undefined;
+    }
+    const rel = isAbsolute(entry.rel)
+      ? file
+      : relative(entry.root, file).split(sep).join('/');
+    return {id, rel, slides: false};
   }
 
   /** Serves the slides page and what it loads, or the PDF an engine made. */

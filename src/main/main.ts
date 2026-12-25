@@ -90,6 +90,7 @@ import {renderPlantUml} from './plantuml.ts';
 import {ProxyService} from './proxy.ts';
 import {ProxyLog} from './proxy-log.ts';
 import {isPdfViewerLoad, READER_SCHEME, ReaderStore} from './reader.ts';
+import {watchReaderSelection} from './reader-selection.ts';
 import {ServiceTracker} from './services.ts';
 import {TerminalManager} from './terminals.ts';
 import {BrowserManager} from './browser.ts';
@@ -1483,6 +1484,9 @@ function createWindow(): void {
       void shell.openExternal(event.url);
     }
   });
+  watchReaderSelection(window.webContents, reader, selection =>
+    send({type: 'reader_selection', selection}),
+  );
   window.once('ready-to-show', () => window?.show());
   // Closing the window quits on Windows and Linux; say first that the services will stop.
   window.on('close', event => {

@@ -77,18 +77,30 @@ export function lineRanges(numbers: number[]): string {
   return runs.join(', ');
 }
 
-/** What mentioning selected lines puts in the message box: the file and its line numbers, then the text quoted. */
+/** Where in its file a mention is, after the file's path: ":12-18", " (slides 3-4)", or " (as shown)" without lines. */
+function mentionPlace(lines: number[], slides: boolean): string {
+  if (!lines.length) {
+    return ' (as shown)';
+  }
+  const ranges = lineRanges(lines);
+  return slides
+    ? ` (${lines.length === 1 ? 'slide' : 'slides'} ${ranges})`
+    : `:${ranges}`;
+}
+
+/** What mentioning selected text sends: the file and where in it the text is, then the text quoted. */
 export function mentionText(
   rel: string,
   lines: number[],
   text: string,
+  slides = false,
 ): string {
   const longest = Math.max(
     0,
     ...(text.match(/`+/g) ?? []).map(run => run.length),
   );
   const fence = '`'.repeat(Math.max(3, longest + 1));
-  return `@${rel}:${lineRanges(lines)}\n${fence}\n${text}\n${fence}\n`;
+  return `@${rel}${mentionPlace(lines, slides)}\n${fence}\n${text}\n${fence}\n`;
 }
 
 /** A message as it goes out: its mentions quoted first, each as `mentionText` puts it, then what the user wrote. */
@@ -98,7 +110,7 @@ export function withMentions(
 ): string {
   return [
     ...mentions.map(each =>
-      mentionText(each.rel, each.lines, each.text).trimEnd(),
+      mentionText(each.rel, each.lines, each.text, each.slides).trimEnd(),
     ),
     message,
   ]
@@ -108,14 +120,21 @@ export function withMentions(
 
 /** Line numbers from runs `lineRanges` wrote. */
 function lineNumbers(ranges: string): number[] {
+  if (!ranges) {
+    return [];
+  }
   return ranges.split(', ').flatMap(run => {
     const [first, last = first] = run.split('-').map(Number);
     return Array.from({length: last - first + 1}, (_, at) => first + at);
   });
 }
 
-const MENTION =
-  /^@([^\n]+):(\d+(?:-\d+)?(?:, \d+(?:-\d+)?)*)\n(`{3,})\n([\s\S]*?)\n\3(?:\n\n|$)/;
+const RANGES = '\\d+(?:-\\d+)?(?:, \\d+(?:-\\d+)?)*';
+
+const MENTION = new RegExp(
+  `^@([^\\n]+)(?::(${RANGES})| \\(slides? (${RANGES})\\)| \\(as shown\\))\\n` +
+    '(`{3,})\\n([\\s\\S]*?)\\n\\4(?:\\n\\n|$)',
+);
 
 /** A sent message taken apart again, as `withMentions` put it together: its mentions, then what the user wrote. */
 export function splitMentions(sent: string): {
@@ -125,11 +144,12 @@ export function splitMentions(sent: string): {
   const mentions: LineMention[] = [];
   let rest = sent;
   for (let found = MENTION.exec(rest); found; found = MENTION.exec(rest)) {
-    const [whole, rel, ranges, , text] = found;
+    const [whole, rel, ranges, slides, , text] = found;
     mentions.push({
       id: crypto.randomUUID(),
       rel,
-      lines: lineNumbers(ranges),
+      lines: lineNumbers(ranges ?? slides ?? ''),
+      ...(slides ? {slides: true} : {}),
       text,
     });
     rest = rest.slice(whole.length);
@@ -137,33 +157,87 @@ export function splitMentions(sent: string): {
   return {mentions, message: rest};
 }
 
+/** The part of an element's text that is in the range, or undefined when the range only touches its edge. */
+function partIn(range: Range, element: Element): string | undefined {
+  if (!range.intersectsNode(element)) {
+    return undefined;
+  }
+  const part = document.createRange();
+  part.selectNodeContents(element);
+  if (range.compareBoundaryPoints(Range.START_TO_START, part) > 0) {
+    part.setStart(range.startContainer, range.startOffset);
+  }
+  if (range.compareBoundaryPoints(Range.END_TO_END, part) < 0) {
+    part.setEnd(range.endContainer, range.endOffset);
+  }
+  const text = part.toString();
+  if (!text && element.textContent) {
+    return undefined;
+  }
+  // An empty line holds its own break, so that it keeps its height.
+  return text === '\n' ? '' : text;
+}
+
+/** What is selected in a view of a file's lines. */
+export interface SelectedLines {
+  /** Their numbers in the file, in order. */
+  lines: number[];
+  text: string;
+  /** Whether it is only part of one line. */
+  partial: boolean;
+}
+
 /**
  * The selected part of the lines in `body` that have a line number (`data-line`) in the current version of the
- * file, and those numbers. A diff's removed lines have none, and are left out.
+ * file, and those numbers. A diff's removed lines have none, and are left out. A table's row can take several lines,
+ * up to its `data-line-end`, and its cells come apart by tabs.
  */
-export function selectedLines(
-  range: Range,
-  body: HTMLElement,
-): {lines: number[]; text: string} {
+export function selectedLines(range: Range, body: HTMLElement): SelectedLines {
   const lines: number[] = [];
   const parts: string[] = [];
+  let whole = '';
   for (const row of body.querySelectorAll<HTMLElement>('[data-line]')) {
-    const text = row.querySelector('.text') ?? row;
-    if (!range.intersectsNode(text)) {
+    const texts =
+      row instanceof HTMLTableRowElement
+        ? [...row.cells]
+        : [row.querySelector('.text') ?? row];
+    const picked = texts
+      .map(text => partIn(range, text))
+      .filter(part => part !== undefined);
+    if (!picked.length) {
       continue;
     }
-    const part = document.createRange();
-    part.selectNodeContents(text);
-    if (range.compareBoundaryPoints(Range.START_TO_START, part) > 0) {
-      part.setStart(range.startContainer, range.startOffset);
+    const first = Number(row.dataset.line);
+    const last = Number(row.dataset.lineEnd ?? first);
+    for (let line = first; line <= last; line++) {
+      lines.push(line);
     }
-    if (range.compareBoundaryPoints(Range.END_TO_END, part) < 0) {
-      part.setEnd(range.endContainer, range.endOffset);
-    }
-    lines.push(Number(row.dataset.line));
-    // An empty line holds its own break, so that it keeps its height.
-    const value = part.toString();
-    parts.push(value === '\n' ? '' : value);
+    parts.push(picked.join('\t'));
+    whole = texts.map(text => text.textContent).join('\t');
   }
-  return {lines, text: parts.join('\n')};
+  return {
+    lines,
+    text: parts.join('\n'),
+    // Space at a line's ends doesn't show, so a selection of all that does can leave it out.
+    partial: parts.length === 1 && parts[0].trim() !== whole.trim(),
+  };
+}
+
+/**
+ * Selected lines as the file has them, for a view drawn from its text, the `source`: every line from the first to the
+ * last, with the markup and blank lines the view leaves out. Part of one line stays the words that were selected.
+ */
+export function sourceLines(
+  {lines, text, partial}: SelectedLines,
+  source: string | undefined,
+): Pick<SelectedLines, 'lines' | 'text'> {
+  if (source === undefined || partial || !lines.length) {
+    return {lines, text};
+  }
+  const first = lines[0];
+  const quoted = source.split(/\r?\n/).slice(first - 1, lines.at(-1));
+  return {
+    lines: quoted.map((_, index) => first + index),
+    text: quoted.join('\n'),
+  };
 }

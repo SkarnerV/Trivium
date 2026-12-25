@@ -14,6 +14,7 @@ import type {
   ModelOption,
   NewSessionInput,
   ReaderFile,
+  ReaderSelection,
   ServiceInfo,
   InfraInfo,
   LaunchPlan,
@@ -168,6 +169,8 @@ export interface State {
   trust: TrustRequest[];
   /** The transcript image open in the lightbox, and the session it belongs to. */
   preview?: {path: string; image: TranscriptImage};
+  /** What is selected in the frame Preview shows a file in, by that file's id. */
+  readerSelection?: ReaderSelection;
   /** The drawn diagram open in the lightbox, and the session whose Preview panel it can move to, if any. */
   diagram?: DrawnDiagram & {path?: string};
   /** A question waiting for Confirm or Cancel. */
@@ -570,6 +573,9 @@ function handleEvent(event: HostEvent): void {
       break;
     case 'reader_changed':
       void reloadPreview(event.id);
+      break;
+    case 'reader_selection':
+      setState({readerSelection: event.selection});
       break;
     case 'services':
       setState({services: event.services});

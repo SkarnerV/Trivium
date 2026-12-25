@@ -11,10 +11,11 @@ export interface MarkdownList {
 /** What an item holds, in order. */
 export type ListItem = ItemPart[];
 
+/** `line` is the number, from 1, of the line a part's text or its opening fence is on. */
 export type ItemPart =
-  | {kind: 'text'; lines: string[]}
+  | {kind: 'text'; lines: string[]; line: number}
   | {kind: 'list'; list: MarkdownList}
-  | {kind: 'code'; fence: Fence};
+  | {kind: 'code'; fence: Fence; line: number};
 
 const ITEM = /^\s*([-*+]|\d+[.)])\s+(.*)$/;
 
@@ -80,8 +81,8 @@ export function parseList(
       const code = parseFence(lines, at, text.padStart(line.length));
       inner.list.items.push([
         code
-          ? {kind: 'code', fence: code.fence}
-          : {kind: 'text', lines: [text]},
+          ? {kind: 'code', fence: code.fence, line: at + 1}
+          : {kind: 'text', lines: [text], line: at + 1},
       ]);
       at = code?.end ?? at + 1;
       continue;
@@ -121,8 +122,8 @@ export function parseList(
       .at(-1)
       ?.push(
         code
-          ? {kind: 'code', fence: code.fence}
-          : {kind: 'text', lines: [line.trim()]},
+          ? {kind: 'code', fence: code.fence, line: at + 1}
+          : {kind: 'text', lines: [line.trim()], line: at + 1},
       );
     at = code?.end ?? at + 1;
   }

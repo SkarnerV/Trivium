@@ -583,7 +583,10 @@ export function parseListing(api: CustomApi, body: unknown): CustomModel[] {
   );
 }
 
-async function getJson(url: string, init: RequestInit = {}): Promise<unknown> {
+export async function getJson(
+  url: string,
+  init: RequestInit = {},
+): Promise<unknown> {
   const response = await fetch(url, {
     ...init,
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),

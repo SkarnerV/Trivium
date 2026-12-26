@@ -56,7 +56,6 @@ import {useNow} from '../hooks.ts';
 import {IS_WINDOWS, keyName} from '../platform.ts';
 import {packageName} from '../../shared/packages.ts';
 import {RECOMMENDED} from '../../shared/recommended.ts';
-import {providerLogo} from '../provider-logos.ts';
 import {
   BackIcon,
   BookIcon,
@@ -67,6 +66,7 @@ import {
   CodeIcon,
   CopyIcon,
   FolderIcon,
+  GaugeIcon,
   GearIcon,
   InfoIcon,
   KeyboardIcon,
@@ -111,11 +111,12 @@ import {ConnectorDialog} from './ConnectorDialog.tsx';
 import {CredentialsGroup} from './CredentialsGroup.tsx';
 import {CustomProviderDialog} from './CustomProviderDialog.tsx';
 import {Dropdown, type DropdownOption} from './Dropdown.tsx';
+import {LimitsPage} from './LimitsPage.tsx';
 import {LoginDialog} from './LoginDialog.tsx';
 import {ModelSelect} from './ModelSelect.tsx';
 import {PresetModelsDialog} from './PresetModelsDialog.tsx';
 import {PreviousVersions} from './PreviousVersions.tsx';
-import {NavItem, NavMeta, PageHeader} from './PageParts.tsx';
+import {NavItem, NavMeta, PageHeader, ProviderTile} from './PageParts.tsx';
 import {ProxyKeyDialog} from './ProxyKeyDialog.tsx';
 import {ProxyRequests} from './ProxyRequests.tsx';
 import {SkillDialog} from './SkillDialog.tsx';
@@ -404,19 +405,6 @@ function General() {
 }
 
 /* Models and logins */
-
-/** The provider's logo, or its initial when Trivium has no logo for it. */
-function ProviderTile({id, name}: {id: string; name: string}) {
-  const ink = useStore(s => s.palette.global.ink);
-  const logo = providerLogo(id, name, ink);
-  return logo ? (
-    <img className="size-5 flex-none" src={logo} alt="" draggable={false} />
-  ) : (
-    <span className="w-5 flex-none text-center font-semibold text-ink-3">
-      {name.slice(0, 1).toUpperCase()}
-    </span>
-  );
-}
 
 const loginLabel = (type: 'api_key' | 'oauth', configured: boolean) =>
   t(
@@ -3844,6 +3832,7 @@ export function SettingsPage() {
           <ServerIcon size={16} />,
           proxyOn ? <NavMeta>{t('On')}</NavMeta> : undefined,
         )}
+        {item('limits', t('Limits'), <GaugeIcon size={16} />)}
         {item('usage', t('Usage'), <ChartIcon size={16} />)}
         {item('shortcuts', t('Keyboard shortcuts'), <KeyboardIcon size={16} />)}
         {item('agent', t('Agent'), <BotIcon size={16} />)}
@@ -3891,6 +3880,7 @@ export function SettingsPage() {
             {section === 'proxy' && (
               <ApiProxy view={proxyView} setView={setProxyView} />
             )}
+            {section === 'limits' && <LimitsPage />}
             {section === 'usage' && <Usage />}
             {section === 'shortcuts' && <Shortcuts />}
             {section === 'agent' && <AgentPage />}

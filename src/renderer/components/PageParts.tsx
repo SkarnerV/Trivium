@@ -1,4 +1,6 @@
 import type {ReactNode} from 'react';
+import {providerLogo} from '../provider-logos.ts';
+import {useStore} from '../store.ts';
 
 /** The name of a Settings or Memory page, what it is for, and what can be done with all of it. */
 export function PageHeader({
@@ -85,6 +87,30 @@ export function NavMeta({
         />
       )}
       {children}
+    </span>
+  );
+}
+
+/** The provider's logo, or its initial when Trivium has no logo for it. */
+export function ProviderTile({
+  id,
+  name,
+  small,
+}: {
+  id: string;
+  name: string;
+  small?: boolean;
+}) {
+  const ink = useStore(s => s.palette.global.ink);
+  const logo = providerLogo(id, name, ink);
+  const size = small ? 'size-4' : 'size-5';
+  return logo ? (
+    <img className={`${size} flex-none`} src={logo} alt="" draggable={false} />
+  ) : (
+    <span
+      className={`${size} flex-none text-center leading-none font-semibold text-ink-3`}
+    >
+      {name.slice(0, 1).toUpperCase()}
     </span>
   );
 }

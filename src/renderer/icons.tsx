@@ -238,6 +238,12 @@ export const ChartIcon = (p: IconProps) => (
     <path d="M17 16v-8" />
   </Svg>
 );
+export const GaugeIcon = (p: IconProps) => (
+  <Svg size={14} {...p}>
+    <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+    <path d="m12 14 4-4" />
+  </Svg>
+);
 export const AlertIcon = (p: IconProps) => (
   <Svg size={14} {...p}>
     <circle cx="12" cy="12" r="9" />

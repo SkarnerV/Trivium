@@ -25,6 +25,7 @@ import type {
   SessionSummary,
   SessionView,
   TranscriptImage,
+  ProviderQuota,
   ProxyExchangeSummary,
   ProxyStatus,
   ReleaseInfo,
@@ -148,6 +149,10 @@ export interface State {
   overlay: 'new' | 'search' | 'archived' | null;
   /** The project the new-session surface starts with picked: a folder, null for no project, undefined for the usual one. */
   newIn?: string | null;
+  /** The model a new session would start with, while the new-session surface shows. */
+  newModel?: string;
+  /** What the provider of the model in use said about its limits; no `answer` when it reports none. */
+  quota?: {model: string; answer?: ProviderQuota; checking: boolean};
   page: 'main' | 'settings' | 'memory';
   settingsSection: SettingsSection;
   settings?: TriviumSettings;
@@ -214,6 +219,7 @@ export type SettingsSection =
   | 'models'
   | 'connectors'
   | 'proxy'
+  | 'limits'
   | 'usage'
   | 'shortcuts'
   | CodeSection
@@ -1613,6 +1619,34 @@ export async function refreshModels(): Promise<void> {
 }
 
 /** Shows where a new session starts, with `cwd` picked when given. Nothing is made until the user starts it there. */
+/** The model in use on screen, by its key: the new session's while one is being set up, else the focused session's. */
+export function modelInUse(s: State): string | undefined {
+  const view = s.views[s.selected[s.app] ?? ''];
+  return s.overlay === 'new' || !view ? s.newModel : view.model;
+}
+
+/** What the provider of the model in use last said about its limits, or undefined when it reports none. */
+export function quotaInUse(s: State): ProviderQuota | undefined {
+  const answer = s.quota?.answer;
+  // Another model of the same provider keeps the figures until its own arrive, so the circle doesn't blink.
+  return answer && modelInUse(s)?.startsWith(`${answer.provider}/`)
+    ? answer
+    : undefined;
+}
+
+/** Asks the provider of the model in use how much of its limits is used. */
+export async function refreshQuota(): Promise<void> {
+  const model = modelInUse(state);
+  if (!model) {
+    return;
+  }
+  setState(s => ({quota: {model, answer: quotaInUse(s), checking: true}}));
+  const answer = await attempt(() => trivium.quota(model));
+  if (state.quota?.model === model) {
+    setState({quota: {model, answer, checking: false}});
+  }
+}
+
 export function openNewSession(cwd?: string | null): void {
   setState({overlay: 'new', newIn: cwd, peek: false});
 }

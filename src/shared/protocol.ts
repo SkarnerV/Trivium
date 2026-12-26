@@ -1224,6 +1224,41 @@ export interface ProviderInfo {
   preset?: boolean;
 }
 
+/** One limit of a provider's plan or key, such as its 5-hour or monthly one. */
+export interface QuotaLimit {
+  /** What the provider calls it. */
+  label: string;
+  /** Percent used. Unset where there is nothing to measure against, such as a balance. */
+  used?: number;
+  /** Shown in place of the percent, such as "$6.20 of $20". */
+  value?: string;
+  /** When it starts over, in ms. */
+  resets?: number;
+}
+
+/** What a provider says about its limits. The same few fields for every provider. */
+export interface Quota {
+  plan?: string;
+  /** As many as it has, in any order. */
+  limits: QuotaLimit[];
+  /** Anything worth a sentence. */
+  note?: string;
+  /** The provider's own page about them. */
+  page?: string;
+}
+
+/** A provider's limits as last checked. */
+export interface ProviderQuota {
+  provider: string;
+  name: string;
+  /** Unset until a check has worked. */
+  quota?: Quota;
+  /** When `quota` was read, in ms. */
+  checked?: number;
+  /** Why the last check failed. `quota` is then from an earlier one. */
+  error?: string;
+}
+
 /** The APIs a custom provider can speak, as pi names them. */
 export type CustomApi =
   | 'openai-completions'
@@ -2024,6 +2059,10 @@ export interface TriviumApi {
   usage(): Promise<UsageReport>;
   /** pi's price for a model, or undefined when its catalog has none. */
   modelPrice(provider: string, model: string): Promise<ModelPrice | undefined>;
+  /** The limits that count for a model, by its key, or undefined when its provider reports none. */
+  quota(model: string): Promise<ProviderQuota | undefined>;
+  /** Every limit of every provider that reports them. `again` asks anew, however recent the last answer. */
+  quotas(again: boolean): Promise<ProviderQuota[]>;
   proxyStatus(): Promise<ProxyStatus>;
   /** Turns the API proxy on or off. On stays on across restarts. */
   setProxyEnabled(on: boolean): Promise<ProxyStatus>;

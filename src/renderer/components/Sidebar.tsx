@@ -51,6 +51,7 @@ import {SESSION_DRAG_TYPE, type Split} from '../split.ts';
 import {THEMES} from '../theme.ts';
 import {t} from '../i18n.tsx';
 import {ContextMenu, type MenuEntry} from './ContextMenu.tsx';
+import {QuotaButton} from './Quota.tsx';
 import {RailStatus} from './RailStatus.tsx';
 import {Resizer} from './Resizer.tsx';
 import {serviceCount} from './ServicesPanel.tsx';
@@ -681,10 +682,17 @@ export function Sidebar() {
         <SessionGroups />
       </div>
       <UpdateRow />
-      <button type="button" className="sb-row" onClick={() => openSettings()}>
-        <GearIcon />
-        <span className="label">{t('Settings')}</span>
-      </button>
+      <div className="relative flex items-center">
+        <button
+          type="button"
+          className="sb-row min-w-0"
+          onClick={() => openSettings()}
+        >
+          <GearIcon />
+          <span className="label">{t('Settings')}</span>
+        </button>
+        <QuotaButton />
+      </div>
     </nav>
   );
 }
@@ -845,6 +853,7 @@ export function Rail() {
       <RailStatus />
       <span style={{flex: 1}} />
       <UpdateRailButton />
+      <QuotaButton rail />
       <button
         type="button"
         className="rail-btn"

@@ -198,6 +198,8 @@ const api: TriviumApi = {
   keepMemoryLocal: call('keepMemoryLocal') as TriviumApi['keepMemoryLocal'],
   usage: call('usage') as TriviumApi['usage'],
   modelPrice: call('modelPrice') as TriviumApi['modelPrice'],
+  quota: call('quota') as TriviumApi['quota'],
+  quotas: call('quotas') as TriviumApi['quotas'],
   proxyStatus: call('proxyStatus') as TriviumApi['proxyStatus'],
   setProxyEnabled: call('setProxyEnabled') as TriviumApi['setProxyEnabled'],
   saveProxyOptions: call('saveProxyOptions') as TriviumApi['saveProxyOptions'],

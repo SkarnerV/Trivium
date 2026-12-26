@@ -377,7 +377,10 @@ export function App() {
   const inCode =
     page !== 'settings' || section === 'theme' || isCodeSection(section);
   const vars = themeVars(
-    inCode ? colors.themes[app] : sectionTheme(section, colors),
+    inCode
+      ? colors.themes[app]
+      : // Limits and Usage are two sides of one subject, so they share a color.
+        sectionTheme(section === 'limits' ? 'usage' : section, colors),
   );
   const conversationWidth = useStore(s => s.settings?.conversationWidth);
   const widths: Record<string, string> = {};

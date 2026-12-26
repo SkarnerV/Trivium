@@ -108,6 +108,15 @@ Undo and a Recently deleted list. A meter shows how much of each file loads into
 workspace has a switch for whether its sessions load the file, and can keep it out of git on this
 computer.
 
+### Limits
+
+A small circle beside **Settings** shows how much of the current model's quota is used: the limit
+closest to its end, amber from 80% and red once it is used up. Click it for each limit and when it
+resets. **Settings → Limits** lists every provider that reports its limits. OpenRouter does, for the
+key's own limit, budgets and daily free requests. OpenAI shows a ChatGPT plan's limits only on
+ChatGPT's usage page, so the circle links there. A provider without an adapter shows no circle; adding
+one takes a single function in `src/main/quota-adapters.ts`.
+
 ### Usage
 
 **Settings → Usage** adds up tokens and estimated cost from every session over the last 7 days,

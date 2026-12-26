@@ -103,9 +103,10 @@ export function NewSessionPane({closable}: {closable: boolean}) {
   const branchInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
-  const rewrite = usePromptRewrite(text, setText, {
-    model: choice?.model ?? defaults?.model ?? pi?.defaultModel,
-  });
+  const model = choice?.model ?? defaults?.model ?? pi?.defaultModel;
+  const rewrite = usePromptRewrite(text, setText, {model});
+
+  useEffect(() => setState({newModel: model}), [model]);
 
   const readBranch = useCallback((path: string) => {
     void attempt(() => trivium.projectBranch(path)).then(value =>
@@ -303,7 +304,7 @@ export function NewSessionPane({closable}: {closable: boolean}) {
           onChange: event => setText(event.target.value),
         }}
         model={{
-          value: choice?.model ?? defaults?.model ?? pi?.defaultModel,
+          value: model,
           level:
             choice?.thinkingLevel ??
             (defaults?.model

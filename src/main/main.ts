@@ -88,6 +88,7 @@ import {type Rewound, SessionHost} from './host.ts';
 import {packageSource} from '../shared/packages.ts';
 import {renderPlantUml} from './plantuml.ts';
 import {ProxyService} from './proxy.ts';
+import {QuotaService} from './quota.ts';
 import {ProxyLog} from './proxy-log.ts';
 import {isPdfViewerLoad, READER_SCHEME, ReaderStore} from './reader.ts';
 import {watchReaderSelection} from './reader-selection.ts';
@@ -367,8 +368,14 @@ const updater = new Updater({
 });
 // pi's login flow asks the host for this installation's device ID.
 const loginSettings = SettingsManager.create(homedir(), getAgentDir());
+const quotas = new QuotaService(() => host.runtime);
 const login = new LoginFlow(
-  event => send({type: 'login', event}),
+  event => {
+    if (event.type === 'done') {
+      quotas.clear();
+    }
+    send({type: 'login', event});
+  },
   url => void shell.openExternal(url),
   () => loginSettings.getOrCreateDeviceId(),
 );
@@ -685,6 +692,7 @@ function registerIpc(): void {
     }
     if (patch.language) {
       applyLanguage();
+      quotas.clear();
       setMenu();
     }
     if (patch.theme) {
@@ -851,9 +859,10 @@ function registerIpc(): void {
   handle('trivium:answerLogin', (id: string, value: string | undefined) =>
     login.answer(id, value),
   );
-  handle('trivium:logout', (providerId: string) =>
-    host.runtime.logout(providerId),
-  );
+  handle('trivium:logout', async (providerId: string) => {
+    await host.runtime.logout(providerId);
+    quotas.clear();
+  });
   handle('trivium:customProviders', () => readCustomProviders(getAgentDir()));
   handle(
     'trivium:fetchModels',
@@ -1046,6 +1055,11 @@ function registerIpc(): void {
         }
       : undefined;
   });
+  handle('trivium:quota', (key: string) => {
+    const slash = key.indexOf('/');
+    return quotas.read(key.slice(0, slash), key.slice(slash + 1));
+  });
+  handle('trivium:quotas', (again: boolean) => quotas.all(again));
   handle('trivium:proxyStatus', () => proxy.status());
   handle('trivium:setProxyEnabled', (on: boolean) =>
     proxy.setEnabled(Boolean(on)),

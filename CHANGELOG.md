@@ -10,6 +10,7 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 - **See a design before it's built.** When there is more than one good way to lay out a screen, the agent draws the options on a canvas in Preview and waits for you to choose, even if you didn't ask for a design. Pick one with Use this or by its number in the conversation, ask for a change, or leave the choice to the agent. Drafts are kept with the session, outside your project, and deleted with it.
 - **Mention text from any file in Preview.** Select text in a rendered Markdown file, table, page, presentation or PDF and click Mention to quote it in your message, as you can in code. Markdown and tables give the line numbers in the file, and PPTX slides their numbers, unless LibreOffice or PowerPoint shows them as a PDF. On a page with scripts turned off, select from its source instead. Each mention can hold up to 1 MB of text.
+- **See how close you are to a limit.** A small circle beside Settings shows how much of the current model's quota is used. It turns amber from 80% and red once a limit is used up. Click it for each limit and when it resets. Settings → Limits lists every provider that reports them. For now that is OpenRouter; for a ChatGPT sign-in it links to ChatGPT's usage page, the only place OpenAI shows them.
 
 ### Changed
 

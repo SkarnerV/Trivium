@@ -7,8 +7,16 @@ export interface QuotaLogin {
   oauth: boolean;
   /** Where pi sends the provider's requests, without a slash at the end. */
   baseUrl: string;
-  /** Reads JSON from the provider with the key or token pi uses for it. */
-  get(url: string): Promise<unknown>;
+  /**
+   * The key or access token pi uses for the provider, to build a header other than Bearer from. Undefined too when it
+   * couldn't be had, and `get` then fails with the reason: call it anyway, so that the reason shows.
+   */
+  token?: string;
+  /**
+   * Reads JSON from the provider, with the token as Bearer. `headers` are sent in place of that one, and the request
+   * then follows no redirect: fetch would send them on to another host, as it doesn't with `authorization`.
+   */
+  get(url: string, headers?: Record<string, string>): Promise<unknown>;
 }
 
 /**
@@ -163,8 +171,15 @@ const openrouter: QuotaAdapter = async (login, model) => {
     : undefined;
 };
 
-/** The providers whose limits Trivium can show, by their id in pi. */
-export const QUOTA_ADAPTERS: ReadonlyMap<string, QuotaAdapter> = new Map([
+const adapters = new Map([
   ['openai', openai],
   ['openrouter', openrouter],
 ]);
+
+/** The providers whose limits Trivium can show, by their id in pi. */
+export const QUOTA_ADAPTERS: ReadonlyMap<string, QuotaAdapter> = adapters;
+
+/** Adds the adapter of a provider that is set up outside this file. The last one for an id wins. */
+export function registerQuotaAdapter(id: string, adapter: QuotaAdapter): void {
+  adapters.set(id, adapter);
+}

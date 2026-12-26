@@ -5,6 +5,7 @@ import {join} from 'node:path';
 import test, {type TestContext} from 'node:test';
 import {type Credential, InMemoryCredentialStore} from '@earendil-works/pi-ai';
 import {ModelRuntime} from '@earendil-works/pi-coding-agent';
+import {registerQuotaAdapter} from '../src/main/quota-adapters.ts';
 import {QuotaService} from '../src/main/quota.ts';
 import {
   amountOf,
@@ -45,6 +46,7 @@ async function setUp(
     modelsStorePath: join(dir, 'store.json'),
   });
   const requests: Array<{url: string; authorization: string | null}> = [];
+  const sent: Array<Pick<RequestInit, 'headers' | 'redirect'>> = [];
   const answer = {status: 200, body: OPENROUTER};
   context.mock.timers.enable({apis: ['Date'], now: NOW});
   context.mock.method(
@@ -55,10 +57,11 @@ async function setUp(
         url,
         authorization: new Headers(init?.headers).get('authorization'),
       });
+      sent.push({headers: init?.headers, redirect: init?.redirect});
       return Promise.resolve(new Response(answer.body, answer));
     },
   );
-  return {quotas: new QuotaService(() => runtime), requests, answer};
+  return {quotas: new QuotaService(() => runtime), requests, sent, answer};
 }
 
 const KEY: Credential = {type: 'api_key', key: 'sk-or-test'};
@@ -167,6 +170,62 @@ void test('a recent answer is given again, and a failed check keeps the figures 
   assert.equal(cleared?.quota, undefined);
   assert.match(cleared?.error ?? '', /^503/);
 });
+
+void test("a sign-in that can't be refreshed keeps its note, and the other providers show", async context => {
+  const {quotas} = await setUp(
+    context,
+    'openai',
+    // Without the client ID that a refresh needs.
+    {type: 'oauth', access: 'token', refresh: 'refresh', expires: NOW - 1},
+    {openrouter: {apiKey: 'sk-or-test'}},
+  );
+  const [openai, openrouter] = await quotas.all(true);
+  assert.equal(openai.error, undefined);
+  assert.equal(openai.quota?.page, 'https://chatgpt.com/settings/usage');
+  assert.equal(openrouter.quota?.limits.length, 3);
+});
+
+/** Any provider without an adapter of its own that takes both a key and a sign-in. */
+const OTHER = 'anthropic';
+
+for (const credential of [
+  {type: 'api_key', key: 'token'},
+  {type: 'oauth', access: 'token', refresh: 'old', expires: NOW + 600_000},
+] satisfies Credential[]) {
+  void test(`a registered adapter sends its own header (${credential.type})`, async context => {
+    const {quotas, sent, answer} = await setUp(context, OTHER, credential);
+    registerQuotaAdapter(OTHER, () => Promise.reject(new Error('replaced')));
+    registerQuotaAdapter(OTHER, async login => {
+      const headers = {'x-auth-token': login.token ?? ''};
+      await login.get('https://gateway.example/limits', headers);
+      await login.get('https://gateway.example/limits');
+      return {limits: [{label: 'Weekly', used: 38}]};
+    });
+    const [first] = await quotas.all(true);
+    assert.equal(first.provider, OTHER);
+    assert.equal(first.error, undefined);
+    assert.deepEqual(sent, [
+      {
+        headers: {accept: 'application/json', 'x-auth-token': 'token'},
+        redirect: 'error',
+      },
+      {
+        headers: {accept: 'application/json', authorization: 'Bearer token'},
+        redirect: undefined,
+      },
+    ]);
+
+    // The sign-in is due for a refresh by then, and that fails too.
+    answer.status = 503;
+    context.mock.timers.setTime(NOW + 3_600_000);
+    const [failed] = await quotas.all(true);
+    assert.match(
+      failed.error ?? '',
+      credential.type === 'oauth' ? /^OAuth refresh failed/ : /^503/,
+    );
+    assert.deepEqual(failed.quota, first.quota);
+  });
+}
 
 void test('the circle stands for the fullest limit, and says 100% only of one that is used up', () => {
   const week = {label: 'Weekly', used: 38};

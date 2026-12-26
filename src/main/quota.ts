@@ -61,16 +61,23 @@ export class QuotaService {
       return undefined;
     }
     const known = {provider: id, name: provider.name};
+    // Fails when a token can't be refreshed. Only `get` passes that on: an adapter that asks nothing still answers.
+    const auth = runtime.getAuth(id).then(found => found?.auth);
     const login: QuotaLogin = {
       oauth: runtime.isUsingOAuth(id),
       baseUrl: (provider.baseUrl ?? '').replace(/\/+$/, ''),
-      get: async url => {
-        const auth = (await runtime.getAuth(id))?.auth;
+      token: await auth.then(
+        found => found?.apiKey,
+        () => undefined,
+      ),
+      get: async (url, headers) => {
+        const key = (await auth)?.apiKey ?? '';
         return getJson(url, {
           headers: {
             accept: 'application/json',
-            authorization: `Bearer ${auth?.apiKey ?? ''}`,
+            ...(headers ?? {authorization: `Bearer ${key}`}),
           },
+          ...(headers && {redirect: 'error'}),
         });
       },
     };

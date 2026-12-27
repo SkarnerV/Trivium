@@ -2645,4 +2645,111 @@ export default {
   'Checked just now': 'たった今確認',
   'Checked {n} min ago': '{n} 分前に確認',
   'Checked at {time}': '{time} に確認',
+  'Other agents': 'ほかのエージェント',
+  "Run sessions with any agent that supports the Agent Client Protocol (ACP). Each uses its own sign-in, tools and permissions, so Trivium's rules, such as blocking .env files, don't apply.":
+    'Agent Client Protocol（ACP）に対応するエージェントでセッションを実行できます。サインイン、ツール、権限はそれぞれ独自のものを使うため、.env ファイルのブロックなど Trivium のルールは適用されません。',
+  'No other agents yet.': 'ほかのエージェントはまだありません。',
+  'Add agent': 'エージェントを追加',
+  'Downloading…': 'ダウンロード中…',
+  'Ready': '準備完了',
+  "Can't start": '起動できません',
+  'Sign in to {agent}': '{agent} にサインイン',
+  "This agent signs in through a terminal. This window closes when it's done.":
+    'このエージェントはターミナルでサインインします。完了するとこのウィンドウは閉じます。',
+  'Exited with code {code}. Press Enter to try again, or Esc to close.':
+    'コード {code} で終了しました。Enter で再試行、Esc で閉じます。',
+  'Its sessions stay here to read. To go on with one, add the agent again.':
+    'セッションは残り、引き続き読めます。続けるには、エージェントを追加し直してください。',
+  'Add an agent': 'エージェントを追加',
+  'ACP Registry': 'ACP Registry',
+  'Search agents': 'エージェントを検索',
+  'Search {count} agents': '{count} 個のエージェントを検索',
+  'Add {name}': '{name} を追加',
+  'Nothing matches. You can still add it by its command.':
+    '一致するものがありません。コマンドで追加することもできます。',
+  'From the ACP Registry, an open list of agents. Adding one downloads it and runs it on this computer.':
+    'エージェントの公開リスト、ACP Registry から。追加すると、ダウンロードしてこのコンピュータで実行します。',
+  'My agent': 'マイエージェント',
+  'The command that starts the agent in ACP mode, run without a shell. {home} is your home folder.':
+    'エージェントを ACP モードで起動するコマンド。シェルを通さずに実行します。{home} はホームフォルダです。',
+  'Options': 'オプション',
+  'What this agent offers. New sessions start with these.':
+    'このエージェントが提供する項目。新しいセッションはこの設定で始まります。',
+  'Remove agent': 'エージェントを削除',
+  'Version {version}, from the ACP Registry':
+    'バージョン {version}（ACP Registry から）',
+  'Search {agent} models': '{agent} のモデルを検索',
+  'Work with {agent}': '{agent} と一緒に作業',
+  'Queue a message for after this run': 'この実行の後に送るメッセージを入力',
+  "{agent} can't read images.": '{agent} は画像を読めません。',
+  "{agent} doesn't know the messages above":
+    '{agent} は上のメッセージを知りません',
+  'Retrying sends your message again at the end. Files stay as they are.':
+    '再試行すると、メッセージを最後にもう一度送ります。ファイルはそのままです。',
+  'Deleting': '削除中',
+  'Moving': '移動中',
+  'Searching': '検索中',
+  'Using a tool': 'ツールを使用中',
+  'Let {agent} run this command?\n\n{command}':
+    '{agent} にこのコマンドの実行を許可しますか？\n\n{command}',
+  'Let {agent} edit this file?\n\n{path}':
+    '{agent} にこのファイルの編集を許可しますか？\n\n{path}',
+  'Let {agent} edit these files?\n\n{path}':
+    '{agent} にこれらのファイルの編集を許可しますか？\n\n{path}',
+  'Let {agent} delete this file?\n\n{path}':
+    '{agent} にこのファイルの削除を許可しますか？\n\n{path}',
+  'Let {agent} do this?\n\n{what}':
+    '{agent} に次の操作を許可しますか？\n\n{what}',
+  'That agent is no longer in Settings.':
+    'そのエージェントはもう設定にありません。',
+  "The ACP Registry doesn't have that agent any more.":
+    'そのエージェントはもう ACP Registry にありません。',
+  "The ACP Registry can't be reached: {error}":
+    'ACP Registry に接続できません：{error}',
+  'It lists no agent this computer can run.':
+    'このコンピュータで実行できるエージェントが載っていません。',
+  'The download is not served over HTTPS.':
+    'ダウンロードが HTTPS で提供されていません。',
+  'Give the agent a name.': 'エージェントに名前を付けてください。',
+  'Enter the command that starts the agent.':
+    'エージェントを起動するコマンドを入力してください。',
+  'An agent called “{name}” exists already. Choose another name.':
+    '「{name}」というエージェントはすでにあります。別の名前を選んでください。',
+  "It needs Node.js, which isn't on this computer.":
+    'Node.js が必要ですが、このコンピュータにはありません。',
+  "It needs uv, which isn't on this computer.":
+    'uv が必要ですが、このコンピュータにはありません。',
+  "{command} isn't on this computer.":
+    'このコンピュータに {command} はありません。',
+  "It didn't answer within {seconds} seconds.":
+    '{seconds} 秒以内に応答がありませんでした。',
+  'It speaks version {version} of ACP, which Trivium does not.':
+    'ACP のバージョン {version} を使っていますが、Trivium は対応していません。',
+  'It stopped with code {code}.': 'コード {code} で停止しました。',
+  "It started, but didn't say what it offers.":
+    '起動しましたが、何を提供するかの応答がありませんでした。',
+  'Signing in took too long. Try again.':
+    'サインインに時間がかかりすぎました。もう一度お試しください。',
+  "{agent} doesn't sign in through a terminal.":
+    '{agent} はターミナルでのサインインに対応していません。',
+  'It stopped at its limit of tokens for one reply.':
+    '1 回の返信のトークン上限に達して停止しました。',
+  'It stopped at its limit of steps for one message.':
+    '1 件のメッセージのステップ上限に達して停止しました。',
+  'It refused to answer this message.':
+    'このメッセージへの回答を拒否しました。',
+  '{agent} took too long to open the session.':
+    '{agent} がセッションを開くのに時間がかかりすぎました。',
+  'Sign in to {agent} in Settings → Agent, then try again.':
+    '設定 → エージェントで {agent} にサインインしてから、もう一度お試しください。',
+  '{agent} is no longer in Trivium. Add it again in Settings → Agent to go on with this session.':
+    '{agent} はもう Trivium にありません。このセッションを続けるには、設定 → エージェントで追加し直してください。',
+  '{agent} takes one message at a time. Wait for it to finish.':
+    '{agent} が一度に受け取れるメッセージは 1 件です。終わるまでお待ちください。',
+  "Sessions on another agent can't be forked.":
+    'ほかのエージェントのセッションは分岐できません。',
+  '{agent} has no /{command} command.':
+    '{agent} に /{command} コマンドはありません。',
+  'Pick a helper model in Settings → Agent first.':
+    '先に設定 → エージェントで補助モデルを選んでください。',
 } satisfies Record<string, string>;

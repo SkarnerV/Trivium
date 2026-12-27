@@ -35,6 +35,7 @@ const order: Record<SlashCommand['source'], number> = {
   skill: 1,
   trivium: 2,
   prompt: 2,
+  agent: 2,
 };
 
 interface AddMenuProps {

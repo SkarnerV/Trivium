@@ -1,0 +1,451 @@
+import assert from 'node:assert/strict';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from 'node:fs';
+import {rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {dirname, join, resolve} from 'node:path';
+import test, {after} from 'node:test';
+import {sessionMarkdown} from '../src/main/export.ts';
+import {builtInPackages} from '../src/shared/recommended.ts';
+import type {
+  HostEvent,
+  SessionStatus,
+  SessionView,
+} from '../src/shared/protocol.ts';
+import {ModelServer} from './real/model-server.ts';
+
+/**
+ * Sessions on an agent other than pi, as the window has them from the host: the scripted agent as a program of its own,
+ * beside pi with a scripted model. The folders go in the environment before anything reads it.
+ */
+
+const dir = realpathSync.native(
+  mkdtempSync(join(tmpdir(), 'trivium-host-agents-')),
+);
+const folders = {
+  agent: join(dir, 'agent'),
+  home: join(dir, 'trivium'),
+  project: join(dir, 'project'),
+};
+for (const folder of Object.values(folders)) {
+  mkdirSync(folder, {recursive: true});
+}
+Object.assign(process.env, {
+  PI_CODING_AGENT_DIR: folders.agent,
+  TRIVIUM_HOME: folders.home,
+  PI_OFFLINE: '1',
+});
+delete process.env.TRIVIUM_DEV_FAUX;
+
+const model = new ModelServer();
+writeFileSync(
+  join(folders.agent, 'models.json'),
+  JSON.stringify({
+    providers: {
+      scripted: {
+        baseUrl: await model.start(),
+        api: 'openai-completions',
+        apiKey: 'none',
+        models: [{id: 'helper', contextWindow: 200_000, maxTokens: 8000}],
+      },
+    },
+  }),
+);
+writeFileSync(
+  join(folders.agent, 'settings.json'),
+  JSON.stringify({defaultProvider: 'scripted', defaultModel: 'helper'}),
+);
+const settingsFile = join(folders.home, 'settings.json');
+writeFileSync(
+  settingsFile,
+  JSON.stringify({
+    apps: {
+      code: {
+        disabled: [],
+        added: [],
+        removed: builtInPackages('code'),
+        disabledSkills: [],
+      },
+    },
+  }),
+);
+const childGate = join(folders.home, 'child-permissions.mjs');
+writeFileSync(childGate, 'export default () => {};\n');
+
+const {SessionHost} = await import('../src/main/host.ts');
+const {AcpAgents} = await import('../src/main/acp-agents.ts');
+const {AcpRegistry} = await import('../src/main/acp-registry.ts');
+const {SettingsStore} = await import('../src/main/settings.ts');
+const {DialogBroker} = await import('../src/main/dialogs.ts');
+const {ServiceTracker} = await import('../src/main/services.ts');
+
+const ID = 'custom.scripted';
+const LARGE = `agent:${ID}/large`;
+
+async function until<T>(
+  what: string,
+  read: () => T | undefined | false,
+): Promise<T> {
+  for (let tries = 0; ; tries++) {
+    const value = read();
+    if (value !== undefined && value !== false) {
+      return value;
+    }
+    assert.ok(tries < 1500, `Timed out waiting for ${what}`);
+    await new Promise(done => setTimeout(done, 10));
+  }
+}
+
+/** Trivium as it starts, with what its window would show. */
+async function start() {
+  const events: HostEvent[] = [];
+  let answer = 'Allow once';
+  const emit = (event: HostEvent) => {
+    events.push(event);
+    if (event.type === 'dialog' && event.request.kind === 'select') {
+      const {id} = event.request;
+      setImmediate(() => broker.answer(id, {value: answer}));
+    }
+  };
+  const broker = new DialogBroker(emit);
+  const settings = new SettingsStore(settingsFile);
+  const services = new ServiceTracker({
+    file: join(folders.home, 'services.json'),
+    emit: () => {},
+  });
+  const agents = new AcpAgents({
+    settings,
+    registry: new AcpRegistry({
+      dir: join(folders.home, 'agents'),
+      fetch: () => Promise.resolve(new Response('', {status: 404})),
+    }),
+    terminals: {
+      run: () => assert.fail('no terminal is needed'),
+      kill: () => {},
+    },
+    version: '1.0.0',
+    emit: () => {},
+    environment: () =>
+      Promise.resolve({PATH: process.env.PATH ?? '', NODE_NO_WARNINGS: '1'}),
+  });
+  const host = new SessionHost({
+    emit,
+    broker,
+    indexFile: join(folders.home, 'session-apps.json'),
+    settings,
+    onDone: () => {},
+    services,
+    childGate,
+    agents,
+  });
+  await host.init();
+  const statuses = (path: string) =>
+    events.filter(
+      (event): event is HostEvent & {type: 'status'} =>
+        event.type === 'status' && event.path === path,
+    );
+  return {
+    host,
+    agents,
+    settings,
+    events,
+    /** What the user picks when asked. */
+    pick: (value: string) => (answer = value),
+    settled: (path: string): Promise<SessionStatus> =>
+      until('the run to settle', () => {
+        const last = statuses(path).at(-1);
+        return last?.running === false && last;
+      }),
+    /** Sends a message, and gives back what the window shows once its run is over. */
+    say: async (path: string, text: string): Promise<SessionView> => {
+      const {outcome} = await host.send(path, text, 'prompt');
+      assert.equal(outcome, 'started');
+      await until('the run to end', () => !statuses(path).at(-1)?.running);
+      return host.openSession(path);
+    },
+    quit: () => {
+      host.dispose();
+      agents.dispose();
+      services.dispose();
+    },
+  };
+}
+
+const app = await start();
+await app.agents.save({
+  name: 'Scripted',
+  command: [
+    process.execPath,
+    '--experimental-strip-types',
+    resolve(import.meta.dirname, '../dev/acp-agent.ts'),
+    `--state=${join(dir, 'state')}`,
+  ],
+  env: {},
+  defaults: {},
+});
+await until('the agent to be checked', () => app.agents.get(ID)?.state);
+
+after(async () => {
+  app.quit();
+  await model.stop();
+  await rm(dir, {
+    recursive: true,
+    force: true,
+    maxRetries: 10,
+    retryDelay: 100,
+  });
+});
+
+const create = (chosen: string = LARGE, message?: string) =>
+  app.host.newSession({
+    app: 'code',
+    cwd: folders.project,
+    model: chosen,
+    thinkingLevel: 'high',
+    message,
+  });
+
+void test("a session on another agent has that agent's models and modes, and none of pi's", async () => {
+  const {host, events} = app;
+  const view = await create();
+  assert.equal(view.model, LARGE);
+  assert.equal(view.thinkingLevel, 'high');
+  assert.equal(view.agent?.name, 'Scripted');
+  assert.equal(view.permissions, undefined);
+  assert.equal(view.workMode, undefined);
+  assert.equal(dirname(view.path), join(folders.home, 'sessions', ID));
+  const shown = () =>
+    events.findLast(
+      (event): event is HostEvent & {type: 'view'} =>
+        event.type === 'view' && event.view.path === view.path,
+    )?.view;
+  await host.setAgentOption(view.path, 'mode', 'full');
+  assert.equal(
+    shown()?.agent?.options.find(option => option.id === 'mode')?.value,
+    'full',
+  );
+  await host.setModel(view.path, `agent:${ID}/guest`, 'low');
+  assert.equal(shown()?.model, `agent:${ID}/guest`);
+  assert.equal(shown()?.thinkingLevel, 'low');
+  await assert.rejects(
+    host.setModel(view.path, 'scripted/helper', 'off'),
+    /Unknown model/,
+  );
+  await assert.rejects(
+    host.setModel(view.path, 'agent:custom.other/large', 'off'),
+    /Unknown model/,
+  );
+  // A session on pi doesn't take another agent's models either.
+  const own = await create('scripted/helper');
+  assert.equal(own.agent, undefined);
+  assert.ok(own.permissions);
+  await assert.rejects(host.setModel(own.path, LARGE, 'high'), /Unknown model/);
+  await assert.rejects(create('agent:custom.gone/x'), /Unknown model/);
+  await until('its commands', () => host.commands(view.path).length > 1);
+  assert.deepEqual(
+    host.commands(view.path).map(({name, source}) => [name, source]),
+    [
+      ['name', 'trivium'],
+      ['review', 'agent'],
+      ['echo', 'agent'],
+    ],
+  );
+  assert.deepEqual(await host.completeCommand(view.path, 'review', ''), []);
+});
+
+void test('what the agent changes is listed, and marked when it may be the work of the user', async () => {
+  const {host, events, say} = app;
+  const greeting = join(folders.project, 'greeting.txt');
+  writeFileSync(greeting, 'Hello\n');
+  const {path} = await create();
+  await say(path, 'Name the reader');
+  const files = await until('the edited file', () => {
+    const last = events.findLast(
+      event => event.type === 'changes' && event.path === path,
+    );
+    return last?.type === 'changes' && last.changes.length > 0 && last.changes;
+  });
+  assert.deepEqual(
+    files.map(({rel, status, adds, dels, uncertain}) => [
+      rel,
+      status,
+      adds,
+      dels,
+      uncertain,
+    ]),
+    [['greeting.txt', 'modified', 1, 1, undefined]],
+  );
+  // A command says nothing of what it changes, so its file is reverted only when named.
+  await say(path, 'build');
+  const built = join(folders.project, 'built.txt');
+  await until('the built file', () =>
+    events.some(
+      event =>
+        event.type === 'changes' &&
+        event.path === path &&
+        event.changes.some(change => change.path === built && change.uncertain),
+    ),
+  );
+  await host.revertChanges(path);
+  assert.equal(readFileSync(greeting, 'utf8'), 'Hello\n');
+  assert.equal(existsSync(built), true);
+  await host.revertChanges(path, [built]);
+  assert.equal(existsSync(built), false);
+});
+
+void test('the agent asks through the question card, and the sidebar says so', async () => {
+  const {host, events, say, pick} = app;
+  const {path} = await create();
+  pick('Reject');
+  const view = await say(path, 'ask');
+  pick('Allow once');
+  assert.equal(view.runs[0]?.answer, 'I left the tests out.');
+  const asked = events.findLast(event => event.type === 'dialog');
+  assert.deepEqual(asked?.type === 'dialog' && asked.request, {
+    id: asked?.type === 'dialog' && asked.request.id,
+    sessionPath: path,
+    kind: 'select',
+    title: 'Let Scripted run this command?\n\nnpm test',
+    options: ['Allow once', 'Allow for this session', 'Reject'],
+  });
+  assert.equal(host.sessionTitle(path), 'Scripted: ask');
+});
+
+void test('a failed message can be sent again, with what was attached to it', async () => {
+  const {host, say, settled} = app;
+  const {path} = await create();
+  const failed = await say(path, 'fail');
+  assert.equal(failed.runs[0]?.status, 'error');
+  const again = await host.editMessage(path, 0, 'echo');
+  assert.ok(again && 'status' in again && again.outcome === 'started');
+  await settled(path);
+  const prefix = '<file name="/tmp/notes.txt">\nLines\n</file>\n';
+  await host.send(path, 'echo', 'prompt', {prefix, images: []});
+  await settled(path);
+  await host.editMessage(path, 2, 'echo again');
+  await settled(path);
+  const {runs} = await host.openSession(path);
+  assert.deepEqual(
+    runs.map(run => [run.prompt, run.attachments?.map(file => file.name)]),
+    [
+      ['fail', undefined],
+      ['echo', undefined],
+      ['echo', ['notes.txt']],
+      ['echo again', ['notes.txt']],
+    ],
+  );
+  assert.match(runs[3]?.answer ?? '', /Lines/);
+});
+
+void test("what only pi can do is refused, and the agent's own commands go to it", async () => {
+  const {host, say} = app;
+  const {path} = await create();
+  await assert.rejects(
+    host.send(path, '/compact', 'prompt'),
+    /Scripted has no \/compact command/,
+  );
+  await assert.rejects(
+    host.send(path, '/goal build it', 'prompt'),
+    /Scripted has no \/goal command/,
+  );
+  assert.equal(
+    (await host.send(path, '/name My session', 'prompt')).outcome,
+    'handled',
+  );
+  assert.equal(host.sessionTitle(path), 'My session');
+  const view = await say(path, '/echo this');
+  assert.match(view.runs[0]?.answer ?? '', /"text":"\/echo this"/);
+  await assert.rejects(host.fork(path, 0), /can't be forked/);
+  await host.setWorkMode(path, 'orchestrator');
+  assert.equal((await host.openSession(path)).workMode, undefined);
+});
+
+void test('nothing goes to a model of pi for these sessions until a helper model is set', async () => {
+  const {host, settings, say} = app;
+  const asked = model.seen.length;
+  const {path} = await create();
+  await say(path, 'files');
+  await assert.rejects(
+    host.rewritePrompt('fix it', {path}, 'one'),
+    /Pick a helper model in Settings → Agent first/,
+  );
+  await assert.rejects(
+    host.rewritePrompt('fix it', {model: LARGE}, 'two'),
+    /Pick a helper model in Settings → Agent first/,
+  );
+  assert.equal(model.seen.length, asked);
+  await settings.update({helperModel: 'scripted/helper'});
+  assert.ok(await host.rewritePrompt('fix it', {path}, 'three'));
+  assert.ok(await host.rewritePrompt('fix it', {model: LARGE}, 'four'));
+  assert.equal(model.seen.length, asked + 2);
+  await settings.update({helperModel: undefined});
+});
+
+void test('a default model on an agent that is gone leaves the choice to pi', async () => {
+  const {host, settings} = app;
+  const {apps} = settings.get();
+  const withDefault = (key: string | undefined) =>
+    settings.update({
+      apps: {...apps, code: {...settings.app('code'), model: key}},
+    });
+  await withDefault(LARGE);
+  const input = {app: 'code' as const, cwd: folders.project};
+  assert.equal((await host.newSession(input)).model, LARGE);
+  await withDefault('agent:custom.gone/large');
+  const view = await host.newSession(input);
+  assert.equal(view.agent, undefined);
+  assert.equal(view.model, 'scripted/helper');
+  await withDefault(undefined);
+});
+
+void test('sessions on another agent are listed, named, exported, archived and deleted like any other', async () => {
+  const {path} = await create(LARGE, 'files');
+  await app.settled(path);
+  app.quit();
+  // After a restart, each is only a file.
+  const next = await start();
+  try {
+    const {host} = next;
+    const find = async () =>
+      (await host.listSessions()).find(session => session.path === path);
+    assert.equal((await find())?.title, 'Scripted: files');
+    assert.equal((await find())?.cwd, folders.project);
+    host.renameSession(path, 'Two files');
+    assert.equal((await find())?.title, 'Two files');
+    const markdown = sessionMarkdown(host.exportInfo(path));
+    assert.match(markdown, /# Two files/);
+    assert.match(markdown, /- `(?:write|edit)` one\.txt/);
+    await host.archiveSessions([path], true);
+    assert.equal((await find())?.archived, true);
+    await host.archiveSessions([path], false);
+
+    const view = await host.openSession(path);
+    assert.equal(view.model, LARGE);
+    assert.equal(view.thinkingLevel, 'high');
+    assert.equal(view.agent?.name, 'Scripted');
+    assert.deepEqual(
+      host.commands(path).map(command => command.name),
+      ['name'],
+      'the agent runs once there is a message for it',
+    );
+    const after = await next.say(path, 'echo');
+    assert.match(after.runs[1]?.answer ?? '', /"asked":\["files"\]/);
+
+    const trashed: string[] = [];
+    await host.deleteSessions([path], async file => {
+      trashed.push(file);
+      await rm(file);
+    });
+    assert.deepEqual(trashed, [path]);
+    assert.equal(await find(), undefined);
+    await assert.rejects(host.openSession(path), /no longer exists/);
+  } finally {
+    next.quit();
+  }
+});

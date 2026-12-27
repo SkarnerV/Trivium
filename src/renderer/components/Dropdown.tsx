@@ -58,12 +58,14 @@ function CaretIcon() {
   );
 }
 
-/** Opens a menu above its trigger when there is not enough room below it. */
+/** Opens a menu above its trigger when there is not enough room below it, in the window or the dialog that cuts it off. */
 export function menuPlacement(trigger: HTMLElement | null): 'up' | 'down' {
   const rect = trigger?.getBoundingClientRect();
   if (!rect) return 'down';
-  const below = window.innerHeight - rect.bottom;
-  return below < MENU_MAX + MENU_GAP && rect.top > below ? 'up' : 'down';
+  const dialog = trigger?.closest('dialog')?.getBoundingClientRect();
+  const below = (dialog?.bottom ?? window.innerHeight) - rect.bottom;
+  const above = rect.top - (dialog?.top ?? 0);
+  return below < MENU_MAX + MENU_GAP && above > below ? 'up' : 'down';
 }
 
 /**

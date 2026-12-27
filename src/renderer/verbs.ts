@@ -15,6 +15,12 @@ export const VERBS: Record<string, string> = {
   ls: 'Listing',
   think: 'Thinking',
   design: 'Designing',
+  // What other agents say of a step is its kind, and its title is the target.
+  delete: 'Deleting',
+  move: 'Moving',
+  search: 'Searching',
+  fetch: 'Fetching',
+  tool: 'Using a tool',
   [GOAL_TOOL]: 'Updating the goal',
 };
 

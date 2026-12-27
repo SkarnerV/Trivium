@@ -42,7 +42,7 @@ export type GroupFrame = (props: {
   title: string;
   description: ReactNode;
   aside?: ReactNode;
-  footer: ReactNode;
+  footer?: ReactNode;
   children: ReactNode;
 }) => ReactNode;
 

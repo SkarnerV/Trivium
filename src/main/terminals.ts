@@ -25,7 +25,7 @@ export interface TerminalShell {
 }
 
 /** Looks for a program on PATH, as a shell would. */
-function onPath(
+export function onPath(
   name: string,
   env: NodeJS.ProcessEnv,
   exists: (path: string) => boolean,
@@ -130,15 +130,23 @@ export class TerminalBuffer {
 /** What starts a shell; node-pty's spawn, or a stand-in in tests. */
 export type SpawnPty = (
   file: string,
-  args: string[],
+  args: string[] | string,
   options: IPtyForkOptions,
 ) => IPty;
+
+/** A program a terminal runs in place of a shell. */
+export interface TerminalProgram extends Omit<TerminalShell, 'args'> {
+  /** One string on Windows, when it is a command line written out already. */
+  args: string[] | string;
+  env: Record<string, string>;
+}
 
 interface Terminal {
   id: string;
   session: string;
   cwd: string;
-  shell: TerminalShell;
+  /** What runs in it, by name. */
+  shell: string;
   pty: IPty;
   buffer: TerminalBuffer;
   exit?: number;
@@ -218,9 +226,6 @@ export class TerminalManager {
       this.resize(session, cols, rows);
       return this.snapshot(current);
     }
-    if (current) {
-      this.kill(session);
-    }
     let dir = cwd;
     try {
       if (!statSync(cwd).isDirectory()) {
@@ -231,19 +236,38 @@ export class TerminalManager {
     }
     const env = this.options.env ?? process.env;
     const shell = terminalShell(this.options.platform ?? process.platform, env);
+    return this.run(
+      session,
+      {...shell, env: terminalEnv(env)},
+      dir,
+      cols,
+      rows,
+    );
+  }
+
+  /** Runs a program in the terminal of this name, in place of what ran there, and says when it has ended. */
+  run(
+    session: string,
+    program: TerminalProgram,
+    cwd: string,
+    cols: number,
+    rows: number,
+    onExit?: () => void,
+  ): TerminalSnapshot {
+    this.kill(session);
     this.spawnPty ??= loadSpawn();
-    const pty = this.spawnPty(shell.file, shell.args, {
+    const pty = this.spawnPty(program.file, program.args, {
       name: 'xterm-256color',
       cols: clamp(cols, 2, 1000, 80),
       rows: clamp(rows, 1, 1000, 24),
-      cwd: dir,
-      env: terminalEnv(env),
+      cwd,
+      env: program.env,
     });
     const terminal: Terminal = {
       id: `t${++this.next}`,
       session,
-      cwd: dir,
-      shell,
+      cwd,
+      shell: program.name,
       pty,
       buffer: new TerminalBuffer(),
       pending: '',
@@ -273,6 +297,7 @@ export class TerminalManager {
         session,
         code: exitCode,
       });
+      onExit?.();
     });
     return this.snapshot(terminal);
   }
@@ -280,7 +305,7 @@ export class TerminalManager {
   private snapshot(terminal: Terminal): TerminalSnapshot {
     return {
       id: terminal.id,
-      shell: terminal.shell.name,
+      shell: terminal.shell,
       cwd: terminal.cwd,
       text: terminal.buffer.kept,
       end: terminal.buffer.end,

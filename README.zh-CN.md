@@ -92,6 +92,18 @@ Trivium 专为修复和构建软件而设计。Agent 默认可以使用 `read` `
 - **终端。** 在会话的项目文件夹或工作树中打开一个属于你自己的 Shell：Windows 上是 PowerShell（已安装 PowerShell 7 时使用它），macOS 上是你的登录 Shell。可从新标签页打开，或按 `Ctrl` `` ` ``，再按一次回到消息框。切换标签页或会话、隐藏面板或重新加载窗口时它会继续运行；关闭它的标签页、删除会话或退出 Trivium 时结束。`⌘C` 复制选中内容，`⌘V` 粘贴（Windows 上未选中内容时 `Ctrl+C` 会中断命令）；Shell 保留自己的 `Ctrl` 快捷键，例如 `Ctrl+R` 和 `Ctrl+K`。右键可以复制、**添加到消息**（把选中内容作为代码块放进消息框）、清除或重启。
 - **浏览器。** 面板标签页中的网页，由你和 Agent 共用。输入地址，或从新标签页打开；每个页面都有后退、前进、重新加载和地址栏，登录状态在会话之间保留，存储与 Trivium 自身分开（右键标签页可以清除浏览数据、在你自己的浏览器中打开页面或打开开发者工具）。Agent 的 `browser` 工具驱动这些页面来做端到端测试和界面检查，而不是自己另开浏览器：它打开页面并把页面读成可操作元素的列表，点击、输入、按键、选择选项、滚动、等待、截图（模型能读图时）、读取控制台和网络请求、运行 JavaScript，以及按手机尺寸排版页面，输入方式与你的操作无从区分。它打开的页面会显示在面板中，边框和指针标记它正在做什么；你查看别的标签页或会话时它也会继续工作。本机页面直接打开；其他网站或在页面中运行脚本，按命令的规则询问。会在 Trivium 之外打开浏览器的命令（如带界面的 Playwright 运行）也会询问，「跳过权限检查」模式除外；无界面的测试套件照常运行。
 
+### 其他 Agent
+
+会话默认在 pi 上运行，也可以换用其他 Agent。Trivium 支持任何兼容
+[Agent Client Protocol](https://agentclientprotocol.com)（ACP）的 Agent，例如 Codex、Claude Agent、Gemini CLI 和
+DeepSeek Harness，登录、模型和工具都用它们自己的。
+
+- **在设置 → 智能体中添加。** 从开放的 Agent 列表 [ACP Registry](https://agentclientprotocol.com/registry) 中选择，或输入启动它的命令。只有在你操作时，Trivium 才会下载、更新或登录 Agent；列表中有新版本时会提示。
+- **和模型一起选。** 添加后，“新会话”的模型菜单中会出现一列图标，每个 Agent 一个，点击即可查看它的模型和思考强度。会话开始后不能更换 Agent。
+- **同一个窗口。** 步骤、差异、提问、消息队列、源代码管理、分屏视图和导出都与使用 pi 时一样。之后重新打开会话时，只要 Agent 支持，就会从上次停下的地方继续；否则，对话中会标出它不再知道的消息。
+- **规则由 Agent 自己定。** 它按自己的方式请求许可，它自己的模式显示在消息框中。Trivium 的权限模式对它不起作用，也不会阻止它访问 `.env` 文件。
+- **只有 pi 支持的功能。** 编辑和分叉消息、引导、工作方式、目标、扩展、技能，以及 Trivium 的 `browser` 工具。“重试”会在对话末尾再次发送你的消息。
+
 ### 记忆
 
 Trivium 通过内置的 [`@pify/memory`](https://www.npmjs.com/package/@pify/memory) 跨会话记住内容：
@@ -221,8 +233,12 @@ flowchart LR
     Ext["Extensions · skills · prompts"]
     Models["Model runtime · logins"]
   end
+  subgraph Agents["Other agents (a process each)"]
+    Acp["Any agent that supports ACP"]
+  end
   UI <-- "IPC (window.trivium)" --> Host
   Host --> Session
+  Host <-- "ACP over stdio" --> Acp
   Session -- events --> Tracker --> UI
   Ext -- "tool_call (edit, write)" --> Changes --> UI
   Tracker -- "run ended" --> Git --> UI
@@ -231,20 +247,23 @@ flowchart LR
 ```
 
 - **pi 在进程内运行。** 主进程使用 pi SDK 创建 `AgentSession`，没有 CLI 子进程，也没有 RPC 封装。
+- **其他 Agent 各有自己的进程。** 使用其他 Agent 的会话会启动该 Agent 的程序，并通过 ACP 与它通信。它的消息会转换成与 pi 会话相同的事件，因此对话、源代码管理和导出对两者一视同仁。
 - **代码模式是一个 Agent 配置：** 一份工具白名单、一段追加到系统提示的内容，以及扩展和技能文件夹，在会话加载时生效。
-- **你的数据留在 pi 存放它的地方。** 会话位于 `~/.pi/agent/sessions`，登录信息位于 `~/.pi/agent/auth.json`。Trivium 只在 `~/.trivium` 中添加自己的偏好设置。
+- **你的数据留在 pi 存放它的地方。** 会话位于 `~/.pi/agent/sessions`，登录信息位于 `~/.pi/agent/auth.json`。Trivium 只在 `~/.trivium` 中添加自己的偏好设置，以及与其他 Agent 的对话。
 
 | 路径                                          | 内容                                                                                         |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `~/.pi/agent/`                                | pi 的设置、登录信息、模型和会话，与 pi CLI 共用                                              |
 | `~/.trivium/apps/code/extensions/`            | 仅在 Trivium 中加载的扩展                                                                    |
 | `~/.trivium/apps/code/skills/`                | 仅在 Trivium 中加载的技能，可覆盖同名的 pi 技能                                              |
-| `~/.trivium/settings.json`                    | 语言、文字大小、对话宽度、闲置卸载、通知、代码模式的模型以及扩展和技能开关                   |
+| `~/.trivium/settings.json`                    | 语言、文字大小、对话宽度、闲置卸载、通知、代码模式的模型、扩展和技能开关，以及你添加的 Agent |
 | `~/.trivium/theme.json`                       | 浅色和黑色的所有颜色。保存文件后立即生效；旁边的 `theme.schema.json` 说明了每种颜色          |
 | `~/.trivium/themes/`                          | 你保存的主题预设，每个一个文件                                                               |
 | `~/.trivium/session-apps.json`                | 每个会话开始时所在的模式。已移除的研究和写作模式的会话仍留在磁盘上，但不再显示在 Trivium 中  |
 | `~/.trivium/changes/`                         | Agent 更改之前的文件内容，直到你还原或提交；以及每个会话为其项目保存的快照，保留到会话被删除 |
 | `~/.trivium/chats/`                           | 以“无项目”启动的会话的工作文件夹                                                             |
+| `~/.trivium/sessions/`                        | 与其他 Agent 的对话，每个 Agent 一个文件夹。Agent 自己的记忆仍保存在它原来的位置             |
+| `~/.trivium/agents/`                          | 从 ACP Registry 下载的 Agent，以及上次读取的列表                                             |
 | `~/.trivium/proxy.json`                       | 本地 API 代理配置、模型别名和 SHA-256 密钥摘要                                               |
 | `~/.trivium/usage-cache.json`                 | 每个会话的用量合计，只有在其文件变化时才重新统计                                             |
 | `~/.pi/agent/memory/`、`.pi/memory/MEMORY.md` | 由 `@pify/memory` 保存的全局记忆和项目记忆                                                   |
@@ -301,6 +320,9 @@ npm run package -- --mac --arm64 --publish never # macOS DMG (run on macOS)
 PI_CODING_AGENT_DIR=/tmp/pi-dev TRIVIUM_HOME=/tmp/trivium-dev TRIVIUM_DEV_FAUX=1 npm start
 ```
 
+其他 Agent 的会话也有一个脚本化的 Agent：`dev/acp-agent.ts`。在**设置 → 智能体**中用命令
+`node <Trivium 的路径>/dev/acp-agent.ts` 添加它。文件开头列出了它的参数，以及能让它提问、失败或崩溃的词。
+
 本 README 中的截图都来自这个脚本化模型。`TRIVIUM_EVAL` 会在页面加载后运行一段脚本，`TRIVIUM_CAPTURE=shot.png` 会保存截图，截图就是这样拍的。
 
 ```
@@ -330,6 +352,7 @@ dev/          The scripted development model
 - [x] 分屏视图；编辑、分叉和复制消息；无项目的聊天；归档、置顶的项目和会话
 - [x] 回复和 Markdown 预览中的交互式 Mermaid 和 PlantUML 图表
 - [x] 英文、简体中文和日文界面
+- [x] 通过 Agent Client Protocol（ACP）在其他 Agent 上运行会话
 - [ ] 按名称从 npm 安装扩展，以及 `@coresmos` 下的官方插件
 - [ ] 深色主题
 - [ ] macOS、Windows 和 Linux 的签名版本

@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import {optionFor, type SessionAgent} from '../../shared/acp-agents.ts';
 import {
   isPermissionMode,
   PERMISSION_MODES,
@@ -61,22 +62,42 @@ import {
   usePromptRewrite,
 } from './PromptRewrite.tsx';
 import {Dropdown, type DropdownOption} from './Dropdown.tsx';
-import {ModelMenu} from './ModelSelect.tsx';
+import {ModelMenu, useSessionModels} from './ModelSelect.tsx';
 import {commandKey, keyCombo, keyName} from '../platform.ts';
 import {t} from '../i18n.tsx';
 
+const CONTEXT_CARD =
+  'ctx-card pointer-events-none @max-xl:inset-x-0 @max-xl:bottom-14 @max-xl:mx-auto';
+
 function ContextRing({context}: {context: ContextInfo}) {
   const [open, setOpen] = useState(false);
-  const used = context.tokens ?? context.systemTokens;
+  // Another agent says how full the context is, not what fills it.
+  const {systemTokens = 0} = context;
+  const splits = context.systemTokens !== undefined;
+  const used = context.tokens ?? systemTokens;
   const percent = Math.min(100, (used / context.window) * 100);
   const circumference = 2 * Math.PI * 15;
-  const system = Math.min(context.systemTokens, used);
+  const system = Math.min(systemTokens, used);
   const conversation = Math.max(0, used - system);
   const share = (value: number) => `${(value / context.window) * 100}%`;
   const label = t('Context used: {used} of {total} tokens', {
     used: tokens(used),
     total: tokens(context.window),
   });
+  const head = (
+    <>
+      <span className="ctx-title">{t('Context')}</span>
+      <div className="ctx-head">
+        <span className="ctx-percent">{Math.round(percent)}%</span>
+        <span className="ctx-total">
+          {t('{used} of {total} tokens', {
+            used: tokens(used),
+            total: tokens(context.window),
+          })}
+        </span>
+      </div>
+    </>
+  );
   return (
     <div className="ctx @max-xl:static">
       <button
@@ -109,21 +130,14 @@ function ContextRing({context}: {context: ContextInfo}) {
           />
         </svg>
       </button>
-      {open && (
-        <div
-          className="ctx-card pointer-events-none @max-xl:inset-x-0 @max-xl:bottom-14 @max-xl:mx-auto"
-          role="tooltip"
-        >
-          <span className="ctx-title">{t('Context')}</span>
-          <div className="ctx-head">
-            <span className="ctx-percent">{Math.round(percent)}%</span>
-            <span className="ctx-total">
-              {t('{used} of {total} tokens', {
-                used: tokens(used),
-                total: tokens(context.window),
-              })}
-            </span>
-          </div>
+      {open && !splits && (
+        <div className={CONTEXT_CARD} role="tooltip">
+          {head}
+        </div>
+      )}
+      {open && splits && (
+        <div className={CONTEXT_CARD} role="tooltip">
+          {head}
           <div className="ctx-bar">
             <div className="ctx-fill">
               <span
@@ -195,6 +209,25 @@ function PermissionPicker({permissions}: {permissions: PermissionSettings}) {
   );
 }
 
+/** Another agent's own modes, such as what it does without asking, in the place of Trivium's permission mode. */
+function AgentModePicker({path, agent}: {path: string; agent: SessionAgent}) {
+  const mode = optionFor(agent.options, 'mode');
+  if (!mode || mode.choices.length < 2) {
+    return null;
+  }
+  return (
+    <Dropdown
+      label={t(mode.name)}
+      value={mode.value}
+      options={mode.choices.map(({value, name}) => ({value, label: name}))}
+      variant="ghost"
+      onChange={value =>
+        void attempt(() => trivium.setAgentOption(path, mode.id, value))
+      }
+    />
+  );
+}
+
 function QueuedRow({
   view,
   message,
@@ -235,21 +268,24 @@ function QueuedRow({
       )}
       {!message.sending && (
         <>
-          <button
-            type="button"
-            className="tray-btn"
-            title={t(
-              running
-                ? 'Send into the running turn now'
-                : view.compacting
-                  ? 'Send first, once compacting is done'
-                  : 'Send now',
-            )}
-            onClick={() => void sendQueuedNow(path, message.id)}
-          >
-            <SteerIcon />
-            {t(running ? 'Steer' : view.compacting ? 'Send first' : 'Send')}
-          </button>
+          {/* Only pi takes a message into a running turn. */}
+          {!(running && view.agent) && (
+            <button
+              type="button"
+              className="tray-btn"
+              title={t(
+                running
+                  ? 'Send into the running turn now'
+                  : view.compacting
+                    ? 'Send first, once compacting is done'
+                    : 'Send now',
+              )}
+              onClick={() => void sendQueuedNow(path, message.id)}
+            >
+              <SteerIcon />
+              {t(running ? 'Steer' : view.compacting ? 'Send first' : 'Send')}
+            </button>
+          )}
           <button
             type="button"
             className="mini-btn"
@@ -520,6 +556,8 @@ export function Composer({
   const running = view.running;
   // Stopping a run also stops a compaction, including one started by /compact while nothing ran.
   const stoppable = running || view.compacting;
+  // Work modes are pi's, for sessions with a project.
+  const oneMode = view.chat || Boolean(view.agent);
   const menu = useCommandMenu(view.path, text, setText);
   const rewrite = usePromptRewrite(text, setText, {path: view.path});
   // What the helper model suggests sending next, shown in the empty box until the next run starts.
@@ -570,13 +608,15 @@ export function Composer({
       return {drafts: rest};
     });
   }, [draft]);
-  const models = useStore(s => s.models);
+  const models = useSessionModels(view.agent);
   const model = models.find(m => m.key === view.model);
   const imageWarning =
     model && !model.images && files.items.some(item => item.kind === 'image')
-      ? t("{model} can't read images. Pick another model to send them.", {
-          model: model.name,
-        })
+      ? view.agent
+        ? t("{agent} can't read images.", {agent: view.agent.name})
+        : t("{model} can't read images. Pick another model to send them.", {
+            model: model.name,
+          })
       : undefined;
 
   useEffect(() => {
@@ -590,8 +630,9 @@ export function Composer({
     setText('');
     setMentions([]);
     files.take();
-    // A message written while the session is busy waits above the box for the run to end. A goal is set or cleared now.
-    if (mode === 'prompt' && stoppable && !isGoalCommand(message)) {
+    // A message written while the session is busy waits above the box for the run to end. A goal of pi's is set or cleared now.
+    const isGoal = !view.agent && isGoalCommand(message);
+    if (mode === 'prompt' && stoppable && !isGoal) {
       queueMessage(view.path, {text: message, attachments: attached});
       return;
     }
@@ -631,7 +672,7 @@ export function Composer({
       !event.nativeEvent.isComposing
     ) {
       event.preventDefault();
-      void send(running && event.altKey ? 'steer' : 'prompt');
+      void send(running && event.altKey && !view.agent ? 'steer' : 'prompt');
     } else if (event.key === 'Escape' && stoppable) {
       event.preventDefault();
       stop();
@@ -653,11 +694,17 @@ export function Composer({
         ref,
         'aria-label': t('Message'),
         value: text,
-        placeholder: suggestion || t('Work with Trivium'),
+        placeholder:
+          suggestion ||
+          (view.agent
+            ? t('Work with {agent}', {agent: view.agent.name})
+            : t('Work with Trivium')),
         title: running
-          ? t('Queue a message for after this run, or {keys} to steer it', {
-              keys: keyCombo(['⌥', '↵']),
-            })
+          ? view.agent
+            ? t('Queue a message for after this run')
+            : t('Queue a message for after this run, or {keys} to steer it', {
+                keys: keyCombo(['⌥', '↵']),
+              })
           : view.workMode === 'orchestrator'
             ? t(
                 "Describe the task. The agent splits it if it's large, or type / for commands",
@@ -669,11 +716,12 @@ export function Composer({
       model={{
         value: view.model,
         level: view.thinkingLevel,
+        agent: view.agent,
         onChange: (key, level) => void changeModel(view.path, key, level),
       }}
       add={{
         pick: files.pick,
-        items: view.chat
+        items: oneMode
           ? []
           : WORK_MODES.map(mode => ({
               group: t('Work mode'),
@@ -710,6 +758,9 @@ export function Composer({
         <>
           {view.permissions && (
             <PermissionPicker permissions={view.permissions} />
+          )}
+          {view.agent && (
+            <AgentModePicker path={view.path} agent={view.agent} />
           )}
           {!view.chat && view.workMode === 'orchestrator' && (
             <span

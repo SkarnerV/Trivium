@@ -1,13 +1,28 @@
-import {type CSSProperties, useRef, useState} from 'react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  type AgentInfo,
+  agentModels,
+  parseAgentKey,
+  type SessionAgent,
+  sessionModels,
+} from '../../shared/acp-agents.ts';
 import type {ModelOption} from '../../shared/protocol.ts';
 import {useStore} from '../store.ts';
 import {useMenu} from '../hooks.ts';
+import {BotIcon} from '../icons.tsx';
 import {
   Dropdown,
   type DropdownOption,
   menuPlacement,
   OptionList,
 } from './Dropdown.tsx';
+import {AgentTile} from './PageParts.tsx';
 import {t} from '../i18n.tsx';
 
 const EFFORT_LABELS: Record<string, string> = {
@@ -20,8 +35,10 @@ const EFFORT_LABELS: Record<string, string> = {
   max: 'Max',
 };
 
-const effortLabel = (level: string) =>
-  EFFORT_LABELS[level] ? t(EFFORT_LABELS[level]) : level;
+/** What a thinking level is called: by the agent that runs the model, or for pi's by Trivium. */
+const effortLabel = (level: string, model: ModelOption | undefined) =>
+  model?.levelNames?.[level] ??
+  (EFFORT_LABELS[level] ? t(EFFORT_LABELS[level]) : level);
 
 function levelsOf(model: ModelOption | undefined): string[] {
   return model?.reasoning && model.thinkingLevels.length
@@ -29,7 +46,7 @@ function levelsOf(model: ModelOption | undefined): string[] {
     : [];
 }
 
-/** The level to keep when switching models: the current one if the new model has it, else a sensible middle. */
+/** The level to keep when switching models: the current one if the new model has it, else its own or a sensible middle. */
 export function levelFor(
   model: ModelOption | undefined,
   current: string | undefined,
@@ -37,7 +54,22 @@ export function levelFor(
   const levels = levelsOf(model);
   if (!levels.length) return 'off';
   if (current && levels.includes(current)) return current;
+  if (model?.defaultLevel) {
+    return model.defaultLevel;
+  }
   return levels.includes('medium') ? 'medium' : levels[levels.length - 1]!;
+}
+
+/** The models a session can change to: pi's, or those of the other agent that runs it. */
+export function useSessionModels(
+  agent: SessionAgent | undefined,
+): ModelOption[] {
+  const own = useStore(s => s.models);
+  const known = useStore(s => s.agents.find(other => other.id === agent?.id));
+  return useMemo(
+    () => (agent ? sessionModels(agent, known) : own),
+    [agent, known, own],
+  );
 }
 
 export function modelOptions(
@@ -74,6 +106,7 @@ export function ModelSelect({
   value,
   level,
   emptyLabel,
+  withAgents = false,
   variant = 'soft',
   align = 'right',
   onChange,
@@ -82,11 +115,27 @@ export function ModelSelect({
   level?: string;
   /** Offers a "no choice" entry with this label, such as "pi's default". */
   emptyLabel?: string;
+  /** Offers other agents' models after pi's, for a choice that a new session starts with. */
+  withAgents?: boolean;
   variant?: 'ghost' | 'soft';
   align?: 'left' | 'right';
   onChange: (key: string | undefined, level: string) => void;
 }) {
-  const models = useStore(s => s.models);
+  const own = useStore(s => s.models);
+  const agents = useStore(s => s.agents);
+  const used = parseAgentKey(value)?.agent;
+  const others = agents.filter(
+    agent => withAgents && (agent.state === 'ready' || agent.id === used),
+  );
+  const models = [
+    ...own,
+    ...others.flatMap(agent =>
+      agentModels(agent).map(option => ({
+        ...option,
+        provider: [agent.name, option.provider].filter(Boolean).join(' · '),
+      })),
+    ),
+  ];
   const model = models.find(m => m.key === value);
   const levels = levelsOf(model);
   const effort = levels.includes(level ?? '') ? level! : levelFor(model, level);
@@ -108,7 +157,7 @@ export function ModelSelect({
         <Dropdown
           label={t('Thinking effort')}
           value={effort}
-          options={levels.map(l => ({value: l, label: effortLabel(l)}))}
+          options={levels.map(l => ({value: l, label: effortLabel(l, model)}))}
           variant={variant}
           align={align}
           onChange={next => onChange(value, next)}
@@ -118,18 +167,95 @@ export function ModelSelect({
   );
 }
 
-/** Search models and adjust the active model's thinking effort in one menu. */
+/** The agent built into Trivium. */
+const PI = 'pi';
+
+/** Scrolls a long strip to a logo. */
+const reveal = (logo: HTMLButtonElement | null): void => {
+  logo?.scrollIntoView({block: 'nearest'});
+};
+
+/** The agents a new session can run on, pi first, each a logo that shows its models. */
+function AgentStrip({
+  agents,
+  shown,
+  onShow,
+}: {
+  agents: AgentInfo[];
+  /** The agent whose models show, by id; pi when unset. */
+  shown: string | undefined;
+  onShow: (id: string | undefined) => void;
+}) {
+  const logo = (name: string, mark: ReactNode, id?: string) => {
+    const isShown = id === shown;
+    return (
+      <button
+        key={id ?? PI}
+        ref={isShown ? reveal : undefined}
+        type="button"
+        aria-label={name}
+        title={name}
+        aria-pressed={isShown}
+        className={`relative grid h-9 w-full flex-none place-items-center rounded-lg border-0 p-0 text-ink-2 ${isShown ? 'bg-soft' : 'bg-transparent hover:bg-tab'}`}
+        onClick={() => onShow(id)}
+      >
+        {mark}
+        {isShown && (
+          <span
+            className="absolute inset-y-2 -right-1 w-0.75 rounded-l-sm bg-accent"
+            aria-hidden="true"
+          />
+        )}
+      </button>
+    );
+  };
+  return (
+    <div
+      role="group"
+      aria-label={t('Agent')}
+      className="absolute inset-y-0 left-0 flex w-11.25 flex-col gap-1 overflow-y-auto rounded-l-xl border-r border-line bg-tray p-1"
+    >
+      {logo(PI, <BotIcon size={19} width={1.8} />)}
+      {agents.map(agent =>
+        logo(
+          agent.name,
+          <AgentTile agent={agent} className="size-5" />,
+          agent.id,
+        ),
+      )}
+    </div>
+  );
+}
+
+/**
+ * Search models and adjust the active model's thinking effort in one menu. Once another agent is ready, a new session
+ * picks the agent here too, with the model.
+ */
 export function ModelMenu({
   value,
   level,
+  agent,
   onChange,
 }: {
   value?: string;
   level?: string;
+  /** The other agent that runs the session. It can't change, so only its models show. */
+  agent?: SessionAgent;
   onChange: (key: string, level: string) => void;
 }) {
-  const models = useStore(s => s.models);
-  const model = models.find(m => m.key === value);
+  const own = useSessionModels(agent);
+  const agents = useStore(s => s.agents);
+  const used = parseAgentKey(value)?.agent;
+  const known = agents.find(other => other.id === used);
+  const user = known ?? agent;
+  const ready = agents.filter(other => !agent && other.state === 'ready');
+  const [picked, setPicked] = useState<string>();
+  const shown = ready.find(other => other.id === picked);
+  const showsUsed = Boolean(agent) || shown?.id === used;
+  const models = shown ? agentModels(shown) : own;
+  const model = (known && !agent ? agentModels(known) : own).find(
+    m => m.key === value,
+  );
   const levels = levelsOf(model);
   const effort = levels.includes(level ?? '') ? level! : levelFor(model, level);
   const {open, setOpen, root} = useMenu();
@@ -138,9 +264,12 @@ export function ModelMenu({
   const slider = useRef<HTMLInputElement>(null);
   const name =
     model?.name ?? (value ? value.split('/').pop()! : t('Choose a model'));
+  // The logo that shows the agent says nothing to a screen reader.
+  const spoken = user && user.name !== name ? `${name} (${user.name})` : name;
 
   const show = () => {
     setPlacement(menuPlacement(trigger.current));
+    setPicked(used);
     setOpen(true);
   };
 
@@ -161,6 +290,8 @@ export function ModelMenu({
 
   const index = Math.max(0, levels.indexOf(effort));
   const last = levels.length - 1;
+  const names = levels.map(l => effortLabel(l, model));
+  const from = shown ?? agent;
   return (
     <div ref={root} className={`dd dd-ghost model-menu${open ? ' open' : ''}`}>
       <button
@@ -172,24 +303,25 @@ export function ModelMenu({
         aria-label={
           levels.length
             ? t('Model: {model}, thinking: {effort}', {
-                model: name,
-                effort: effortLabel(effort),
+                model: spoken,
+                effort: names[index] ?? '',
               })
-            : t('Model: {model}', {model: name})
+            : t('Model: {model}', {model: spoken})
         }
         title={t('Model and thinking effort')}
         onClick={() => (open ? close() : show())}
       >
+        {user && <AgentTile agent={user} className="size-3.75" />}
         <span className="dd-value">{name}</span>
         {levels.length > 0 && (
           <span className="text-muted @max-sm:hidden">
-            {effort === 'off' ? t('Off') : effortLabel(effort)}
+            {effort === 'off' && !user ? t('Off') : names[index]}
           </span>
         )}
       </button>
       {open && (
         <div
-          className={`dd-menu right max-h-80 w-76 @max-sm:w-60 ${placement}`}
+          className={`dd-menu right ${ready.length ? 'h-80 w-87 max-w-none justify-between pl-12.25 @max-sm:w-71' : 'max-h-80 w-76 @max-sm:w-60'} ${placement}`}
           role="dialog"
           aria-label={t('Model and thinking effort')}
           onKeyDown={event => {
@@ -205,22 +337,30 @@ export function ModelMenu({
             }
           }}
         >
+          {ready.length > 0 && (
+            <AgentStrip agents={ready} shown={shown?.id} onShow={setPicked} />
+          )}
           <OptionList
+            key={shown?.id}
             value={value ?? ''}
-            options={modelOptions(models, value)}
+            options={modelOptions(models, showsUsed ? value : undefined)}
             label={t('Model')}
             searchThreshold={1}
-            searchLabel={t('Search models or providers')}
+            searchLabel={
+              from
+                ? t('Search {agent} models', {agent: from.name})
+                : t('Search models or providers')
+            }
             closeOnTab={false}
             onChoose={option => chooseModel(option.value)}
             onClose={close}
           />
-          {levels.length > 0 && (
+          {levels.length > 0 && showsUsed && (
             <div className="mm-effort-pane">
               <div className="flex w-full justify-between text-sm text-muted">
                 {t('Thinking effort')}
                 <span className="font-medium text-accent-text">
-                  {effortLabel(effort)}
+                  {names[index]}
                 </span>
               </div>
               <div
@@ -240,15 +380,15 @@ export function ModelMenu({
                   step={1}
                   value={index}
                   aria-label={t('Thinking effort')}
-                  aria-valuetext={effortLabel(effort)}
+                  aria-valuetext={names[index]}
                   onChange={event =>
                     onChange(value!, levels[Number(event.target.value)]!)
                   }
                 />
               </div>
               <div className="mm-ends" aria-hidden="true">
-                <span>{effortLabel(levels[0]!)}</span>
-                <span>{effortLabel(levels[last]!)}</span>
+                <span>{names[0]}</span>
+                <span>{names[last]}</span>
               </div>
             </div>
           )}

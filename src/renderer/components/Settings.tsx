@@ -107,6 +107,7 @@ import {
   LOCALES,
 } from '../../shared/i18n.ts';
 import {AddExtensionDialog} from './AddExtensionDialog.tsx';
+import {AgentsGroup} from './AgentsGroup.tsx';
 import {ConnectorDialog} from './ConnectorDialog.tsx';
 import {CredentialsGroup} from './CredentialsGroup.tsx';
 import {CustomProviderDialog} from './CustomProviderDialog.tsx';
@@ -2175,6 +2176,8 @@ function AgentPage() {
 
       <SetupNotice setup={setup} />
 
+      <AgentsGroup Frame={Group} />
+
       <Group title={t('Model')}>
         <Item
           label={t('New {mode} sessions', {mode: t(THEMES.code.name)})}
@@ -2184,6 +2187,7 @@ function AgentPage() {
             value={code.model}
             level={code.thinkingLevel}
             emptyLabel={t("pi's default")}
+            withAgents
             onChange={(key, level) =>
               void saveCode({
                 model: key,
@@ -3778,8 +3782,12 @@ export function SettingsPage() {
   }, [loadProviders]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !document.querySelector('.scrim, .dd.open'))
+      if (
+        event.key === 'Escape' &&
+        !document.querySelector('.scrim, .dd.open, dialog[open]')
+      ) {
         closeSettings();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

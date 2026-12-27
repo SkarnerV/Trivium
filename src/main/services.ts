@@ -495,8 +495,8 @@ export const systemProbe: ProcessProbe = {
   },
 };
 
-/** Ends a shell and everything it started, as pi does for a command that is stopped or times out. */
-function killShell(pid: number): void {
+/** Ends a program that leads a process group, and everything it started, as pi does for a command that is stopped or times out. */
+export function killTree(pid: number): void {
   if (process.platform === 'win32') {
     const child = spawn(taskkill, ['/F', '/T', '/PID', String(pid)], {
       stdio: 'ignore',
@@ -808,7 +808,7 @@ export class ServiceTracker {
         // The pipes stay read after the command returns, so a service printing to them is not cut off.
         child.stdout?.on('error', () => {});
         child.stderr?.on('error', () => {});
-        const stop = () => child.pid && killShell(child.pid);
+        const stop = () => child.pid && killTree(child.pid);
         signal?.addEventListener('abort', stop, {once: true});
         const shown =
           options.commandPrefix &&

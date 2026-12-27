@@ -268,27 +268,32 @@ function MessageActions({
   return (
     <div className="prompt-actions">
       {text && <CopyButton text={text} label={t('Copy message')} />}
-      <button
-        type="button"
-        className="prompt-action"
-        aria-label={t('Edit message')}
-        title={t(
-          view.running ? 'Stop the run to edit an earlier message' : 'Edit',
-        )}
-        disabled={view.running}
-        onClick={onEdit}
-      >
-        <PenIcon size={14} width={1.75} />
-      </button>
-      <button
-        type="button"
-        className="prompt-action"
-        aria-label={t('Fork from here')}
-        title={t('Fork into a new session from here')}
-        onClick={() => void forkFrom(view.path, index)}
-      >
-        <BranchIcon size={14} width={1.75} />
-      </button>
+      {/* Only pi can go back to an earlier message. */}
+      {!view.agent && (
+        <>
+          <button
+            type="button"
+            className="prompt-action"
+            aria-label={t('Edit message')}
+            title={t(
+              view.running ? 'Stop the run to edit an earlier message' : 'Edit',
+            )}
+            disabled={view.running}
+            onClick={onEdit}
+          >
+            <PenIcon size={14} width={1.75} />
+          </button>
+          <button
+            type="button"
+            className="prompt-action"
+            aria-label={t('Fork from here')}
+            title={t('Fork into a new session from here')}
+            onClick={() => void forkFrom(view.path, index)}
+          >
+            <BranchIcon size={14} width={1.75} />
+          </button>
+        </>
+      )}
     </div>
   );
 }
@@ -455,6 +460,15 @@ export function RunBlock({
   // A subagent's own session (no view) counts its steps by tool, as its window and drawer do.
   return (
     <div className="run">
+      {run.startedOver && view?.agent && (
+        <div className="compacted" role="separator">
+          <span>
+            {t("{agent} doesn't know the messages above", {
+              agent: view.agent.name,
+            })}
+          </span>
+        </div>
+      )}
       {Boolean(run.prompt.trim() || run.attachments?.length) &&
         (view ? (
           <UserMessage run={run} view={view} index={index} />

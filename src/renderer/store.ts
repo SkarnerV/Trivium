@@ -1,4 +1,5 @@
 import {useSyncExternalStore} from 'react';
+import type {AgentInfo} from '../shared/acp-agents.ts';
 import type {
   AppId,
   AttachmentInfo,
@@ -95,7 +96,10 @@ export interface State {
   views: Record<string, SessionView>;
   dialogs: DialogRequest[];
   notices: ShownNotice[];
+  /** pi's models. Those of other agents come with each of `agents`. */
   models: ModelOption[];
+  /** The agents other than pi that the user added. */
+  agents: AgentInfo[];
   folded: boolean;
   peek: boolean;
   /** Project groups folded in the sidebar, keyed "app:cwd". */
@@ -300,6 +304,7 @@ let state: State = {
   dialogs: [],
   notices: [],
   models: [],
+  agents: [],
   peek: false,
   changesHidden: {},
   panelTabs: {},
@@ -568,6 +573,9 @@ function handleEvent(event: HostEvent): void {
           ? {login: {...s.login, events: [...s.login.events, event.event]}}
           : {},
       );
+      break;
+    case 'agents':
+      setState({agents: event.agents});
       break;
     case 'trust':
       setState(s => ({trust: [...s.trust, event.request]}));
@@ -2009,23 +2017,30 @@ export async function changeModel(
   key: string,
   level: string,
 ): Promise<boolean> {
+  const show = (model: string | undefined, thinkingLevel: string) =>
+    setState(s => {
+      const current = s.views[path];
+      return current
+        ? {views: {...s.views, [path]: {...current, model, thinkingLevel}}}
+        : {};
+    });
+  const before = getState().views[path];
+  // Another agent answers with a view of what it settled on, which may be a level of its own. Until then this shows.
+  if (before?.agent) {
+    show(key, level);
+  }
   const ok = await attempt(() =>
     trivium.setModel(path, key, level).then(() => true),
   );
   if (!ok) {
+    if (before?.agent) {
+      show(before.model, before.thinkingLevel);
+    }
     return false;
   }
-  setState(s => {
-    const current = s.views[path];
-    return current
-      ? {
-          views: {
-            ...s.views,
-            [path]: {...current, model: key, thinkingLevel: level},
-          },
-        }
-      : {};
-  });
+  if (!before?.agent) {
+    show(key, level);
+  }
   return true;
 }
 
@@ -2401,7 +2416,7 @@ export const deletePreset = (name: string) =>
   changePresets(() => trivium.deleteThemePreset(name));
 
 export async function updateSettings(
-  patch: Partial<TriviumSettings>,
+  ...[patch]: Parameters<TriviumApi['updateSettings']>
 ): Promise<void> {
   const next = await attempt(() => trivium.updateSettings(patch));
   if (next) {
@@ -2420,6 +2435,10 @@ export async function init(): Promise<void> {
   }
   if (settings) {
     showSettings(settings);
+  }
+  const agents = await attempt(() => trivium.agents());
+  if (agents) {
+    setState({agents});
   }
   const services = await attempt(() => trivium.services());
   if (services) {

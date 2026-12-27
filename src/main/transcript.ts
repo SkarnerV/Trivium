@@ -29,6 +29,12 @@ import {
  * live events, so a reopened session looks like it did while it ran.
  */
 
+/** The message that marks where an agent other than pi began again without its memory of the messages above. */
+export const AGENT_STARTED_OVER = 'trivium.agent-started-over';
+
+const startedOver = (message: AgentMessage): boolean =>
+  message.role === 'custom' && message.customType === AGENT_STARTED_OVER;
+
 interface Segment {
   key: string;
   kind: 'think' | 'text' | 'tool';
@@ -68,6 +74,8 @@ interface RunState {
   reply?: ReplyTiming;
   /** The conversation was compacted after this run. */
   compacted?: boolean;
+  /** The agent knows nothing of the runs before this one. */
+  startedOver?: boolean;
 }
 
 type ContentPart = {
@@ -247,6 +255,10 @@ function editDiff(name: string, details: unknown): DiffLine[] | undefined {
   return lines.length ? lines : undefined;
 }
 
+/** A command another agent ran, which says that it ended but not how. */
+const exitUnknown = (details: unknown): boolean =>
+  typeof details === 'object' && details !== null && 'exitUnknown' in details;
+
 /** What a design call left: its canvas, and the board the user picked. */
 function designOf(details: unknown): {canvas: string; picked: string} {
   const has = typeof details === 'object' && details !== null;
@@ -278,6 +290,7 @@ function describeTool(tool: ToolState): Pick<Step, 'target' | 'meta' | 'tone'> {
       path ||
       str(args.command) ||
       str(args.pattern) ||
+      str(args.title) ||
       firstLine(JSON.stringify(args), 80);
     const code = /exit(?:ed with)? code (\d+)/i.exec(result ?? '')?.[1];
     const timedOut =
@@ -300,7 +313,8 @@ function describeTool(tool: ToolState): Pick<Step, 'target' | 'meta' | 'tone'> {
         };
       return {
         target: path,
-        meta: running ? '' : `${result?.split('\n').length ?? 0} lines`,
+        // Another agent may not say what it read.
+        meta: running || !result ? '' : `${result.split('\n').length} lines`,
         tone: 'plain',
       };
     case 'bash':
@@ -310,7 +324,9 @@ function describeTool(tool: ToolState): Pick<Step, 'target' | 'meta' | 'tone'> {
           ? 'running'
           : movedToBackground(result)
             ? 'in background'
-            : 'exit 0',
+            : exitUnknown(tool.details)
+              ? ''
+              : 'exit 0',
         tone: 'add',
       };
     case 'edit': {
@@ -462,7 +478,11 @@ export class RunTracker {
     const now = Date.now();
     switch (event.type) {
       case 'message_start':
-        if (event.message.role === 'user' || noticeOf(event.message)) {
+        if (
+          event.message.role === 'user' ||
+          startedOver(event.message) ||
+          noticeOf(event.message)
+        ) {
           this.applyMessage(event.message, true);
           return true;
         }
@@ -525,7 +545,11 @@ export class RunTracker {
         const text = textOf(partial?.content);
         tool.result = text;
         // A subagent reports its children's progress here.
-        if (partial?.details !== undefined) tool.details = partial.details;
+        if (partial?.details !== undefined) {
+          tool.details = partial.details;
+          // What another agent is about to change, to see before allowing it.
+          tool.diff = editDiff(tool.name, tool.details);
+        }
         tool.tail = text.split('\n').slice(-8).join('\n');
         return true;
       }
@@ -577,8 +601,12 @@ export class RunTracker {
         status: 'running',
       };
       this.tools.set(id, tool);
-    } else if (args && typeof args === 'object') {
-      tool.args = args as Record<string, unknown>;
+    } else {
+      // Another agent may say only later what kind of tool it is.
+      tool.name = name;
+      if (args && typeof args === 'object') {
+        tool.args = args as Record<string, unknown>;
+      }
     }
     return tool;
   }
@@ -592,6 +620,12 @@ export class RunTracker {
     }
     // A compaction's saved system prompt, which isn't part of any run.
     if (message.role === 'system') return;
+    if (startedOver(message)) {
+      if (current) {
+        current.startedOver = true;
+      }
+      return;
+    }
     // A background subagent's result starts a run of its own, as a user message would.
     const notice = noticeOf(message);
     if (!live && current && timestamp && message.role !== 'user' && !notice)
@@ -791,6 +825,7 @@ export class RunTracker {
       limit: run.error ? explainLimit(run.error, run.errorProvider) : undefined,
       reply: run.reply,
       compacted: run.compacted,
+      startedOver: run.startedOver,
     };
   }
 }

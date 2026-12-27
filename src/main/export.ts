@@ -23,6 +23,7 @@ function toolTarget(args: Record<string, unknown>): string {
     'url',
     'agent',
     'phrase',
+    'title',
   ]) {
     const value = args[key];
     if (typeof value === 'string' && value.trim()) {

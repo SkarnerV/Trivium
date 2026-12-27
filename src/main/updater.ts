@@ -1,12 +1,11 @@
 import {execFile, spawn} from 'node:child_process';
-import {createHash} from 'node:crypto';
-import {createWriteStream, existsSync} from 'node:fs';
+import {existsSync} from 'node:fs';
 import {mkdir, readFile, readdir, rm, writeFile} from 'node:fs/promises';
 import {basename, dirname, join, win32} from 'node:path';
-import {once} from 'node:events';
 import {promisify} from 'node:util';
 import type {ReleaseInfo, UpdateStatus} from '../shared/protocol.ts';
 import {t} from '../shared/i18n.ts';
+import {saveDownload} from './download.ts';
 
 const run = promisify(execFile);
 
@@ -697,46 +696,17 @@ export class Updater {
     const response = await this.options.fetch(asset.url, {
       headers: {'User-Agent': `Trivium/${this.options.version}`},
     });
-    if (!response.ok || !response.body)
-      throw new Error(
-        t('The download failed ({status}).', {status: response.status}),
-      );
-    const length = Number(response.headers.get('content-length')) || undefined;
-    const size = asset.size ?? length;
-    const total = length ?? asset.size ?? 0;
-    const hash = createHash('sha256');
-    const out = createWriteStream(file);
-    const reader = response.body.getReader();
-    let received = 0;
-    let reported = 0;
-    this.set({state: 'downloading', release, received, total});
-    try {
-      for (;;) {
-        const {done, value} = await reader.read();
-        if (done) break;
-        hash.update(value);
-        received += value.byteLength;
-        if (!out.write(value)) await once(out, 'drain');
-        // About every 1% is plenty for a progress bar.
-        if (received - reported > total / 100) {
-          reported = received;
-          this.set({state: 'downloading', release, received, total});
-        }
-      }
-    } finally {
-      out.end();
-      await once(out, 'close');
-    }
-    if (size !== undefined && received !== size)
-      throw new Error(
-        t('The download is incomplete ({received} of {size} bytes).', {
-          received,
-          size,
-        }),
-      );
-    const [algorithm, expected] = asset.digest?.split(':') ?? [];
-    if (algorithm === 'sha256' && hash.digest('hex') !== expected)
-      throw new Error(t("The download doesn't match the release's checksum."));
+    const [algorithm, checksum] = asset.digest?.split(':') ?? [];
+    await saveDownload(
+      response,
+      file,
+      {
+        size: asset.size,
+        sha256: algorithm === 'sha256' ? (checksum ?? '') : undefined,
+      },
+      (received, total) =>
+        this.set({state: 'downloading', release, received, total}),
+    );
   }
 
   /** Unpacks the ZIP inside Trivium's folder, so the script's moves stay on one drive. */

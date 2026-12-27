@@ -2520,4 +2520,98 @@ export default {
   'Checked just now': '刚刚检查',
   'Checked {n} min ago': '{n} 分钟前检查',
   'Checked at {time}': '{time} 检查',
+  'Other agents': '其他智能体',
+  "Run sessions with any agent that supports the Agent Client Protocol (ACP). Each uses its own sign-in, tools and permissions, so Trivium's rules, such as blocking .env files, don't apply.":
+    '使用任何支持 Agent Client Protocol (ACP) 的智能体运行会话。每个智能体都使用自己的登录、工具和权限，因此 Trivium 的规则（例如阻止 .env 文件）不适用。',
+  'No other agents yet.': '还没有其他智能体。',
+  'Add agent': '添加智能体',
+  'Downloading…': '正在下载…',
+  'Ready': '就绪',
+  "Can't start": '无法启动',
+  'Sign in to {agent}': '登录 {agent}',
+  "This agent signs in through a terminal. This window closes when it's done.":
+    '该智能体通过终端登录。完成后此窗口会自动关闭。',
+  'Exited with code {code}. Press Enter to try again, or Esc to close.':
+    '已退出，退出码 {code}。按 Enter 重试，或按 Esc 关闭。',
+  'Its sessions stay here to read. To go on with one, add the agent again.':
+    '它的会话会保留，仍可查看。要继续其中的会话，请重新添加该智能体。',
+  'Add an agent': '添加智能体',
+  'ACP Registry': 'ACP Registry',
+  'Search agents': '搜索智能体',
+  'Search {count} agents': '搜索 {count} 个智能体',
+  'Add {name}': '添加 {name}',
+  'Nothing matches. You can still add it by its command.':
+    '没有匹配项。你仍然可以用命令添加。',
+  'From the ACP Registry, an open list of agents. Adding one downloads it and runs it on this computer.':
+    '来自 ACP Registry，一个开放的智能体列表。添加后会下载并在这台电脑上运行。',
+  'My agent': '我的智能体',
+  'The command that starts the agent in ACP mode, run without a shell. {home} is your home folder.':
+    '以 ACP 模式启动智能体的命令，不经过 shell 运行。{home} 表示你的主文件夹。',
+  'Options': '选项',
+  'What this agent offers. New sessions start with these.':
+    '该智能体提供的选项。新会话以这些值开始。',
+  'Remove agent': '移除智能体',
+  'Version {version}, from the ACP Registry':
+    '版本 {version}，来自 ACP Registry',
+  'Search {agent} models': '搜索 {agent} 的模型',
+  'Work with {agent}': '与 {agent} 一起工作',
+  'Queue a message for after this run': '排队一条消息在本次运行后发送',
+  "{agent} can't read images.": '{agent} 无法读取图片。',
+  "{agent} doesn't know the messages above": '{agent} 不知道以上的消息',
+  'Retrying sends your message again at the end. Files stay as they are.':
+    '重试会在末尾再次发送你的消息。文件保持不变。',
+  'Deleting': '正在删除',
+  'Moving': '正在移动',
+  'Searching': '正在搜索',
+  'Using a tool': '正在使用工具',
+  'Let {agent} run this command?\n\n{command}':
+    '允许 {agent} 运行这条命令？\n\n{command}',
+  'Let {agent} edit this file?\n\n{path}':
+    '允许 {agent} 编辑这个文件？\n\n{path}',
+  'Let {agent} edit these files?\n\n{path}':
+    '允许 {agent} 编辑这些文件？\n\n{path}',
+  'Let {agent} delete this file?\n\n{path}':
+    '允许 {agent} 删除这个文件？\n\n{path}',
+  'Let {agent} do this?\n\n{what}': '允许 {agent} 执行以下操作？\n\n{what}',
+  'That agent is no longer in Settings.': '该智能体已不在设置中。',
+  "The ACP Registry doesn't have that agent any more.":
+    'ACP Registry 中已没有该智能体。',
+  "The ACP Registry can't be reached: {error}":
+    '无法连接 ACP Registry：{error}',
+  'It lists no agent this computer can run.':
+    '其中没有这台电脑可以运行的智能体。',
+  'The download is not served over HTTPS.': '该下载不是通过 HTTPS 提供的。',
+  'Give the agent a name.': '请为智能体命名。',
+  'Enter the command that starts the agent.': '请输入启动智能体的命令。',
+  'An agent called “{name}” exists already. Choose another name.':
+    '已有名为“{name}”的智能体。请换一个名称。',
+  "It needs Node.js, which isn't on this computer.":
+    '它需要 Node.js，但这台电脑上没有。',
+  "It needs uv, which isn't on this computer.": '它需要 uv，但这台电脑上没有。',
+  "{command} isn't on this computer.": '这台电脑上没有 {command}。',
+  "It didn't answer within {seconds} seconds.": '它在 {seconds} 秒内没有响应。',
+  'It speaks version {version} of ACP, which Trivium does not.':
+    '它使用 ACP 的第 {version} 版，Trivium 不支持。',
+  'It stopped with code {code}.': '它已停止，退出码 {code}。',
+  "It started, but didn't say what it offers.":
+    '它已启动，但没有说明自己提供什么。',
+  'Signing in took too long. Try again.': '登录用时过长。请重试。',
+  "{agent} doesn't sign in through a terminal.": '{agent} 不通过终端登录。',
+  'It stopped at its limit of tokens for one reply.':
+    '它达到了单次回复的 token 上限，已停止。',
+  'It stopped at its limit of steps for one message.':
+    '它达到了单条消息的步骤上限，已停止。',
+  'It refused to answer this message.': '它拒绝回答这条消息。',
+  '{agent} took too long to open the session.': '{agent} 打开会话用时过长。',
+  'Sign in to {agent} in Settings → Agent, then try again.':
+    '请在“设置 → 智能体”中登录 {agent}，然后重试。',
+  '{agent} is no longer in Trivium. Add it again in Settings → Agent to go on with this session.':
+    '{agent} 已不在 Trivium 中。要继续此会话，请在“设置 → 智能体”中重新添加。',
+  '{agent} takes one message at a time. Wait for it to finish.':
+    '{agent} 一次只接收一条消息。请等它完成。',
+  "Sessions on another agent can't be forked.":
+    '使用其他智能体的会话无法分叉。',
+  '{agent} has no /{command} command.': '{agent} 没有 /{command} 命令。',
+  'Pick a helper model in Settings → Agent first.':
+    '请先在“设置 → 智能体”中选择辅助模型。',
 } satisfies Record<string, string>;

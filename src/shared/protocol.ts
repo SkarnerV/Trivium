@@ -1,5 +1,12 @@
 // Types shared by the main process, the preload bridge and the renderer.
 
+import type {
+  AgentConfig,
+  AgentInfo,
+  AgentInput,
+  RegistryAgent,
+  SessionAgent,
+} from './acp-agents.ts';
 import type {DroppedFile} from './bridge.ts';
 import type {GoalUpdate, GoalWaiting, SessionGoal} from './goals.ts';
 import type {Language} from './i18n.ts';
@@ -42,6 +49,11 @@ export interface ModelOption {
   thinkingLevels: string[];
   /** The model accepts images. */
   images: boolean;
+  /** The other agent that runs it, by id. Unset for pi's models. */
+  agent?: string;
+  /** That agent's own names for its thinking levels, and the level it starts with. */
+  levelNames?: Record<string, string>;
+  defaultLevel?: string;
 }
 
 /** The most bytes of text an attached file or a mention can be. More would crowd out the conversation. */
@@ -285,6 +297,8 @@ export interface Run {
   reply?: ReplyTiming;
   /** The conversation was compacted after this run: it stays on screen, but the agent sees only a summary of it and what came before. */
   compacted?: boolean;
+  /** An agent other than pi began again for this run, and knows nothing of the ones before it. */
+  startedOver?: boolean;
 }
 
 export interface ReplyTiming {
@@ -298,8 +312,8 @@ export interface ReplyTiming {
 export interface ContextInfo {
   tokens: number | null;
   window: number;
-  /** Estimated tokens for the system prompt and tool definitions. */
-  systemTokens: number;
+  /** Estimated tokens for the system prompt and tool definitions. Unset for another agent, which reports only a total. */
+  systemTokens?: number;
   /** Percent of the window at which automatic compaction starts, or null when disabled. */
   compactAt: number | null;
 }
@@ -328,7 +342,7 @@ export interface FileChange {
   tooLarge: boolean;
   /** Set for a file that is not text, which has no lines to show. */
   binary?: boolean;
-  /** Changed while a subagent or a background command worked, so the changes may be the user's: reverting all leaves it alone. */
+  /** Changed while a subagent, a background command or an agent other than pi worked, so the changes may be the user's: reverting all leaves it alone. */
   uncertain?: boolean;
 }
 
@@ -618,6 +632,8 @@ export interface ReaderSelection {
 
 export interface SessionView {
   workMode?: import('./work-modes.ts').WorkModeId;
+  /** The agent that runs it, when that isn't pi. */
+  agent?: SessionAgent;
   path: string;
   id: string;
   cwd: string;
@@ -754,6 +770,8 @@ export type HostEvent =
   /** The theme file or a saved preset changed on disk, by an agent or an editor. */
   | {type: 'theme'; theme: ThemeState}
   | {type: 'login'; event: LoginEvent}
+  /** Every agent the user added, whenever one is added, removed or changes. */
+  | {type: 'agents'; agents: AgentInfo[]}
   | {type: 'focus_session'; path: string}
   | {type: 'unloaded'; paths: string[]}
   | {type: 'trust'; request: TrustRequest}
@@ -1075,6 +1093,8 @@ export interface TriviumSettings {
    */
   helperModel?: string;
   helperThinkingLevel?: string;
+  /** The agents other than pi that sessions can run on. */
+  agents: AgentConfig[];
 }
 
 /** What a model costs, in dollars per million tokens of each kind, as pi's price list gives it. */
@@ -1632,7 +1652,7 @@ export interface SlashCommand {
   description?: string;
   /** Shown after the name, such as "<instructions>". */
   argumentHint?: string;
-  source: 'trivium' | 'extension' | 'prompt' | 'skill';
+  source: 'trivium' | 'extension' | 'prompt' | 'skill' | 'agent';
   /** The command can suggest its arguments. */
   completes: boolean;
 }
@@ -1766,6 +1786,8 @@ export interface TriviumApi {
     modelKey: string,
     thinkingLevel: string,
   ): Promise<void>;
+  /** Sets one of the options another agent offers in its session, such as its mode. */
+  setAgentOption(path: string, option: string, value: string): Promise<void>;
   answerDialog(id: string, answer: DialogAnswer): Promise<void>;
   /** Accepts changes; all files when `files` is omitted. */
   keepChanges(path: string, files?: string[]): Promise<FileChange[]>;
@@ -1909,7 +1931,10 @@ export interface TriviumApi {
     data: string,
   ): Promise<string | undefined>;
   getSettings(): Promise<TriviumSettings>;
-  updateSettings(patch: Partial<TriviumSettings>): Promise<TriviumSettings>;
+  /** Other agents have calls of their own, which also start and check them. */
+  updateSettings(
+    patch: Partial<Omit<TriviumSettings, 'agents'>>,
+  ): Promise<TriviumSettings>;
   getTheme(): Promise<ThemeState>;
   /** Puts a theme in use, over whatever the theme file holds. */
   saveTheme(theme: Theme): Promise<ThemeState>;
@@ -1983,6 +2008,26 @@ export interface TriviumApi {
   fetchPresetModels(id: string, baseUrl: string): Promise<CustomModel[]>;
   savePresetProvider(id: string, changes: PresetProviderChanges): Promise<void>;
   setDefaultModel(modelKey: string, thinkingLevel: string): Promise<void>;
+  /** The agents other than pi that the user added. */
+  agents(): Promise<AgentInfo[]>;
+  /** The agents in the ACP Registry that this computer can run. */
+  registryAgents(): Promise<RegistryAgent[]>;
+  /** Downloads an agent from the registry, or its newer version, and checks it. Its progress comes as agents events. */
+  installAgent(id: string): Promise<void>;
+  /** Adds an agent by its command, or changes the one with this id, then checks it. */
+  saveAgent(input: AgentInput, id?: string): Promise<void>;
+  /** Starts an agent to see that it runs, whether it is signed in and what it offers. */
+  checkAgent(id: string): Promise<void>;
+  removeAgent(id: string): Promise<void>;
+  /** Has an agent sign in, usually in the browser, and waits until it is done. */
+  signInAgent(id: string, method: string): Promise<void>;
+  /** Runs an agent's sign-in in the terminal named by its id, and checks the agent once that ends. */
+  agentTerminal(
+    id: string,
+    method: string,
+    cols: number,
+    rows: number,
+  ): Promise<TerminalSnapshot>;
   /** MCP servers in pi's global mcp.json, with the last check's results. Connects to nothing. */
   connectors(): Promise<ConnectorsView>;
   /** Connects to every enabled server, as `pi mcp list` does, and lists their tools. */

@@ -1,5 +1,6 @@
 import type {ReactNode} from 'react';
-import {providerLogo} from '../provider-logos.ts';
+import type {AgentInfo} from '../../shared/acp-agents.ts';
+import {logoUrl, providerLogo} from '../provider-logos.ts';
 import {useStore} from '../store.ts';
 
 /** The name of a Settings or Memory page, what it is for, and what can be done with all of it. */
@@ -109,6 +110,33 @@ export function ProviderTile({
   ) : (
     <span
       className={`${size} flex-none text-center leading-none font-semibold text-ink-3`}
+    >
+      {name.slice(0, 1).toUpperCase()}
+    </span>
+  );
+}
+
+/** An agent's logo, or its initial when it has none. */
+export function AgentTile({
+  agent: {logo, name},
+  className,
+}: {
+  agent: Pick<AgentInfo, 'logo' | 'name'>;
+  /** Its size. */
+  className: string;
+}) {
+  const ink = useStore(s => s.palette.global.ink);
+  return logo ? (
+    <img
+      className={`${className} flex-none`}
+      src={logoUrl(logo, ink)}
+      alt=""
+      draggable={false}
+    />
+  ) : (
+    <span
+      className={`${className} grid flex-none place-items-center rounded-md bg-tab text-xs/none font-semibold text-ink-2`}
+      aria-hidden="true"
     >
       {name.slice(0, 1).toUpperCase()}
     </span>

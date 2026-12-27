@@ -1,6 +1,13 @@
 import {existsSync, mkdirSync} from 'node:fs';
 import {homedir, tmpdir} from 'node:os';
-import {readFile, realpath, rename, rm, writeFile} from 'node:fs/promises';
+import {
+  readdir,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {
   basename,
@@ -36,6 +43,7 @@ import {
   DefaultResourceLoader,
   getAgentDir,
   ModelRuntime,
+  type SessionInfo,
   SessionManager,
   type SessionMessageEntry,
   SettingsManager,
@@ -80,8 +88,12 @@ import type {
   TrustChoice,
 } from '../shared/protocol.ts';
 import type {Run} from '../shared/protocol.ts';
+import {parseAgentKey} from '../shared/acp-agents.ts';
 import {t} from '../shared/i18n.ts';
+import type {AcpAgents} from './acp-agents.ts';
+import {AcpSession} from './acp-session.ts';
 import {
+  agentSessionsDir,
   chatsDir,
   profileFor,
   profileInfo,
@@ -197,7 +209,8 @@ interface Live {
   path: string;
   app: AppId;
   cwd: string;
-  session: AgentSession;
+  /** pi's, or one on another agent, which has no part in extensions, subagents, goals or work modes. */
+  session: AgentSession | AcpSession;
   tracker: RunTracker;
   changes: ChangeTracker;
   /** From agent_start to agent_settled. pi is busy from before that, which isRunning counts in. */
@@ -206,7 +219,7 @@ interface Live {
   compacting: boolean;
   /** What the host is doing with it that unloading it would cut off, such as starting it or sending an edit. */
   holds: number;
-  dispatcher: Dispatcher;
+  dispatcher: Pick<Dispatcher, 'send' | 'busy' | 'stop' | 'close'>;
   unread: boolean;
   unsubscribe: () => void;
   flushTimer?: ReturnType<typeof setTimeout>;
@@ -316,6 +329,9 @@ function builtinExtensions(): InlineExtension[] {
   ];
 }
 
+/** The tools of other agents that change nothing, as acp-events.ts names them. */
+const READING_TOOLS = new Set(['read', 'search', 'fetch']);
+
 /** Commands Trivium handles itself, because pi's SDK leaves them to the terminal UI. */
 const TRIVIUM_COMMANDS: SlashCommand[] = [
   {
@@ -385,7 +401,7 @@ function titleOf(text: string | undefined): string {
 }
 
 /**
- * Owns every live pi session. Sessions keep running when the user switches
+ * Owns every live session. Sessions keep running when the user switches
  * to another session or app; the renderer only chooses which one it shows.
  */
 export class SessionHost {
@@ -394,6 +410,7 @@ export class SessionHost {
   private onDeleted?: (path: string) => void;
   private launchTool?: LaunchToolHost;
   private browser?: () => BrowserManager;
+  private readonly agents?: AcpAgents;
   private readonly credentials?: CredentialStore;
   /** Sessions being loaded, so that opening one twice loads it once. */
   private loading = new Map<string, Promise<Live>>();
@@ -462,6 +479,8 @@ export class SessionHost {
     launchTool?: LaunchToolHost;
     /** The Browser tabs, for the agent's browser tool in Code sessions. */
     browser?: () => BrowserManager;
+    /** The agents other than pi that a session can run on. */
+    agents?: AcpAgents;
     /** The sign-ins the browser tool fills in, never showing their values. */
     credentials?: CredentialStore;
     /** The permission gate every pi child of a Code session loads. The build puts it beside main.mjs. */
@@ -469,6 +488,7 @@ export class SessionHost {
   }) {
     this.launchTool = options.launchTool;
     this.browser = options.browser;
+    this.agents = options.agents;
     this.credentials = options.credentials;
     this.onDeleting = options.onDeleting;
     this.onDeleted = options.onDeleted;
@@ -496,7 +516,12 @@ export class SessionHost {
 
   async setWorkMode(path: string, mode: WorkModeId): Promise<void> {
     const live = this.require(path);
-    if (live.app !== 'code' || isChat(live.cwd) || !isWorkMode(mode)) {
+    if (
+      live.app !== 'code' ||
+      isChat(live.cwd) ||
+      !isWorkMode(mode) ||
+      live.session instanceof AcpSession
+    ) {
       return;
     }
     await this.workModes.set(live.session.sessionId, mode);
@@ -537,8 +562,24 @@ export class SessionHost {
     return (this.appIndex[id] ?? 'code') !== 'code';
   }
 
+  /** The sessions pi saved, and those on other agents, which each have a folder of their own. */
+  private async savedSessions(): Promise<SessionInfo[]> {
+    const folders = await readdir(agentSessionsDir, {
+      withFileTypes: true,
+    }).catch(() => []);
+    const lists = await Promise.all([
+      SessionManager.listAll(),
+      ...folders
+        .filter(entry => entry.isDirectory())
+        .map(entry =>
+          SessionManager.listAll(join(agentSessionsDir, entry.name)),
+        ),
+    ]);
+    return lists.flat();
+  }
+
   async listSessions(): Promise<SessionSummary[]> {
-    const infos = (await SessionManager.listAll()).filter(
+    const infos = (await this.savedSessions()).filter(
       info => !this.isRetired(info.id),
     );
     const onDisk = new Set(infos.map(info => info.path));
@@ -573,7 +614,8 @@ export class SessionHost {
         title: this.titleFor(live),
         app: live.app,
         modified: Date.now(),
-        messageCount: live.session.messages.length,
+        messageCount:
+          live.session instanceof AcpSession ? 0 : live.session.messages.length,
         running: this.isRunning(live),
         unread: live.unread,
         chat: isChat(live.cwd),
@@ -710,7 +752,11 @@ export class SessionHost {
     const app = unsaved?.app ?? 'code';
     await this.workModes.reopened(manager.getSessionId(), unsaved?.workMode);
     await this.goals.reopened(manager.getSessionId(), unsaved?.goal);
-    const live = await this.start(app, manager.getCwd(), manager);
+    // The folder a session's file is in says which agent it is on.
+    const live =
+      dirname(dirname(path)) === agentSessionsDir
+        ? this.startOnAgent(app, manager, basename(dirname(path)))
+        : await this.start(app, manager.getCwd(), manager);
     if (unsaved) {
       this.unsaved.delete(path);
       this.appIndex[manager.getSessionId()] = app;
@@ -722,8 +768,11 @@ export class SessionHost {
   async newSession(input: NewSessionInput): Promise<SessionView> {
     const defaults = this.settings.app(input.app);
     const choice = input.model ? input : defaults;
+    const on = parseAgentKey(choice.model);
+    // The default model's agent may be gone from Settings, which leaves pi's own default.
+    const agent = on && this.agents?.get(on.agent);
     const model = choice.model ? this.findModel(choice.model) : undefined;
-    if (input.model && !model) {
+    if (input.model && !model && !agent) {
       throw new Error(t('Unknown model {model}', {model: input.model}));
     }
     const thinkingLevel = model
@@ -740,17 +789,26 @@ export class SessionHost {
     if (!project) {
       mkdirSync(chatsDir, {recursive: true});
     }
-    const manager = SessionManager.create(cwd);
+    const manager = SessionManager.create(
+      cwd,
+      agent && join(agentSessionsDir, agent.id),
+    );
     await this.workModes.created(
       manager.getSessionId(),
       input.app,
-      Boolean(project),
+      Boolean(project) && !agent,
       defaults.workMode,
     );
-    const live = await this.start(input.app, cwd, manager, {
-      model,
-      thinkingLevel,
-    });
+    const live =
+      on && agent
+        ? this.startOnAgent(input.app, manager, agent.id, {
+            model: on.model,
+            thinkingLevel: choice.thinkingLevel,
+          })
+        : await this.start(input.app, cwd, manager, {
+            model,
+            thinkingLevel,
+          });
     return this.holding(live, async () => {
       this.appIndex[live.session.sessionId] = input.app;
       await this.saveIndex();
@@ -890,6 +948,10 @@ export class SessionHost {
       if (!text.trim() && !files) {
         throw new Error(t('Write a message to send.'));
       }
+      if (live.session instanceof AcpSession) {
+        // Another agent can't go back in a conversation, so the message goes out again at its end.
+        return this.sendTo(live, text, 'prompt', files);
+      }
       const result = await live.session.navigateTree(
         this.userEntry(live, index).id,
       );
@@ -938,6 +1000,9 @@ export class SessionHost {
    */
   async fork(path: string, index: number): Promise<Rewound | undefined> {
     const live = this.require(path);
+    if (live.session instanceof AcpSession) {
+      throw new Error(t("Sessions on another agent can't be forked."));
+    }
     const entry = this.userEntry(live, index);
     const runner = live.session.extensionRunner;
     if (runner.hasHandlers('session_before_fork')) {
@@ -1016,6 +1081,30 @@ export class SessionHost {
   ): Promise<SendOutcome> {
     const {session} = live;
     const [, name = '', args = ''] = /^\/(\S*)\s*([\s\S]*)$/.exec(text) ?? [];
+    if (name === 'name') {
+      if (!args.trim()) {
+        throw new Error(t('Give the session a name: /name <title>'));
+      }
+      session.setSessionName(args.trim());
+      return 'handled';
+    }
+    if (session instanceof AcpSession) {
+      const named = (command: SlashCommand) => command.name === name;
+      if (TRIVIUM_COMMANDS.some(named) && !session.commands.some(named)) {
+        throw new Error(
+          t('{agent} has no /{command} command.', {
+            agent: session.agentInfo.name,
+            command: name,
+          }),
+        );
+      }
+      return this.dispatch(
+        live,
+        (attachments?.prefix ?? '') + text,
+        mode,
+        attachments?.images,
+      );
+    }
     if (name === 'compact') {
       if (this.isRunning(live)) {
         throw new Error(
@@ -1024,13 +1113,6 @@ export class SessionHost {
       }
       // compaction_start and compaction_end show the progress and the outcome, as they do for automatic compaction.
       await session.compact(args.trim() || undefined).catch(() => {});
-      return 'handled';
-    }
-    if (name === 'name') {
-      if (!args.trim()) {
-        throw new Error(t('Give the session a name: /name <title>'));
-      }
-      session.setSessionName(args.trim());
       return 'handled';
     }
     if (name === 'goal') {
@@ -1196,6 +1278,12 @@ export class SessionHost {
 
   commands(path: string): SlashCommand[] {
     const {session} = this.require(path);
+    if (session instanceof AcpSession) {
+      return [
+        ...TRIVIUM_COMMANDS.filter(command => command.name === 'name'),
+        ...session.commands.filter(command => command.name !== 'name'),
+      ];
+    }
     const commands: SlashCommand[] = [...TRIVIUM_COMMANDS];
     const taken = new Set(commands.map(command => command.name));
     const add = (command: SlashCommand) => {
@@ -1239,6 +1327,9 @@ export class SessionHost {
     prefix: string,
   ): Promise<CompletionItem[]> {
     const {session} = this.require(path);
+    if (session instanceof AcpSession) {
+      return [];
+    }
     const command = session.extensionRunner
       .getRegisteredCommands()
       .find(c => c.invocationName === name);
@@ -1283,6 +1374,15 @@ export class SessionHost {
     thinkingLevel: string,
   ): Promise<void> {
     const {session} = this.require(path);
+    if (session instanceof AcpSession) {
+      const on = parseAgentKey(modelKey);
+      // A session stays with the agent that knows it.
+      if (on?.agent !== session.agentInfo.id) {
+        throw new Error(t('Unknown model {model}', {model: modelKey}));
+      }
+      await session.setModel(on.model, thinkingLevel);
+      return;
+    }
     const model = this.findModel(modelKey);
     if (!model) {
       throw new Error(t('Unknown model {model}', {model: modelKey}));
@@ -1297,6 +1397,18 @@ export class SessionHost {
       thinkingLevel as Parameters<AgentSession['setThinkingLevel']>[0],
     );
     this.emitStatus(this.require(path));
+  }
+
+  /** Changes one of the other options of the agent a session is on, such as its mode. */
+  async setAgentOption(
+    path: string,
+    option: string,
+    value: string,
+  ): Promise<void> {
+    const {session} = this.require(path);
+    if (session instanceof AcpSession) {
+      await session.choose(option, value);
+    }
   }
 
   async keepChanges(path: string, files?: string[]): Promise<FileChange[]> {
@@ -1612,16 +1724,28 @@ export class SessionHost {
     return this.gitStatus(path);
   }
 
-  /** A commit message for the staged changes, or for all of them when nothing is staged, from the session's model. */
+  /** The model set in Settings for short requests beside a conversation. */
+  private helperModel() {
+    const {helperModel} = this.settings.get();
+    return helperModel ? this.findModel(helperModel) : undefined;
+  }
+
+  /**
+   * A commit message for the staged changes, or for all of them when nothing is staged, from the session's model. The
+   * models of another agent can't be asked, so the helper model writes for a session on one.
+   */
   async gitDraftMessage(path: string): Promise<string> {
     const live = this.require(path);
     const git = this.hasGit(live) ? await readGitStatus(live.cwd) : null;
     if (!git) {
       throw new Error(t('This folder is not a git repository.'));
     }
-    const model = live.session.model;
+    const model =
+      live.session instanceof AcpSession
+        ? this.helperModel()
+        : live.session.model;
     if (!model) {
-      throw new Error(t('Pick a model for this session first.'));
+      throw noModel(live.session instanceof AcpSession);
     }
     const {diff, subjects} = await draftSource(git.root);
     if (!diff.trim()) {
@@ -1708,7 +1832,8 @@ export class SessionHost {
 
   /**
    * One request outside any conversation, and its reply's text. It goes to the helper model set in Settings, else
-   * the session's own, else `fallback`, the one a new session will start with.
+   * the session's own, else `fallback`, the one a new session will start with. Another agent's models can't be asked,
+   * so only the helper model answers for a session on one.
    */
   private async assist(
     request: AssistRequest,
@@ -1716,9 +1841,10 @@ export class SessionHost {
     fallback?: string,
     signal?: AbortSignal,
   ): Promise<string> {
-    const {helperModel, helperThinkingLevel} = this.settings.get();
-    const chosen = helperModel ? this.findModel(helperModel) : undefined;
-    const own = live?.session.model;
+    const {helperThinkingLevel} = this.settings.get();
+    const chosen = this.helperModel();
+    const own =
+      live?.session instanceof AcpSession ? undefined : live?.session.model;
     const model =
       chosen ??
       (own && own.provider !== 'unknown'
@@ -1727,7 +1853,11 @@ export class SessionHost {
           ? this.findModel(fallback)
           : undefined);
     if (!model) {
-      throw new Error(t('Pick a model for this session first.'));
+      throw noModel(
+        live
+          ? live.session instanceof AcpSession
+          : parseAgentKey(fallback) !== undefined,
+      );
     }
     // The level set beside the helper model, if it has that level; the session's own model answers without thinking.
     const level = chosen
@@ -1787,7 +1917,7 @@ export class SessionHost {
       run?.status !== 'done' ||
       !run.answer.trim() ||
       !prompt ||
-      live.session.getFollowUpMessages().length
+      this.queueOf(live).followUp.length
     ) {
       return;
     }
@@ -2146,13 +2276,21 @@ export class SessionHost {
     return hasLiveAgents(live.tracker.all(), live.background);
   }
 
+  /** Whether pi holds messages for a run. */
+  private hasQueued(live: Live): boolean {
+    return (
+      !(live.session instanceof AcpSession) &&
+      live.session.agent.hasQueuedMessages()
+    );
+  }
+
   /** Whether unloading a session would cut something off or lose it, such as messages a stopped run left with pi. */
   private inUse(live: Live): boolean {
     return (
       this.isRunning(live) ||
       live.holds > 0 ||
       live.dispatcher.busy ||
-      live.session.agent.hasQueuedMessages() ||
+      this.hasQueued(live) ||
       this.hasLiveAgents(live)
     );
   }
@@ -2193,6 +2331,8 @@ export class SessionHost {
       if (
         live.app !== app ||
         live.path.startsWith('memory:') ||
+        // Another agent has no use for these settings.
+        live.session instanceof AcpSession ||
         this.inUse(live)
       ) {
         continue;
@@ -2729,6 +2869,93 @@ export class SessionHost {
     });
   }
 
+  /** Tracks what a session changes, by its id. */
+  private trackChanges(id: string, cwd: string): ChangeTracker {
+    return new ChangeTracker(
+      join(triviumDir, 'changes', `${id}.json`),
+      cwd,
+      () =>
+        this.notice(
+          t(
+            'This folder is too large to track what commands change. Edits are still tracked.',
+          ),
+          'info',
+        ),
+    );
+  }
+
+  /** Loads a session on an agent other than pi, starting it at once for a new one. What only pi has stays empty. */
+  private startOnAgent(
+    app: AppId,
+    manager: SessionManager,
+    agentId: string,
+    chosen?: {model: string; thinkingLevel?: string},
+  ): Live {
+    if (!this.agents) {
+      throw new Error(t('This session no longer exists.'));
+    }
+    const path = manager.getSessionFile() ?? `memory:${randomUUID()}`;
+    const cwd = manager.getCwd();
+    const changes = this.trackChanges(manager.getSessionId(), cwd);
+    const ui = createUiContext(
+      this.broker,
+      () => path,
+      () => {},
+    );
+    const session = new AcpSession(
+      {
+        agents: this.agents,
+        ask: (question, answers, signal) =>
+          ui.select(question, answers, {signal}),
+        beforeRun: () => changes.beforeCommand(),
+        changed: () => void this.emitView(live).catch(() => {}),
+        counted: () => this.emitStatusOf(live),
+        failed: error => this.failed(error),
+      },
+      agentId,
+      manager,
+      chosen,
+    );
+    const live: Live = {
+      events: createEventBus(),
+      handoffs: new HandoffCache({trees: [], temp: []}),
+      background: new BackgroundRuns({
+        openWindow: () => Promise.resolve(),
+        closeWindow: () => Promise.resolve(),
+        writerOf: () => undefined,
+        onChange: () => {},
+      }),
+      agentWatch: new AgentCountWatch(),
+      handoffSeen: new Set(),
+      path,
+      app,
+      cwd,
+      session,
+      tracker: new RunTracker(
+        branchMessages(manager.getBranch()),
+        this.thumbnail,
+        path,
+      ),
+      changes,
+      running: false,
+      compacting: false,
+      holds: 0,
+      dispatcher: session,
+      unread: false,
+      unsubscribe: session.subscribe(event => this.onEvent(live, event)),
+      sentRuns: 0,
+      lastActive: Date.now(),
+      runsStarted: 0,
+      goalChanged: () => {},
+    };
+    live.sentRuns = live.tracker.length;
+    this.live.set(path, live);
+    if (chosen) {
+      session.prepare();
+    }
+    return live;
+  }
+
   private async start(
     app: AppId,
     cwd: string,
@@ -2755,17 +2982,7 @@ export class SessionHost {
     const settingsManager = SettingsManager.create(cwd, this.agentDir, {
       projectTrusted: false,
     });
-    const changes = new ChangeTracker(
-      join(triviumDir, 'changes', `${sessionManager.getSessionId()}.json`),
-      cwd,
-      () =>
-        this.notice(
-          t(
-            'This folder is too large to track what commands change. Edits are still tracked.',
-          ),
-          'info',
-        ),
-    );
+    const changes = this.trackChanges(sessionManager.getSessionId(), cwd);
     /** The command of a shell call that may change files, which is one that does more than read. */
     const changing = (event: {toolName: string; input: unknown}) => {
       const command = (event.input as {command?: unknown}).command;
@@ -2815,8 +3032,7 @@ export class SessionHost {
           live &&
           (this.goalWaiting(live) ??
             // What pi has queued goes into this run, and what the window has, into the next.
-            (live.session.agent.hasQueuedMessages() ||
-            this.queuedIn.has(live.path)
+            (this.hasQueued(live) || this.queuedIn.has(live.path)
               ? 'queued'
               : undefined))
         );
@@ -3062,7 +3278,7 @@ export class SessionHost {
   /** Tells a session that a command it left in the background has ended. */
   private backgroundEnded(path: string, end: BackgroundEnd): void {
     const live = this.live.get(path);
-    if (!live) {
+    if (!live || live.session instanceof AcpSession) {
       return;
     }
     // It may have changed files, committed or switched branches. The user may have edited some of them meanwhile.
@@ -3127,7 +3343,11 @@ export class SessionHost {
         this.scheduleList();
         break;
       case 'tool_execution_end':
-        if (event.toolName === 'edit' || event.toolName === 'write') {
+        if (live.session instanceof AcpSession) {
+          if (!READING_TOOLS.has(event.toolName)) {
+            this.recordEdits(live, live.session);
+          }
+        } else if (event.toolName === 'edit' || event.toolName === 'write') {
           void this.emitChanges(live).catch((error: unknown) =>
             this.notice(String(error), 'error'),
           );
@@ -3165,6 +3385,14 @@ export class SessionHost {
     }
   }
 
+  /** Lists what another agent has changed by now, which only a look at the whole project tells. */
+  private recordEdits(live: Live, session: AcpSession): void {
+    void live.changes
+      .afterEdits(session.edited())
+      .then(() => this.emitChanges(live))
+      .catch((error: unknown) => this.failed(error));
+  }
+
   /**
    * The window sends its next queued message once it hears the session is idle, so that goes out first and nothing
    * else here may stop it. An error thrown into pi would also strand what extensions asked for at the run's end.
@@ -3188,6 +3416,9 @@ export class SessionHost {
     }
     this.scheduleList();
     this.scheduleGit(live);
+    if (live.session instanceof AcpSession) {
+      this.recordEdits(live, live.session);
+    }
     this.goalAtRest(live, 'interrupted');
   }
 
@@ -3343,19 +3574,27 @@ export class SessionHost {
       rev: ++this.rev,
       running: this.isRunning(live),
       compacting: live.compacting,
+      agent: session instanceof AcpSession ? session.agentInfo : undefined,
       // pi uses an "unknown" placeholder when no model is configured; show that as no model.
       model:
-        session.model && session.model.provider !== 'unknown'
-          ? `${session.model.provider}/${session.model.id}`
-          : undefined,
+        session instanceof AcpSession
+          ? session.modelKey
+          : session.model && session.model.provider !== 'unknown'
+            ? `${session.model.provider}/${session.model.id}`
+            : undefined,
       thinkingLevel: session.thinkingLevel,
       context: this.contextOf(live),
       queue: this.queueOf(live),
       changes,
-      permissions: this.permissionsOf(live.app),
       suggestion: live.suggestion,
       ...this.goalStatus(live),
-      ...(live.app === 'code' && !isChat(live.cwd)
+      // Another agent has its own modes instead of these.
+      ...(session instanceof AcpSession
+        ? {}
+        : {permissions: this.permissionsOf(live.app)}),
+      ...(live.app === 'code' &&
+      !isChat(live.cwd) &&
+      !(session instanceof AcpSession)
         ? {workMode: this.workModes.get(session.sessionId)}
         : {}),
     };
@@ -3375,6 +3614,9 @@ export class SessionHost {
   }
 
   private queueOf(live: Live): QueueInfo {
+    if (live.session instanceof AcpSession) {
+      return {steering: [], followUp: []};
+    }
     return {
       steering: [...live.session.getSteeringMessages()],
       followUp: [...live.session.getFollowUpMessages()],
@@ -3383,6 +3625,9 @@ export class SessionHost {
 
   private contextOf(live: Live): ContextInfo | undefined {
     const {session} = live;
+    if (session instanceof AcpSession) {
+      return session.context;
+    }
     const usage = session.getContextUsage();
     if (!usage) {
       return undefined;
@@ -3478,6 +3723,15 @@ function objectiveOf(text: string): string {
     throw new Error(t("A goal can't start with “/”."));
   }
   return objective;
+}
+
+/** Why a short request can't be made: there is no model to ask, or only another agent's, which can't be. */
+function noModel(onAgent: boolean): Error {
+  return new Error(
+    onAgent
+      ? t('Pick a helper model in Settings → Agent first.')
+      : t('Pick a model for this session first.'),
+  );
 }
 
 /** What git said when it refused, without the command line Node puts in front of it. */

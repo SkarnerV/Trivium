@@ -7,7 +7,7 @@ import {
   useState,
 } from 'react';
 import type {CompletionItem, SlashCommand} from '../../shared/protocol.ts';
-import {trivium} from '../store.ts';
+import {trivium, useStore} from '../store.ts';
 import {t} from '../i18n.tsx';
 
 /** One row of the menu: a command, or a suggested argument for one. */
@@ -28,6 +28,7 @@ const TAGS: Record<SlashCommand['source'], string> = {
   extension: 'Extension',
   prompt: 'Prompt',
   skill: 'Skill',
+  agent: 'Agent',
 };
 
 /** Splits "/name rest" into the command name and, once a space was typed, its argument text. */
@@ -48,6 +49,8 @@ function rank(command: SlashCommand, query: string): number {
 /** Refresh when either the slash suggestions or the Add panel is opened. */
 export function useCommands(path: string | undefined) {
   const [commands, setCommands] = useState<SlashCommand[]>([]);
+  // Another agent says what commands it has once it has started, and the session's view comes again then.
+  const agent = useStore(s => (path ? s.views[path]?.agent : undefined));
   useEffect(() => {
     if (!path) {
       return;
@@ -60,7 +63,7 @@ export function useCommands(path: string | undefined) {
     return () => {
       current = false;
     };
-  }, [path]);
+  }, [path, agent]);
   return commands;
 }
 
@@ -220,7 +223,12 @@ export function CommandMenu({
             onMouseDown={event => event.preventDefault()}
             onClick={() => onChoose(item)}
           >
-            <span className="cmd-name mono">{item.label}</span>
+            <span
+              className="cmd-name mono min-w-0 shrink truncate"
+              title={item.label}
+            >
+              {item.label}
+            </span>
             {item.hint && (
               <span className="cmd-hint mono" title={item.hint}>
                 {item.hint}

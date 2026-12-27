@@ -1,0 +1,1575 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Editing an agent</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          a {
+            color: #1e46b8;
+          }
+          a:hover {
+            color: #2b5ce6;
+          }
+          button,
+          input,
+          textarea {
+            font-family: inherit;
+          }
+          button {
+            cursor: pointer;
+          }
+          button:focus-visible,
+          input:focus-visible,
+          textarea:focus-visible,
+          select:focus-visible {
+            outline: 2px solid #2b5ce6;
+            outline-offset: 1px;
+          }
+        </style>
+      </helmet>
+      <div
+        style="
+          position: relative;
+          display: flex;
+          flex-wrap: wrap;
+          min-height: 940px;
+          background: #edf0f5;
+          font-family: Geist, Inter, system-ui, sans-serif;
+          font-size: 13px;
+          line-height: 1.5;
+          color: #16171b;
+        "
+      >
+        <nav
+          aria-label="Settings sections"
+          style="
+            flex: 0 1 272px;
+            min-width: 240px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: 44px 10px 14px 14px;
+            color: #2c3444;
+          "
+        >
+          <button
+            type="button"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 8px;
+              min-height: 32px;
+              margin-bottom: 18px;
+              padding: 0 8px;
+              border: 0;
+              border-radius: 8px;
+              background: transparent;
+              color: #556178;
+              font-size: 13px;
+              text-align: left;
+            "
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m15 18-6-6 6-6"></path></svg
+            >Back to Code
+          </button>
+          <p
+            style="
+              margin: 0 0 12px;
+              padding: 0 10px;
+              font-size: 20px;
+              font-weight: 600;
+              letter-spacing: -0.02em;
+              color: #16171b;
+            "
+          >
+            Settings
+          </p>
+          <button
+            type="button"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              min-height: 34px;
+              padding: 0 10px;
+              border: 0;
+              border-radius: 8px;
+              background: transparent;
+              color: #2c3444;
+              font-size: 13px;
+              text-align: left;
+            "
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#556178"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 6h10"></path>
+              <path d="M18 6h2"></path>
+              <circle cx="16" cy="6" r="2"></circle>
+              <path d="M4 12h3"></path>
+              <path d="M11 12h9"></path>
+              <circle cx="9" cy="12" r="2"></circle>
+              <path d="M4 18h10"></path>
+              <path d="M18 18h2"></path>
+              <circle cx="16" cy="18" r="2"></circle></svg
+            >General
+          </button>
+          <button
+            type="button"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              min-height: 34px;
+              padding: 0 10px;
+              border: 0;
+              border-radius: 8px;
+              background: transparent;
+              color: #2c3444;
+              font-size: 13px;
+              text-align: left;
+            "
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#556178"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2 0-1.5 1-2 2-2h2a3 3 0 0 0 3-3c0-6-4-11-9-11z"
+              ></path>
+              <path d="M7.5 12h.01M10 7.5h.01M15 7.5h.01"></path></svg
+            >Theme
+          </button>
+          <button
+            type="button"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              min-height: 34px;
+              padding: 0 10px;
+              border: 0;
+              border-radius: 8px;
+              background: transparent;
+              color: #2c3444;
+              font-size: 13px;
+              text-align: left;
+            "
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#556178"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="8" cy="15" r="4"></circle>
+              <path d="m10.8 12.2 8.2-8.2"></path>
+              <path d="m16 7 3 3"></path>
+              <path d="m14 9 2 2"></path></svg
+            ><span style="flex: 1">Models and logins</span
+            ><span style="font-size: 12px; color: #556178">3</span>
+          </button>
+          <button
+            type="button"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              min-height: 34px;
+              padding: 0 10px;
+              border: 0;
+              border-radius: 8px;
+              background: transparent;
+              color: #2c3444;
+              font-size: 13px;
+              text-align: left;
+            "
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#556178"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 22v-5"></path>
+              <path d="M9 8V2"></path>
+              <path d="M15 8V2"></path>
+              <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"></path></svg
+            >Connectors
+          </button>
+          <button
+            type="button"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              min-height: 34px;
+              padding: 0 10px;
+              border: 0;
+              border-radius: 8px;
+              background: transparent;
+              color: #2c3444;
+              font-size: 13px;
+              text-align: left;
+            "
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#556178"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="4" width="18" height="7" rx="2"></rect>
+              <rect x="3" y="13" width="18" height="7" rx="2"></rect>
+              <path d="M7 7.5h.01"></path>
+              <path d="M7 16.5h.01"></path></svg
+            >API proxy
+          </button>
+          <button
+            type="button"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              min-height: 34px;
+              padding: 0 10px;
+              border: 0;
+              border-radius: 8px;
+              background: transparent;
+              color: #2c3444;
+              font-size: 13px;
+              text-align: left;
+            "
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#556178"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3.34 19a10 10 0 1 1 17.32 0"></path>
+              <path d="m12 14 4-4"></path></svg
+            >Limits
+          </button>
+          <button
+            type="button"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              min-height: 34px;
+              padding: 0 10px;
+              border: 0;
+              border-radius: 8px;
+              background: transparent;
+              color: #2c3444;
+              font-size: 13px;
+              text-align: left;
+            "
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#556178"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 20h16"></path>
+              <path d="M7 16v-5"></path>
+              <path d="M12 16V6"></path>
+              <path d="M17 16v-8"></path></svg
+            >Usage
+          </button>
+          <button
+            type="button"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              min-height: 34px;
+              padding: 0 10px;
+              border: 0;
+              border-radius: 8px;
+              background: transparent;
+              color: #2c3444;
+              font-size: 13px;
+              text-align: left;
+            "
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#556178"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="2.5" y="6" width="19" height="12" rx="2.5"></rect>
+              <path d="M6.5 10h.01"></path>
+              <path d="M10.5 10h.01"></path>
+              <path d="M14.5 10h.01"></path>
+              <path d="M18 10h.01"></path>
+              <path d="M8 14h8"></path></svg
+            >Keyboard shortcuts
+          </button>
+          <button
+            type="button"
+            aria-current="page"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              min-height: 34px;
+              padding: 0 10px;
+              border: 0;
+              border-radius: 8px;
+              background: #ffffff;
+              color: #16171b;
+              font-size: 13px;
+              font-weight: 500;
+              text-align: left;
+            "
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#1e46b8"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="4" y="8" width="16" height="12" rx="3"></rect>
+              <path d="M12 4v4M9 13.5h.01M15 13.5h.01"></path></svg
+            >Agent
+          </button>
+          <button
+            type="button"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              min-height: 34px;
+              padding: 0 10px;
+              border: 0;
+              border-radius: 8px;
+              background: transparent;
+              color: #2c3444;
+              font-size: 13px;
+              text-align: left;
+            "
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#556178"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m8 7-5 5 5 5"></path>
+              <path d="m16 7 5 5-5 5"></path></svg
+            >Extensions
+          </button>
+          <button
+            type="button"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              min-height: 34px;
+              padding: 0 10px;
+              border: 0;
+              border-radius: 8px;
+              background: transparent;
+              color: #2c3444;
+              font-size: 13px;
+              text-align: left;
+            "
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#556178"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z"></path>
+              <path d="M21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"></path></svg
+            >Skills
+          </button>
+          <span style="flex: 1"></span>
+          <button
+            type="button"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              min-height: 34px;
+              padding: 0 10px;
+              border: 0;
+              border-radius: 8px;
+              background: transparent;
+              color: #2c3444;
+              font-size: 13px;
+              text-align: left;
+            "
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#556178"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 11v5"></path>
+              <path d="M12 8h.01"></path></svg
+            >About
+          </button>
+        </nav>
+        <div
+          style="
+            flex: 999 1 560px;
+            min-width: 0;
+            box-sizing: border-box;
+            display: flex;
+            padding: 8px;
+          "
+        >
+          <main
+            style="
+              flex: 1;
+              min-width: 0;
+              border-radius: 12px;
+              background: #ffffff;
+              box-shadow:
+                0 0 0 1px #dce2ec,
+                0 2px 8px rgba(19, 20, 43, 0.05);
+            "
+          >
+            <div
+              style="
+                box-sizing: border-box;
+                max-width: 760px;
+                margin: 0 auto;
+                padding: 48px 40px 56px;
+                display: flex;
+                flex-direction: column;
+                gap: 28px;
+              "
+            >
+              <header style="display: flex; flex-direction: column; gap: 4px">
+                <h1
+                  style="
+                    margin: 0;
+                    font-size: 20px;
+                    font-weight: 600;
+                    letter-spacing: -0.02em;
+                  "
+                >
+                  Agent
+                </h1>
+                <p style="margin: 0; color: #5e616b">
+                  Builds and fixes software, with a shell and a Changes panel to
+                  review every edit.
+                </p>
+              </header>
+              <section style="display: flex; flex-direction: column; gap: 10px">
+                <div
+                  style="
+                    display: flex;
+                    flex-wrap: wrap;
+                    align-items: flex-end;
+                    justify-content: space-between;
+                    gap: 10px 16px;
+                  "
+                >
+                  <div style="flex: 1; min-width: 240px">
+                    <h2 style="margin: 0; font-size: 13px; font-weight: 600">
+                      Other agents
+                    </h2>
+                    <p style="margin: 2px 0 0; color: #5e616b">
+                      Run sessions with any agent that supports the Agent Client
+                      Protocol (ACP). Each uses its own sign-in, tools and
+                      permissions, so Trivium's rules, such as blocking .env
+                      files, don't apply.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick="{{ openAdd }}"
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 6px;
+                      min-height: 30px;
+                      padding: 0 12px;
+                      border: 1px solid #dce2ec;
+                      border-radius: 8px;
+                      background: #ffffff;
+                      color: #16171b;
+                      font-size: 13px;
+                      font-weight: 500;
+                      white-space: nowrap;
+                    "
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 5v14"></path>
+                      <path d="M5 12h14"></path></svg
+                    >Add agent
+                  </button>
+                </div>
+                <div style="border-top: 1px solid #e7ebf2">
+                  <sc-for list="{{ agents }}" as="a" hint-placeholder-count="4">
+                    <div
+                      style="display:flex;align-items:center;gap:14px;min-height:64px;box-sizing:border-box;padding:12px 0;border-top:{{ a.line }}"
+                    >
+                      <sc-if
+                        value="{{ a.listed }}"
+                        hint-placeholder-val="{{ true }}"
+                        ><span
+                          aria-hidden="true"
+                          style="
+                            position: relative;
+                            flex: none;
+                            display: block;
+                            width: 22px;
+                            height: 22px;
+                            overflow: hidden;
+                          "
+                          ><img
+                            src="/_blob/30f8ee0edf467fd7444ef976a98d84a9"
+                            alt=""
+                            style="position:absolute;top:0;left:{{ a.x }};width:1012px;height:22px;max-width:none" /></span></sc-if
+                      ><sc-if
+                        value="{{ a.custom }}"
+                        hint-placeholder-val="{{ false }}"
+                        ><span
+                          aria-hidden="true"
+                          style="
+                            flex: none;
+                            width: 22px;
+                            height: 22px;
+                            display: grid;
+                            place-items: center;
+                            border-radius: 6px;
+                            background: #edf0f5;
+                            font-size: 12px;
+                            font-weight: 600;
+                            color: #43464f;
+                          "
+                          >{{ a.letter }}</span
+                        ></sc-if
+                      >
+                      <div
+                        style="
+                          flex: 1;
+                          min-width: 0;
+                          display: flex;
+                          flex-direction: column;
+                          gap: 2px;
+                        "
+                      >
+                        <div
+                          style="display: flex; align-items: center; gap: 8px"
+                        >
+                          <span style="font-weight: 500">{{ a.name }}</span
+                          ><span
+                            style="font-size:11px;font-weight:500;line-height:18px;color:{{ a.tone }}"
+                            >{{ a.status }}</span
+                          >
+                        </div>
+                        <sc-if
+                          value="{{ a.listed }}"
+                          hint-placeholder-val="{{ true }}"
+                          ><span
+                            style="
+                              overflow: hidden;
+                              text-overflow: ellipsis;
+                              white-space: nowrap;
+                              color: #5e616b;
+                            "
+                            >{{ a.about }}</span
+                          ></sc-if
+                        ><sc-if
+                          value="{{ a.custom }}"
+                          hint-placeholder-val="{{ false }}"
+                          ><span
+                            style="
+                              font-family:
+                                'Geist Mono', ui-monospace, monospace;
+                              font-size: 12px;
+                              line-height: 20px;
+                              color: #5e616b;
+                            "
+                            >{{ a.about }}</span
+                          ></sc-if
+                        >
+                      </div>
+                      <sc-if
+                        value="{{ a.needsSignIn }}"
+                        hint-placeholder-val="{{ false }}"
+                        ><button
+                          type="button"
+                          aria-label="{{ a.signInLabel }}"
+                          onClick="{{ a.signIn }}"
+                          disabled="{{ a.waiting }}"
+                          style="min-height:30px;padding:0 14px;border:0;border-radius:8px;background:#2b5ce6;color:#ffffff;font-size:13px;font-weight:500;white-space:nowrap;background:{{ a.signInBg }};color:{{ a.signInInk }}"
+                        >
+                          {{ a.signInText }}
+                        </button></sc-if
+                      ><button
+                        type="button"
+                        aria-label="{{ a.editLabel }}"
+                        onClick="{{ a.edit }}"
+                        style="
+                          min-height: 30px;
+                          padding: 0 12px;
+                          border: 0;
+                          border-radius: 8px;
+                          background: transparent;
+                          color: #5e616b;
+                          font-size: 13px;
+                          font-weight: 500;
+                          white-space: nowrap;
+                        "
+                      >
+                        Edit
+                      </button>
+                    </div>
+                  </sc-for>
+                  <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"
+                    ><p style="margin: 0; padding: 18px 0; color: #5e616b">
+                      No other agents yet.
+                    </p></sc-if
+                  >
+                </div>
+              </section>
+              <section style="display: flex; flex-direction: column; gap: 10px">
+                <h2 style="margin: 0; font-size: 13px; font-weight: 600">
+                  Model
+                </h2>
+                <div style="border-top: 1px solid #e7ebf2">
+                  <div
+                    style="
+                      display: flex;
+                      flex-wrap: wrap;
+                      align-items: center;
+                      gap: 8px 16px;
+                      min-height: 56px;
+                      box-sizing: border-box;
+                      padding: 12px 0;
+                    "
+                  >
+                    <div
+                      style="
+                        flex: 1;
+                        min-width: 200px;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 3px;
+                      "
+                    >
+                      <span style="font-weight: 500">New Code sessions</span
+                      ><span style="color: #5e616b"
+                        >Open sessions keep the model they use</span
+                      >
+                    </div>
+                    <button
+                      type="button"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        gap: 6px;
+                        min-height: 30px;
+                        padding: 0 8px 0 10px;
+                        border: 0;
+                        border-radius: 8px;
+                        background: #eaf0fd;
+                        color: #16171b;
+                        font-size: 13px;
+                      "
+                    >
+                      pi's default<svg
+                        width="11"
+                        height="11"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#5e616b"
+                        stroke-width="2.6"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="m6 9 6 6 6-6"></path>
+                      </svg>
+                    </button>
+                  </div>
+                  <div
+                    style="
+                      display: flex;
+                      flex-wrap: wrap;
+                      align-items: center;
+                      gap: 8px 16px;
+                      min-height: 56px;
+                      box-sizing: border-box;
+                      padding: 12px 0;
+                      border-top: 1px solid #e7ebf2;
+                    "
+                  >
+                    <div
+                      style="
+                        flex: 1;
+                        min-width: 200px;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 3px;
+                      "
+                    >
+                      <span style="font-weight: 500">Helper model</span
+                      ><span style="color: #5e616b"
+                        >Names sessions, rewrites prompts and suggests next
+                        steps</span
+                      >
+                    </div>
+                    <button
+                      type="button"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        gap: 6px;
+                        min-height: 30px;
+                        padding: 0 8px 0 10px;
+                        border: 0;
+                        border-radius: 8px;
+                        background: #eaf0fd;
+                        color: #16171b;
+                        font-size: 13px;
+                      "
+                    >
+                      The session's model<svg
+                        width="11"
+                        height="11"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#5e616b"
+                        stroke-width="2.6"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="m6 9 6 6 6-6"></path>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </section>
+              <section style="display: flex; flex-direction: column; gap: 10px">
+                <div>
+                  <h2 style="margin: 0; font-size: 13px; font-weight: 600">
+                    Work mode
+                  </h2>
+                  <p style="margin: 2px 0 0; color: #5e616b">
+                    How new Code sessions start. Each session can change it in
+                    the message box.
+                  </p>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 16px;
+                    min-height: 56px;
+                    box-sizing: border-box;
+                    padding: 12px 0;
+                    border-top: 1px solid #e7ebf2;
+                  "
+                >
+                  <span style="flex: 1; font-weight: 500"
+                    >New sessions start in</span
+                  ><button
+                    type="button"
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 6px;
+                      min-height: 30px;
+                      padding: 0 8px 0 10px;
+                      border: 0;
+                      border-radius: 8px;
+                      background: #eaf0fd;
+                      color: #16171b;
+                      font-size: 13px;
+                    "
+                  >
+                    Default<svg
+                      width="11"
+                      height="11"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#5e616b"
+                      stroke-width="2.6"
+                      stroke-linecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m6 9 6 6 6-6"></path>
+                    </svg>
+                  </button>
+                </div>
+              </section>
+            </div>
+          </main>
+        </div>
+        <sc-if value="{{ open }}" hint-placeholder-val="{{ true }}">
+          <div
+            style="
+              position: absolute;
+              inset: 0;
+              z-index: 10;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              box-sizing: border-box;
+              padding: 32px 16px;
+              background: rgba(19, 20, 43, 0.28);
+            "
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="{{ title }}"
+              style="
+                width: 600px;
+                max-width: 100%;
+                box-sizing: border-box;
+                display: flex;
+                flex-direction: column;
+                gap: 18px;
+                padding: 22px;
+                border-radius: 12px;
+                background: #ffffff;
+                box-shadow:
+                  0 24px 64px rgba(19, 20, 43, 0.22),
+                  0 0 0 1px rgba(19, 20, 43, 0.06);
+              "
+            >
+              <div style="display: flex; align-items: center; gap: 10px">
+                <h2
+                  style="flex: 1; margin: 0; font-size: 16px; font-weight: 600"
+                >
+                  {{ title }}
+                </h2>
+                <button
+                  type="button"
+                  aria-label="Close"
+                  onClick="{{ close }}"
+                  style="
+                    width: 28px;
+                    height: 28px;
+                    display: grid;
+                    place-items: center;
+                    border: 0;
+                    border-radius: 6px;
+                    background: transparent;
+                    color: #556178;
+                  "
+                >
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M6 6l12 12"></path>
+                    <path d="M18 6 6 18"></path>
+                  </svg>
+                </button>
+              </div>
+              <sc-if value="{{ options }}" hint-placeholder-val="{{ false }}"
+                ><p style="margin: -14px 0 0; color: #5e616b">
+                  Version 2.18.0, from the ACP Registry
+                </p></sc-if
+              >
+              <sc-if value="{{ adding }}" hint-placeholder-val="{{ true }}"
+                ><div
+                  role="tablist"
+                  aria-label="How to add it"
+                  style="
+                    align-self: flex-start;
+                    display: flex;
+                    gap: 2px;
+                    padding: 2px;
+                    border-radius: 8px;
+                    background: #e0e5ee;
+                  "
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected="{{ registry.on }}"
+                    onClick="{{ registry.show }}"
+                    style="min-height:28px;padding:0 10px;border:0;border-radius:6px;background:{{ registry.bg }};color:{{ registry.ink }};font-size:12px;font-weight:{{ registry.weight }};box-shadow:{{ registry.shadow }}"
+                  >
+                    ACP Registry</button
+                  ><button
+                    type="button"
+                    role="tab"
+                    aria-selected="{{ byCommand.on }}"
+                    onClick="{{ byCommand.show }}"
+                    style="min-height:28px;padding:0 10px;border:0;border-radius:6px;background:{{ byCommand.bg }};color:{{ byCommand.ink }};font-size:12px;font-weight:{{ byCommand.weight }};box-shadow:{{ byCommand.shadow }}"
+                  >
+                    Command
+                  </button>
+                </div></sc-if
+              >
+              <sc-if value="{{ listing }}" hint-placeholder-val="{{ true }}"
+                ><div style="display: flex; flex-direction: column; gap: 10px">
+                  <input
+                    type="text"
+                    aria-label="Search agents"
+                    placeholder="Search 46 agents"
+                    value="{{ query }}"
+                    onChange="{{ find }}"
+                    style="
+                      box-sizing: border-box;
+                      width: 100%;
+                      padding: 0 10px;
+                      border: 1px solid #dce2ec;
+                      border-radius: 8px;
+                      outline: none;
+                      background: #ffffff;
+                      color: #16171b;
+                      height: 34px;
+                      font-size: 13px;
+                    "
+                  />
+                  <div
+                    style="
+                      height: 318px;
+                      overflow-y: auto;
+                      border-radius: 12px;
+                      box-shadow: 0 0 0 1px #dce2ec;
+                    "
+                  >
+                    <sc-for
+                      list="{{ found }}"
+                      as="r"
+                      hint-placeholder-count="6"
+                    >
+                      <div
+                        style="display:flex;align-items:center;gap:12px;min-height:53px;box-sizing:border-box;padding:7px 12px;border-top:{{ r.line }}"
+                      >
+                        <span
+                          aria-hidden="true"
+                          style="
+                            position: relative;
+                            flex: none;
+                            display: block;
+                            width: 22px;
+                            height: 22px;
+                            overflow: hidden;
+                          "
+                          ><img
+                            src="/_blob/30f8ee0edf467fd7444ef976a98d84a9"
+                            alt=""
+                            style="position:absolute;top:0;left:{{ r.x }};width:1012px;height:22px;max-width:none"
+                        /></span>
+                        <div style="flex: 1; min-width: 0">
+                          <div style="font-weight: 500">{{ r.name }}</div>
+                          <div
+                            style="
+                              overflow: hidden;
+                              text-overflow: ellipsis;
+                              white-space: nowrap;
+                              color: #5e616b;
+                            "
+                          >
+                            {{ r.about }}
+                          </div>
+                        </div>
+                        <sc-if
+                          value="{{ r.added }}"
+                          hint-placeholder-val="{{ false }}"
+                          ><span style="padding: 0 12px; color: #5e616b"
+                            >Added</span
+                          ></sc-if
+                        ><sc-if
+                          value="{{ r.free }}"
+                          hint-placeholder-val="{{ true }}"
+                          ><button
+                            type="button"
+                            aria-label="{{ r.label }}"
+                            onClick="{{ r.add }}"
+                            style="
+                              min-height: 30px;
+                              padding: 0 12px;
+                              border: 1px solid #dce2ec;
+                              border-radius: 8px;
+                              background: #ffffff;
+                              color: #16171b;
+                              font-size: 13px;
+                              font-weight: 500;
+                              white-space: nowrap;
+                            "
+                          >
+                            Add
+                          </button></sc-if
+                        >
+                      </div>
+                    </sc-for>
+                    <sc-if value="{{ none }}" hint-placeholder-val="{{ false }}"
+                      ><p style="margin: 0; padding: 18px 16px; color: #5e616b">
+                        Nothing matches. You can still add it by its command.
+                      </p></sc-if
+                    >
+                  </div>
+                  <p style="margin: 0; font-size: 12px; color: #5e616b">
+                    From the ACP Registry, an open list of agents. Adding one
+                    downloads it and runs it on this computer.
+                  </p>
+                </div></sc-if
+              >
+              <sc-if value="{{ form }}" hint-placeholder-val="{{ false }}"
+                ><div style="display: flex; flex-direction: column; gap: 14px">
+                  <sc-if value="{{ custom }}" hint-placeholder-val="{{ false }}"
+                    ><div
+                      style="display: flex; flex-direction: column; gap: 5px"
+                    >
+                      <label for="agent-name" style="font-size: 13px"
+                        >Name</label
+                      ><input
+                        id="agent-name"
+                        type="text"
+                        placeholder="My agent"
+                        value="{{ name }}"
+                        onChange="{{ setName }}"
+                        style="
+                          box-sizing: border-box;
+                          width: 100%;
+                          padding: 0 10px;
+                          border: 1px solid #dce2ec;
+                          border-radius: 8px;
+                          outline: none;
+                          background: #ffffff;
+                          color: #16171b;
+                          height: 34px;
+                          font-size: 13px;
+                        "
+                      /></div
+                  ></sc-if>
+                  <sc-if value="{{ custom }}" hint-placeholder-val="{{ false }}"
+                    ><div
+                      style="display: flex; flex-direction: column; gap: 5px"
+                    >
+                      <label for="agent-command" style="font-size: 13px"
+                        >Command</label
+                      ><input
+                        id="agent-command"
+                        type="text"
+                        placeholder="my-agent acp"
+                        spellcheck="false"
+                        value="{{ command }}"
+                        onChange="{{ setCommand }}"
+                        style="
+                          box-sizing: border-box;
+                          width: 100%;
+                          padding: 0 10px;
+                          border: 1px solid #dce2ec;
+                          border-radius: 8px;
+                          outline: none;
+                          background: #ffffff;
+                          color: #16171b;
+                          height: 34px;
+                          font-family: 'Geist Mono', ui-monospace, monospace;
+                          font-size: 12px;
+                        "
+                      /><span style="font-size: 12px; color: #5e616b"
+                        >The command that starts the agent in ACP mode, run
+                        without a shell.
+                        <span
+                          style="
+                            font-family: 'Geist Mono', ui-monospace, monospace;
+                          "
+                          >~/</span
+                        >
+                        is your home folder.</span
+                      >
+                    </div></sc-if
+                  >
+                  <div style="display: flex; flex-direction: column; gap: 5px">
+                    <label for="agent-env" style="font-size: 13px"
+                      >Environment</label
+                    ><textarea
+                      id="agent-env"
+                      rows="3"
+                      placeholder="API_KEY=${MY_API_KEY}"
+                      spellcheck="false"
+                      value="{{ env }}"
+                      onChange="{{ setEnv }}"
+                      style="
+                        box-sizing: border-box;
+                        width: 100%;
+                        padding: 0 10px;
+                        border: 1px solid #dce2ec;
+                        border-radius: 8px;
+                        outline: none;
+                        background: #ffffff;
+                        color: #16171b;
+                        min-height: 72px;
+                        padding: 8px 10px;
+                        resize: vertical;
+                        font-family: 'Geist Mono', ui-monospace, monospace;
+                        font-size: 12px;
+                        line-height: 1.5;
+                      "
+                    ></textarea
+                    ><span style="font-size: 12px; color: #5e616b"
+                      >One
+                      <span
+                        style="
+                          font-family: 'Geist Mono', ui-monospace, monospace;
+                        "
+                        >NAME=value</span
+                      >
+                      per line.
+                      <span
+                        style="
+                          font-family: 'Geist Mono', ui-monospace, monospace;
+                        "
+                        >${NAME}</span
+                      >
+                      reads your environment,
+                      <span
+                        style="
+                          font-family: 'Geist Mono', ui-monospace, monospace;
+                        "
+                        >!command</span
+                      >
+                      a command's output.</span
+                    >
+                  </div>
+                  <sc-if
+                    value="{{ options }}"
+                    hint-placeholder-val="{{ false }}"
+                    ><div
+                      style="display: flex; flex-direction: column; gap: 10px"
+                    >
+                      <div>
+                        <h3
+                          style="margin: 0; font-size: 13px; font-weight: 600"
+                        >
+                          Options
+                        </h3>
+                        <p style="margin: 2px 0 0; color: #5e616b">
+                          What this agent offers. New sessions start with these.
+                        </p>
+                      </div>
+                      <div>
+                        <div
+                          style="
+                            display: flex;
+                            align-items: center;
+                            gap: 16px;
+                            min-height: 46px;
+                            border-top: 1px solid #e7ebf2;
+                          "
+                        >
+                          <label for="agent-mode" style="flex: 1">Mode</label
+                          ><span
+                            style="
+                              position: relative;
+                              display: flex;
+                              align-items: center;
+                            "
+                            ><select
+                              id="agent-mode"
+                              value="{{ mode }}"
+                              onChange="{{ modeSet }}"
+                              style="
+                                appearance: none;
+                                height: 30px;
+                                padding: 0 26px 0 10px;
+                                border: 0;
+                                border-radius: 8px;
+                                background: #eaf0fd;
+                                color: #16171b;
+                                font-family: inherit;
+                                font-size: 13px;
+                                cursor: pointer;
+                              "
+                            >
+                              <option value="Read only">Read only</option>
+                              <option value="Workspace write">
+                                Workspace write
+                              </option>
+                              <option value="Full access">
+                                Full access
+                              </option></select
+                            ><svg
+                              width="11"
+                              height="11"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="#5e616b"
+                              stroke-width="2.6"
+                              stroke-linecap="round"
+                              aria-hidden="true"
+                              style="
+                                position: absolute;
+                                right: 9px;
+                                pointer-events: none;
+                              "
+                            >
+                              <path d="m6 9 6 6 6-6"></path></svg
+                          ></span>
+                        </div>
+                        <div
+                          style="
+                            display: flex;
+                            align-items: center;
+                            gap: 16px;
+                            min-height: 46px;
+                            border-top: 1px solid #e7ebf2;
+                          "
+                        >
+                          <label for="agent-speed" style="flex: 1">Speed</label
+                          ><span
+                            style="
+                              position: relative;
+                              display: flex;
+                              align-items: center;
+                            "
+                            ><select
+                              id="agent-speed"
+                              value="{{ speed }}"
+                              onChange="{{ speedSet }}"
+                              style="
+                                appearance: none;
+                                height: 30px;
+                                padding: 0 26px 0 10px;
+                                border: 0;
+                                border-radius: 8px;
+                                background: #eaf0fd;
+                                color: #16171b;
+                                font-family: inherit;
+                                font-size: 13px;
+                                cursor: pointer;
+                              "
+                            >
+                              <option value="Standard">Standard</option>
+                              <option value="Fast">Fast</option></select
+                            ><svg
+                              width="11"
+                              height="11"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="#5e616b"
+                              stroke-width="2.6"
+                              stroke-linecap="round"
+                              aria-hidden="true"
+                              style="
+                                position: absolute;
+                                right: 9px;
+                                pointer-events: none;
+                              "
+                            >
+                              <path d="m6 9 6 6 6-6"></path></svg
+                          ></span>
+                        </div>
+                      </div></div
+                  ></sc-if>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px">
+                  <sc-if
+                    value="{{ editing }}"
+                    hint-placeholder-val="{{ false }}"
+                    ><button
+                      type="button"
+                      onClick="{{ remove }}"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                        min-height: 30px;
+                        padding: 0 12px;
+                        border: 0;
+                        border-radius: 8px;
+                        background: transparent;
+                        color: #5e616b;
+                        font-size: 13px;
+                        font-weight: 500;
+                        white-space: nowrap;
+                        color: #b4232a;
+                      "
+                    >
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M4 7h16"></path>
+                        <path d="M10 11v6"></path>
+                        <path d="M14 11v6"></path>
+                        <path
+                          d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"
+                        ></path>
+                        <path
+                          d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"
+                        ></path></svg
+                      >Remove agent
+                    </button></sc-if
+                  ><span style="flex: 1"></span
+                  ><button
+                    type="button"
+                    onClick="{{ close }}"
+                    style="
+                      min-height: 30px;
+                      padding: 0 12px;
+                      border: 0;
+                      border-radius: 8px;
+                      background: transparent;
+                      color: #5e616b;
+                      font-size: 13px;
+                      font-weight: 500;
+                      white-space: nowrap;
+                    "
+                  >
+                    Cancel</button
+                  ><button
+                    type="button"
+                    onClick="{{ save }}"
+                    disabled="{{ cannotSave }}"
+                    style="min-height:30px;padding:0 14px;border:0;border-radius:8px;background:{{ saveBg }};color:{{ saveInk }};font-size:13px;font-weight:500"
+                  >
+                    Save
+                  </button>
+                </div></sc-if
+              >
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"$preview":{"width":1280,"height":940}}'
+    >
+      class Component extends DCLogic {
+        list = [
+          ["Amp", "ACP wrapper for Amp - the frontier coding agent"],
+          ["Google Antigravity", "Google’s AI coding agent"],
+          ["Auggie CLI", "Augment Code's powerful software agent, backed by industry-leading context engine"],
+          ["Autohand Code", "Autohand Code CLI with native ACP support"],
+          ["Bob", "IBM Bob is your AI-Powered Development Partner"],
+          ["Claude Agent", "ACP wrapper for Anthropic's Claude"],
+          ["Cline", "Autonomous coding agent CLI - capable of creating/editing files, running commands, using the bro"],
+          ["Codebuddy Code", "Tencent Cloud's official intelligent coding tool"],
+          ["Codex", "ACP adapter for OpenAI's coding assistant"],
+          ["Cortex Code", "Snowflake's Cortex Code coding agent"],
+          ["Corust Agent", "Co-building with a seasoned Rust partner."],
+          ["crow-cli", "Minimal ACP Native Coding Agent"],
+          ["Cursor", "Cursor's coding agent"],
+          ["DeepAgents", "Batteries-included AI coding and general purpose agent powered by LangChain."],
+          ["Devin", "Devin CLI coding agent by Cognition"],
+          ["DimCode", "A coding agent that puts leading models at your command."],
+          ["Dirac", "Reduces API costs by more than 50%, produces better and faster work. Uses Hash anchored parallel"],
+          ["Factory Droid", "Factory Droid - AI coding agent powered by Factory AI"],
+          ["fast-agent", "Code and build agents with comprehensive multi-provider support"],
+          ["Gemini CLI", "Google's official CLI for Gemini"],
+          ["GitHub Copilot", "GitHub's AI pair programmer"],
+          ["GitLab Duo", "Use the GitLab Duo CLI as a coding agent in your editor (experimental)"],
+          ["GLM Agent", "ACP agent powered by Zhipu AI's GLM Coding Plan models (glm-5.1, glm-5-turbo, glm-4.7, glm-4.5-a"],
+          ["goose", "A local, extensible, open source AI agent that automates engineering tasks"],
+          ["Grok Build", "xAI's coding agent and CLI"],
+          ["Harn", "Harn runs .harn agent pipelines as a native ACP coding agent over stdio."],
+          ["Junie", "AI Coding Agent by JetBrains"],
+          ["Kilo", "The open source coding agent"],
+          ["Kimchi", "Coding agent powered by multi-model orchestration"],
+          ["Kimi CLI (Legacy)", "Archived by Moonshot AI. Use Kimi Code instead"],
+          ["Kimi Code", "Moonshot AI's next-gen coding agent"],
+          ["Kiro CLI", "The Kiro coding agent"],
+          ["MiniMax Code", "MiniMax Code is an AI coding agent with Agent Client Protocol support."],
+          ["Minion Code", "An enhanced AI code assistant built on the Minion framework with rich development tools"],
+          ["Mistral Vibe", "Mistral's open-source coding assistant"],
+          ["Muse Code", "Meta's coding agent, built for Muse Spark"],
+          ["Nova", "Nova by Compass AI - a fully-fledged software engineer at your command"],
+          ["OpenCode", "The open source coding agent"],
+          ["OpenCode (legacy ID)", "Compatibility entry for existing opencode-v2 installations. Select OpenCode (opencode) for new i"],
+          ["pi ACP", "ACP adapter for pi coding agent"],
+          ["Poolside", "Poolside's coding agent"],
+          ["Qoder CLI", "AI coding assistant with agentic capabilities"],
+          ["Qwen Code", "Alibaba's Qwen coding assistant"],
+          ["siGit Code", "Local-first coding agent. Runs entirely on your machine with optional on-device LLM inference vi"],
+          ["Stakpak", "Open-source DevOps agent in Rust with enterprise-grade security"],
+          ["VT Code", "An open-source coding agent with LLM-native code understanding and robust shell safety. Supports"],
+        ];
+        state = {
+          dialog: 'edit', tab: 'registry', query: '', at: 0, name: '', command: '', env: '', mode: 'Workspace write', speed: 'Standard', waiting: -1,
+          agents: [
+            { i: 8, status: 'Ready' },
+            { i: 37, status: 'Ready' },
+            { i: 19, status: 'Needs sign-in' },
+            { name: 'DeepSeek Harness', command: 'dsh --profile acp', status: 'Ready' },
+          ],
+        };
+        renderVals() {
+          const { dialog, tab, query, at, name, command, env, mode, speed, agents } = this.state;
+          const nameOf = (a) => (a.i === undefined ? a.name : this.list[a.i][0]);
+          const mark = (i, status) => this.setState({ agents: this.state.agents.map((a) => (a.i === i ? { ...a, status } : a)) });
+          const edited = dialog === 'edit' ? agents[at] : undefined;
+          const custom = edited ? edited.i === undefined : tab === 'command';
+          const form = Boolean(edited) || (dialog === 'add' && tab === 'command');
+          const cannotSave = custom && !(name.trim() && command.trim());
+          const line = (first) => (first ? '0' : '1px solid #e7ebf2');
+          const search = query.trim().toLowerCase();
+          const found = this.list
+            .map(([label, about], i) => ({ label, about, i }))
+            .filter((a) => (a.label + ' ' + a.about).toLowerCase().includes(search));
+          const look = (on) => ({ on, bg: on ? '#ffffff' : 'transparent', ink: on ? '#16171b' : '#5e616b', weight: on ? 500 : 400, shadow: on ? '0 1px 2px rgba(22,23,27,.08)' : 'none' });
+          return {
+            agents: agents.map((a, n) => ({
+              name: nameOf(a), listed: a.i !== undefined, custom: a.i === undefined, x: -22 * a.i + 'px', letter: nameOf(a)[0],
+              about: a.i === undefined ? a.command : this.list[a.i][1], status: a.status, line: line(n === 0),
+              tone: { Ready: '#146c3c', 'Needs sign-in': '#a65a08' }[a.status] ?? '#5e616b',
+              needsSignIn: a.status === 'Needs sign-in', signInLabel: 'Sign in to ' + nameOf(a), waiting: this.state.waiting === a.i, signInBg: this.state.waiting === a.i ? '#e0e5ee' : '#2b5ce6', signInInk: this.state.waiting === a.i ? '#556178' : '#ffffff', signInText: this.state.waiting === a.i ? 'Waiting for browser…' : 'Sign in',
+              signIn: () => {
+                this.setState({ waiting: a.i });
+                setTimeout(() => { mark(a.i, 'Ready'); this.setState({ waiting: -1 }); }, 1500);
+              },
+              editLabel: 'Edit ' + nameOf(a), edit: () => this.setState({ dialog: 'edit', at: n, name: a.name ?? '', command: a.command ?? '', env: a.env ?? '' }),
+            })),
+            empty: agents.length === 0,
+            openAdd: () => this.setState({ dialog: 'add', tab: 'registry', query: '', name: '', command: '', env: '' }),
+            close: () => this.setState({ dialog: '' }),
+            open: Boolean(dialog), title: edited ? 'Edit ' + nameOf(edited) : 'Add an agent',
+            adding: dialog === 'add', editing: Boolean(edited), listing: dialog === 'add' && tab === 'registry', form, custom, options: Boolean(edited) && !custom,
+            registry: { ...look(tab === 'registry'), show: () => this.setState({ tab: 'registry' }) },
+            byCommand: { ...look(tab === 'command'), show: () => this.setState({ tab: 'command' }) },
+            query, find: (event) => this.setState({ query: event.target.value }), none: found.length === 0,
+            found: found.map((a, n) => {
+              const added = agents.some((b) => b.i === a.i);
+              return {
+                name: a.label, about: a.about, x: -22 * a.i + 'px', line: line(n === 0), added, free: !added, label: 'Add ' + a.label,
+                add: () => {
+                  this.setState({ dialog: '', agents: [...agents, { i: a.i, status: 'Downloading…' }] });
+                  setTimeout(() => mark(a.i, 'Needs sign-in'), 1500);
+                },
+              };
+            }),
+            name, command, env, mode, speed,
+            modeSet: (event) => this.setState({ mode: event.target.value }),
+            speedSet: (event) => this.setState({ speed: event.target.value }),
+            setName: (event) => this.setState({ name: event.target.value }),
+            setCommand: (event) => this.setState({ command: event.target.value }),
+            setEnv: (event) => this.setState({ env: event.target.value }),
+            cannotSave, saveBg: cannotSave ? '#e0e5ee' : '#2b5ce6', saveInk: cannotSave ? '#556178' : '#ffffff',
+            save: () => {
+              const next = custom ? { name: name.trim(), command: command.trim(), env, status: 'Ready' } : { ...edited, env };
+              this.setState({ dialog: '', agents: edited ? agents.map((a, n) => (n === at ? next : a)) : [...agents, next] });
+            },
+            remove: () => this.setState({ dialog: '', agents: agents.filter((_, n) => n !== at) }),
+          };
+        }
+      }
+    </script>
+  </body>
+</html>

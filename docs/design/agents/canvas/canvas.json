@@ -1,0 +1,98 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-27T10:59:10Z"
+  },
+  "title": "Trivium agent picker",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "New session (try it)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Session.dc.html": {
+      "x": 1360,
+      "y": 0,
+      "w": 1280,
+      "h": 860,
+      "title": "A session running on Codex",
+      "expand": "fill"
+    },
+    "Settings.dc.html": {
+      "x": 0,
+      "y": 1480,
+      "w": 1280,
+      "h": 940,
+      "title": "Settings, Agent (try it)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "AddAgent.dc.html": {
+      "x": 1360,
+      "y": 1480,
+      "w": 1280,
+      "h": 940,
+      "title": "Add an agent (try it)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "EditAgent.dc.html": {
+      "x": 2720,
+      "y": 1480,
+      "w": 1280,
+      "h": 940,
+      "title": "Edit an agent (try it)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "States.dc.html": {
+      "x": 4080,
+      "y": 1480,
+      "w": 760,
+      "h": 372,
+      "title": "An agent's row"
+    },
+    "SignIn.dc.html": {
+      "x": 4080,
+      "y": 1972,
+      "w": 760,
+      "h": 420,
+      "title": "Terminal sign-in"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Session.dc.html",
+    "Settings.dc.html",
+    "AddAgent.dc.html",
+    "EditAgent.dc.html",
+    "States.dc.html",
+    "SignIn.dc.html"
+  ],
+  "notes": {
+    "t1": {
+      "x": 0,
+      "y": -300,
+      "text": "Pick an agent in the model menu",
+      "kind": "title1",
+      "maxW": 2640
+    },
+    "t2": {
+      "x": 0,
+      "y": 1180,
+      "text": "Set up any ACP agent in Settings",
+      "kind": "title1",
+      "maxW": 4840
+    }
+  },
+  "designSystems": []
+}

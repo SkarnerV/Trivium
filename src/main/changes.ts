@@ -106,7 +106,8 @@ function diffLines(rel: string, before: string, after: string): DiffLine[] {
  *
  * While a subagent works, or a command goes on in the background, the user can edit the project too, and a comparison
  * cannot tell whose edit is whose. A file it finds changed then is `uncertain`: it is listed, and reverted only when
- * named, never with the rest.
+ * named, never with the rest. So it is with an agent other than pi, which says that it edits a file but not before it
+ * does: its run is compared with a snapshot from before, and only the files it names are certain. See `afterEdits`.
  */
 /**
  * The time by the file system's clock, read from a marker file written and removed again. A folder's birthtime
@@ -312,15 +313,26 @@ export class ChangeTracker {
     return this.compare(false);
   }
 
-  private compare(doubtful: boolean): Promise<boolean> {
+  /** Called while an agent other than pi works and once it is done, with the files it says it edited since `beforeCommand`. */
+  afterEdits(edited: string[]): Promise<boolean> {
+    return this.compare(true, new Set(edited.map(pathKey)));
+  }
+
+  private compare(
+    doubtful: boolean,
+    certain: ReadonlySet<string> = new Set(),
+  ): Promise<boolean> {
     const step = this.commands.then(() =>
-      this.adopt(doubtful || this.doubtful),
+      this.adopt(doubtful || this.doubtful, certain),
     );
     this.commands = step.catch(() => {});
     return step.catch(() => false);
   }
 
-  private async adopt(doubtful: boolean): Promise<boolean> {
+  private async adopt(
+    doubtful: boolean,
+    certain: ReadonlySet<string>,
+  ): Promise<boolean> {
     await this.loaded;
     const [changed, after] = await Promise.all([
       this.shadow.changed(),
@@ -348,7 +360,11 @@ export class ChangeTracker {
     if (doubtful) {
       const again = new Set(changed.map(change => pathKey(change.path)));
       for (const path of this.baselines.keys()) {
-        if (this.uncertain.has(path) || !again.has(pathKey(path))) {
+        if (
+          this.uncertain.has(path) ||
+          !again.has(pathKey(path)) ||
+          certain.has(pathKey(path))
+        ) {
           continue;
         }
         this.uncertain.add(path);
@@ -389,7 +405,7 @@ export class ChangeTracker {
         this.since = before ? before.head : await readHead(this.cwd);
       }
       this.baselines.set(change.path, baseline);
-      if (doubtful) {
+      if (doubtful && !certain.has(pathKey(change.path))) {
         this.uncertain.add(change.path);
       }
       if (baseline === null) {

@@ -98,6 +98,18 @@ Code mode's side panel holds its views as tabs—like browser tabs—opened from
 - **Terminal.** A shell of your own in the session's project folder or worktree: PowerShell on Windows (PowerShell 7 when it's installed), your login shell on macOS. Open it from the New tab or with `Ctrl` `` ` ``, which also takes you back to the message box. It keeps running while you switch tabs or sessions, hide the panel or reload the window, and ends when you close its tab, delete the session or quit. `⌘C` copies a selection and `⌘V` pastes (on Windows, `Ctrl+C` interrupts when nothing is selected); the shell keeps its own `Ctrl` keys, such as `Ctrl+R` and `Ctrl+K`. Right-click to copy, **Add to message** (the selection, as a code block in the message box), clear or restart.
 - **Browser.** Web pages in tabs of the panel, which you and the agent share. Type an address, or open one from the New tab; each page has back, forward, reload and an address bar, and keeps its sign-ins between sessions in storage apart from Trivium's own (right-click a tab to clear it, open the page in your own browser or open its developer tools). The agent's `browser` tool drives these pages for end-to-end tests and UI checks instead of starting a browser of its own: it opens and reads pages as a list of elements it can act on, clicks, types, presses keys, chooses options, scrolls, waits, takes screenshots (for models that read images), reads the console and network, runs JavaScript and lays the page out at a phone's size, with input a page can't tell from yours. A page it opens shows in the panel, a ring and a pointer show what it is doing, and it keeps working while you look at another tab or session. Pages on this computer open at once; another site, or a script in the page, is asked about where commands are. A command that would open a browser outside Trivium, such as a headed Playwright run, is asked about too, except in Bypass permissions; headless test suites run as before.
 
+### Other agents
+
+Sessions run on pi unless you pick another agent. Trivium works with any agent that supports the
+[Agent Client Protocol](https://agentclientprotocol.com) (ACP), such as Codex, Claude Agent, Gemini CLI or
+DeepSeek Harness, each with its own sign-in, models and tools.
+
+- **Add one in Settings → Agent.** Pick it from the [ACP Registry](https://agentclientprotocol.com/registry), an open list of agents, or enter the command that starts it. Trivium downloads, updates and signs in to an agent only when you ask, and shows when the registry has a newer version.
+- **Pick it with the model.** The model menu in New session then has a strip of logos, one for each agent, with that agent's models and thinking levels. A session stays with the agent it started on.
+- **The same window.** Steps, diffs, questions, queued messages, Source Control, split view and export work as they do with pi. Reopen a session later and the agent carries on where it left off, if it can. If it can't, a line in the conversation marks the messages it no longer knows.
+- **The agent's own rules.** It asks for permission in its own way, and its own modes are in the message box. Trivium's permission modes don't apply to it, and neither does the block on `.env` files.
+- **What needs pi.** Editing and forking messages, steering, work modes, goals, extensions, skills and Trivium's `browser` tool. Retry sends your message again at the end of the conversation.
+
 ### Memory
 
 Trivium remembers across sessions through the built-in [`@pify/memory`](https://www.npmjs.com/package/@pify/memory):
@@ -243,8 +255,12 @@ flowchart LR
     Ext["Extensions · skills · prompts"]
     Models["Model runtime · logins"]
   end
+  subgraph Agents["Other agents (a process each)"]
+    Acp["Any agent that supports ACP"]
+  end
   UI <-- "IPC (window.trivium)" --> Host
   Host --> Session
+  Host <-- "ACP over stdio" --> Acp
   Session -- events --> Tracker --> UI
   Ext -- "tool_call (edit, write)" --> Changes --> UI
   Tracker -- "run ended" --> Git --> UI
@@ -253,20 +269,23 @@ flowchart LR
 ```
 
 - **pi runs in-process.** The main process creates `AgentSession`s with the pi SDK, with no CLI subprocess and no RPC framing.
+- **Other agents run beside it.** A session on another agent starts that agent's program and talks to it over ACP. What the agent says becomes the events pi's sessions send, so the thread, Source Control and export treat both alike.
 - **Code is an agent profile:** a tool allowlist, an addition to the system prompt, and extension and skill folders, applied when a session loads.
-- **Your data stays where pi keeps it.** Sessions live in `~/.pi/agent/sessions` and logins in `~/.pi/agent/auth.json`. Trivium adds only its own preferences in `~/.trivium`.
+- **Your data stays where pi keeps it.** Sessions live in `~/.pi/agent/sessions` and logins in `~/.pi/agent/auth.json`. Trivium adds only its own preferences, and conversations with other agents, in `~/.trivium`.
 
 | Path                                          | What it holds                                                                                                                                                 |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `~/.pi/agent/`                                | pi's settings, logins, models and sessions, shared with the pi CLI                                                                                            |
 | `~/.trivium/apps/code/extensions/`            | Extensions loaded only in Trivium                                                                                                                             |
 | `~/.trivium/apps/code/skills/`                | Skills loaded only in Trivium, overriding pi's skill of the same name                                                                                         |
-| `~/.trivium/settings.json`                    | Language, text size, conversation width, idle unloading, notifications, Code's model and extension/skill switches                                             |
+| `~/.trivium/settings.json`                    | Language, text size, conversation width, idle unloading, notifications, Code's model, extension/skill switches and the agents you added                       |
 | `~/.trivium/theme.json`                       | Every color in Light and Black. Edits show when the file is saved; `theme.schema.json` beside it describes each color                                         |
 | `~/.trivium/themes/`                          | Theme presets you saved, one file each                                                                                                                        |
 | `~/.trivium/session-apps.json`                | Which mode each session was started in. Sessions from the retired Research and Write modes stay on disk but don't show in Trivium                             |
 | `~/.trivium/changes/`                         | File contents from before the agent's changes, until you revert or commit them, and each session's snapshot of its project, kept until the session is deleted |
 | `~/.trivium/chats/`                           | The working folder for sessions started with No project                                                                                                       |
+| `~/.trivium/sessions/`                        | Conversations with other agents, a folder for each. The agents keep their own memory of them where they always do                                             |
+| `~/.trivium/agents/`                          | Agents downloaded from the ACP Registry, and its list as last read                                                                                            |
 | `~/.trivium/proxy.json`                       | Local API proxy configuration, model aliases and SHA-256 key digests                                                                                          |
 | `~/.trivium/usage-cache.json`                 | Each session's usage totals, counted again only when its file changes                                                                                         |
 | `~/.pi/agent/memory/`, `.pi/memory/MEMORY.md` | Global and per-project memory, kept by `@pify/memory`                                                                                                         |
@@ -328,6 +347,10 @@ also holds that copy's window state, so it doesn't change the open session or la
 PI_CODING_AGENT_DIR=/tmp/pi-dev TRIVIUM_HOME=/tmp/trivium-dev TRIVIUM_DEV_FAUX=1 npm start
 ```
 
+Sessions on other agents have a scripted one too, `dev/acp-agent.ts`. Add it in **Settings → Agent** with the
+command `node <path to Trivium>/dev/acp-agent.ts`. The top of the file lists its flags and the words that make it
+do other things, such as ask, fail or crash.
+
 The screenshots in this README come from that scripted model. `TRIVIUM_EVAL` runs a script in the
 page after load and `TRIVIUM_CAPTURE=shot.png` saves a screenshot, which is how they were taken.
 
@@ -359,6 +382,7 @@ with `t("English text")`, and `npm test` checks that every text has a translatio
 - [x] Split view; edit, fork and copy messages; chats without a project; archived, pinned projects and sessions
 - [x] Interactive Mermaid and PlantUML diagrams in replies and Markdown preview
 - [x] English, Simplified Chinese and Japanese interface
+- [x] Sessions on other agents, through the Agent Client Protocol (ACP)
 - [ ] Install extensions from npm by name, and first-party plugins under `@coresmos`
 - [ ] Dark theme
 - [ ] Signed builds for macOS, Windows and Linux

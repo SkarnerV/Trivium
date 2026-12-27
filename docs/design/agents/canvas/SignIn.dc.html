@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Signing in through a terminal</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          a {
+            color: #1e46b8;
+          }
+          a:hover {
+            color: #2b5ce6;
+          }
+          button,
+          textarea {
+            font-family: inherit;
+          }
+          button {
+            cursor: pointer;
+          }
+          button:focus-visible {
+            outline: 2px solid #2b5ce6;
+            outline-offset: 2px;
+          }
+        </style>
+      </helmet>
+      <div
+        style="
+          width: 760px;
+          height: 420px;
+          box-sizing: border-box;
+          display: grid;
+          place-items: center;
+          background: #edf0f5;
+          font-family: Geist, Inter, system-ui, sans-serif;
+          font-size: 13px;
+          line-height: 1.5;
+          color: #16171b;
+        "
+      >
+        <div
+          role="dialog"
+          aria-label="Sign in to My agent"
+          style="
+            width: 600px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            padding: 22px;
+            border-radius: 12px;
+            background: #ffffff;
+            box-shadow:
+              0 24px 64px rgba(19, 20, 43, 0.16),
+              0 0 0 1px rgba(19, 20, 43, 0.06);
+          "
+        >
+          <div style="display: flex; align-items: center; gap: 10px">
+            <h1 style="flex: 1; margin: 0; font-size: 16px; font-weight: 600">
+              Sign in to My agent
+            </h1>
+            <button
+              type="button"
+              aria-label="Close"
+              style="
+                width: 28px;
+                height: 28px;
+                display: grid;
+                place-items: center;
+                border: 0;
+                border-radius: 6px;
+                background: transparent;
+                color: #556178;
+              "
+            >
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M6 6l12 12"></path>
+                <path d="M18 6 6 18"></path>
+              </svg>
+            </button>
+          </div>
+          <p style="margin: -14px 0 0; color: #5e616b">
+            This agent signs in through a terminal. This window closes when it's
+            done.
+          </p>
+          <div
+            role="group"
+            aria-label="Terminal"
+            style="
+              height: 220px;
+              box-sizing: border-box;
+              padding: 10px 14px;
+              border: 1px solid #dce2ec;
+              border-radius: 8px;
+              font-family: 'Geist Mono', ui-monospace, monospace;
+              font-size: 12px;
+              line-height: 1.6;
+            "
+          >
+            <div>$ my-agent acp --setup</div>
+            <div style="color: #5e616b">
+              The agent's own sign-in steps show here.
+            </div>
+            <span
+              aria-hidden="true"
+              style="
+                display: inline-block;
+                width: 7px;
+                height: 15px;
+                background: #2b5ce6;
+              "
+            ></span>
+          </div>
+        </div>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"$preview":{"width":760,"height":420}}'
+    >
+      class Component extends DCLogic {
+        renderVals() {
+          return {};
+        }
+      }
+    </script>
+  </body>
+</html>

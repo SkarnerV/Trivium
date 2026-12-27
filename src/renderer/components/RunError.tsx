@@ -2,9 +2,9 @@ import {useState} from 'react';
 import type {Run, SessionView} from '../../shared/protocol.ts';
 import {AlertIcon, ExternalIcon, ReloadIcon} from '../icons.tsx';
 import {t} from '../i18n.tsx';
-import {changeModel, editMessage, useStore} from '../store.ts';
+import {changeModel, editMessage} from '../store.ts';
 import {Dropdown} from './Dropdown.tsx';
-import {levelFor, modelOptions} from './ModelSelect.tsx';
+import {levelFor, modelOptions, useSessionModels} from './ModelSelect.tsx';
 
 /** Sends a failed run's message again as it was, with its files and images, on the same model or another. */
 function Retry({
@@ -16,7 +16,7 @@ function Retry({
   view: SessionView;
   index: number;
 }) {
-  const models = useStore(s => s.models);
+  const models = useSessionModels(view.agent);
   const [sending, setSending] = useState(false);
   const others = models.filter(model => model.key !== view.model);
   const retry = async (key?: string) => {
@@ -128,7 +128,14 @@ export function RunError({
       )}
       {retryable && (
         <p className="m-0 text-sm text-ink-3">
-          {t('Retrying starts over from your message. Files stay as they are.')}
+          {/* Only pi can take a conversation back to an earlier message. */}
+          {view.agent
+            ? t(
+                'Retrying sends your message again at the end. Files stay as they are.',
+              )
+            : t(
+                'Retrying starts over from your message. Files stay as they are.',
+              )}
         </p>
       )}
     </div>

@@ -2,7 +2,11 @@ import {useEffect, useRef, useState} from 'react';
 import type {FitAddon} from '@xterm/addon-fit';
 import type {WebglAddon} from '@xterm/addon-webgl';
 import type {Terminal} from '@xterm/xterm';
-import type {SessionView, TerminalEvent} from '../../shared/protocol.ts';
+import type {
+  SessionView,
+  TerminalEvent,
+  TerminalSnapshot,
+} from '../../shared/protocol.ts';
 import {IS_MAC} from '../platform.ts';
 import {CopyIcon, PenIcon, ReloadIcon} from '../icons.tsx';
 import {terminalAppKey} from '../panels.ts';
@@ -36,6 +40,8 @@ interface Held {
   exit?: number;
   /** Called when the shell's state changes, by the panel showing it. */
   notify?: () => void;
+  /** Starts a program of its own, in place of a shell. */
+  run?: RunProgram;
   /** Output that came before the shell's latest output was drawn, to draw after it. */
   early: Extract<TerminalEvent, {type: 'data'}>[];
   starting?: Promise<void>;
@@ -43,8 +49,22 @@ interface Held {
   stopFonts?: () => void;
 }
 
+type RunProgram = (cols: number, rows: number) => Promise<TerminalSnapshot>;
+
 const held = new Map<string, Held>();
 let listening = false;
+
+/** The line that says what ran has ended, and how to go on. */
+function endLine({run}: Held, code: number): string {
+  const text = run
+    ? t('Exited with code {code}. Press Enter to try again, or Esc to close.', {
+        code: String(code),
+      })
+    : t('Process exited with code {code}. Press Enter to start a new shell.', {
+        code: String(code),
+      });
+  return `\r\n\x1b[2m${text}\x1b[0m\r\n`;
+}
 
 function listen(): void {
   if (listening) {
@@ -61,9 +81,7 @@ function listen(): void {
         return;
       }
       entry.exit = event.code;
-      entry.term.write(
-        `\r\n\x1b[2m${t('Process exited with code {code}. Press Enter to start a new shell.', {code: String(event.code)})}\x1b[0m\r\n`,
-      );
+      entry.term.write(endLine(entry, event.code));
       entry.notify?.();
       return;
     }
@@ -217,6 +235,10 @@ async function create(session: string): Promise<Held> {
     if (terminalAppKey(event, IS_MAC)) {
       return false;
     }
+    // Once its program has ended, Escape closes the dialog that ran it.
+    if (entry.run && entry.exit !== undefined && event.key === 'Escape') {
+      return false;
+    }
     // The shell has the key: the app's shortcuts on the window must not take it as well.
     event.stopPropagation();
     return true;
@@ -266,13 +288,10 @@ function start(session: string, cwd: string, restart = false): Promise<void> {
         entry.exit = undefined;
         entry.term.reset();
       }
-      const shot = await trivium.terminalOpen(
-        session,
-        cwd,
-        entry.term.cols,
-        entry.term.rows,
-        restart,
-      );
+      const {cols, rows} = entry.term;
+      const shot = entry.run
+        ? await entry.run(cols, rows)
+        : await trivium.terminalOpen(session, cwd, cols, rows, restart);
       entry.id = shot.id;
       entry.shell = shot.shell;
       entry.exit = shot.exit;
@@ -287,9 +306,7 @@ function start(session: string, cwd: string, restart = false): Promise<void> {
         }
       }
       if (shot.exit !== undefined) {
-        entry.term.write(
-          `\r\n\x1b[2m${t('Process exited with code {code}. Press Enter to start a new shell.', {code: String(shot.exit)})}\x1b[0m\r\n`,
-        );
+        entry.term.write(endLine(entry, shot.exit));
       }
     } catch (error) {
       entry.term.write(
@@ -333,13 +350,10 @@ export function focusTerminal(session: string): void {
   held.get(session)?.term.focus();
 }
 
-/** Code's Terminal tab: a shell in the session's project folder, for commands of the user's own. */
-export function TerminalBody({view}: {view: SessionView}) {
+/** Shows the terminal of this name in the element that gets the ref, and starts what it runs when nothing does. */
+function useTerminal(session: string, cwd: string, run?: RunProgram) {
   const host = useRef<HTMLDivElement>(null);
   const [, rerender] = useState(0);
-  const [menu, setMenu] = useState<{x: number; y: number; selection: string}>();
-  const session = view.path;
-  const cwd = view.cwd;
 
   useEffect(() => {
     listen();
@@ -351,6 +365,7 @@ export function TerminalBody({view}: {view: SessionView}) {
         return;
       }
       entry = made;
+      entry.run = run;
       entry.notify = () => rerender(n => n + 1);
       host.current.appendChild(entry.element);
       // xterm measures its font when it opens, so it opens once it is in the page.
@@ -385,7 +400,46 @@ export function TerminalBody({view}: {view: SessionView}) {
         entry.element.remove();
       }
     };
-  }, [session, cwd]);
+  }, [session, cwd, run]);
+  return host;
+}
+
+/** One program in a terminal, such as an agent's sign-in, which ends with it when it goes off screen. */
+export function ProgramTerminal({
+  name,
+  run,
+  onDone,
+}: {
+  /** What its output and its end come under. */
+  name: string;
+  run: RunProgram;
+  /** The program ended without an error. */
+  onDone: () => void;
+}) {
+  const host = useTerminal(name, '', run);
+  useEffect(
+    () =>
+      trivium.onTerminal(event => {
+        if (event.type === 'exit' && event.session === name && !event.code) {
+          onDone();
+        }
+      }),
+    [name, onDone],
+  );
+  useEffect(() => () => closeTerminal(name), [name]);
+  return (
+    <div className="terminal">
+      <div ref={host} className="terminal-frame" />
+    </div>
+  );
+}
+
+/** Code's Terminal tab: a shell in the session's project folder, for commands of the user's own. */
+export function TerminalBody({view}: {view: SessionView}) {
+  const [menu, setMenu] = useState<{x: number; y: number; selection: string}>();
+  const session = view.path;
+  const cwd = view.cwd;
+  const host = useTerminal(session, cwd);
 
   const entry = held.get(session);
   const addToMessage = (text: string) =>

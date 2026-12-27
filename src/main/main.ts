@@ -26,6 +26,7 @@ import {
   session as electronSession,
   shell,
 } from 'electron';
+import type {AgentInput} from '../shared/acp-agents.ts';
 import {APP_USER_MODEL_ID, appIconFilename} from '../shared/branding.ts';
 import {resolveColors} from '../shared/theme-colors.ts';
 import type {ThemeState} from '../shared/theme-file.ts';
@@ -57,6 +58,8 @@ import type {
 import {BROWSER_PARTITION} from '../shared/protocol.ts';
 import type {GoalUpdate} from '../shared/goals.ts';
 import {getLocale, resolveLocale, setLocale, t} from '../shared/i18n.ts';
+import {AcpAgents} from './acp-agents.ts';
+import {AcpRegistry} from './acp-registry.ts';
 import {triviumDir, profileInfo} from './apps.ts';
 import {AttachmentStore} from './attachments.ts';
 import {ConnectorStore} from './connectors.ts';
@@ -236,6 +239,16 @@ const services = new ServiceTracker({
   file: join(triviumDir, 'services.json'),
   emit: list => send({type: 'services', services: list}),
 });
+const agents = new AcpAgents({
+  settings,
+  registry: new AcpRegistry({
+    dir: join(triviumDir, 'agents'),
+    fetch: (url, init) => net.fetch(url, init),
+  }),
+  terminals,
+  version: app.getVersion(),
+  emit: list => send({type: 'agents', agents: list}),
+});
 const host: SessionHost = new SessionHost({
   emit,
   broker,
@@ -251,6 +264,7 @@ const host: SessionHost = new SessionHost({
     browser.closeSession(path);
   },
   browser: () => browser,
+  agents,
   credentials,
   launchTool: {
     request: (path, label, options) => launcher.request(path, label, options),
@@ -644,6 +658,11 @@ function registerIpc(): void {
   handle('trivium:setModel', (path: string, key: string, level: string) =>
     host.setModel(path, key, level),
   );
+  handle(
+    'trivium:setAgentOption',
+    (path: string, option: string, value: string) =>
+      host.setAgentOption(path, String(option), String(value)),
+  );
   handle('trivium:answerDialog', (id: string, answer: DialogAnswer) =>
     broker.answer(id, answer),
   );
@@ -883,6 +902,22 @@ function registerIpc(): void {
     await host.runtime.refresh({allowNetwork: false});
     return readCustomProviders(getAgentDir());
   });
+  handle('trivium:agents', () => agents.list());
+  handle('trivium:registryAgents', () => agents.registryAgents());
+  handle('trivium:installAgent', (id: string) => agents.install(String(id)));
+  handle('trivium:saveAgent', (input: AgentInput, id?: string) =>
+    agents.save(input, id),
+  );
+  handle('trivium:checkAgent', (id: string) => agents.check(String(id)));
+  handle('trivium:removeAgent', (id: string) => agents.remove(String(id)));
+  handle('trivium:signInAgent', (id: string, method: string) =>
+    agents.signIn(String(id), String(method)),
+  );
+  handle(
+    'trivium:agentTerminal',
+    (id: string, method: string, cols: number, rows: number) =>
+      agents.terminal(String(id), String(method), Number(cols), Number(rows)),
+  );
   handle('trivium:connectors', () => connectors.view());
   handle('trivium:checkConnectors', () => connectors.check());
   handle(
@@ -1640,6 +1675,7 @@ app.whenReady().then(async () => {
     .catch((error: unknown) =>
       console.error('Could not start the API proxy:', error),
     );
+  agents.start();
   protocol.handle(READER_SCHEME, request => reader.respond(request));
   browser.session();
   registerIpc();
@@ -1775,6 +1811,7 @@ app.on('window-all-closed', () => {
 // Cleanup is synchronous, so it runs here without holding up the quit.
 app.on('will-quit', () => {
   host.dispose();
+  agents.dispose();
   updater.dispose();
   // Whatever is left, such as a service that started while the question was open.
   services.dispose();

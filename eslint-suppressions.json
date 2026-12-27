@@ -1286,7 +1286,7 @@
       "count": 5
     },
     "curly": {
-      "count": 32
+      "count": 31
     }
   },
   "src/main/updater.ts": {
@@ -1306,7 +1306,7 @@
       "count": 1
     },
     "curly": {
-      "count": 28
+      "count": 23
     }
   },
   "src/main/usage.ts": {
@@ -1697,10 +1697,10 @@
   },
   "src/renderer/components/ModelSelect.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 8
+      "count": 6
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 4
+      "count": 2
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
@@ -1877,7 +1877,7 @@
       "count": 1
     },
     "curly": {
-      "count": 23
+      "count": 22
     },
     "i18next/no-literal-string": {
       "count": 11

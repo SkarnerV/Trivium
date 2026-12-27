@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>What an agent's row can say</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          a {
+            color: #1e46b8;
+          }
+          a:hover {
+            color: #2b5ce6;
+          }
+          button,
+          textarea {
+            font-family: inherit;
+          }
+          button {
+            cursor: pointer;
+          }
+          button:focus-visible {
+            outline: 2px solid #2b5ce6;
+            outline-offset: 2px;
+          }
+        </style>
+      </helmet>
+      <div
+        style="
+          width: 760px;
+          height: 372px;
+          box-sizing: border-box;
+          padding: 24px;
+          background: #edf0f5;
+          font-family: Geist, Inter, system-ui, sans-serif;
+          font-size: 13px;
+          line-height: 1.5;
+          color: #16171b;
+        "
+      >
+        <div
+          style="
+            padding: 0 20px;
+            border-radius: 12px;
+            background: #ffffff;
+            box-shadow: 0 0 0 1px #dce2ec;
+          "
+        >
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 14px;
+              min-height: 64px;
+              box-sizing: border-box;
+              padding: 12px 0;
+            "
+          >
+            <span
+              aria-hidden="true"
+              style="
+                position: relative;
+                flex: none;
+                display: block;
+                width: 22px;
+                height: 22px;
+                overflow: hidden;
+              "
+              ><img
+                src="/_blob/30f8ee0edf467fd7444ef976a98d84a9"
+                alt=""
+                style="
+                  position: absolute;
+                  top: 0;
+                  left: -176px;
+                  width: 1012px;
+                  height: 22px;
+                  max-width: none;
+                "
+            /></span>
+            <div
+              style="
+                flex: 1;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+              "
+            >
+              <div style="display: flex; align-items: center; gap: 8px">
+                <span style="font-weight: 500">Codex</span
+                ><span
+                  style="
+                    font-size: 11px;
+                    font-weight: 500;
+                    line-height: 18px;
+                    color: #5e616b;
+                  "
+                  >Downloading…</span
+                >
+              </div>
+              <span style="color: #5e616b"
+                >ACP adapter for OpenAI's coding assistant</span
+              >
+            </div>
+            <button
+              type="button"
+              style="
+                min-height: 30px;
+                padding: 0 12px;
+                border: 0;
+                border-radius: 8px;
+                background: transparent;
+                color: #5e616b;
+                font-size: 13px;
+                font-weight: 500;
+                white-space: nowrap;
+              "
+            >
+              Edit
+            </button>
+          </div>
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 14px;
+              min-height: 64px;
+              box-sizing: border-box;
+              padding: 12px 0;
+              border-top: 1px solid #e7ebf2;
+            "
+          >
+            <span
+              aria-hidden="true"
+              style="
+                position: relative;
+                flex: none;
+                display: block;
+                width: 22px;
+                height: 22px;
+                overflow: hidden;
+              "
+              ><img
+                src="/_blob/30f8ee0edf467fd7444ef976a98d84a9"
+                alt=""
+                style="
+                  position: absolute;
+                  top: 0;
+                  left: -176px;
+                  width: 1012px;
+                  height: 22px;
+                  max-width: none;
+                "
+            /></span>
+            <div
+              style="
+                flex: 1;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+              "
+            >
+              <div style="display: flex; align-items: center; gap: 8px">
+                <span style="font-weight: 500">Codex</span
+                ><span
+                  style="
+                    font-size: 11px;
+                    font-weight: 500;
+                    line-height: 18px;
+                    color: #146c3c;
+                  "
+                  >Ready</span
+                >
+              </div>
+              <span style="color: #5e616b"
+                >ACP adapter for OpenAI's coding assistant</span
+              >
+            </div>
+            <button
+              type="button"
+              style="
+                min-height: 30px;
+                padding: 0 12px;
+                border: 0;
+                border-radius: 8px;
+                background: transparent;
+                color: #5e616b;
+                font-size: 13px;
+                font-weight: 500;
+                white-space: nowrap;
+              "
+            >
+              Edit
+            </button>
+          </div>
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 14px;
+              min-height: 64px;
+              box-sizing: border-box;
+              padding: 12px 0;
+              border-top: 1px solid #e7ebf2;
+            "
+          >
+            <span
+              aria-hidden="true"
+              style="
+                position: relative;
+                flex: none;
+                display: block;
+                width: 22px;
+                height: 22px;
+                overflow: hidden;
+              "
+              ><img
+                src="/_blob/30f8ee0edf467fd7444ef976a98d84a9"
+                alt=""
+                style="
+                  position: absolute;
+                  top: 0;
+                  left: -176px;
+                  width: 1012px;
+                  height: 22px;
+                  max-width: none;
+                "
+            /></span>
+            <div
+              style="
+                flex: 1;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+              "
+            >
+              <div style="display: flex; align-items: center; gap: 8px">
+                <span style="font-weight: 500">Codex</span
+                ><span
+                  style="
+                    font-size: 11px;
+                    font-weight: 500;
+                    line-height: 18px;
+                    color: #146c3c;
+                  "
+                  >Ready</span
+                >
+              </div>
+              <span style="color: #5e616b"
+                >ACP adapter for OpenAI's coding assistant</span
+              >
+            </div>
+            <button
+              type="button"
+              style="
+                min-height: 30px;
+                padding: 0 12px;
+                border: 1px solid #dce2ec;
+                border-radius: 8px;
+                background: #ffffff;
+                color: #16171b;
+                font-size: 13px;
+                font-weight: 500;
+                white-space: nowrap;
+              "
+            >
+              Update to 2.19.0</button
+            ><button
+              type="button"
+              style="
+                min-height: 30px;
+                padding: 0 12px;
+                border: 0;
+                border-radius: 8px;
+                background: transparent;
+                color: #5e616b;
+                font-size: 13px;
+                font-weight: 500;
+                white-space: nowrap;
+              "
+            >
+              Edit
+            </button>
+          </div>
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 14px;
+              min-height: 64px;
+              box-sizing: border-box;
+              padding: 12px 0;
+              border-top: 1px solid #e7ebf2;
+            "
+          >
+            <span
+              aria-hidden="true"
+              style="
+                position: relative;
+                flex: none;
+                display: block;
+                width: 22px;
+                height: 22px;
+                overflow: hidden;
+              "
+              ><img
+                src="/_blob/30f8ee0edf467fd7444ef976a98d84a9"
+                alt=""
+                style="
+                  position: absolute;
+                  top: 0;
+                  left: -176px;
+                  width: 1012px;
+                  height: 22px;
+                  max-width: none;
+                "
+            /></span>
+            <div
+              style="
+                flex: 1;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+              "
+            >
+              <div style="display: flex; align-items: center; gap: 8px">
+                <span style="font-weight: 500">Codex</span
+                ><span
+                  style="
+                    font-size: 11px;
+                    font-weight: 500;
+                    line-height: 18px;
+                    color: #a65a08;
+                  "
+                  >Needs sign-in</span
+                >
+              </div>
+              <span style="color: #5e616b"
+                >ACP adapter for OpenAI's coding assistant</span
+              >
+            </div>
+            <button
+              type="button"
+              style="
+                min-height: 30px;
+                padding: 0 14px;
+                border: 0;
+                border-radius: 8px;
+                background: #2b5ce6;
+                color: #ffffff;
+                font-size: 13px;
+                font-weight: 500;
+                white-space: nowrap;
+              "
+            >
+              Sign in</button
+            ><button
+              type="button"
+              style="
+                min-height: 30px;
+                padding: 0 12px;
+                border: 0;
+                border-radius: 8px;
+                background: transparent;
+                color: #5e616b;
+                font-size: 13px;
+                font-weight: 500;
+                white-space: nowrap;
+              "
+            >
+              Edit
+            </button>
+          </div>
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 14px;
+              min-height: 64px;
+              box-sizing: border-box;
+              padding: 12px 0;
+              border-top: 1px solid #e7ebf2;
+            "
+          >
+            <span
+              aria-hidden="true"
+              style="
+                position: relative;
+                flex: none;
+                display: block;
+                width: 22px;
+                height: 22px;
+                overflow: hidden;
+              "
+              ><img
+                src="/_blob/30f8ee0edf467fd7444ef976a98d84a9"
+                alt=""
+                style="
+                  position: absolute;
+                  top: 0;
+                  left: -176px;
+                  width: 1012px;
+                  height: 22px;
+                  max-width: none;
+                "
+            /></span>
+            <div
+              style="
+                flex: 1;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+              "
+            >
+              <div style="display: flex; align-items: center; gap: 8px">
+                <span style="font-weight: 500">Codex</span
+                ><span
+                  style="
+                    font-size: 11px;
+                    font-weight: 500;
+                    line-height: 18px;
+                    color: #b4232a;
+                  "
+                  >Can't start</span
+                >
+              </div>
+              <span style="color: #5e616b"
+                >It needs Node.js, which isn't on this computer.</span
+              >
+            </div>
+            <button
+              type="button"
+              style="
+                min-height: 30px;
+                padding: 0 12px;
+                border: 1px solid #dce2ec;
+                border-radius: 8px;
+                background: #ffffff;
+                color: #16171b;
+                font-size: 13px;
+                font-weight: 500;
+                white-space: nowrap;
+              "
+            >
+              Try again</button
+            ><button
+              type="button"
+              style="
+                min-height: 30px;
+                padding: 0 12px;
+                border: 0;
+                border-radius: 8px;
+                background: transparent;
+                color: #5e616b;
+                font-size: 13px;
+                font-weight: 500;
+                white-space: nowrap;
+              "
+            >
+              Edit
+            </button>
+          </div>
+        </div>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"$preview":{"width":760,"height":372}}'
+    >
+      class Component extends DCLogic {
+        renderVals() {
+          return {};
+        }
+      }
+    </script>
+  </body>
+</html>

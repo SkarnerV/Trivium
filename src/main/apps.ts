@@ -38,6 +38,9 @@ export const triviumDir =
 /** Where conversations started without a project run. pi gives every session a folder; this is theirs, shared. */
 export const chatsDir = join(triviumDir, 'chats');
 
+/** Where sessions on agents other than pi are saved, in a folder for each agent named by its id. */
+export const agentSessionsDir = join(triviumDir, 'sessions');
+
 function extensionDir(app: AppId): string {
   return join(triviumDir, 'apps', app, 'extensions');
 }

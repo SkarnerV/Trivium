@@ -9,7 +9,12 @@ import type {PermissionModeId} from '../shared/permissions.ts';
 import {t} from '../shared/i18n.ts';
 import {isInside} from './reader.ts';
 import {browserUrl, isLocalUrl, opensBrowser} from './browser-input.ts';
-import {embeddedCommands} from './subagent-commands.ts';
+import {
+  embeddedCommands,
+  subagentAction,
+  subagentFields,
+} from './subagent-commands.ts';
+import {writerOf} from './writer-lock.ts';
 import {triviumDir} from './apps.ts';
 
 /**
@@ -101,38 +106,46 @@ const GIT_READERS = new Set([
   'shortlog',
 ]);
 
+/** The options with which a command that otherwise reads writes a file or runs a program. */
+const WRITING_OPTIONS: Partial<Record<string, RegExp>> = {
+  file: /^(-[a-zA-Z]*C|--compile)/,
+  find: /^-(exec|ok|delete|fprint|fls)/,
+  git: /^--output/,
+  less: /^(-[a-zA-Z]*[oO]|--log-file|--LOG-FILE)/,
+  rg: /^--(pre|hostname-bin)(=|$)/,
+  sort: /^(-[a-zA-Z]*o|--o|--compress)/,
+  tree: /^-[a-zA-Z]*[oR]/,
+};
+
 /**
  * Whether a command only reads: each part of a pipe or chain is a reader, and nothing writes through a redirect,
- * substitutes another command or reaches a find action that changes files.
+ * substitutes another command or reaches an option that changes files or runs a program.
  */
 export function onlyReads(command: string): boolean {
   const plain = command
     .replace(/\d?>&\d/g, '')
     .replace(/\d?>\s*\/dev\/null/g, '');
-  if (/[>`]|\$\(|<</.test(plain)) {
+  if (/[>`]|\$\(|<[<(]/.test(plain)) {
     return false;
   }
   return plain
-    .split(/&&|\|\||[;|\n]/)
-    .map(part => part.trim().split(/\s+/))
-    .every(([word = '', sub, ...rest]) => {
+    .split(/[;&|\n]/)
+    .map(part => part.replace(/["']/g, '').trim().split(/\s+/))
+    .every(([word = '', ...args]) => {
       if (!word) {
         return true;
       }
+      if (args.some(arg => WRITING_OPTIONS[word]?.test(arg))) {
+        return false;
+      }
       if (word === 'git') {
-        return GIT_READERS.has(sub ?? '');
+        return GIT_READERS.has(args[0] ?? '');
       }
-      if (word === 'find') {
-        return ![sub, ...rest].some(arg =>
-          /^-(exec|execdir|ok|okdir|delete|fprint)/.test(arg ?? ''),
-        );
+      if (word === 'uniq') {
+        // A second file is where it writes.
+        return args.filter(arg => !arg.startsWith('-')).length < 2;
       }
-      if (word === 'sort') {
-        return ![sub, ...rest].some(
-          arg => arg === '-o' || arg?.startsWith('--output'),
-        );
-      }
-      return READERS.has(word);
+      return word === 'find' || word === 'sort' || READERS.has(word);
     });
 }
 
@@ -376,6 +389,71 @@ function decideBrowser(
   };
 }
 
+const PLAN_REASON =
+  "Blocked: the permission mode is Plan mode, so no file may be changed. Don't try it another way; put the change in your plan, and the user picks another mode to have it made.";
+
+/** What a `subagent` call may do in Plan mode besides starting an agent that only reads. */
+const PLAN_ACTIONS = new Set([
+  'children.list',
+  'get',
+  'guide',
+  'interrupt',
+  'list',
+  'models',
+  'status',
+  'steer',
+  'stop',
+  'validate',
+]);
+
+/** Whether a `subagent` call may change a file: by the agent it starts, the report it saves or the action it takes. */
+function subagentChanges(input: Record<string, unknown>, cwd: string): boolean {
+  const action = subagentAction(input);
+  return (
+    (action !== undefined && !PLAN_ACTIONS.has(action)) ||
+    writerOf('subagent', input, cwd) !== undefined ||
+    // pi-subagents saves the report there itself, also for an agent that only reads.
+    subagentFields(input, 'output').some(
+      output => typeof output === 'string' && output !== 'false',
+    )
+  );
+}
+
+/**
+ * Plan mode: Always ask, except that an edit is refused rather than asked about, and no earlier approval of a command
+ * counts, since what was approved while making changes may make some. An agent that may write is refused too: one on
+ * another program's runner loads no gate of its own.
+ */
+function decidePlan(
+  toolName: string,
+  input: Record<string, unknown>,
+  cwd: string,
+  approved: Approvals,
+  settled: boolean,
+): Decision {
+  const runsCommands = SHELL_TOOLS.has(toolName) || toolName === 'subagent';
+  const decision = decide(
+    'ask',
+    toolName,
+    input,
+    cwd,
+    runsCommands ? noApprovals() : approved,
+    settled,
+  );
+  if (decision.action === 'deny') {
+    return decision;
+  }
+  if (
+    WRITE_TOOLS.has(toolName) ||
+    (toolName === 'subagent' && subagentChanges(input, cwd))
+  ) {
+    return {action: 'deny', reason: PLAN_REASON};
+  }
+  return decision.action === 'ask' && runsCommands
+    ? {action: 'ask', title: decision.title}
+    : decision;
+}
+
 /**
  * The gate's answer for one tool call, before anyone is asked. `settled` is false when other calls of the same reply
  * are still to run, which can rewrite a script this call names.
@@ -388,6 +466,9 @@ export function decide(
   approved: Approvals,
   settled = true,
 ): Decision {
+  if (mode === 'plan') {
+    return decidePlan(toolName, input, cwd, approved, settled);
+  }
   const allow = {action: 'allow'} as const;
   if (SHELL_TOOLS.has(toolName)) {
     const command = typeof input.command === 'string' ? input.command : '';
@@ -498,10 +579,18 @@ function onlyCall(ctx: ExtensionContext, toolCallId: string): boolean {
   return true;
 }
 
+export const PLAN_PROMPT = `The user chose Plan mode. Work out how to do what they ask, but do not do it yet: change nothing, with any tool. Edits are refused, and commands that do more than read need the user's approval.
+Read what you need first. Ask when a choice is the user's to make. Then end your turn with a short, concrete plan: what changes in which files, and how to check it. To have it carried out, the user picks another permission mode; do not start before.`;
+
 /** The extension, with the mode read from Trivium's settings each time. */
 export function permissionGate(mode: () => PermissionModeId) {
   return (pi: ExtensionAPI) => {
     const approved = noApprovals();
+    pi.on('before_agent_start', event =>
+      mode() === 'plan'
+        ? {systemPrompt: `${event.systemPrompt}\n\n${PLAN_PROMPT}`}
+        : undefined,
+    );
     pi.on(
       'tool_call',
       async (

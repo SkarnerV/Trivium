@@ -111,7 +111,10 @@ import {
 import type {ServiceTracker} from './services.ts';
 import {activeBuiltIns, dropClashingBuiltIns} from './builtin-packages.ts';
 import {onlyReads, permissionGate} from './permission-gate.ts';
-import {DEFAULT_PERMISSION_MODE} from '../shared/permissions.ts';
+import {
+  DEFAULT_PERMISSION_MODE,
+  type PermissionModeId,
+} from '../shared/permissions.ts';
 import {bindWithChildGate, CHILD_GATE_FILE} from './session-binding.ts';
 import {
   AgentCountWatch,
@@ -1197,9 +1200,12 @@ export class SessionHost {
     }
   }
 
-  /** What an active goal waits for: a plan, or once nothing runs, subagents and commands in the background. */
+  /** What an active goal waits for: Plan mode, or once nothing runs, subagents and commands in the background. */
   private goalWaiting(live: Live): GoalWaiting | undefined {
-    if (workflowHeld(live.events, live.session.sessionManager)) {
+    if (
+      this.permissionsOf(live.app)?.level === 'plan' ||
+      workflowHeld(live.events, live.session.sessionManager)
+    ) {
       return 'plan';
     }
     return this.hasLiveAgents(live) || this.services.hasBackground(live.path)
@@ -3602,6 +3608,17 @@ export class SessionHost {
 
   private permissionMode() {
     return this.settings.get().permissionMode ?? DEFAULT_PERMISSION_MODE;
+  }
+
+  /** Sets Code's permission mode. A goal waits while it is Plan mode, and is the user's to resume after it. */
+  async setPermissionMode(permissionMode: PermissionModeId): Promise<void> {
+    await this.settings.update({permissionMode});
+    for (const live of this.live.values()) {
+      if (this.goalOf(live)?.status === 'active') {
+        this.emitStatus(live);
+        this.goalAtRest(live, 'interrupted');
+      }
+    }
   }
 
   /** Code's sessions run behind the permission gate; the other apps have no bash and keep pi's own behavior. */

@@ -1824,6 +1824,34 @@ void test('a goal waits for a command in the background without using up a conti
   assert.deepEqual(prompts(path), ['@@build@@']);
 });
 
+void test('a goal waits in Plan mode, where edits are refused, and is left to the user after it', async () => {
+  const path = await open();
+  model.scripts.set('planned', [
+    () => ({tools: [{name: 'write', input: {path: 'a.txt', content: 'x'}}]}),
+    () => ({text: 'Here is the plan.'}),
+  ]);
+  await host.setPermissionMode('plan');
+  try {
+    await host.send(path, '/goal @@planned@@', 'prompt');
+    await rested(path);
+    assert.deepEqual(standing(path), ['active', undefined, 0]);
+    assert.equal(last(path)?.goalWaiting, 'plan');
+    const requests = asked('planned');
+    assert.equal(requests.length, 2);
+    assert.match(JSON.stringify(requests[0]?.messages), /chose Plan mode/);
+    assert.match(
+      JSON.stringify(requests[1]?.messages),
+      /no file may be changed/,
+    );
+    assert.equal(existsSync(join(folders.project, 'a.txt')), false);
+  } finally {
+    await host.setPermissionMode('auto');
+  }
+  await until('the goal to rest', () => goalOf(path)?.status === 'paused');
+  assert.deepEqual(standing(path), ['paused', 'interrupted', 0]);
+  assert.equal(last(path)?.goalWaiting, undefined);
+});
+
 void test('a goal does not wait for a background command that the user stopped', async () => {
   const path = await open();
   model.scripts.set('serve', [

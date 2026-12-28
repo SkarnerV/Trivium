@@ -772,7 +772,7 @@ function registerIpc(): void {
     if (!isPermissionMode(level)) {
       throw new Error(`Unknown permission mode: ${level}`);
     }
-    await settings.update({permissionMode: level});
+    await host.setPermissionMode(level);
   };
   handle(
     'trivium:setPermissionLevel',

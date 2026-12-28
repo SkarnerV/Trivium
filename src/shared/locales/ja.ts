@@ -380,6 +380,9 @@ export default {
   'Permissions': '権限',
   'Open folder': 'フォルダを開く',
   'Permission mode': '権限モード',
+  'Plan mode': 'Plan モード',
+  "Reads and plans, but can't edit files. Asks before commands, except ones that only read, and before reading outside the project.":
+    '読み取りと計画だけを行い、ファイルは編集できません。読み取りだけのものを除くコマンドと、プロジェクト外の読み取りの前に確認します。',
   'Always ask': '常に確認',
   'Approve for me': '代わりに承認',
   'What Code asks you about before it runs. .env files are always blocked.':

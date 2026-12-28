@@ -12,6 +12,7 @@ import {
   noApprovals,
   onlyReads,
   permissionGate,
+  PLAN_PROMPT,
 } from '../src/main/permission-gate.ts';
 import {
   DEFAULT_PERMISSION_MODE,
@@ -58,6 +59,20 @@ test("child permissions read disk each call, deny approvals without UI and use t
       call('edit', {path: 'src/a.ts'}).reason,
       /no one can answer here/,
     );
+    writeFileSync(file, JSON.stringify({permissionMode: 'plan'}));
+    const refused = decide(
+      'plan',
+      'edit',
+      {path: 'src/a.ts'},
+      worktree,
+      noApprovals(),
+    );
+    assert.ok(refused.action === 'deny');
+    assert.deepEqual(call('edit', {path: 'src/a.ts'}), {
+      block: true,
+      reason: refused.reason,
+    });
+    assert.equal(call('read', {path: 'src/a.ts'}), undefined);
     writeFileSync(file, 'broken');
     assert.equal(permissionModeFromDisk(file), 'ask');
   } finally {
@@ -88,6 +103,9 @@ test('commands that only read are told apart from ones that change things', () =
     'cat a.txt && wc -l b.txt',
     'rg foo 2>/dev/null',
     "find . -name '*.ts'",
+    'sort -u a | uniq -c',
+    'rg --pretty foo',
+    'ls 2>&1',
   ]) {
     assert.ok(onlyReads(command), command);
   }
@@ -97,7 +115,16 @@ test('commands that only read are told apart from ones that change things', () =
     'git push',
     'find . -delete',
     'cat $(which node)',
+    'cat <(rm a)',
+    'ls & rm a',
     'sort -o x y',
+    'sort -uox y',
+    'uniq a b',
+    'tree -o x',
+    'git diff --output=x',
+    'git log "--output" x',
+    'find . -fls x',
+    'rg --pre ./x.sh foo',
     'rm a',
     "bash -c 'ls'",
   ]) {
@@ -145,7 +172,7 @@ test('.env files are blocked in every mode, by file tools and commands', () => {
     !namesEnvFile("node -e 'console.log(process.env.HOME)'") &&
       !namesEnvFile('cat .env.example'),
   );
-  for (const mode of ['ask', 'edits', 'auto', 'bypass'] as const) {
+  for (const mode of ['plan', 'ask', 'edits', 'auto', 'bypass'] as const) {
     assert.equal(action(mode, 'read', {path: '.env'}), 'deny');
     assert.equal(action(mode, 'bash', {command: 'cat .env'}), 'deny');
     assert.equal(
@@ -158,6 +185,13 @@ test('.env files are blocked in every mode, by file tools and commands', () => {
 test('each mode asks about exactly what its hint says', () => {
   const inside = {path: 'src/app.ts'};
   const table: [PermissionModeId, string, Record<string, unknown>, string][] = [
+    ['plan', 'read', inside, 'allow'],
+    ['plan', 'edit', inside, 'deny'],
+    ['plan', 'write', {path: outside}, 'deny'],
+    ['plan', 'bash', {command: 'git status'}, 'allow'],
+    ['plan', 'bash', {command: 'npm test'}, 'ask'],
+    ['plan', 'read', {path: outside}, 'ask'],
+    ['plan', 'launch', {action: 'start', task: 'API'}, 'ask'],
     ['ask', 'read', inside, 'allow'],
     ['ask', 'edit', inside, 'ask'],
     ['ask', 'bash', {command: 'git status'}, 'allow'],
@@ -242,6 +276,48 @@ test("Allow for this session approves the command's words, edits, or the folder 
   );
 });
 
+void test('Plan mode refuses edits and asks about commands whatever was approved before', () => {
+  const approved = noApprovals();
+  approved.edits = true;
+  approved.commands.add('npm install');
+  approved.outside.add(join(homedir(), 'elsewhere'));
+  const planned = (tool: string, input: Record<string, unknown>) =>
+    decide('plan', tool, input, cwd, approved);
+  assert.equal(planned('edit', {path: 'src/app.ts'}).action, 'deny');
+  assert.equal(planned('write', {path: outside}).action, 'deny');
+  assert.equal(planned('read', {path: outside}).action, 'allow');
+  const install = planned('bash', {command: 'npm install'});
+  assert.ok(
+    install.action === 'ask' && install.remember === undefined,
+    'asked about each time',
+  );
+});
+
+void test('Plan mode starts only subagents that read, and lets none save a file', () => {
+  const table: Array<[Record<string, unknown>, string]> = [
+    [{agent: 'scout', task: 'Look'}, 'allow'],
+    [{agent: 'scout', task: 'Look', output: false}, 'allow'],
+    [{agent: 'scout', task: 'Look', output: 'src/app.ts'}, 'deny'],
+    [{agent: 'scout', task: 'Look', options: {output: 'src/app.ts'}}, 'deny'],
+    [{agent: 'scout', task: 'Look', gate: 'npm test'}, 'ask'],
+    [{agent: 'worker', task: 'Do it'}, 'deny'],
+    // Runs on another program, which loads no gate of Trivium's.
+    [{agent: 'codex-exec-writer', task: 'Do it'}, 'deny'],
+    [{workflow: 'release'}, 'deny'],
+    [{action: 'status', id: 'run-1'}, 'allow'],
+    [{action: 'stop', id: 'run-1'}, 'allow'],
+    [{action: 'resume', id: 'run-1'}, 'deny'],
+    [{action: 'create', options: {config: {name: 'x'}}}, 'deny'],
+  ];
+  for (const [input, expected] of table) {
+    assert.equal(
+      action('plan', 'subagent', input),
+      expected,
+      JSON.stringify(input),
+    );
+  }
+});
+
 /** Runs the gate's tool_call handler with dialogs answered from a list. */
 function harness(
   mode: () => PermissionModeId,
@@ -253,8 +329,15 @@ function harness(
         ctx: unknown,
       ) => Promise<{block?: boolean; reason?: string} | undefined>)
     | undefined;
+  let start: ((event: {systemPrompt: string}) => unknown) | undefined;
   permissionGate(mode)({
-    on: (_event: string, fn: typeof handler) => (handler = fn),
+    on: (name: string, fn: typeof handler & typeof start) => {
+      if (name === 'tool_call') {
+        handler = fn;
+      } else {
+        start = fn;
+      }
+    },
   } as unknown as ExtensionAPI);
   const asked: string[] = [];
   const ctx = {
@@ -273,8 +356,22 @@ function harness(
   };
   const run = (toolName: string, input: Record<string, unknown>) =>
     handler!({type: 'tool_call', toolCallId: '1', toolName, input}, ctx);
-  return {run, asked};
+  return {
+    run,
+    asked,
+    start: (systemPrompt: string) => start?.({systemPrompt}),
+  };
 }
+
+void test('only Plan mode tells the agent to plan, from its next run', () => {
+  let mode: PermissionModeId = 'plan';
+  const gate = harness(() => mode, []);
+  assert.deepEqual(gate.start('Base.'), {
+    systemPrompt: `Base.\n\n${PLAN_PROMPT}`,
+  });
+  mode = 'auto';
+  assert.equal(gate.start('Base.'), undefined);
+});
 
 test("the dialog allows once, for the session, or denies with the user's note", async () => {
   let mode: PermissionModeId = 'auto';

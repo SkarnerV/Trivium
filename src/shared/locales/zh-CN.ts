@@ -357,6 +357,9 @@ export default {
   'Permissions': '权限',
   'Open folder': '打开文件夹',
   'Permission mode': '权限模式',
+  'Plan mode': 'Plan 模式',
+  "Reads and plans, but can't edit files. Asks before commands, except ones that only read, and before reading outside the project.":
+    '只读取内容并制定计划，不能编辑文件。运行命令（只读命令除外）和读取项目外的内容前会询问。',
   'Always ask': '始终询问',
   'Approve for me': '替我批准',
   'What Code asks you about before it runs. .env files are always blocked.':

@@ -3,7 +3,7 @@
  * nothing a hint doesn't name, and every mode blocks .env files.
  */
 
-export type PermissionModeId = 'ask' | 'edits' | 'auto' | 'bypass';
+export type PermissionModeId = 'plan' | 'ask' | 'edits' | 'auto' | 'bypass';
 
 export interface PermissionMode {
   id: PermissionModeId;
@@ -12,6 +12,11 @@ export interface PermissionMode {
 }
 
 export const PERMISSION_MODES: PermissionMode[] = [
+  {
+    id: 'plan',
+    label: 'Plan mode',
+    hint: "Reads and plans, but can't edit files. Asks before commands, except ones that only read, and before reading outside the project.",
+  },
   {
     id: 'ask',
     label: 'Always ask',

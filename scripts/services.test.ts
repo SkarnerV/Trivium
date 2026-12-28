@@ -99,6 +99,30 @@ test("on macOS and Linux the shell's process group counts even without the id", 
   );
 });
 
+void test("a program that took its shell's place counts, and a shell still running does not", () => {
+  const service = {
+    id: 'a',
+    startedAt: 0,
+    shellPid: 40,
+    shellLine: '/bin/bash -c',
+  };
+  const found = (...lines: string[]) =>
+    groupProcesses(parsePs(lines.join('\n')), [service])
+      .get('a')
+      ?.map(r => r.pid);
+  const child = '41 40 40 sleep 60';
+  // bash becomes a command that is one program, and stays to run one that is more.
+  assert.deepEqual(found(`40 ${process.pid} 40 sleep 60`), [40]);
+  const shell = `40 ${process.pid} 40 /bin/bash -c sleep 60; true`;
+  assert.deepEqual(found(shell, child), [41]);
+  assert.equal(found(shell), undefined);
+  // A script is one program, though the shell that runs it has the same name.
+  const script = `40 ${process.pid} 40 /bin/bash ./wait.sh`;
+  assert.deepEqual(found(script, child), [40, 41]);
+  // Once the shell has exited, a process Trivium did not start may get its id.
+  assert.equal(found('40 1 40 /Applications/Notes'), undefined);
+});
+
 test("a detached command's programs count once their launcher has exited", () => {
   const command =
     'powershell.exe -Command \'Start-Process -FilePath "uv" -ArgumentList "run","app"; Start-Process -FilePath "npm.cmd" -ArgumentList "run","dev"\'';

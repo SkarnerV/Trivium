@@ -50,6 +50,8 @@ export interface ProcessRow {
   /** The process group, on macOS and Linux. */
   pgid?: number;
   name: string;
+  /** Its command line, on macOS and Linux. */
+  command?: string;
   /** When it started, in ms, where the system says. */
   created?: number;
   /** The command id it carries, if any. */
@@ -62,6 +64,8 @@ export interface ServiceKey {
   startedAt: number;
   /** The shell that ran the command; its process group holds the command's processes on macOS and Linux. */
   shellPid?: number;
+  /** How that shell's command line starts, up to the command: its path and `-c`. */
+  shellLine?: string;
   /**
    * On Windows, a command that started programs detached, such as with Start-Process, and when it ended. What it
    * started is not a Git Bash process, so its id cannot be read, and its launcher has exited.
@@ -100,6 +104,18 @@ function leftBehind(
 }
 
 /**
+ * Whether the process with its shell's id is the program that took the shell's place, as bash does with a command
+ * that is one program, such as `sleep 60` or a script. The name can't tell, since a script's own shell is bash too.
+ * Once the shell has exited, another process may get its id, but not as a child of this one.
+ */
+function tookShellsPlace(row: ProcessRow, service: ServiceKey): boolean {
+  return (
+    row.ppid === process.pid &&
+    row.command?.startsWith(service.shellLine ?? '') === false
+  );
+}
+
+/**
  * Each service's live processes: the ones carrying its id, in its shell's process group, or left by a detached
  * command, and their children. On Windows a native child carries no readable environment, so it is found by its
  * parent; one started before the service is a reused process id, not a child.
@@ -124,7 +140,7 @@ export function groupProcesses(
         (row.marker === service.id ||
           (service.shellPid !== undefined &&
             row.pgid === service.shellPid &&
-            row.pid !== service.shellPid) ||
+            (row.pid !== service.shellPid || tookShellsPlace(row, service))) ||
           leftBehind(row, service, alive)),
     );
     const found: ProcessRow[] = [];
@@ -223,6 +239,7 @@ export function parsePs(text: string): ProcessRow[] {
       ppid: Number(match[2]),
       pgid: Number(match[3]),
       name: basename(command.split(/\s/)[0] ?? ''),
+      command,
       marker: marker.exec(command)?.[1],
     });
   }
@@ -398,8 +415,8 @@ export const systemProbe: ProcessProbe = {
       }));
     }
     if (process.platform === 'darwin') {
-      // -E adds each process's environment after its command, for the user's own processes. Without it, the
-      // shell's process group still finds what the command left.
+      // -E adds each process's environment after its command, for the user's own processes. Without it, as for
+      // macOS's own programs, the shell's process group still finds what the command left.
       const columns = ['-o', 'pid=,ppid=,pgid=,command='];
       return parsePs(
         await run('/bin/ps', ['-A', '-ww', '-E', ...columns]).catch(() =>
@@ -899,6 +916,7 @@ export class ServiceTracker {
             id,
             startedAt,
             shellPid: child.pid,
+            shellLine: [shell.shell, ...shell.args].join(' '),
             detached,
             sessionPath: sessionPath(),
             command: shown.trim(),
@@ -955,6 +973,7 @@ export class ServiceTracker {
       id,
       startedAt,
       shellPid: child.pid,
+      shellLine: [shell.shell, ...shell.args].join(' '),
       sessionPath: options.sessionPath,
       command: options.command,
       cwd: options.cwd,

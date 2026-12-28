@@ -2,6 +2,7 @@ import {useEffect, useRef} from 'react';
 import type {ProviderQuota, QuotaLimit} from '../../shared/protocol.ts';
 import {useMenu, useNow} from '../hooks.ts';
 import {t} from '../i18n.tsx';
+import {ReloadIcon} from '../icons.tsx';
 import {
   amountOf,
   checkedText,
@@ -111,7 +112,8 @@ function QuotaCard({answer, side}: {answer: ProviderQuota; side: string}) {
   const {provider, name, quota} = answer;
   const isOld = Boolean(answer.error);
   const limits = fullestFirst(quota?.limits ?? []);
-  const page = quota?.page;
+  // Set when nothing was checked: the figures are on the provider's page.
+  const page = limits.length ? undefined : quota?.page;
   return (
     <div
       role="dialog"
@@ -126,6 +128,19 @@ function QuotaCard({answer, side}: {answer: ProviderQuota; side: string}) {
             <span className="text-sm text-ink-3">{quota.plan}</span>
           )}
         </span>
+        {!page && (
+          // Not `disabled` during a check: that would drop the keyboard's focus.
+          <button
+            type="button"
+            className="-my-1 -mr-1.75 ml-auto grid size-7 flex-none place-items-center rounded-md border-0 bg-transparent text-ink-3 hover:bg-tab hover:text-ink aria-disabled:cursor-default aria-disabled:opacity-50"
+            aria-label={t('Check again')}
+            title={t('Check again')}
+            aria-disabled={checking}
+            onClick={() => !checking && void refreshQuota(true)}
+          >
+            <ReloadIcon size={13} />
+          </button>
+        )}
       </div>
       {limits.length > 0 && (
         <div className="flex max-h-80 flex-col gap-3 overflow-y-auto">
@@ -159,8 +174,7 @@ function QuotaCard({answer, side}: {answer: ProviderQuota; side: string}) {
         <p className="m-0 text-sm text-pretty text-ink-3">{quota.note}</p>
       )}
       <div className="flex items-baseline justify-between gap-3 text-sm text-ink-3">
-        {page && !limits.length ? (
-          // Nothing was checked: the figures are on the provider's page.
+        {page ? (
           <button
             type="button"
             className={LINK}

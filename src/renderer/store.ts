@@ -1642,14 +1642,17 @@ export function quotaInUse(s: State): ProviderQuota | undefined {
     : undefined;
 }
 
-/** Asks the provider of the model in use how much of its limits is used. */
-export async function refreshQuota(): Promise<void> {
+/**
+ * Asks the provider of the model in use how much of its limits is used. `again` asks anew, however recent the last
+ * answer.
+ */
+export async function refreshQuota(again = false): Promise<void> {
   const model = modelInUse(state);
   if (!model) {
     return;
   }
   setState(s => ({quota: {model, answer: quotaInUse(s), checking: true}}));
-  const answer = await attempt(() => trivium.quota(model));
+  const answer = await attempt(() => trivium.quota(model, again));
   if (state.quota?.model === model) {
     setState({quota: {model, answer, checking: false}});
   }

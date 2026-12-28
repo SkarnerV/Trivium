@@ -171,6 +171,20 @@ void test('a recent answer is given again, and a failed check keeps the figures 
   assert.match(cleared?.error ?? '', /^503/);
 });
 
+void test('asking again goes to the provider however recent the last answer, and replaces it', async context => {
+  const {quotas, requests, answer} = await setUp(context, 'openrouter', KEY);
+  await quotas.read('openrouter', 'a/paid');
+  answer.body = '{"data": {"limit": 100, "limit_remaining": 10}}';
+  const again = await quotas.read('openrouter', 'a/paid', true);
+  assert.equal(requests.length, 2);
+  assert.deepEqual(
+    again?.quota?.limits.map(limit => limit.used),
+    [90],
+  );
+  assert.equal(await quotas.read('openrouter', 'a/paid'), again);
+  assert.equal(requests.length, 2);
+});
+
 void test("a sign-in that can't be refreshed keeps its note, and the other providers show", async context => {
   const {quotas} = await setUp(
     context,

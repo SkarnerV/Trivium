@@ -2059,8 +2059,11 @@ export interface TriviumApi {
   usage(): Promise<UsageReport>;
   /** pi's price for a model, or undefined when its catalog has none. */
   modelPrice(provider: string, model: string): Promise<ModelPrice | undefined>;
-  /** The limits that count for a model, by its key, or undefined when its provider reports none. */
-  quota(model: string): Promise<ProviderQuota | undefined>;
+  /**
+   * The limits that count for a model, by its key, or undefined when its provider reports none. `again` asks anew,
+   * however recent the last answer.
+   */
+  quota(model: string, again: boolean): Promise<ProviderQuota | undefined>;
   /** Every limit of every provider that reports them. `again` asks anew, however recent the last answer. */
   quotas(again: boolean): Promise<ProviderQuota[]>;
   proxyStatus(): Promise<ProxyStatus>;

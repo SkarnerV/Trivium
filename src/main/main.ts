@@ -1055,9 +1055,9 @@ function registerIpc(): void {
         }
       : undefined;
   });
-  handle('trivium:quota', (key: string) => {
+  handle('trivium:quota', (key: string, again: boolean) => {
     const slash = key.indexOf('/');
-    return quotas.read(key.slice(0, slash), key.slice(slash + 1));
+    return quotas.read(key.slice(0, slash), key.slice(slash + 1), again);
   });
   handle('trivium:quotas', (again: boolean) => quotas.all(again));
   handle('trivium:proxyStatus', () => proxy.status());

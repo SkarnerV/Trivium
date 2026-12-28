@@ -25,6 +25,7 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 - **PDFs show in Preview.** They opened as an empty dark page. Presentations converted with LibreOffice or PowerPoint did too.
 - **Text in slides keeps its design.** Decks made with python-pptx showed all their text in one size and color, and small text was cut off.
 - **Selecting lines no longer jumps to the end of the file.** The Mention button could get under the pointer while you dragged. It now shows once you let go.
+- **Commands that are one program show in Services on a Mac.** One that runs a program that comes with macOS, such as `tail -f` or `ping`, wasn't listed after it moved to the background, so you couldn't stop it, and it ran on after its session was deleted or Trivium quit. Stopping a shell script now ends the script too, not just the program it was running.
 
 ## [0.25.0] - 2026-12-23
 

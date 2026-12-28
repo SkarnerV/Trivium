@@ -4,7 +4,6 @@ import {readFile, realpath} from 'node:fs/promises';
 import {dirname, isAbsolute, join, relative, sep} from 'node:path';
 import type {
   AppLaunchInfo,
-  LaunchPlan,
   LaunchState,
   LaunchTaskList,
 } from '../shared/protocol.ts';
@@ -21,12 +20,12 @@ import type {AppExit, ServiceTracker} from './services.ts';
 
 /**
  * The Launch button: starts an app from a Code project's .vscode/tasks.json, after the Docker Compose infrastructure
- * it depends on is healthy. A launch from the window shows its plan and runs once the user confirms it; the agent's
- * launch tool runs it directly, behind the permission gate like any other tool call.
+ * it depends on is healthy. A click on a task's button runs it at once, in every project but those the user doesn't
+ * trust; the agent's launch tool does too, behind the permission gate like any other tool call.
  */
 
 const TASKS_FILE = join('.vscode', 'tasks.json');
-/** An unconfirmed plan is dropped after this long. */
+/** A plan that was not started is dropped after this long. */
 const PLAN_MS = 10 * 60_000;
 /** How long deleting a session waits for Docker to stop what only it held. */
 const DELETE_DOWN_MS = 30_000;
@@ -42,7 +41,6 @@ export interface LaunchSession {
 
 export interface LaunchHost {
   session(path: string): LaunchSession | undefined;
-  title(path: string): string;
   /** Whether the user has said no to this project, or to undecided projects. */
   trustDenied(cwd: string): boolean;
 }
@@ -78,13 +76,22 @@ async function digest(path: string): Promise<string> {
     .digest('hex');
 }
 
+/** A checked launch, ready to start. */
+export interface LaunchPlan {
+  id: string;
+  sessionPath: string;
+  label: string;
+  /** Stops the running app first: the agent asked for a restart. */
+  restart?: boolean;
+}
+
 interface Plan {
   plan: LaunchPlan;
   app: AppTask;
   infra?: InfraTask & {project: string};
   workspace: string;
   shellPath?: string;
-  /** The Compose files and env file as they were shown, which must not change before the launch. */
+  /** The Compose files and env file as they were checked, which must not change before the launch. */
   hashes: Map<string, string>;
   expires: number;
 }
@@ -234,8 +241,8 @@ export class LaunchManager {
   }
 
   /**
-   * Reads a task for launching and checks everything it would touch is inside the project. Resolves with what it
-   * will run, for the confirmation; nothing runs until that is confirmed.
+   * Reads a task for launching and checks everything it would touch is inside the project. Nothing runs until the
+   * plan is started.
    */
   async prepare(path: string, label: string): Promise<LaunchPlan> {
     const session = this.session(path);
@@ -290,32 +297,7 @@ export class LaunchManager {
       infra = {...entry.infra, files, envFile, project};
     }
     const id = randomUUID();
-    const show = (file: string) =>
-      relative(workspace, file).split(sep).join('/') || '.';
-    const holders = infra ? this.infra.holders(infra.project) : [];
-    const plan: LaunchPlan = {
-      id,
-      sessionPath: path,
-      label,
-      shell: process.platform === 'win32' ? 'Git Bash' : 'bash',
-      command: commandLine(app),
-      // Relative to the project, which it is always inside: "." is the project folder itself.
-      cwd: show(app.cwd),
-      envNames: Object.keys(app.env),
-      infra: infra && {
-        label: infra.label,
-        project: infra.project,
-        files: infra.files.map(show),
-        envFile: infra.envFile && show(infra.envFile),
-        services: infra.services,
-        profiles: infra.profiles,
-        build: infra.build,
-        sharedWith: holders
-          .filter(holder => holder !== path)
-          .map(holder => this.host.title(holder)),
-        running: this.infra.get(infra.project)?.state === 'running',
-      },
-    };
+    const plan: LaunchPlan = {id, sessionPath: path, label};
     for (const [key, old] of this.plans) {
       if (old.expires < Date.now()) {
         this.plans.delete(key);
@@ -333,8 +315,10 @@ export class LaunchManager {
     return plan;
   }
 
-  cancel(id: string): void {
-    this.plans.delete(id);
+  /** Runs a task the user clicked. Resolves as soon as it has started; the state events tell the rest. */
+  async launch(path: string, label: string): Promise<void> {
+    const plan = await this.prepare(path, label);
+    await this.start(plan.id);
   }
 
   /**
@@ -374,7 +358,7 @@ export class LaunchManager {
         const now = await digest(file).catch(() => undefined);
         if (now !== hash) {
           throw new Error(
-            `Not launched: ${relative(entry.workspace, file).split(sep).join('/')} changed while the confirmation was open. Run Launch again.`,
+            `Not launched: ${relative(entry.workspace, file).split(sep).join('/')} changed while it was starting. Launch it again.`,
           );
         }
       }

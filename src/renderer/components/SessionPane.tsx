@@ -18,7 +18,6 @@ import {
   ImageIcon,
   PaperclipIcon,
   PenIcon,
-  ServerIcon,
 } from '../icons.tsx';
 import {
   attempt,
@@ -29,7 +28,6 @@ import {
   openPreview,
   openSubagent,
   refreshGit,
-  showPanelView,
   trivium,
   useStore,
 } from '../store.ts';
@@ -42,7 +40,6 @@ import {useMentionTarget} from './SelectionMention.tsx';
 import {splitMentions, withMentions} from '../select-area.ts';
 import {Composer} from './Composer.tsx';
 import {ConversationFind} from './ConversationFind.tsx';
-import {serviceCount, useServices, useSessionInfra} from './ServicesPanel.tsx';
 import {LaunchButton} from './Launch.tsx';
 import {ImageTile} from './ImageTile.tsx';
 import {Markdown} from './Markdown.tsx';
@@ -585,46 +582,6 @@ function useGitStatus(view: SessionView, app: AppId) {
   }, [view.path, enabled]);
 }
 
-/**
- * Says the session has services running, and opens the panel on them. Not while the Launch button shows a launched
- * app running: it counts the rest itself.
- */
-function ServicesButton({view, launch}: {view: SessionView; launch: boolean}) {
-  const services = useServices(view.path);
-  const infra = useSessionInfra(view.path);
-  const showing = useStore(
-    s => !s.changesHidden[view.path] && s.panelTab[view.path] === 'services',
-  );
-  const count = services.length + infra.length;
-  if (!count || (launch && services.some(service => service.launch))) {
-    return null;
-  }
-  const ports = services.flatMap(service =>
-    service.ports.map(port => `:${port}`),
-  );
-  return (
-    <button
-      type="button"
-      className="changes-toggle services-toggle"
-      aria-pressed={showing}
-      title={t(
-        ports.length
-          ? '{services} running on {ports}. Show them in the panel.'
-          : '{services} running. Show them in the panel.',
-        {
-          services: serviceCount(count),
-          ports: ports.join(', '),
-        },
-      )}
-      onClick={() => showPanelView(view.path, 'services')}
-    >
-      <span className="service-dot" aria-hidden="true" />
-      <ServerIcon size={14} />
-      <span>{serviceCount(count)}</span>
-    </button>
-  );
-}
-
 /** Where a pane sits in a split view. */
 export interface PaneSplit {
   /** The pane the keyboard, the sidebar and the side panel act on. */
@@ -725,8 +682,7 @@ export function SessionPane({
             />
           )}
           <SubagentsMenu runs={view.runs} running={view.running} />
-          <ServicesButton view={view} launch={agents} />
-          {agents && <LaunchButton view={view} />}
+          <LaunchButton view={view} tasks={agents} />
           {/* The summary cards say what changed and open it in the panel. */}
           <SummaryButton view={view} />
           {split && (

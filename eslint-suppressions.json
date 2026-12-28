@@ -274,7 +274,7 @@
   },
   "scripts/launch.test.ts": {
     "@typescript-eslint/no-floating-promises": {
-      "count": 19
+      "count": 17
     },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 40
@@ -1599,28 +1599,7 @@
     }
   },
   "src/renderer/components/Launch.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 1
-    },
-    "better-tailwindcss/no-concatenated-classes": {
-      "count": 1
-    },
-    "curly": {
-      "count": 12
-    },
-    "i18next/no-literal-string": {
-      "count": 1
-    },
     "jsx-a11y/no-static-element-interactions": {
-      "count": 1
-    },
-    "react-hooks/set-state-in-effect": {
       "count": 1
     }
   },
@@ -1753,7 +1732,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 2
+      "count": 1
     },
     "jsx-a11y/interactive-supports-focus": {
       "count": 1
@@ -1821,22 +1800,7 @@
     }
   },
   "src/renderer/components/ServicesPanel.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
-    },
-    "better-tailwindcss/no-concatenated-classes": {
-      "count": 1
-    },
-    "better-tailwindcss/no-unknown-classes": {
-      "count": 2
-    },
-    "better-tailwindcss/no-unnecessary-whitespace": {
-      "count": 1
-    },
     "curly": {
-      "count": 4
-    },
-    "react-hooks/set-state-in-effect": {
       "count": 1
     }
   },

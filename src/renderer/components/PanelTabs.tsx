@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import {PlusIcon, CloseIcon} from '../icons.tsx';
+import {CloseIcon, MoreIcon, PlusIcon} from '../icons.tsx';
 import {moveTab} from '../panels.ts';
 import {closePanelTabs, setPanelOrder} from '../store.ts';
 import {ContextMenu, type MenuEntry} from './ContextMenu.tsx';
@@ -36,14 +36,18 @@ export interface TabSpec {
   menu?: MenuEntry[];
 }
 
+/** With more tabs than this, those not showing share what is left evenly, and drop to their icon when it is little. */
+const ROOMY = 4;
+
 /** A drag moves a tab once the pointer has gone this far, so a click never does. */
 const DRAG_START = 4;
 
 /**
- * The side panel's tabs, as a browser's: the current one joins the page below, the rest sit on the strip. A tab is
- * picked on press, dragged to move it, closed by its button, a middle click or Delete, and right-clicked for Close,
- * Close others and Close tabs to the right. The arrows move between tabs. They share the width and shrink to their
- * icon; past that the strip scrolls, keeping the current tab in view. The + button opens a New tab.
+ * The side panel's tabs: the current one is a card, with its menu and close buttons, and the rest are an icon and a
+ * name. A tab is picked on press, dragged to move it, closed by its button, a middle click or Delete, and its ⋯ or a
+ * right click offers Close, Close others and Close tabs to the right. The arrows move between tabs. They fit their
+ * names, then shrink, to their icon when there are many; past that the strip scrolls, keeping the current tab in
+ * view. The + button opens a New tab.
  */
 export function PanelTabs({
   path,
@@ -65,7 +69,10 @@ export function PanelTabs({
   }>(undefined);
   const [dragging, setDragging] = useState<string>();
   const [menu, setMenu] = useState<{x: number; y: number; key: string}>();
+  // A click on ⋯ closes its menu on mousedown; the click that follows must not open it again.
+  const menuClosed = useRef(0);
   const current = tabs.find(tab => tab.current)?.key;
+  const crowded = tabs.length > ROOMY;
   const order = tabs.map(tab => tab.key).join('\n');
 
   useEffect(() => {
@@ -89,7 +96,8 @@ export function PanelTabs({
   const onPointerDown = (event: PointerEvent<HTMLDivElement>, tab: TabSpec) => {
     if (
       event.button !== 0 ||
-      (event.target as Element).closest('.panel-tab-close')
+      (event.target instanceof Element &&
+        event.target.closest('[data-tab-tool]'))
     ) {
       return;
     }
@@ -218,7 +226,7 @@ export function PanelTabs({
     <>
       <div
         ref={strip}
-        className={`panel-tabs${dragging ? ' is-dragging' : ''}`}
+        className={`panel-tabs items-center gap-0.5${dragging ? ' is-dragging' : ''}`}
         role="tablist"
         aria-label={t('Panel views')}
         onKeyDown={onKeyDown}
@@ -227,7 +235,7 @@ export function PanelTabs({
           <div
             key={tab.key}
             data-key={tab.key}
-            className={`panel-tab rounded-b-none${dragging === tab.key ? ' dragging' : ''}`}
+            className={`panel-tab h-9 max-w-60 ${tab.current ? 'flex-none rounded-xl border border-solid border-edge bg-surface' : crowded ? '@container' : 'basis-auto'} ${dragging === tab.key ? 'dragging' : ''}`}
             aria-current={tab.current}
             title={tab.title ?? tab.name}
             onPointerDown={event => onPointerDown(event, tab)}
@@ -248,13 +256,7 @@ export function PanelTabs({
               setMenu({x: event.clientX, y: event.clientY, key: tab.key});
             }}
           >
-            {tab.current && (
-              <>
-                <TabCorner side="left" />
-                <TabCorner side="right" />
-              </>
-            )}
-            <div className="panel-tab-box">
+            <div className="panel-tab-box rounded-xl">
               <button
                 type="button"
                 role="tab"
@@ -274,16 +276,37 @@ export function PanelTabs({
                 ) : null}
                 {tab.mark}
               </button>
+              {tab.current && (
+                <button
+                  type="button"
+                  className="grid size-6 flex-none place-items-center rounded-md border-0 bg-transparent p-0 text-ink-2 hover:bg-tab hover:text-ink"
+                  data-tab-tool
+                  aria-label={t('More')}
+                  title={t('More')}
+                  aria-haspopup="menu"
+                  aria-expanded={menu?.key === tab.key}
+                  onClick={event => {
+                    if (Date.now() - menuClosed.current < 300) {
+                      return;
+                    }
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    setMenu({x: rect.left, y: rect.bottom + 6, key: tab.key});
+                  }}
+                >
+                  <MoreIcon size={14} />
+                </button>
+              )}
               {tab.closable && (
                 <button
                   type="button"
-                  className="panel-tab-close"
+                  className="panel-tab-close size-6 rounded-md"
+                  data-tab-tool
                   tabIndex={-1}
                   aria-label={t('Close {name}', {name: tab.name})}
                   title={t('Close')}
                   onClick={() => close([tab.key])}
                 >
-                  <CloseIcon size={9} width={2.6} />
+                  <CloseIcon size={12} width={2.2} />
                 </button>
               )}
             </div>
@@ -291,7 +314,7 @@ export function PanelTabs({
         ))}
         <button
           type="button"
-          className="panel-new-tab"
+          className="panel-new-tab ml-1"
           aria-label={t('New tab')}
           title={newTabTitle}
           onClick={newTab}
@@ -305,33 +328,12 @@ export function PanelTabs({
           y={menu.y}
           label={tabs.find(tab => tab.key === menu.key)?.name ?? ''}
           entries={tabMenu(menu.key)}
-          onClose={() => setMenu(undefined)}
+          onClose={() => {
+            menuClosed.current = Date.now();
+            setMenu(undefined);
+          }}
         />
       )}
     </>
-  );
-}
-
-/** The curve joining the current tab to the strip on each side, in the card's color so it follows the theme. */
-function TabCorner({side}: {side: 'left' | 'right'}) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 10 10"
-      className={
-        side === 'left'
-          ? 'pointer-events-none absolute bottom-0 -left-2.5 size-2.5 text-surface'
-          : 'pointer-events-none absolute -right-2.5 bottom-0 size-2.5 text-surface'
-      }
-    >
-      <path
-        fill="currentColor"
-        d={
-          side === 'left'
-            ? 'M10 0V10H0A10 10 0 0 0 10 0Z'
-            : 'M0 0V10H10A10 10 0 0 1 0 0Z'
-        }
-      />
-    </svg>
   );
 }

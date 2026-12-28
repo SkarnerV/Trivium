@@ -379,10 +379,6 @@ export class InfraManager {
       : undefined;
   }
 
-  holders(project: string): string[] {
-    return this.live.get(project)?.record.holders ?? [];
-  }
-
   /**
    * Brings a project up for an app and adds its session as a holder; resolves once Compose says it is healthy.
    * Every launch runs `up`, which starts what stopped and leaves what runs. Fails with the reason, keeping the

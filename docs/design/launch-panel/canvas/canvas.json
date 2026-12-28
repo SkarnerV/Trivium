@@ -1,0 +1,40 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-28T14:30:00Z"
+  },
+  "title": "Trivium simpler Launch",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 760,
+      "title": "Launch, with a start and stop for each service (try it)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "States.dc.html": {
+      "x": 0,
+      "y": 880,
+      "w": 640,
+      "h": 556,
+      "title": "Every state of a service"
+    },
+    "Corner.dc.html": {
+      "x": 720,
+      "y": 880,
+      "w": 560,
+      "h": 160,
+      "title": "The Launch button"
+    }
+  },
+  "order": ["Main.dc.html", "States.dc.html", "Corner.dc.html"],
+  "notes": {},
+  "designSystems": []
+}

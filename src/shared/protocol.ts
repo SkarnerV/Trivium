@@ -949,31 +949,6 @@ export interface LaunchTaskList {
   blocked?: string;
 }
 
-/** Everything a launch will run, for the user to confirm. Values of the environment are never in it. */
-export interface LaunchPlan {
-  id: string;
-  sessionPath: string;
-  label: string;
-  shell: string;
-  command: string;
-  cwd: string;
-  envNames: string[];
-  /** Stops the running app first: the agent asked for a restart. */
-  restart?: boolean;
-  infra?: {
-    label: string;
-    project: string;
-    files: string[];
-    envFile?: string;
-    services?: string[];
-    profiles?: string[];
-    build: boolean;
-    /** Other sessions holding it, by title. */
-    sharedWith: string[];
-    running: boolean;
-  };
-}
-
 /** An app the Launch button is starting, or one that ended in a way to tell. Running apps are services. */
 export interface AppLaunchInfo {
   sessionPath: string;
@@ -1888,12 +1863,8 @@ export interface TriviumApi {
   browserClearData(): Promise<void>;
   /** The app tasks a Code session's .vscode/tasks.json offers to launch. */
   launchTasks(path: string): Promise<LaunchTaskList>;
-  /** Reads and checks a task for launching; resolves with what it will run, to confirm. */
-  prepareLaunch(path: string, label: string): Promise<LaunchPlan>;
-  /** Runs a confirmed plan, once. Resolves as soon as it has started; progress comes as launch events. */
-  startLaunch(id: string): Promise<void>;
-  /** Drops a plan that was not confirmed. */
-  cancelLaunch(id: string): Promise<void>;
+  /** Checks a task and runs it. Resolves as soon as it has started; progress comes as launch events. */
+  launchTask(path: string, label: string): Promise<void>;
   launchState(): Promise<LaunchState>;
   /** Stops a Compose project with `down`, keeping its named volumes. */
   stopInfra(project: string): Promise<void>;

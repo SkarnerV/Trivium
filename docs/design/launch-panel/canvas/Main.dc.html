@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Services in the Code window</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          a {
+            color: #1e46b8;
+            text-decoration: none;
+          }
+          a:hover {
+            color: #1e46b8;
+            text-decoration: underline;
+          }
+          button {
+            font: inherit;
+            color: inherit;
+            letter-spacing: inherit;
+            cursor: pointer;
+            border: 0;
+            background: transparent;
+          }
+          button:focus-visible,
+          a:focus-visible {
+            outline: 2px solid #2b5ce6;
+            outline-offset: 1px;
+          }
+          .g:hover,
+          .g[aria-pressed='true'],
+          .g[aria-expanded='true'] {
+            background: #e0e5ee;
+          }
+          .run {
+            background: #eaf0fd;
+            color: #1e46b8;
+          }
+          .run:hover {
+            background: #2b5ce6;
+            color: #fff;
+          }
+          .stop {
+            background: #e8f6ee;
+            color: #146c3c;
+          }
+          .stop:hover {
+            background: #fdeeee;
+            color: #b4232a;
+          }
+          .spin {
+            animation: spin 0.8s linear infinite;
+          }
+          .on {
+            background: #e8f6ee;
+            color: #146c3c;
+          }
+          .on:hover,
+          .on[aria-expanded='true'] {
+            background: #d5eddf;
+          }
+          .off {
+            background: #eaf0fd;
+            color: #1e46b8;
+          }
+          .off:hover,
+          .off[aria-expanded='true'] {
+            background: #d8e3fb;
+          }
+          .t:hover {
+            color: #1e46b8;
+          }
+          @keyframes spin {
+            to {
+              transform: rotate(360deg);
+            }
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .spin {
+              animation: none;
+            }
+          }
+        </style>
+      </helmet>
+      <div
+        style="
+          font-family: Geist, Inter, system-ui, sans-serif;
+          font-size: 13px;
+          line-height: 1.5;
+          letter-spacing: -0.005em;
+          color: #16171b;
+          box-sizing: border-box;
+          min-height: 760px;
+          display: flex;
+          flex-wrap: wrap;
+          background: #edf0f5;
+          padding: 8px 8px 8px 0;
+        "
+      >
+        <nav
+          aria-label="Sessions"
+          style="
+            flex: 1 0 216px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: 12px 10px 12px 14px;
+            box-sizing: border-box;
+          "
+        >
+          <span
+            style="
+              padding: 0 10px 14px;
+              font-size: 16px;
+              font-weight: 600;
+              letter-spacing: -0.02em;
+            "
+            >Code</span
+          >
+          <span style="padding: 0 10px 6px; font-size: 12px; color: #556178"
+            >shop</span
+          >
+          <a
+            href="#"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 8px;
+              min-height: 34px;
+              padding: 0 10px;
+              border-radius: 8px;
+              color: #2c3444;
+              text-decoration: none;
+              background: #fff;
+              font-weight: 500;
+            "
+            ><span
+              style="
+                flex: 1;
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+              "
+              >Filter orders by date</span
+            ><sc-if value="{{any}}" hint-placeholder-val="{{true}}"
+              ><span
+                aria-hidden="true"
+                style="
+                  flex: none;
+                  width: 7px;
+                  height: 7px;
+                  border-radius: 50%;
+                  background: #146c3c;
+                "
+              ></span></sc-if
+          ></a>
+          <a
+            href="#"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 8px;
+              min-height: 34px;
+              padding: 0 10px;
+              border-radius: 8px;
+              color: #2c3444;
+              text-decoration: none;
+            "
+            ><span
+              style="
+                flex: 1;
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+              "
+              >Fix the cart total</span
+            ></a
+          >
+          <a
+            href="#"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 8px;
+              min-height: 34px;
+              padding: 0 10px;
+              border-radius: 8px;
+              color: #2c3444;
+              text-decoration: none;
+            "
+            ><span
+              style="
+                flex: 1;
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+              "
+              >Speed up product search</span
+            ></a
+          >
+        </nav>
+        <div
+          style="
+            flex: 999 1 560px;
+            min-width: 0;
+            display: flex;
+            flex-wrap: wrap;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow:
+              0 0 0 1px #dce2ec,
+              0 2px 8px rgba(19, 20, 43, 0.05);
+          "
+        >
+          <main
+            style="
+              flex: 1 1 420px;
+              min-width: 0;
+              display: flex;
+              flex-direction: column;
+            "
+          >
+            <header
+              style="
+                display: flex;
+                align-items: center;
+                gap: 4px;
+                min-height: 52px;
+                padding: 0 12px 0 24px;
+              "
+            >
+              <h1
+                style="
+                  flex: 1;
+                  min-width: 0;
+                  margin: 0;
+                  overflow: hidden;
+                  text-overflow: ellipsis;
+                  white-space: nowrap;
+                  font-size: 14px;
+                  font-weight: 600;
+                "
+              >
+                <span style="font-weight: 400; color: #556178">shop / </span
+                >Filter orders by date
+              </h1>
+              <div
+                style="
+                  position: relative;
+                  display: flex;
+                  align-items: center;
+                  gap: 4px;
+                "
+              >
+                <sc-if value="{{any}}" hint-placeholder-val="{{true}}"
+                  ><button
+                    type="button"
+                    class="on"
+                    aria-label="Launch, services running"
+                    title="Launch, services running"
+                    aria-expanded="{{menu}}"
+                    onClick="{{toggleMenu}}"
+                    style="
+                      position: relative;
+                      display: grid;
+                      place-items: center;
+                      flex: none;
+                      width: 30px;
+                      height: 30px;
+                      padding: 0;
+                      border-radius: 8px;
+                    "
+                  >
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 16 16"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M4.5 3.3v9.4c0 .7.8 1.1 1.3.7l7.2-4.7c.5-.3.5-1.1 0-1.4L5.8 2.6c-.5-.4-1.3 0-1.3.7z"
+                        fill="currentColor"
+                      ></path>
+                    </svg></button></sc-if
+                ><sc-if value="{{none}}" hint-placeholder-val="{{false}}"
+                  ><button
+                    type="button"
+                    class="off"
+                    aria-label="Launch"
+                    title="Launch"
+                    aria-expanded="{{menu}}"
+                    onClick="{{toggleMenu}}"
+                    style="
+                      position: relative;
+                      display: grid;
+                      place-items: center;
+                      flex: none;
+                      width: 30px;
+                      height: 30px;
+                      padding: 0;
+                      border-radius: 8px;
+                    "
+                  >
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 16 16"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M4.5 3.3v9.4c0 .7.8 1.1 1.3.7l7.2-4.7c.5-.3.5-1.1 0-1.4L5.8 2.6c-.5-.4-1.3 0-1.3.7z"
+                        fill="currentColor"
+                      ></path>
+                    </svg></button
+                ></sc-if>
+                <sc-if value="{{menu}}" hint-placeholder-val="{{true}}">
+                  <div
+                    style="
+                      position: absolute;
+                      top: 38px;
+                      right: 0;
+                      z-index: 5;
+                      width: 200px;
+                      box-sizing: border-box;
+                      padding: 6px;
+                      border-radius: 12px;
+                      background: #fff;
+                      box-shadow:
+                        0 0 0 1px #dce2ec,
+                        0 14px 36px -10px rgba(23, 30, 51, 0.22);
+                    "
+                  >
+                    <sc-for list="{{rows}}" as="row" hint-placeholder-count="3">
+                      <div
+                        style="
+                          display: flex;
+                          align-items: center;
+                          gap: 10px;
+                          min-height: 40px;
+                          padding: 0 6px 0 10px;
+                        "
+                      >
+                        <button
+                          type="button"
+                          class="t"
+                          title="Show command and log"
+                          onClick="{{row.show}}"
+                          style="
+                            flex: 1;
+                            min-width: 0;
+                            height: 40px;
+                            padding: 0;
+                            overflow: hidden;
+                            text-overflow: ellipsis;
+                            white-space: nowrap;
+                            text-align: left;
+                            font-weight: 500;
+                          "
+                        >
+                          {{row.name}}
+                        </button>
+                        <sc-if
+                          value="{{row.idle}}"
+                          hint-placeholder-val="{{false}}"
+                          ><button
+                            type="button"
+                            class="run"
+                            aria-label="{{row.runLabel}}"
+                            title="{{row.runLabel}}"
+                            onClick="{{row.run}}"
+                            style="
+                              display: grid;
+                              place-items: center;
+                              flex: none;
+                              width: 28px;
+                              height: 28px;
+                              padding: 0;
+                              border-radius: 8px;
+                            "
+                          >
+                            <svg
+                              width="12"
+                              height="12"
+                              viewBox="0 0 16 16"
+                              aria-hidden="true"
+                            >
+                              <path
+                                d="M4.5 3.3v9.4c0 .7.8 1.1 1.3.7l7.2-4.7c.5-.3.5-1.1 0-1.4L5.8 2.6c-.5-.4-1.3 0-1.3.7z"
+                                fill="currentColor"
+                              ></path>
+                            </svg></button
+                        ></sc-if>
+                        <sc-if
+                          value="{{row.starting}}"
+                          hint-placeholder-val="{{false}}"
+                          ><span
+                            role="img"
+                            aria-label="Starting"
+                            style="
+                              display: grid;
+                              place-items: center;
+                              flex: none;
+                              width: 28px;
+                              height: 28px;
+                              padding: 0;
+                              border-radius: 8px;
+                            "
+                            ><span
+                              class="spin"
+                              aria-hidden="true"
+                              style="
+                                width: 12px;
+                                height: 12px;
+                                box-sizing: border-box;
+                                border-radius: 50%;
+                                border: 1.75px solid #c9d6fa;
+                                border-top-color: #2b5ce6;
+                              "
+                            ></span></span
+                        ></sc-if>
+                        <sc-if
+                          value="{{row.up}}"
+                          hint-placeholder-val="{{true}}"
+                          ><button
+                            type="button"
+                            class="stop"
+                            aria-label="{{row.stopLabel}}"
+                            title="{{row.stopLabel}}"
+                            onClick="{{row.stop}}"
+                            style="
+                              display: grid;
+                              place-items: center;
+                              flex: none;
+                              width: 28px;
+                              height: 28px;
+                              padding: 0;
+                              border-radius: 8px;
+                            "
+                          >
+                            <svg
+                              width="10"
+                              height="10"
+                              viewBox="0 0 10 10"
+                              aria-hidden="true"
+                            >
+                              <rect
+                                width="10"
+                                height="10"
+                                rx="2"
+                                fill="currentColor"
+                              ></rect>
+                            </svg></button
+                        ></sc-if>
+                      </div>
+                    </sc-for>
+                  </div>
+                </sc-if>
+              </div>
+              <button
+                type="button"
+                class="g"
+                aria-label="Side panel"
+                aria-pressed="{{panel}}"
+                onClick="{{togglePanel}}"
+                style="
+                  display: grid;
+                  place-items: center;
+                  flex: none;
+                  width: 28px;
+                  height: 28px;
+                  padding: 0;
+                  border-radius: 8px;
+                  color: #556178;
+                "
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  style="flex: none"
+                >
+                  <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+                  <path d="M15 4v16"></path>
+                </svg>
+              </button>
+            </header>
+            <div
+              style="
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                gap: 22px;
+                padding: 12px 24px 24px;
+              "
+            >
+              <p
+                style="
+                  align-self: flex-end;
+                  max-width: 80%;
+                  margin: 0;
+                  padding: 10px 14px;
+                  border-radius: 12px;
+                  background: #eaf0fd;
+                  font-size: 14px;
+                "
+              >
+                Let people filter orders by date.
+              </p>
+              <p style="margin: 0; font-size: 14px; line-height: 1.6">
+                The orders page now has a From and a To date. Both are optional,
+                and the address keeps them, so a filtered list can be shared.
+              </p>
+            </div>
+            <div
+              style="
+                margin: 0 24px 16px;
+                padding: 12px 12px 12px 16px;
+                border: 1px solid #dce2ec;
+                border-radius: 22px;
+                min-height: 64px;
+                box-sizing: border-box;
+                font-size: 14px;
+                color: #5e616b;
+              "
+            >
+              Ask for a change
+            </div>
+          </main>
+          <sc-if value="{{panel}}" hint-placeholder-val="{{true}}">
+            <aside
+              aria-label="Panel"
+              style="
+                flex: 1 1 400px;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                border-left: 1px solid #e7ebf2;
+              "
+            >
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 4px;
+                  height: 52px;
+                  padding: 0 10px;
+                  box-sizing: border-box;
+                  border-bottom: 1px solid #e7ebf2;
+                "
+              >
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 2px;
+                    height: 36px;
+                    padding: 0 6px 0 12px;
+                    box-sizing: border-box;
+                    border-radius: 10px;
+                    background: #fff;
+                    box-shadow:
+                      0 0 0 1px #dce2ec,
+                      0 1px 3px rgba(23, 30, 51, 0.08);
+                  "
+                >
+                  <button
+                    type="button"
+                    aria-current="page"
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 8px;
+                      height: 36px;
+                      padding: 0 6px 0 0;
+                      font-weight: 500;
+                      white-space: nowrap;
+                    "
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#2b5ce6"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      style="flex: none"
+                    >
+                      <rect x="3" y="4" width="18" height="7" rx="2"></rect>
+                      <rect x="3" y="13" width="18" height="7" rx="2"></rect>
+                      <path d="M7 7.5h.01"></path>
+                      <path d="M7 16.5h.01"></path></svg
+                    >Services
+                  </button>
+                  <button
+                    type="button"
+                    class="g"
+                    aria-label="More for Services"
+                    title="More"
+                    style="
+                      display: grid;
+                      place-items: center;
+                      flex: none;
+                      width: 24px;
+                      height: 24px;
+                      padding: 0;
+                      border-radius: 6px;
+                      color: #43464f;
+                    "
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12h.01M12 12h.01M19 12h.01"></path>
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="g"
+                    aria-label="Close Services"
+                    title="Close"
+                    onClick="{{togglePanel}}"
+                    style="
+                      display: grid;
+                      place-items: center;
+                      flex: none;
+                      width: 24px;
+                      height: 24px;
+                      padding: 0;
+                      border-radius: 6px;
+                      color: #43464f;
+                    "
+                  >
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M6 6l12 12"></path>
+                      <path d="M18 6 6 18"></path>
+                    </svg>
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  class="g"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    height: 36px;
+                    padding: 0 12px;
+                    border-radius: 10px;
+                    white-space: nowrap;
+                    color: #556178;
+                  "
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex: none"
+                  >
+                    <circle cx="6" cy="5" r="2"></circle>
+                    <circle cx="6" cy="19" r="2"></circle>
+                    <circle cx="18" cy="8" r="2"></circle>
+                    <path d="M6 7v10"></path>
+                    <path d="M18 10c0 4-12 2-12 7"></path></svg
+                  >Source Control
+                </button>
+                <button
+                  type="button"
+                  class="g"
+                  aria-label="New tab"
+                  title="New tab"
+                  style="
+                    display: grid;
+                    place-items: center;
+                    flex: none;
+                    width: 24px;
+                    height: 24px;
+                    padding: 0;
+                    border-radius: 6px;
+                    width: 30px;
+                    height: 30px;
+                    border-radius: 8px;
+                    color: #43464f;
+                  "
+                >
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 5v14"></path>
+                    <path d="M5 12h14"></path>
+                  </svg>
+                </button>
+              </div>
+              <div style="padding: 12px 16px">
+                <sc-for list="{{rows}}" as="row" hint-placeholder-count="3">
+                  <section aria-label="{{row.name}}">
+                    <div
+                      style="
+                        display: flex;
+                        align-items: center;
+                        gap: 12px;
+                        min-height: 44px;
+                      "
+                    >
+                      <button
+                        type="button"
+                        title="Command and log"
+                        aria-expanded="{{row.open}}"
+                        onClick="{{row.toggle}}"
+                        style="
+                          flex: 1;
+                          min-width: 0;
+                          display: flex;
+                          align-items: center;
+                          gap: 9px;
+                          height: 44px;
+                          padding: 0;
+                          text-align: left;
+                          font-weight: 500;
+                        "
+                      >
+                        <svg
+                          width="11"
+                          height="11"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="#556178"
+                          stroke-width="2.4"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          style="flex: none; transform: rotate({{row.turn}})"
+                        >
+                          <path d="m9 6 6 6-6 6"></path></svg
+                        ><span>{{row.name}}</span>
+                      </button>
+                      <sc-if
+                        value="{{row.idle}}"
+                        hint-placeholder-val="{{false}}"
+                        ><button
+                          type="button"
+                          class="run"
+                          aria-label="{{row.runLabel}}"
+                          title="{{row.runLabel}}"
+                          onClick="{{row.run}}"
+                          style="
+                            display: grid;
+                            place-items: center;
+                            flex: none;
+                            width: 28px;
+                            height: 28px;
+                            padding: 0;
+                            border-radius: 8px;
+                          "
+                        >
+                          <svg
+                            width="12"
+                            height="12"
+                            viewBox="0 0 16 16"
+                            aria-hidden="true"
+                          >
+                            <path
+                              d="M4.5 3.3v9.4c0 .7.8 1.1 1.3.7l7.2-4.7c.5-.3.5-1.1 0-1.4L5.8 2.6c-.5-.4-1.3 0-1.3.7z"
+                              fill="currentColor"
+                            ></path>
+                          </svg></button
+                      ></sc-if>
+                      <sc-if
+                        value="{{row.starting}}"
+                        hint-placeholder-val="{{false}}"
+                        ><span
+                          role="img"
+                          aria-label="Starting"
+                          style="
+                            display: grid;
+                            place-items: center;
+                            flex: none;
+                            width: 28px;
+                            height: 28px;
+                            padding: 0;
+                            border-radius: 8px;
+                          "
+                          ><span
+                            class="spin"
+                            aria-hidden="true"
+                            style="
+                              width: 12px;
+                              height: 12px;
+                              box-sizing: border-box;
+                              border-radius: 50%;
+                              border: 1.75px solid #c9d6fa;
+                              border-top-color: #2b5ce6;
+                            "
+                          ></span></span
+                      ></sc-if>
+                      <sc-if value="{{row.up}}" hint-placeholder-val="{{true}}"
+                        ><button
+                          type="button"
+                          class="stop"
+                          aria-label="{{row.stopLabel}}"
+                          title="{{row.stopLabel}}"
+                          onClick="{{row.stop}}"
+                          style="
+                            display: grid;
+                            place-items: center;
+                            flex: none;
+                            width: 28px;
+                            height: 28px;
+                            padding: 0;
+                            border-radius: 8px;
+                          "
+                        >
+                          <svg
+                            width="10"
+                            height="10"
+                            viewBox="0 0 10 10"
+                            aria-hidden="true"
+                          >
+                            <rect
+                              width="10"
+                              height="10"
+                              rx="2"
+                              fill="currentColor"
+                            ></rect>
+                          </svg></button
+                      ></sc-if>
+                    </div>
+                    <sc-if value="{{row.open}}" hint-placeholder-val="{{false}}"
+                      ><div
+                        style="
+                          margin: 0 0 10px 20px;
+                          padding: 10px 12px;
+                          border-radius: 8px;
+                          background: #f6f8fb;
+                          color: #43464f;
+                          font-family:
+                            'Geist Mono', ui-monospace, Menlo, monospace;
+                          font-size: 11px;
+                          line-height: 1.65;
+                        "
+                      >
+                        <pre
+                          style="
+                            margin: 0;
+                            font: inherit;
+                            white-space: pre-wrap;
+                            overflow-wrap: anywhere;
+                          "
+                        >
+{{row.output}}</pre>
+                        <sc-if
+                          value="{{row.address}}"
+                          hint-placeholder-val="{{false}}"
+                          ><a
+                            href="#"
+                            title="Open in Preview"
+                            style="display: inline-block; margin-top: 8px"
+                            >Open {{row.address}}</a
+                          ></sc-if
+                        >
+                      </div></sc-if
+                    >
+                  </section>
+                </sc-for>
+              </div>
+              <div
+                style="
+                  margin-top: auto;
+                  padding: 8px 16px;
+                  display: flex;
+                  justify-content: center;
+                "
+              >
+                <button
+                  type="button"
+                  class="g"
+                  style="
+                    min-height: 34px;
+                    padding: 0 10px;
+                    border-radius: 8px;
+                    color: #43464f;
+                    text-decoration: underline;
+                    text-underline-offset: 3px;
+                  "
+                >
+                  Edit tasks.json
+                </button>
+              </div>
+            </aside>
+          </sc-if>
+        </div>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"$preview":{"width":1280,"height":760}}'
+    >
+      const INFO = {
+        web: { address: 'localhost:5173', command: '$ npm run dev', log: '  VITE ready in 412 ms\n\n  Local:   http://localhost:5173/' },
+        storybook: { address: 'localhost:6006', command: '$ npm run storybook', log: 'Storybook started\nLocal:   http://localhost:6006/' },
+        Database: { command: '$ docker compose up db', log: 'Container shop-db-1  Healthy' }
+      };
+      class Component extends DCLogic {
+        state = { at: { web: 'up', storybook: 'idle', Database: 'up' }, open: {}, menu: true, panel: true };
+        run(name) {
+          this.setState((s) => ({ at: { ...s.at, [name]: 'starting', ...(name === 'web' ? { Database: 'up' } : {}) } }));
+          setTimeout(() => this.setState((s) => (s.at[name] === 'starting' ? { at: { ...s.at, [name]: 'up' } } : {})), 1400);
+        }
+        renderVals() {
+          const s = this.state;
+          const rows = Object.keys(INFO).filter((name) => name !== 'Database' || s.at.Database === 'up').map((name) => {
+            const at = s.at[name], open = !!s.open[name], info = INFO[name];
+            return { name, idle: at === 'idle', starting: at === 'starting', up: at === 'up', open, turn: open ? '90deg' : '0deg',
+              address: at === 'up' ? info.address || '' : '', output: at === 'up' ? info.command + '\n\n' + info.log : info.command,
+              runLabel: 'Run ' + name, stopLabel: 'Stop ' + name, detailsLabel: 'Command and log of ' + name,
+              run: () => this.run(name), stop: () => this.setState((s) => ({ at: { ...s.at, [name]: 'idle' } })),
+              show: () => this.setState({ open: { [name]: true }, panel: true, menu: false }),
+              toggle: () => this.setState((s) => ({ open: { ...s.open, [name]: !open } })) };
+          });
+          return { rows, any: rows.some((row) => row.up), none: !rows.some((row) => row.up), menu: s.menu, panel: s.panel,
+            toggleMenu: () => this.setState({ menu: !s.menu }), togglePanel: () => this.setState({ panel: !s.panel }) };
+        }
+      }
+    </script>
+  </body>
+</html>

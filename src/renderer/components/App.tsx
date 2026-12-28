@@ -40,7 +40,6 @@ import {t} from '../i18n.tsx';
 import {ChangesPanel} from './ChangesPanel.tsx';
 import {focusTerminal} from './TerminalPanel.tsx';
 import {ImageLightbox} from './ImageTile.tsx';
-import {LaunchConfirm} from './Launch.tsx';
 import {
   ArchivedPanel,
   ConfirmDialog,
@@ -145,7 +144,7 @@ function Toast({notice}: {notice: ShownNotice}) {
             <code className="mono">{notice.copy}</code>
             <button
               type="button"
-              className="launch-link"
+              className="min-h-7 rounded-lg border-0 bg-transparent px-2 font-medium text-accent-text hover:bg-soft"
               onClick={() =>
                 void attempt(() => trivium.copyText(notice.copy!)).then(() =>
                   notify(t('Copied'), 'info'),
@@ -453,7 +452,6 @@ export function App() {
       </div>
       {overlay === 'search' && <SearchOverlay />}
       {overlay === 'archived' && <ArchivedPanel />}
-      <LaunchConfirm />
       <ConfirmDialog />
       <ImageLightbox />
       <TrustDialog />

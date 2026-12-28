@@ -18,8 +18,8 @@ import type {
   ReaderSelection,
   ServiceInfo,
   InfraInfo,
-  LaunchPlan,
   LaunchState,
+  LaunchTaskList,
   TrustRequest,
   Notice,
   SessionStatus,
@@ -146,10 +146,10 @@ export interface State {
   services: Record<string, ServiceInfo[]>;
   /** What the Launch button started: Compose projects and apps on their way up or that ended badly. */
   launch: LaunchState;
-  /** A launch waiting for the user to confirm it. */
-  launchPlan?: LaunchPlan;
-  /** The task each session launched last, which the Launch button repeats. */
-  lastLaunch: Record<string, string>;
+  /** What each session's tasks.json offers to launch. */
+  launchTasks: Record<string, LaunchTaskList>;
+  /** The services whose command and log show in each session's Services tab, by row key. */
+  openServices: Record<string, string[]>;
   overlay: 'new' | 'search' | 'archived' | null;
   /** The project the new-session surface starts with picked: a folder, null for no project, undefined for the usual one. */
   newIn?: string | null;
@@ -321,7 +321,8 @@ let state: State = {
   git: {},
   services: {},
   launch: {infra: [], apps: [], shuttingDown: false},
-  lastLaunch: {},
+  launchTasks: {},
+  openServices: {},
   drafts: {},
   queued: {},
   held: {},
@@ -791,41 +792,55 @@ export async function stopService(id: string): Promise<void> {
   await attempt(() => trivium.stopService(id));
 }
 
-/** Reads a task and asks the user to confirm what it will run. Nothing runs until they do. */
-export async function prepareLaunch(
-  path: string,
-  label: string,
-): Promise<void> {
-  const plan = await attempt(() => trivium.prepareLaunch(path, label));
-  if (plan) {
-    setState({launchPlan: plan});
+/** Reads what the project's tasks.json offers to launch, for the Launch menu and the Services tab. */
+export async function loadLaunchTasks(path: string): Promise<void> {
+  let list: LaunchTaskList;
+  try {
+    list = await trivium.launchTasks(path);
+  } catch (error) {
+    list = {
+      file: '.vscode/tasks.json',
+      tasks: [],
+      hidden: 0,
+      error: {message: errorText(error)},
+    };
   }
+  setState(s => ({launchTasks: {...s.launchTasks, [path]: list}}));
 }
 
-/** Runs the confirmed launch; it carries on in the background while its progress shows in Services. */
-export async function confirmLaunch(): Promise<void> {
-  const plan = getState().launchPlan;
-  if (!plan) {
+/** Tasks on their way to the main process, so a double click launches once. */
+const launching = new Set<string>();
+
+/** Runs a task at once; its progress shows on its row. */
+export async function launchTask(path: string, label: string): Promise<void> {
+  const key = `${path}\0${label}`;
+  if (launching.has(key)) {
     return;
   }
-  setState(s => ({
-    launchPlan: undefined,
-    lastLaunch: {...s.lastLaunch, [plan.sessionPath]: plan.label},
-  }));
-  const started = await attempt(() =>
-    trivium.startLaunch(plan.id).then(() => true),
-  );
-  if (started) {
-    showPanelView(plan.sessionPath, 'services');
-  }
+  launching.add(key);
+  await attempt(() => trivium.launchTask(path, label));
+  launching.delete(key);
 }
 
-export function cancelLaunch(): void {
-  const plan = getState().launchPlan;
-  setState({launchPlan: undefined});
-  if (plan) {
-    void trivium.cancelLaunch(plan.id).catch(() => {});
-  }
+/** Shows or hides a service's command and log in the Services tab. */
+export function toggleService(path: string, key: string): void {
+  setState(s => {
+    const open = s.openServices[path] ?? [];
+    return {
+      openServices: {
+        ...s.openServices,
+        [path]: open.includes(key)
+          ? open.filter(other => other !== key)
+          : [...open, key],
+      },
+    };
+  });
+}
+
+/** Opens the Services tab on one service's command and log. */
+export function showService(path: string, key: string): void {
+  setState(s => ({openServices: {...s.openServices, [path]: [key]}}));
+  showPanelView(path, 'services');
 }
 
 /** Stops a Compose project, asking first when other sessions use it too. */

@@ -490,7 +490,6 @@ function setup(
   const docker = fakeDocker();
   const host: LaunchHost = {
     session: () => ({cwd: workspace, eligible: true, title: 'Session'}),
-    title: () => 'Other',
     trustDenied: () => Boolean(options.denied),
   };
   const infra = new InfraManager({
@@ -569,14 +568,9 @@ async function launchesDone(launch: LaunchManager, infra: InfraManager) {
   }
 }
 
-test('a confirmed plan brings the database up, then spawns the app once; nothing runs before confirming', async () => {
+void test('a checked plan brings the database up, then spawns the app once; checking runs nothing', async () => {
   const {launch, spawned, docker, infra} = setup();
   const plan = await launch.prepare('s1', 'API');
-  assert.deepEqual(plan.envNames, ['PGHOST']);
-  assert.ok(
-    !JSON.stringify(plan).includes('127.0.0.1'),
-    'environment values never reach the plan',
-  );
   assert.equal(docker.calls.length, 0);
   assert.equal(spawned.length, 0);
   await launch.start(plan.id);
@@ -586,27 +580,32 @@ test('a confirmed plan brings the database up, then spawns the app once; nothing
   await assert.rejects(launch.start(plan.id), /out of date/);
 });
 
-test('trust denied, a cancelled confirmation, or a file that changed meanwhile spawns nothing', async () => {
+void test('a click on a task launches it in one call, once', async () => {
+  const {launch, spawned, docker, infra} = setup({tracked: true});
+  await launch.launch('s1', 'API');
+  await launchesDone(launch, infra);
+  assert.deepEqual(spawned, ['API']);
+  assert.ok(docker.calls.some(args => args.includes('up')));
+  await assert.rejects(launch.launch('s1', 'API'), /already running/);
+  await assert.rejects(launch.launch('s1', 'Nope'), /no task called/);
+  assert.deepEqual(spawned, ['API']);
+});
+
+void test('trust denied, or a file that changed meanwhile, spawns nothing', async () => {
   const denied = setup({denied: true});
-  await assert.rejects(denied.launch.prepare('s1', 'API'), /not trusted/);
+  await assert.rejects(denied.launch.launch('s1', 'API'), /not trusted/);
   assert.equal(
     (await denied.launch.list('s1')).blocked,
     'This project is not trusted, so Launch is off.',
   );
   assert.equal(denied.docker.calls.length + denied.spawned.length, 0);
 
-  const cancelled = setup();
-  const plan = await cancelled.launch.prepare('s1', 'API');
-  cancelled.launch.cancel(plan.id);
-  await assert.rejects(cancelled.launch.start(plan.id), /out of date/);
-  assert.equal(cancelled.docker.calls.length + cancelled.spawned.length, 0);
-
   const changed = setup();
   const next = await changed.launch.prepare('s1', 'API');
   writeFileSync(join(changed.workspace, 'compose.yaml'), 'services: {}\n');
   await assert.rejects(
     changed.launch.start(next.id),
-    /changed while the confirmation was open/,
+    /changed while it was starting/,
   );
   await launchesDone(changed.launch, changed.infra);
   assert.equal(changed.docker.calls.length + changed.spawned.length, 0);

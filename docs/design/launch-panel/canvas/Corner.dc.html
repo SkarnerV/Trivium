@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>The Launch button</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          a {
+            color: #1e46b8;
+            text-decoration: none;
+          }
+          a:hover {
+            color: #1e46b8;
+            text-decoration: underline;
+          }
+          button {
+            font: inherit;
+            color: inherit;
+            letter-spacing: inherit;
+            cursor: pointer;
+            border: 0;
+            background: transparent;
+          }
+          button:focus-visible,
+          a:focus-visible {
+            outline: 2px solid #2b5ce6;
+            outline-offset: 1px;
+          }
+          .g:hover,
+          .g[aria-pressed='true'],
+          .g[aria-expanded='true'] {
+            background: #e0e5ee;
+          }
+          .run {
+            background: #eaf0fd;
+            color: #1e46b8;
+          }
+          .run:hover {
+            background: #2b5ce6;
+            color: #fff;
+          }
+          .stop {
+            background: #e8f6ee;
+            color: #146c3c;
+          }
+          .stop:hover {
+            background: #fdeeee;
+            color: #b4232a;
+          }
+          .spin {
+            animation: spin 0.8s linear infinite;
+          }
+          .on {
+            background: #e8f6ee;
+            color: #146c3c;
+          }
+          .on:hover,
+          .on[aria-expanded='true'] {
+            background: #d5eddf;
+          }
+          .off {
+            background: #eaf0fd;
+            color: #1e46b8;
+          }
+          .off:hover,
+          .off[aria-expanded='true'] {
+            background: #d8e3fb;
+          }
+          .t:hover {
+            color: #1e46b8;
+          }
+          @keyframes spin {
+            to {
+              transform: rotate(360deg);
+            }
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .spin {
+              animation: none;
+            }
+          }
+        </style>
+      </helmet>
+      <div
+        style="
+          font-family: Geist, Inter, system-ui, sans-serif;
+          font-size: 13px;
+          line-height: 1.5;
+          letter-spacing: -0.005em;
+          color: #16171b;
+          box-sizing: border-box;
+          width: 560px;
+          height: 160px;
+          padding: 32px 40px;
+          background: #fff;
+          display: flex;
+          flex-direction: column;
+          gap: 20px;
+        "
+      >
+        <div style="display: flex; align-items: center">
+          <span style="width: 160px; color: #5e616b">None running</span
+          ><button
+            type="button"
+            class="off"
+            aria-label="Launch"
+            title="Launch"
+            aria-expanded="false"
+            style="
+              position: relative;
+              display: grid;
+              place-items: center;
+              flex: none;
+              width: 30px;
+              height: 30px;
+              padding: 0;
+              border-radius: 8px;
+            "
+          >
+            <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M4.5 3.3v9.4c0 .7.8 1.1 1.3.7l7.2-4.7c.5-.3.5-1.1 0-1.4L5.8 2.6c-.5-.4-1.3 0-1.3.7z"
+                fill="currentColor"
+              ></path>
+            </svg>
+          </button>
+        </div>
+        <div style="display: flex; align-items: center">
+          <span style="width: 160px; color: #5e616b">Any service running</span
+          ><button
+            type="button"
+            class="on"
+            aria-label="Launch, services running"
+            title="Launch, services running"
+            aria-expanded="false"
+            style="
+              position: relative;
+              display: grid;
+              place-items: center;
+              flex: none;
+              width: 30px;
+              height: 30px;
+              padding: 0;
+              border-radius: 8px;
+            "
+          >
+            <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M4.5 3.3v9.4c0 .7.8 1.1 1.3.7l7.2-4.7c.5-.3.5-1.1 0-1.4L5.8 2.6c-.5-.4-1.3 0-1.3.7z"
+                fill="currentColor"
+              ></path>
+            </svg>
+          </button>
+        </div></div
+    ></x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"$preview":{"width":560,"height":160}}'
+    >
+      class Component extends DCLogic {
+      renderVals() { return {}; }
+      }
+    </script>
+  </body>
+</html>

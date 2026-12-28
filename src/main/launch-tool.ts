@@ -37,8 +37,8 @@ const parameters = Type.Object({
 });
 
 /**
- * The agent's way to the Launch button: it starts, restarts or stops the app with the same tasks as the button,
- * without the button's confirmation. Whether the user is asked first is the permission gate's call, as for a command.
+ * The agent's way to the Launch button: it starts, restarts or stops the app with the same tasks as the button.
+ * Whether the user is asked first is the permission gate's call, as for a command.
  */
 export function launchTool(
   host: () => LaunchToolHost | undefined,

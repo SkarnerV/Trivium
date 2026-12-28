@@ -16,6 +16,9 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ### Changed
 
+- **Launch is simpler.** The Launch button is now an icon at the top right: blue when nothing is running, green when something is. Click it to see every service with one button to start or stop it. Click a service's name to see its command and log. The Services tab shows the same list, with a link to edit `tasks.json` at the bottom.
+- **Launch no longer asks first.** One click runs the task as `tasks.json` has it. To see what it runs, click its name first. Projects you don't trust still can't launch anything.
+- **The side panel's tabs have a new look.** The current tab is a card with a ⋯ button for what a right click offers, such as Close others.
 - **Enter sends the first message of a new session.** It starts the session and sends what you wrote, as it does in a running one. Shift+Enter adds a line. Ctrl+Enter (Cmd+Enter on macOS) still works, and also starts a session without a message.
 - **PPTX files preview with charts, SmartArt and shapes.** Preview draws them itself, with nothing to install. Charts used to show as empty boxes, and arrows and other shapes were left out. Speaker notes no longer show under the slides.
 - **Clearer words when a presentation can't be shown.** Preview says why and offers to open the file in its default app, instead of asking you to install LibreOffice.

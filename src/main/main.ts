@@ -279,7 +279,6 @@ const infra = new InfraManager({
 const launcher: LaunchManager = new LaunchManager({
   host: {
     session: (path: string) => host.launchSession(path),
-    title: (path: string): string => host.sessionTitle(path),
     trustDenied: (cwd: string): boolean => host.launchTrustDenied(cwd),
   },
   services,
@@ -1277,13 +1276,11 @@ function registerIpc(): void {
   );
   handle('trivium:browserClose', (id: string) => browser.close(String(id)));
   handle('trivium:browserClearData', () => browser.clearData());
-  // The Launch button's calls: only the window's own page makes them, and every launch from it is confirmed there first.
+  // The Launch button's calls: only the window's own page makes them.
   handle('trivium:launchTasks', (path: string) => launcher.list(String(path)));
-  handle('trivium:prepareLaunch', (path: string, label: string) =>
-    launcher.prepare(String(path), String(label)),
+  handle('trivium:launchTask', (path: string, label: string) =>
+    launcher.launch(String(path), String(label)),
   );
-  handle('trivium:startLaunch', (id: string) => launcher.start(String(id)));
-  handle('trivium:cancelLaunch', (id: string) => launcher.cancel(String(id)));
   handle('trivium:launchState', () => launcher.state());
   handle('trivium:stopInfra', (project: string) =>
     launcher.stopInfra(String(project)),

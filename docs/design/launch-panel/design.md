@@ -1,66 +1,63 @@
-# Launch and the side panel: one quiet pill, tabs like a browser's
+# Launch and the side panel: one icon, one row per service
 
-This records what shipped and why. The working design is the Claude Design canvas "Trivium Launch and Side
-Panel"; its artboards are not kept here, since the code is the reference now and the canvas has drifted from it in
-places (its Tabs artboard still shows the + menu the New tab page replaced).
+This records what shipped and why. The boards are in [canvas/](canvas/): `Main` (the window), `States` (a service's
+states) and `Corner` (the Launch button). The code is the reference where they differ.
 
 ## Why
 
-Launching the app took a split button, a separate Services button and a confirmation that read as a wall of
-settings. The side panel's tabs were text labels with no sense of place: you could not reorder them, close several
-at once or get back one you closed, and opening a view meant a menu. The aim was graceful, simple and efficient:
-fewer controls, each saying more, and a panel that behaves the way people already expect from a browser.
+Launching the app took a split button with notes, a separate Services button, a menu with commands in it and a
+confirmation. Each said something true, and together they were a lot to read for "start my app". The aim now is one
+thing per place: a name and a button.
 
 ## Decisions
 
-1. **One pill for Launch** that keeps its shape in every state, instead of controls appearing and disappearing.
-2. **The confirmation is the plan, in order.** Numbered steps, one line each, the command set apart. Nothing to
-   configure in it.
-3. **Panel tabs behave like a browser's**: the current tab joins the page below, tabs drag, close by middle-click
-   and reopen, and + opens a New tab page rather than a menu.
-4. **What you pick from the New tab takes its place**, as a browser's address bar does, so opening something never
+1. **One icon for Launch**, blue while nothing runs and green while something does. Its accessible name and tooltip say
+   how many services run, so the color is not the only sign.
+2. **A row is a name and a button.** The button runs the service or stops it. The command, the log and the address show
+   only when the name is clicked.
+3. **The menu and the Services tab list the same rows**, so there is one thing to learn.
+4. **No confirmation.** A click on Run runs the task. The cost: a project's `tasks.json` can run anything, and only its
+   opened row shows the command first. Launch stays off in projects the user doesn't trust, and in undecided ones when
+   that is their default.
+5. **What you pick from the New tab takes its place**, as a browser's address bar does, so opening something never
    leaves a stray tab behind.
-5. **Flat.** Tray-colored surfaces and hairlines; no borders around groups, no shadows except on what floats or is
-   being dragged.
 
 ## Launch button
 
-One pill in the session header (`Launch.tsx`). Its glyph is play, a spinner while starting, or a dot once running.
-Its label is the task: the launched app while one runs, otherwise the last one launched. A small note after it says
-how it is doing: `starting`, `:5173` (its port, from the service or its address), `+2` for anything else running,
-or `exited 1` / `didn't start`. Running is green; a failure is red.
+An icon in the session header (`Launch.tsx`), shown when there is something to launch, something running or a mistake
+in `tasks.json`. It opens a menu 200px wide, which stays open while services start and stop. A name in it opens the
+Services tab on that service's command and log.
 
-The main part launches, or opens Services once the app is running or has failed. The chevron opens the task menu:
-each task with its command underneath and `· after Database` where it depends on another, then **Edit
-tasks.json** and a reload button. While a launched app runs, the pill stands in for the header's Services button.
+## Rows
 
-## Confirmation
+`service-rows.ts` puts them together, tested in `scripts/service-rows.test.ts`: tasks in the file's order, launched
+apps whose task is gone from the file, Compose projects, then what commands left running. A row keeps its place and its
+key while it starts, runs and stops.
 
-Numbered steps (`ol.launch-steps`). Infrastructure first when the task needs it: a check if it is already up,
-which services or profiles, "From compose.yaml with .env · images not rebuilt", and a warning when another session
-shares it. Then the app: its command in a code block, and one line on where and how it runs ("Git Bash in the
-project folder · adds PORT (values hidden)", or "nothing added to the environment"). The confirm button carries
-its key, ↵.
+- **Ready:** a blue run button. **Starting** and **stopping:** a spinner. **Running:** a green stop button, red on hover.
+- **Failed:** a red mark after the name, and run again. It is the one extra thing in a row: without it, an app that
+  crashed would look like one never started.
+- **Compose projects** show only while Docker has them. They start with the app that needs them, never alone, and
+  stopping one that other sessions share still asks. When Docker can't be reached, the button checks again.
 
 ## Services tab
 
-Launched apps first, then what commands left running; the two headings show only when both kinds are there. Each
-is one row: a status mark, its name, its address, and icon actions at the end (preview, copy, stop) that are faint
-until hovered. Nothing running offers the last launch again.
+The same rows, with an arrow before each name. Opened, a row shows its command, what starts before it, why it failed,
+the end of its output and a link to its page. **Edit tasks.json** stays at the bottom.
 
 ## Panel tabs
 
-`PanelTabs.tsx` draws the strip for Code and Write.
+`PanelTabs.tsx` draws Code's strip.
 
-- **Look:** tabs sit on the tray-colored strip. The current one is white and joins the page with curved corners;
-  the others part with short hairlines and light up on hover. Each has an icon: a view's own, or a file's kind
-  (page, diagram, image, file). Source Control keeps its change count and Services its status dot.
-- **Width:** tabs share the strip and shrink. Under 96px a tab shows only its icon, with its count or dot, since a
-  letter or two of a name says nothing; only the current tab keeps its close button. Past that the strip scrolls
-  and keeps the current tab in view.
+- **Look:** the current tab is a card on the white strip, with its icon in the accent color, its name, ⋯ and ×. The
+  others are an icon and a name, and light up on hover. Source Control keeps its change count and Services its status
+  dot.
+- **Width:** a tab fits its name, and the current one never shrinks. With more than four, the others share what is left
+  evenly, and under 96px show only their icon, with a count or dot, since a letter or two of a name says nothing. Past
+  that the strip scrolls and keeps the current tab in view.
 - **Mouse:** press selects; a drag past 4px lifts the tab and the others move aside, and where the pointer is
   decides the drop, whatever the tab's width does on becoming current. Middle-click closes.
-- **Right-click:** Close, Close others, Close tabs to the right, then a file's own actions.
+- **⋯ or right-click:** Close, Close others, Close tabs to the right, then a file's own actions.
 - **Keys:** ← → Home End move between tabs, Delete closes the focused one. Ctrl+T opens the New tab, Ctrl+P goes to
   its search, Ctrl+Shift+T reopens the last closed tab.
 - **Memory:** each session keeps its tab order and its last ten closed tabs until Trivium restarts, as it keeps
@@ -86,7 +83,8 @@ that tab shows. Closing the New tab goes back to the tab it was opened from.
 
 ## Where it lives
 
-- `src/renderer/components/Launch.tsx`, `ServicesPanel.tsx`: the pill, its menu, the confirmation, Services.
+- `src/renderer/components/Launch.tsx`, `ServicesPanel.tsx`: the icon, its menu, the rows' button, Services.
+- `src/renderer/service-rows.ts`: what the rows are.
 - `src/renderer/components/PanelTabs.tsx`, `ChangesPanel.tsx`, `NewTabPage.tsx`: the strip and the New tab.
 - `src/renderer/panels.ts`: tab order, closed tabs, the file search and local addresses, tested in
   `scripts/panels.test.ts`.

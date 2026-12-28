@@ -15,6 +15,7 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ### Changed
 
+- **Enter sends the first message of a new session.** It starts the session and sends what you wrote, as it does in a running one. Shift+Enter adds a line. Ctrl+Enter (Cmd+Enter on macOS) still works, and also starts a session without a message.
 - **PPTX files preview with charts, SmartArt and shapes.** Preview draws them itself, with nothing to install. Charts used to show as empty boxes, and arrows and other shapes were left out. Speaker notes no longer show under the slides.
 - **Clearer words when a presentation can't be shown.** Preview says why and offers to open the file in its default app, instead of asking you to install LibreOffice.
 

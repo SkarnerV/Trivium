@@ -25,7 +25,7 @@ import {
   trivium,
   useStore,
 } from '../store.ts';
-import {commandKey, keyCombo} from '../platform.ts';
+import {commandKey, keyCombo, keyName} from '../platform.ts';
 import {t, tx} from '../i18n.tsx';
 import {Dropdown} from './Dropdown.tsx';
 import {AttachmentChips, useAttachments} from './Attachments.tsx';
@@ -302,6 +302,20 @@ export function NewSessionPane({closable}: {closable: boolean}) {
           value: text,
           placeholder: t('Ask anything'),
           onChange: event => setText(event.target.value),
+          onKeyDown: event => {
+            // ⌘↵ goes on to the pane, which also starts a session without a message.
+            if (
+              event.key === 'Enter' &&
+              !event.shiftKey &&
+              !commandKey(event) &&
+              !event.nativeEvent.isComposing
+            ) {
+              event.preventDefault();
+              if (hasMessage) {
+                void start();
+              }
+            }
+          },
         }}
         model={{
           value: model,
@@ -357,7 +371,7 @@ export function NewSessionPane({closable}: {closable: boolean}) {
         action={{
           disabled,
           label: action,
-          title: `${action} (${mod('↵')})`,
+          title: `${action} (${hasMessage ? keyName('↵') : mod('↵')})`,
           onClick: () => void start(),
         }}
         rewrite={rewrite}

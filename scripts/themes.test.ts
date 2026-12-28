@@ -36,22 +36,29 @@ async function withStore(
     file: string;
     open: () => ThemeStore;
     changes: ThemeState[];
-    changed: (count: number) => Promise<ThemeState>;
+    changed: (count: number, edit?: () => void) => Promise<ThemeState>;
   }) => Promise<void>,
 ): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'trivium-theme-'));
   const changes: ThemeState[] = [];
   const stores: ThemeStore[] = [];
   let heard = () => {};
-  const changed = async (count: number) => {
+  /** An edit is made again until it is heard: on a busy Mac, watching can begin long after the store is open. */
+  const changed = async (count: number, edit?: () => void) => {
     const late = AbortSignal.timeout(5000);
-    while (changes.length < count) {
-      await new Promise<void>((done, fail) => {
-        heard = done;
-        late.addEventListener('abort', () =>
-          fail(new Error(`Only ${changes.length} of ${count} changes heard`)),
-        );
-      });
+    edit?.();
+    const again = edit && setInterval(edit, 500);
+    try {
+      while (changes.length < count) {
+        await new Promise<void>((done, fail) => {
+          heard = done;
+          late.addEventListener('abort', () =>
+            fail(new Error(`Only ${changes.length} of ${count} changes heard`)),
+          );
+        });
+      }
+    } finally {
+      clearInterval(again);
     }
     const last = changes.at(-1);
     assert.ok(last);
@@ -112,8 +119,10 @@ await test('an edit by someone else is heard, and Trivium does not hear its own'
     assert.deepEqual(store.state().theme, themes.at(-1));
 
     const text = readFileSync(file, 'utf8');
-    writeFileSync(file, text.replace('#10302c', '#223344'));
-    assert.equal((await changed(1)).theme.light.text, '#223344');
+    const edited = await changed(1, () =>
+      writeFileSync(file, text.replace('#10302c', '#223344')),
+    );
+    assert.equal(edited.theme.light.text, '#223344');
   }));
 
 await test('a mistake keeps the last working colors, through to the fix', () =>
@@ -130,11 +139,11 @@ await test('a mistake keeps the last working colors, through to the fix', () =>
       value: '#1030',
       line: 6,
     });
-    writeFileSync(file, good);
-    assert.equal((await changed(2)).problem, undefined);
+    const fixed = await changed(2, () => writeFileSync(file, good));
+    assert.equal(fixed.problem, undefined);
 
-    writeFileSync(file, '{');
-    assert.equal((await changed(3)).problem?.kind, 'json');
+    const cut = await changed(3, () => writeFileSync(file, '{'));
+    assert.equal(cut.problem?.kind, 'json');
     // Restoring writes the last working colors over it.
     assert.equal((await store.save(store.state().theme)).problem, undefined);
     assert.equal(readFileSync(file, 'utf8'), good);

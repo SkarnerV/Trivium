@@ -224,6 +224,8 @@ export class ThemeStore {
     start(join(this.dir, FOLDER), file =>
       file.toLowerCase().endsWith(EXTENSION),
     );
+    // macOS begins to report changes a moment after watch() returns, so an edit made until then is looked for here.
+    this.changed();
   }
 
   private changed(): void {

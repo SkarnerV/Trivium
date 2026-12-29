@@ -19,6 +19,7 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 - **F2 renames the right session.** Pressing it on another session in the sidebar, or with that session's right-click menu open, could rename the open session instead.
 - **An agent that can't start now shows why.** For agents that run on Node.js, Settings showed the end of a stack trace instead of the error.
+- **Clicking Update twice no longer breaks the update.** The button stayed clickable until the download began, and a second click started a second install into the same folder. The update then failed with “ENOTEMPTY: directory not empty”. The button now shows the download as soon as you click.
 
 ## [0.26.0] - 2026-12-29
 

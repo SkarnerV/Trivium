@@ -398,8 +398,9 @@ export class Updater {
 
   /** Asks GitHub for the latest release. A check the user didn't ask for fails quietly. */
   async check(manual = true): Promise<UpdateStatus> {
-    const busy = ['checking', 'downloading', 'installing', 'ready'];
-    if (busy.includes(this.status.state)) return this.status;
+    if (this.status.state === 'checking' || this.underway()) {
+      return this.status;
+    }
     const before = this.status;
     if (manual) this.set({state: 'checking'});
     try {
@@ -411,12 +412,15 @@ export class Updater {
         this.options.arch,
         betas,
       );
+      const reason = found && (await this.blocker(found.asset));
+      // An install begun during the check keeps its status, which is what stops a second one, and its asset.
+      if (this.underway()) {
+        return this.status;
+      }
+      this.asset = found?.asset;
       if (!found) {
-        this.asset = undefined;
         return this.set({state: 'current', checkedAt: Date.now()});
       }
-      this.asset = found.asset;
-      const reason = await this.blocker(found.asset);
       return this.set({
         state: 'available',
         release: {
@@ -426,6 +430,9 @@ export class Updater {
         },
       });
     } catch (error) {
+      if (this.underway()) {
+        return this.status;
+      }
       if (!manual) {
         console.error('Could not check for updates:', error);
         return this.set(before);
@@ -437,6 +444,11 @@ export class Updater {
         }),
       });
     }
+  }
+
+  /** Whether a version is being installed, or is in place and waiting for the restart. */
+  private underway(): boolean {
+    return ['downloading', 'installing', 'ready'].includes(this.status.state);
   }
 
   /**
@@ -550,10 +562,10 @@ export class Updater {
 
   /** Downloads one of the releases before this one, puts it in place and restarts into it. */
   async installPrevious(version: string): Promise<void> {
+    const releases = this.previous ? await this.previous : [];
     if (['downloading', 'installing'].includes(this.status.state)) {
       throw new Error(t('Wait for the version being installed to finish.'));
     }
-    const releases = this.previous ? await this.previous : [];
     const release = releases.find(found => found.version === version);
     if (!release) {
       throw new Error(
@@ -593,6 +605,10 @@ export class Updater {
     const status = this.status;
     if (status.state === 'ready' && this.pending)
       return this.restart(status.release);
+    // A second click, made before the window heard of the first.
+    if (status.state === 'downloading' || status.state === 'installing') {
+      return;
+    }
     const release =
       status.state === 'available' || status.state === 'error'
         ? status.release
@@ -610,6 +626,13 @@ export class Updater {
       throw new Error(
         release.reason ?? t("This update can't be installed from Trivium."),
       );
+    // Said before anything is awaited: two installs at once unpack into the same folder and break each other.
+    this.set({
+      state: 'downloading',
+      release,
+      received: 0,
+      total: asset.size ?? 0,
+    });
     try {
       await mkdir(this.options.dir, {recursive: true});
       const file = join(this.options.dir, asset.name);

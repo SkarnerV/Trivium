@@ -625,6 +625,71 @@ await test('only a listed previous release is installed, and a failed one can be
   await assert.rejects(instance.install(), /incomplete/);
 });
 
+await test('a second click while an install starts does not start another', async () => {
+  let downloads = 0;
+  const {updater: instance} = updater(HISTORY, {
+    version: '0.18.0',
+    fetch: url => {
+      if (url.includes('api.github.com')) {
+        const list = url.includes('per_page');
+        return Promise.resolve(
+          new Response(JSON.stringify(list ? HISTORY : HISTORY[0])),
+        );
+      }
+      downloads++;
+      // Shorter than the release says, so the install ends before it unpacks anything.
+      return Promise.resolve(new Response(new Uint8Array(4)));
+    },
+  });
+  await instance.previousReleases();
+  await instance.check();
+  const first = instance.install();
+  assert.equal(instance.get().state, 'downloading', 'the button goes at once');
+  const second = instance.install();
+  const previous = instance.installPrevious('0.16.0');
+  await Promise.all([
+    assert.rejects(first, /incomplete/),
+    second,
+    assert.rejects(previous, /Wait for the version being installed/),
+  ]);
+  assert.equal(downloads, 1);
+
+  // After a failure, Try again is one install too.
+  await Promise.all([
+    assert.rejects(instance.install(), /incomplete/),
+    instance.install(),
+  ]);
+  assert.equal(downloads, 2);
+});
+
+for (const status of [200, 500]) {
+  await test(`a check answered ${status} during an install leaves the install's status alone`, async () => {
+    const answers: Array<(response: Response) => void> = [];
+    const later = () =>
+      new Promise<Response>(resolve => {
+        answers.push(resolve);
+      });
+    let checks = 0;
+    const {updater: instance} = updater(RELEASE, {
+      fetch: url =>
+        url.includes('api.github.com') && ++checks === 1
+          ? Promise.resolve(new Response(JSON.stringify(RELEASE)))
+          : later(),
+    });
+    await instance.check();
+    const check = instance.check(false);
+    const install = instance.install();
+    answers[0]?.(new Response(JSON.stringify(RELEASE), {status}));
+    assert.equal((await check).state, 'downloading');
+    assert.equal(instance.get().state, 'downloading');
+    while (answers.length < 2) {
+      await new Promise(resolve => setImmediate(resolve));
+    }
+    answers[1]?.(new Response('', {status: 404}));
+    await assert.rejects(install, /404/);
+  });
+}
+
 await test("a release's summary is the bold lead-ins of its notes, not its downloads", () => {
   const notes = [
     'Trivium 0.17.0 gives the side panel browser-style tabs.',

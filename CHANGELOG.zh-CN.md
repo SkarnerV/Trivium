@@ -6,6 +6,8 @@
 
 ## [未发布]
 
+## [0.26.0] - 2026-12-29
+
 ### 新增
 
 - **用其他智能体运行会话。** 可以使用 Codex、Claude Agent、Gemini CLI、DeepSeek Harness，以及任何支持 Agent Client Protocol（ACP）的智能体，登录、模型和模式都用它们自己的。在“设置 → 智能体”中从 ACP Registry 添加，或输入启动它的命令，然后在新会话的模型菜单中选择。步骤、差异、提问和“源代码管理”都与使用 pi 时一样。编辑、分叉、引导以及 Trivium 的权限规则只适用于 pi 的会话。

@@ -6,6 +6,8 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-29
+
 ### Added
 
 - **Run sessions on other agents.** Use Codex, Claude Agent, Gemini CLI, DeepSeek Harness or any other agent that supports the Agent Client Protocol (ACP), with its own sign-in, models and modes. Add one in Settings → Agent, from the ACP Registry or by the command that starts it, then pick it in the model menu of a new session. Steps, diffs, questions and Source Control work as they do with pi. Edit, Fork, steering and Trivium's permission rules are for pi's sessions only.

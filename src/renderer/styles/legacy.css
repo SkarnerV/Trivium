@@ -2596,7 +2596,7 @@ body.resizing * {
 	min-height: 26px;
 	padding: 3px 12px 3px 28px;
 	border: 0;
-	background: transparent;
+	background: var(--surface);
 	color: var(--ink-2);
 	font-size: var(--text-base);
 	text-align: left;
@@ -2859,7 +2859,7 @@ body.resizing * {
 	height: 28px;
 	padding: 0 10px 0 0;
 	border: 0;
-	background: transparent;
+	background: var(--surface);
 	color: var(--ink-2);
 	font-size: var(--text-base);
 	text-align: left;

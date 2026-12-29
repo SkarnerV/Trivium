@@ -44,7 +44,8 @@ import {
   ContentPane,
   FileText,
   type PaneMode,
-  ListView,
+  Pinned,
+  WideListView,
 } from './ContentPane.tsx';
 import {BranchCompare, compareMenu} from './BranchCompare.tsx';
 import {BranchMenu} from './BranchMenu.tsx';
@@ -131,6 +132,25 @@ function projectRel(cwd: string, path: string): string {
     : path;
 }
 
+/** A row's actions, shown over its right end while it is hovered or focused, wherever the list is scrolled to. */
+function RowActions({
+  current,
+  children,
+}: {
+  current: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <span className="sticky -right-px w-0">
+      <span
+        className={`sc-row-actions inset-y-0 right-0 items-center pr-2.5 pl-2 ${current ? 'bg-soft' : 'bg-surface group-hover:bg-tab'}`}
+      >
+        {children}
+      </span>
+    </span>
+  );
+}
+
 /** A file's row in a group, with its actions beside it, shown while the row is hovered or focused. */
 function Row({
   file,
@@ -146,7 +166,7 @@ function Row({
   actions: ReactNode;
 }) {
   return (
-    <div className="sc-row">
+    <div className="group sc-row flex">
       <FileRow
         status={file.status}
         rel={file.rel}
@@ -162,7 +182,7 @@ function Row({
           <span className="minus">−{counts.dels}</span>
         )}
       </FileRow>
-      <span className="sc-row-actions">{actions}</span>
+      <RowActions current={current}>{actions}</RowActions>
     </div>
   );
 }
@@ -183,22 +203,24 @@ function Group({
   const [folded, setFolded] = useState(false);
   return (
     <section className="sc-group" aria-label={label}>
-      {/* As tall as its actions, which show on hover, so showing them moves nothing. */}
-      <div
-        className={`sc-section-head min-h-8.5 ${tone === 'conflict' ? 'is-conflict' : ''}`}
-      >
-        <button
-          type="button"
-          className="sc-fold"
-          aria-expanded={!folded}
-          onClick={() => setFolded(!folded)}
+      <Pinned>
+        {/* As tall as its actions, which show on hover, so showing them moves nothing. */}
+        <div
+          className={`sc-section-head min-h-8.5 ${tone === 'conflict' ? 'is-conflict' : ''}`}
         >
-          <Chevron open={!folded} size={10} />
-          <span>{label}</span>
-          <span className="sc-count">{count}</span>
-        </button>
-        {actions && <span className="sc-section-actions">{actions}</span>}
-      </div>
+          <button
+            type="button"
+            className="sc-fold"
+            aria-expanded={!folded}
+            onClick={() => setFolded(!folded)}
+          >
+            <Chevron open={!folded} size={10} />
+            <span>{label}</span>
+            <span className="sc-count">{count}</span>
+          </button>
+          {actions && <span className="sc-section-actions">{actions}</span>}
+        </div>
+      </Pinned>
       {!folded && children}
     </section>
   );
@@ -519,77 +541,83 @@ export function SourceControlBody({
 
   const list = (
     <>
-      <div className="sc-commit">
-        <label className="sr-only" htmlFor={`commit-${view.path}`}>
-          {t('Commit message')}
-        </label>
-        <textarea
-          id={`commit-${view.path}`}
-          className="sc-message"
-          rows={2}
-          value={message}
-          placeholder={
-            git.branch
-              ? t('Message (Ctrl+Enter to commit on {branch})', {
-                  branch: git.branch,
-                })
-              : t('Message (Ctrl+Enter to commit)')
-          }
-          onChange={event => setMessage(event.target.value)}
-          onKeyDown={event => {
-            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-              event.preventDefault();
-              void commit();
+      <Pinned>
+        <div className="sc-commit">
+          <label className="sr-only" htmlFor={`commit-${view.path}`}>
+            {t('Commit message')}
+          </label>
+          <textarea
+            id={`commit-${view.path}`}
+            className="sc-message"
+            rows={2}
+            value={message}
+            placeholder={
+              git.branch
+                ? t('Message (Ctrl+Enter to commit on {branch})', {
+                    branch: git.branch,
+                  })
+                : t('Message (Ctrl+Enter to commit)')
             }
-          }}
-        />
-        <div className="sc-commit-bar">
-          <button
-            type="button"
-            className="sc-ghost is-accent"
-            disabled={nothing || Boolean(busy)}
-            title={t(
-              'Draft a message from the staged changes and this session',
-            )}
-            onClick={() => void draft()}
-          >
-            {busy === t('Drafting') ? t('Drafting…') : t('Draft message')}
-          </button>
-          <span className="sc-busy">
-            {busy && busy !== t('Drafting') ? `${busy}…` : ''}
-          </span>
-          <span className="sc-split">
+            onChange={event => setMessage(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                event.preventDefault();
+                void commit();
+              }
+            }}
+          />
+          <div className="sc-commit-bar flex-wrap">
             <button
               type="button"
-              className="sc-primary text-(--on-accent)"
-              disabled={nothing || !message.trim() || Boolean(busy)}
-              onClick={() => void commit()}
+              className="sc-ghost is-accent"
+              disabled={nothing || Boolean(busy)}
+              title={t(
+                'Draft a message from the staged changes and this session',
+              )}
+              onClick={() => void draft()}
             >
-              <CheckIcon size={13} width={2.4} />
-              {staged.length
-                ? t('Commit {n}', {n: staged.length})
-                : t('Commit all')}
+              {busy === t('Drafting') ? t('Drafting…') : t('Draft message')}
             </button>
-            <button
-              type="button"
-              className="sc-primary sc-more text-(--on-accent)"
-              aria-label={t('More commit actions')}
-              title={t('More commit actions')}
-              disabled={Boolean(busy)}
-              onClick={event => openMenu(event.currentTarget, commitMenu)}
-            >
-              <Chevron open size={10} />
-            </button>
-          </span>
+            <span className="sc-busy @max-3xs:hidden">
+              {busy && busy !== t('Drafting') ? `${busy}…` : ''}
+            </span>
+            <span className="sc-split ml-auto max-w-full">
+              <button
+                type="button"
+                className="sc-primary min-w-0 text-(--on-accent) @max-3xs:px-2"
+                disabled={nothing || !message.trim() || Boolean(busy)}
+                onClick={() => void commit()}
+              >
+                <span className="flex @max-3xs:hidden">
+                  <CheckIcon size={13} width={2.4} />
+                </span>
+                <span className="truncate">
+                  {staged.length
+                    ? t('Commit {n}', {n: staged.length})
+                    : t('Commit all')}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="sc-primary sc-more text-(--on-accent)"
+                aria-label={t('More commit actions')}
+                title={t('More commit actions')}
+                disabled={Boolean(busy)}
+                onClick={event => openMenu(event.currentTarget, commitMenu)}
+              >
+                <Chevron open size={10} />
+              </button>
+            </span>
+          </div>
+          {view.running && !nothing && (
+            <p className="sc-note">
+              {t(
+                'The agent is still working, so a commit now may take half-done edits.',
+              )}
+            </p>
+          )}
         </div>
-        {view.running && !nothing && (
-          <p className="sc-note">
-            {t(
-              'The agent is still working, so a commit now may take half-done edits.',
-            )}
-          </p>
-        )}
-      </div>
+      </Pinned>
       {conflicts.length > 0 && (
         <Group
           label={t('Merge conflicts')}
@@ -737,18 +765,22 @@ export function SourceControlBody({
           />
         ))}
         {!changes.length && (
-          <p className="sc-empty">
-            {nothing
-              ? t(
-                  'Nothing to commit. The working tree matches the last commit.',
-                )
-              : t('Everything is staged.')}
-          </p>
+          <Pinned>
+            <p className="sc-empty">
+              {nothing
+                ? t(
+                    'Nothing to commit. The working tree matches the last commit.',
+                  )
+                : t('Everything is staged.')}
+            </p>
+          </Pinned>
         )}
         {git.truncated && (
-          <p className="sc-empty">
-            {t('Showing the first {n} changes.', {n: files.length})}
-          </p>
+          <Pinned>
+            <p className="sc-empty">
+              {t('Showing the first {n} changes.', {n: files.length})}
+            </p>
+          </Pinned>
         )}
       </Group>
       <HistorySection
@@ -788,7 +820,9 @@ export function SourceControlBody({
           </BranchMenu>
         </span>
         {git.upstream && (
-          <span className="sc-upstream mono ellipsis">{git.upstream}</span>
+          <span className="sc-upstream mono ellipsis shrink-999">
+            {git.upstream}
+          </span>
         )}
         <span className="sc-spacer" />
         {git.behind > 0 && (
@@ -830,7 +864,7 @@ export function SourceControlBody({
           <MoreIcon size={15} />
         </button>
       </div>
-      <ListView list={list} />
+      <WideListView list={list} />
       {menu && (
         <ContextMenu
           x={menu.x}
@@ -905,25 +939,27 @@ function NoRepository({
     revertChange(view, target, setReverting);
   const list = (
     <>
-      <div className="sc-norepo">
-        <p>
-          {t(
-            "This folder has no git repository. This session's edits still show here, each with its diff, and each can be reverted.",
-          )}
-        </p>
-        <button
-          type="button"
-          className="sc-ghost is-outline"
-          disabled={busy}
-          onClick={onInit}
-        >
-          {t('Initialize repository')}
-        </button>
-      </div>
+      <Pinned>
+        <div className="sc-norepo">
+          <p>
+            {t(
+              "This folder has no git repository. This session's edits still show here, each with its diff, and each can be reverted.",
+            )}
+          </p>
+          <button
+            type="button"
+            className="sc-ghost is-outline"
+            disabled={busy}
+            onClick={onInit}
+          >
+            {t('Initialize repository')}
+          </button>
+        </div>
+      </Pinned>
       {view.changes.length > 0 && (
         <Group label={t('This session')} count={view.changes.length}>
           {view.changes.map(each => (
-            <div key={each.path} className="sc-row">
+            <div key={each.path} className="group sc-row flex">
               <FileRow
                 status={each.status}
                 rel={each.rel}
@@ -934,7 +970,7 @@ function NoRepository({
                 {each.adds > 0 && <span className="plus">+{each.adds}</span>}
                 {each.dels > 0 && <span className="minus">−{each.dels}</span>}
               </FileRow>
-              <span className="sc-row-actions">
+              <RowActions current={each.path === picked}>
                 <IconAction
                   label={
                     view.running
@@ -946,7 +982,7 @@ function NoRepository({
                 >
                   <UndoIcon size={12} />
                 </IconAction>
-              </span>
+              </RowActions>
             </div>
           ))}
         </Group>
@@ -955,7 +991,7 @@ function NoRepository({
   );
   return (
     <div className="sc-body">
-      <ListView list={list} />
+      <WideListView list={list} />
     </div>
   );
 }

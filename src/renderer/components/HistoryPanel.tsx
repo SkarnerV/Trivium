@@ -18,6 +18,8 @@ import {
 import {t} from '../i18n.tsx';
 import {Chevron} from '../icons.tsx';
 import {errorText, openSession, trivium, useStore} from '../store.ts';
+import {styleVars} from '../ui/style-vars.ts';
+import {Pinned} from './ContentPane.tsx';
 import {FileRow} from './FileRow.tsx';
 
 /** Commits read at first, and each time the list goes further back. */
@@ -26,6 +28,10 @@ const PAGE = 200;
 const ROW_HEIGHT = 28;
 const LANE_WIDTH = 12;
 const GRAPH_INSET = 6;
+/** What `.sc-history .commit-detail` leaves before the graph. */
+const DETAIL_INSET = 4;
+/** An open commit's text is at least this wide, or the whole list, so a wide graph doesn't leave it a letter a line. */
+const DETAIL_MIN = 192;
 /** Past this many columns the graph is cut off, so the commits' subjects keep their room in a narrow panel. */
 const MAX_LANES = 10;
 
@@ -154,36 +160,48 @@ function SessionLine({id}: {id: string}) {
   );
 }
 
-/** What opens under a commit: when it was made, the rest of its message, the session it came from, and the files it changed. */
+/**
+ * What opens under a commit: when it was made, the rest of its message, the session it came from, and the files it
+ * changed. Its text wraps in the room the list shows beside the graph, `inset` px wide, or scrolls into view.
+ */
 function CommitFiles({
   commit,
   detail,
+  inset,
   picked,
   onPick,
 }: {
   commit: GitHistoryCommit;
   detail: {commit?: GitCommitDetail; error?: string} | undefined;
+  inset: number;
   picked: string | undefined;
   onPick: (file: GitCommitFile) => void;
 }) {
   return (
-    <div className="commit-body">
-      <p className="commit-meta">
-        <span className="mono">{commit.id.slice(0, 7)}</span> · {commit.author}{' '}
-        · {new Date(commit.time).toLocaleString()}
-      </p>
-      {commit.parents.length > 1 && (
+    <div
+      className="commit-body"
+      style={styleVars({
+        '--list-width': `max(100cqw - ${inset}px, min(100cqw, ${DETAIL_MIN}px))`,
+      })}
+    >
+      <Pinned>
         <p className="commit-meta">
-          {t('Merge: changes against its first parent.')}
+          <span className="mono">{commit.id.slice(0, 7)}</span> ·{' '}
+          {commit.author} · {new Date(commit.time).toLocaleString()}
         </p>
-      )}
-      {detail?.error && <p className="commit-meta">{detail.error}</p>}
+        {commit.parents.length > 1 && (
+          <p className="commit-meta">
+            {t('Merge: changes against its first parent.')}
+          </p>
+        )}
+        {detail?.error && <p className="commit-meta">{detail.error}</p>}
+        {detail?.commit?.body && (
+          <p className="commit-message">{detail.commit.body}</p>
+        )}
+        {detail?.commit?.session && <SessionLine id={detail.commit.session} />}
+      </Pinned>
       {detail?.commit && (
         <>
-          {detail.commit.body && (
-            <p className="commit-message">{detail.commit.body}</p>
-          )}
-          {detail.commit.session && <SessionLine id={detail.commit.session} />}
           {detail.commit.files.map(file => (
             <FileRow
               key={file.rel}
@@ -197,16 +215,18 @@ function CommitFiles({
               {file.dels > 0 && <span className="minus">−{file.dels}</span>}
             </FileRow>
           ))}
-          {!detail.commit.files.length && (
-            <p className="commit-meta">{t('No files changed.')}</p>
-          )}
-          {detail.commit.truncated && (
-            <p className="commit-meta">
-              {t('Showing the first {n} changes.', {
-                n: detail.commit.files.length,
-              })}
-            </p>
-          )}
+          <Pinned>
+            {!detail.commit.files.length && (
+              <p className="commit-meta">{t('No files changed.')}</p>
+            )}
+            {detail.commit.truncated && (
+              <p className="commit-meta">
+                {t('Showing the first {n} changes.', {
+                  n: detail.commit.files.length,
+                })}
+              </p>
+            )}
+          </Pinned>
         </>
       )}
     </div>
@@ -279,22 +299,28 @@ export function HistorySection({
 
   return (
     <section className="sc-history" aria-label={t('History')}>
-      <div className="sc-section-head">
-        <button
-          type="button"
-          className="sc-fold"
-          aria-expanded={!folded}
-          onClick={() => setFolded(!folded)}
-        >
-          <Chevron open={!folded} size={10} />
-          <span>{t('History')}</span>
-        </button>
-      </div>
+      <Pinned>
+        <div className="sc-section-head">
+          <button
+            type="button"
+            className="sc-fold"
+            aria-expanded={!folded}
+            onClick={() => setFolded(!folded)}
+          >
+            <Chevron open={!folded} size={10} />
+            <span>{t('History')}</span>
+          </button>
+        </div>
+      </Pinned>
       {!folded &&
         (error ? (
-          <p className="sc-empty">{error}</p>
+          <Pinned>
+            <p className="sc-empty">{error}</p>
+          </Pinned>
         ) : history && !commits.length ? (
-          <p className="sc-empty">{t('No commits yet.')}</p>
+          <Pinned>
+            <p className="sc-empty">{t('No commits yet.')}</p>
+          </Pinned>
         ) : (
           <div role="list" aria-label={t('Commits')}>
             {commits.map((commit, index) => {
@@ -307,7 +333,7 @@ export function HistorySection({
                 <div key={commit.id} role="listitem">
                   <button
                     type="button"
-                    className="commit-row"
+                    className="commit-row pr-0"
                     aria-expanded={open}
                     title={commitTitle(commit)}
                     onClick={() => setOpenId(open ? undefined : commit.id)}
@@ -325,10 +351,11 @@ export function HistorySection({
                         ))}
                       </span>
                     )}
-                    <span className="commit-subject ellipsis">
+                    <span className="commit-subject whitespace-nowrap">
                       {commit.subject}
                     </span>
-                    <span className="commit-time">
+                    {/* Stays at the right edge, over the subject, however far the list is scrolled sideways. */}
+                    <span className="commit-time sticky -right-px flex items-center self-stretch bg-inherit pr-4 pl-2">
                       {relativeTime(commit.time)}
                     </span>
                   </button>
@@ -338,6 +365,7 @@ export function HistorySection({
                       <CommitFiles
                         commit={commit}
                         detail={detail?.id === commit.id ? detail : undefined}
+                        inset={width + DETAIL_INSET}
                         picked={
                           picked?.id === commit.id ? picked.rel : undefined
                         }
@@ -349,13 +377,15 @@ export function HistorySection({
               );
             })}
             {history?.more && (
-              <button
-                type="button"
-                className="history-more"
-                onClick={() => setLimit(commits.length + PAGE)}
-              >
-                {t('Show older commits')}
-              </button>
+              <Pinned>
+                <button
+                  type="button"
+                  className="history-more"
+                  onClick={() => setLimit(commits.length + PAGE)}
+                >
+                  {t('Show older commits')}
+                </button>
+              </Pinned>
             )}
           </div>
         ))}

@@ -20,6 +20,7 @@ import {t} from '../i18n.tsx';
 import {CloseIcon} from '../icons.tsx';
 import {finder} from '../json-structure.ts';
 import {commandKey} from '../platform.ts';
+import {styleVars} from '../ui/style-vars.ts';
 import {FindBar} from './FindBar.tsx';
 import {SelectionMention} from './SelectionMention.tsx';
 
@@ -30,6 +31,33 @@ export function ListView({list}: {list: ReactNode}) {
       <div className="split-list">{list}</div>
     </div>
   );
+}
+
+/**
+ * A tab's list whose rows are all as wide as the longest of them, so scrolling sideways reads what a narrow panel cuts
+ * off. What isn't a row goes in `Pinned`, which would otherwise stretch or scroll away with them.
+ */
+export function WideListView({list}: {list: ReactNode}) {
+  return (
+    <ListView
+      list={
+        // Measured inside the list, since the list's own width counts its scrollbar.
+        <div className="@container">
+          <div
+            className="w-max min-w-full"
+            style={styleVars({'--list-width': '100cqw'})}
+          >
+            {list}
+          </div>
+        </div>
+      }
+    />
+  );
+}
+
+/** A part of a `WideListView` that stays in view, as wide as the list shows, while the rows scroll sideways. */
+export function Pinned({children}: {children: ReactNode}) {
+  return <div className="sticky left-0 w-(--list-width)">{children}</div>;
 }
 
 export type PaneMode = 'changes' | 'file';

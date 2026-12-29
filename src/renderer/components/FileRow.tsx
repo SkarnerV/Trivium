@@ -35,7 +35,10 @@ export function emptyNote(status: GitFile['status'], binary = false): string {
   return t('Empty file.');
 }
 
-/** A changed file in a list, with what happened to it and where it is. */
+/**
+ * A changed file in a list, with what happened to it and where it is. In a list that scrolls sideways its counts stay
+ * at the right edge, over the path.
+ */
 export function FileRow({
   status,
   rel,
@@ -56,18 +59,22 @@ export function FileRow({
   return (
     <button
       type="button"
-      className="change-file"
+      className="change-file flex pr-0"
       aria-current={current}
       title={title ?? rel}
       onClick={() => transition('tab', onSelect)}
     >
-      <span className={`change-mark is-${status}`} aria-label={status}>
-        {MARK[status]}
+      <span className="w-3.5 flex-none text-center">
+        <span className={`change-mark is-${status}`} aria-label={status}>
+          {MARK[status]}
+        </span>
       </span>
-      <span className="change-name ellipsis">{baseName(rel)}</span>
-      <span className="change-dir ellipsis">{dirName(rel)}</span>
-      <span className="change-meta">
-        {tag && <span className="tag">{tag}</span>}
+      <span className="change-name whitespace-nowrap">{baseName(rel)}</span>
+      {tag && (
+        <span className="text-xs whitespace-nowrap text-muted">{tag}</span>
+      )}
+      <span className="change-dir pr-4 whitespace-nowrap">{dirName(rel)}</span>
+      <span className="change-meta sticky -right-px ml-auto bg-inherit pr-4 pl-2 empty:hidden">
         {children}
       </span>
     </button>

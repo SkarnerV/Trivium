@@ -1,7 +1,7 @@
 import {execFile, spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {homedir} from 'node:os';
-import {join, win32} from 'node:path';
+import {join, posix, win32} from 'node:path';
 import {type Readable, Writable} from 'node:stream';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {
@@ -90,7 +90,7 @@ export function findProgram(
       ? exists(file)
         ? file
         : undefined
-      : onPath(file, env, exists, windows ? win32 : undefined);
+      : onPath(file, env, exists, windows ? win32 : posix);
     if (found) {
       return found;
     }

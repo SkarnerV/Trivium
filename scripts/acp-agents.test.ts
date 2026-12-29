@@ -314,7 +314,7 @@ void test("an agent's variables read the environment or a command, and a home fo
     () => Promise.resolve({SECRET: 's3cret', PATH: '/nowhere'}),
   ).catch((error: unknown) => error);
   // The program isn't there, so only the message can be checked.
-  assert.match(String(launch), /bin\/agent isn't on this computer/);
+  assert.match(String(launch), /bin[\\/]agent isn't on this computer/);
 
   const found = await agentLaunch(
     {

@@ -35,9 +35,12 @@ import {
   readGitHistory,
   readGitStatus,
   readBranch,
+  readBranches,
   readProjectFile,
+  restoreStash,
   sessionOfMessage,
   stageFiles,
+  switchBranch,
   undoLastCommit,
   unstageFiles,
   withSessionTrailer,
@@ -768,6 +771,190 @@ test('a worktree checks out a new branch beside the repository, in the folder ma
     assert.match(git('worktree', 'list').toString(), /trivium-fix-cart/);
   } finally {
     rmSync(root, {recursive: true, force: true});
+  }
+});
+
+void test('a worktree can start from another branch, without tracking the remote it came from', async () => {
+  const {root, repo, git} = setup();
+  try {
+    git('switch', '-q', '-c', 'feature');
+    writeFileSync(join(repo, 'README.md'), '# Feature\n');
+    git('commit', '-qam', 'Feature');
+    git('switch', '-q', 'main');
+    git('clone', '-q', repo, join(root, 'copy'));
+    const copy = join(root, 'copy');
+    const made = await addWorktree(copy, 'trivium/next', {
+      name: 'origin/feature',
+      kind: 'remote',
+    });
+    assert.equal(readFileSync(join(made, 'README.md'), 'utf8'), '# Feature\n');
+    assert.equal((await readGitStatus(made))?.upstream, undefined);
+    await assert.rejects(
+      addWorktree(copy, 'trivium/other', {name: '--force', kind: 'branch'}),
+      /not a branch or tag/,
+    );
+  } finally {
+    rmSync(root, {recursive: true, force: true});
+  }
+});
+
+/** A repository whose `feature/cart` changes README.md and adds new.txt, cloned into `copy` with a branch in a worktree. */
+function switchSetup() {
+  const {root, repo, git} = setup();
+  git('switch', '-q', '-c', 'feature/cart');
+  writeFileSync(join(repo, 'README.md'), '# Cart\n');
+  writeFileSync(join(repo, 'new.txt'), 'theirs\n');
+  git('add', '.');
+  git('commit', '-q', '-m', 'Cart');
+  git('switch', '-q', 'main');
+  const copy = join(root, 'copy');
+  git('clone', '-q', repo, copy);
+  const inCopy = (...args: string[]) =>
+    execFileSync('git', args, {cwd: copy, stdio: 'pipe'}).toString();
+  inCopy('config', 'user.name', 'Test');
+  inCopy('config', 'user.email', 'test@example.com');
+  inCopy('config', 'core.autocrlf', 'false');
+  return {
+    copy,
+    root,
+    git: inCopy,
+    read: (name: string) => readFileSync(join(copy, name), 'utf8'),
+    write: (name: string, text: string) =>
+      writeFileSync(join(copy, name), text),
+    cleanup: () => rmSync(root, {recursive: true, force: true}),
+  };
+}
+
+const cart = {name: 'origin/feature/cart', kind: 'remote' as const};
+
+void test('a checkout lists local branches, remote ones without a local branch, and what other worktrees use', async () => {
+  const {copy, root, git, cleanup} = switchSetup();
+  try {
+    const away = join(root, 'away');
+    git('worktree', 'add', '-q', '-b', 'docs', away);
+    git('tag', 'v1');
+    const {refs, defaultBranch} = await readBranches(copy);
+    assert.deepEqual(defaultBranch, {
+      name: 'main',
+      kind: 'branch',
+      current: true,
+    });
+    assert.deepEqual(
+      refs.map(ref => ref.name).sort(),
+      ['docs', 'main', 'origin/feature/cart'],
+      'origin/main has a local branch, and tags are left out',
+    );
+    const docs = refs.find(ref => ref.name === 'docs');
+    assert.ok(docs?.worktree);
+    assert.equal(realpathSync.native(docs.worktree), away);
+    await assert.rejects(
+      switchBranch(copy, {name: 'docs', kind: 'branch'}, false),
+    );
+    assert.equal(await readBranch(copy), 'main');
+  } finally {
+    cleanup();
+  }
+});
+
+void test("checking out a remote's branch makes a local one that tracks it, and changes that fit come along", async () => {
+  const {copy, read, write, cleanup} = switchSetup();
+  try {
+    write('old name.txt', 'mine\n');
+    assert.deepEqual(await switchBranch(copy, cart, false), {
+      done: true,
+      branch: 'feature/cart',
+      from: 'main',
+      stashed: undefined,
+      waiting: undefined,
+    });
+    assert.equal((await readGitStatus(copy))?.upstream, 'origin/feature/cart');
+    assert.equal(read('old name.txt'), 'mine\n');
+  } finally {
+    cleanup();
+  }
+});
+
+void test('a new branch starts from the current commit and keeps the changes', async () => {
+  const {copy, read, write, cleanup} = switchSetup();
+  try {
+    write('README.md', '# Mine\n');
+    const made = await switchBranch(
+      copy,
+      {name: 'fix-login', kind: 'new'},
+      false,
+    );
+    assert.equal(made.done && made.branch, 'fix-login');
+    assert.equal(await readBranch(copy), 'fix-login');
+    assert.equal(read('README.md'), '# Mine\n');
+    await assert.rejects(
+      switchBranch(copy, {name: 'bad..name', kind: 'new'}, false),
+      /not a valid branch name/,
+    );
+    await assert.rejects(
+      switchBranch(copy, {name: '--detach', kind: 'branch'}, false),
+      /not a branch or tag/,
+    );
+  } finally {
+    cleanup();
+  }
+});
+
+void test('changes a switch would overwrite stop it, or are stashed and restored on the way back', async () => {
+  const {copy, git, read, write, cleanup} = switchSetup();
+  try {
+    write('README.md', '# Mine\n');
+    write('new.txt', 'mine\n');
+    write('old name.txt', 'staged\n');
+    git('add', 'old name.txt');
+    const before = git('status', '--porcelain');
+    assert.deepEqual(await switchBranch(copy, cart, false), {
+      done: false,
+      from: 'main',
+      blocked: ['README.md', 'new.txt'],
+      changed: 3,
+    });
+    assert.equal(git('status', '--porcelain'), before, 'nothing changed');
+    assert.equal(await readBranch(copy), 'main');
+
+    const switched = await switchBranch(copy, cart, true);
+    assert.equal(switched.done && switched.stashed, 3);
+    assert.equal(switched.done && switched.waiting, undefined);
+    assert.equal(read('new.txt'), 'theirs\n');
+    assert.equal(git('status', '--porcelain'), '');
+    await assert.rejects(restoreStash(copy, 'main'), /Switch to main/);
+
+    // A stash of the user's own on top is left alone.
+    write('README.md', '# Other\n');
+    git('stash', 'push', '-q', '-m', 'my own');
+    const back = await switchBranch(
+      copy,
+      {name: 'main', kind: 'branch'},
+      false,
+    );
+    assert.equal(back.done && back.waiting, 3);
+    assert.equal(await restoreStash(copy, 'main'), true);
+    assert.equal(git('status', '--porcelain'), before, 'staged as before');
+    assert.equal(read('new.txt'), 'mine\n');
+    assert.match(git('stash', 'list'), /^stash@\{0\}: .*my own\n$/);
+    await assert.rejects(restoreStash(copy, 'main'), /are gone/);
+  } finally {
+    cleanup();
+  }
+});
+
+void test('a stash that conflicts with what the branch has now is kept', async () => {
+  const {copy, git, write, cleanup} = switchSetup();
+  try {
+    write('README.md', '# Mine\n');
+    await switchBranch(copy, cart, true);
+    await switchBranch(copy, {name: 'main', kind: 'branch'}, false);
+    write('README.md', '# Moved on\n');
+    git('commit', '-qam', 'Moved on');
+    assert.equal(await restoreStash(copy, 'main'), false);
+    assert.match(git('status', '--porcelain'), /^UU README\.md/);
+    assert.match(git('stash', 'list'), /Trivium stashed 1 file from main/);
+  } finally {
+    cleanup();
   }
 });
 

@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Back on a branch with a stash</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          a {
+            color: #1e46b8;
+          }
+          a:hover {
+            color: #2b5ce6;
+          }
+          button,
+          input,
+          textarea {
+            font-family: inherit;
+          }
+          button:not(:disabled) {
+            cursor: pointer;
+          }
+          button:focus-visible,
+          input:focus-visible {
+            outline: 2px solid #2b5ce6;
+            outline-offset: -1px;
+          }
+          .opt:hover:not(:disabled) {
+            background: #eaf0fd !important;
+          }
+          .ghost:hover {
+            background: #eaf0fd !important;
+          }
+          .icon:hover {
+            background: #e0e5ee !important;
+          }
+        </style>
+      </helmet>
+      <div
+        style="
+          width: 520px;
+          height: 100px;
+          box-sizing: border-box;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 0 24px;
+          background: #edf0f5;
+          font-family: Geist, Inter, system-ui, sans-serif;
+          font-size: 13px;
+          line-height: 1.5;
+          color: #16171b;
+        "
+      >
+        <div
+          role="status"
+          style="
+            box-sizing: border-box;
+            width: 460px;
+            max-width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            height: 40px;
+            padding: 0 6px 0 8px;
+            border-radius: 12px;
+            background: #ffffff;
+            box-shadow:
+              0 10px 28px rgba(19, 20, 43, 0.14),
+              0 0 0 1px rgba(19, 20, 43, 0.06);
+            text-align: left;
+          "
+        >
+          <span
+            style="
+              flex: none;
+              width: 26px;
+              height: 26px;
+              display: grid;
+              place-items: center;
+              border-radius: 6px;
+              background: #eaf0fd;
+              color: #2b5ce6;
+            "
+            ><svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              style="flex: none"
+            >
+              <rect x="2" y="3" width="20" height="5" rx="1"></rect>
+              <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"></path>
+              <path d="M12 11v6"></path>
+              <path d="m9 14 3 3 3-3"></path></svg
+          ></span>
+          <span
+            style="
+              flex: 1;
+              min-width: 0;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              white-space: nowrap;
+              color: #43464f;
+            "
+            >main has 5 stashed files.</span
+          >
+          <button
+            type="button"
+            class="ghost"
+            onClick="{{ restore }}"
+            style="
+              flex: none;
+              height: 26px;
+              padding: 0 8px;
+              border: 0;
+              border-radius: 6px;
+              background: transparent;
+              color: #1e46b8;
+              font-size: 12px;
+              font-weight: 500;
+            "
+          >
+            Restore
+          </button>
+          <button
+            type="button"
+            class="icon"
+            aria-label="Dismiss"
+            onClick="{{ dismiss }}"
+            style="
+              flex: none;
+              width: 26px;
+              height: 26px;
+              display: grid;
+              place-items: center;
+              border: 0;
+              border-radius: 6px;
+              background: transparent;
+              color: #6b6e78;
+            "
+          >
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              style="flex: none"
+            >
+              <path d="M6 6l12 12"></path>
+              <path d="M18 6 6 18"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"$preview": {"width": 520, "height": 100}}'
+    >
+      class Component extends DCLogic {
+        local = ['main', 'latest-button-and-failed-steps', 'acp-agents', 'mermaid-in-replies', 'subagent-views'];
+        remote = ['origin/api-proxy', 'origin/claude/memory-feature'];
+        elsewhere = { 'subagent-views': '../trivium.worktrees/subagent-views' };
+        state = Object.assign({ open: true, query: '', branch: 'main', base: 'main', worktree: false, running: false, asking: false, stashed: false, toast: '', made: [], fresh: [] }, {});
+        go(name) {
+          const { stashed } = this.state;
+          const back = name === 'main' && stashed;
+          this.setState({ branch: name, open: false, query: '', asking: false, toast: back ? 'main has 5 stashed files.' : '' });
+        }
+        renderVals() {
+          const s = this.state;
+          const locals = [...s.made, ...this.local];
+          const remotes = this.remote.filter((name) => !s.made.includes(name.slice(7)));
+          const q = s.query.trim().toLowerCase();
+          const current = s.worktree ? s.base : s.branch;
+          const row = (name, i, heading, far) => {
+            const away = !s.worktree && this.elsewhere[name];
+            const on = name === current;
+            const off = Boolean(away) || s.running;
+            return {
+              name, on, off, group: i === 0 ? heading : '',
+              title: away ? 'Checked out in ' + away : name,
+              hint: away ? 'in a worktree' : name === 'main' ? 'default' : '',
+              bg: on && !off ? '#eaf0fd' : 'transparent',
+              color: off && !on ? '#6b6e78' : '#16171b',
+              weight: on ? 500 : 400,
+              pick: () => {
+                if (s.worktree) return this.setState({ base: name, open: false, query: '' });
+                if (on) return this.setState({ open: false, query: '' });
+                if (name === 'acp-agents' && s.branch === 'main' && !s.stashed) return this.setState({ asking: true, open: false });
+                if (far) this.setState({ made: [name.slice(7), ...s.made] });
+                this.go(far ? name.slice(7) : name);
+              },
+            };
+          };
+          const match = (name) => name.toLowerCase().includes(q);
+          const rows = [
+            ...locals.filter(match).map((name, i) => row(name, i, s.worktree ? 'Start from' : 'Branches', false)),
+            ...remotes.filter(match).map((name, i) => row(name, i, 'Remote branches', true)),
+          ];
+          const typed = s.query.trim().replace(/\s+/g, '-');
+          const canCreate = Boolean(typed) && !s.worktree && !s.running && !locals.includes(typed);
+          return {
+            open: s.open, query: s.query, branch: s.branch, running: s.running, asking: s.asking, rows, typed, canCreate,
+            findLabel: s.worktree ? 'Find a branch' : 'Find or create a branch',
+            createBg: rows.length ? 'transparent' : '#eaf0fd',
+            nothing: !rows.length && !canCreate,
+            find: (event) => this.setState({ query: event.target.value }),
+            create: () => { this.setState({ made: [typed, ...s.made], fresh: [typed, ...s.fresh] }); this.go(typed); },
+            toggle: () => this.setState({ open: !s.open, query: '' }),
+            trigger: s.worktree ? 'from ' + s.base : s.branch,
+            triggerLabel: s.worktree ? 'Start the worktree from ' + s.base : 'Switch branch, on ' + s.branch,
+            triggerBg: s.open ? '#eaf0fd' : 'transparent',
+            worktree: s.worktree, inPlace: !s.worktree,
+            upstream: s.fresh.includes(s.branch) ? '' : 'origin/' + s.branch, push: s.fresh.includes(s.branch) ? 'Publish' : 'Push 1',
+            place: s.worktree ? 'Separate worktree' : 'Current directory',
+            swapPlace: () => this.setState({ worktree: !s.worktree, open: false, query: '' }),
+            cancel: () => this.setState({ asking: false }),
+            stash: () => { this.setState({ stashed: true }); this.go('acp-agents'); this.setState({ toast: 'Stashed 5 files from main.' }); },
+            toast: s.toast, canRestore: s.toast.startsWith('main has'),
+            restore: () => this.setState({ toast: '', stashed: false }),
+            dismiss: () => this.setState({ toast: '' }),
+            clean: s.stashed || s.branch !== 'main',
+          };
+        }
+      }
+    </script>
+  </body>
+</html>

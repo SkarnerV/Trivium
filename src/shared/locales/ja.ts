@@ -2739,4 +2739,40 @@ export default {
     '{agent} に /{command} コマンドはありません。',
   'Pick a helper model in Settings → Agent first.':
     '先に設定 → エージェントで補助モデルを選んでください。',
+  'Switch branch': 'ブランチを切り替え',
+  'Start the worktree from': 'ワークツリーの開始元',
+  'Start from': '開始元',
+  'from {branch}': '{branch} から',
+  'in a worktree': '別のワークツリーで使用中',
+  'Checked out in {path}': '{path} でチェックアウト済み',
+  'Create {name} from {branch}': '{branch} から {name} を作成',
+  'Find a branch': 'ブランチを検索',
+  'Find or create a branch': 'ブランチを検索または作成',
+  'An agent is working in this folder. You can switch when it finishes.':
+    'このフォルダではエージェントが作業中です。終わると切り替えられます。',
+  'Switching': '切り替え中',
+  'Stash your changes to switch?': '変更をスタッシュして切り替えますか？',
+  'Switching to {branch} would overwrite your changes to 1 file.':
+    '{branch} に切り替えると、1 個のファイルの変更が上書きされます。',
+  'Switching to {branch} would overwrite your changes to {n} files.':
+    '{branch} に切り替えると、{n} 個のファイルの変更が上書きされます。',
+  'Trivium can stash it and offer it back when you return to {branch}.':
+    'Trivium でスタッシュしておき、{branch} に戻ったときに復元できます。',
+  'Trivium can stash all {n} changed files and offer them back when you return to {branch}.':
+    '変更した {n} 個のファイルをすべて Trivium でスタッシュしておき、{branch} に戻ったときに復元できます。',
+  'Stash and switch': 'スタッシュして切り替え',
+  'Stashed 1 file from {branch}.':
+    '{branch} の 1 個のファイルをスタッシュしました。',
+  'Stashed {n} files from {branch}.':
+    '{branch} の {n} 個のファイルをスタッシュしました。',
+  '{branch} has 1 stashed file.':
+    '{branch} にスタッシュしたファイルが 1 個あります。',
+  '{branch} has {n} stashed files.':
+    '{branch} にスタッシュしたファイルが {n} 個あります。',
+  'Some restored files conflict with {branch}. Resolve them in Source Control. The stash is kept.':
+    '復元したファイルの一部が {branch} と競合しています。ソース管理で解決してください。スタッシュは残してあります。',
+  'Switch to {branch} to restore its stashed files.':
+    'スタッシュしたファイルを復元するには、{branch} に切り替えてください。',
+  'The files stashed on {branch} are gone.':
+    '{branch} でスタッシュしたファイルはもうありません。',
 } satisfies Record<string, string>;

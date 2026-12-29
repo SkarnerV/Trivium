@@ -1,5 +1,6 @@
 import {type ReactNode, useEffect, useRef, useState} from 'react';
 import type {
+  BranchTarget,
   FileChange,
   GitAction,
   GitDiff,
@@ -9,6 +10,7 @@ import type {
   ProjectFile,
   SessionView,
 } from '../../shared/protocol.ts';
+import {checkOutBranch} from '../branches.ts';
 import {baseName} from '../format.ts';
 import {sentences} from '../../shared/i18n.ts';
 import {languageOf} from '../highlight.ts';
@@ -45,6 +47,7 @@ import {
   ListView,
 } from './ContentPane.tsx';
 import {BranchCompare, compareMenu} from './BranchCompare.tsx';
+import {BranchMenu} from './BranchMenu.tsx';
 import {ContextMenu, type MenuEntry} from './ContextMenu.tsx';
 import {DiffView} from './DiffView.tsx';
 import {dirName, emptyNote, FileRow} from './FileRow.tsx';
@@ -331,6 +334,19 @@ export function SourceControlBody({
     }
     setState(s => ({git: {...s.git, [view.path]: next}}));
     return true;
+  };
+
+  const switchTo = async (target: BranchTarget) => {
+    setBusy(t('Switching'));
+    const branch = await checkOutBranch(view.cwd, target);
+    const next =
+      branch === undefined
+        ? undefined
+        : await attempt(() => trivium.gitStatus(view.path));
+    setBusy(undefined);
+    if (next !== undefined) {
+      setState(s => ({git: {...s.git, [view.path]: next}}));
+    }
   };
 
   const openMenu = (button: HTMLElement, entries: MenuEntry[]) => {
@@ -758,8 +774,19 @@ export function SourceControlBody({
   return (
     <div className="sc-body">
       <div className="sc-branch" title={git.root}>
-        <BranchIcon size={13} />
-        <span className="mono ellipsis">{branchLabel(git)}</span>
+        <span className="-ml-2 flex min-w-0">
+          <BranchMenu
+            cwd={view.cwd}
+            name={branchLabel(git)}
+            placement="down"
+            disabled={Boolean(busy)}
+            onPick={target => void switchTo(target)}
+          >
+            <BranchIcon size={13} />
+            <span className="mono ellipsis">{branchLabel(git)}</span>
+            <Chevron open size={10} />
+          </BranchMenu>
+        </span>
         {git.upstream && (
           <span className="sc-upstream mono ellipsis">{git.upstream}</span>
         )}

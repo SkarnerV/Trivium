@@ -293,6 +293,15 @@ export function ConfirmDialog() {
         <p id="confirm-message" className="set-sub" style={{margin: 0}}>
           {request.message}
         </p>
+        {request.files && (
+          <ul className="m-0 max-h-40 list-none overflow-y-auto rounded-lg bg-tray px-3 py-2 font-mono text-sm text-ink-2">
+            {request.files.map(file => (
+              <li key={file} className="ellipsis" title={file}>
+                {file}
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="modal-foot">
           <button
             ref={request.safe ? undefined : first}

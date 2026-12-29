@@ -1523,11 +1523,8 @@
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
     },
-    "@typescript-eslint/no-unused-expressions": {
-      "count": 1
-    },
     "curly": {
-      "count": 12
+      "count": 6
     },
     "jsx-a11y/click-events-have-key-events": {
       "count": 1

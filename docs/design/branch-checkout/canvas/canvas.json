@@ -1,0 +1,85 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-29T15:30:00Z"
+  },
+  "title": "Trivium branch checkout",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "New session: switch branch (try it)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Panel.dc.html": {
+      "x": 1360,
+      "y": 0,
+      "w": 480,
+      "h": 640,
+      "title": "Source Control (try it)",
+      "is_interactive": true
+    },
+    "Worktree.dc.html": {
+      "x": 0,
+      "y": 920,
+      "w": 784,
+      "h": 200,
+      "title": "Separate worktree: the label says where it starts"
+    },
+    "Start.dc.html": {
+      "x": 0,
+      "y": 1200,
+      "w": 368,
+      "h": 440,
+      "title": "Its menu"
+    },
+    "Running.dc.html": {
+      "x": 448,
+      "y": 1200,
+      "w": 368,
+      "h": 440,
+      "title": "Agent working"
+    },
+    "Blocked.dc.html": {
+      "x": 896,
+      "y": 920,
+      "w": 520,
+      "h": 320,
+      "title": "Changes in the way"
+    },
+    "Return.dc.html": {
+      "x": 896,
+      "y": 1360,
+      "w": 520,
+      "h": 100,
+      "title": "Stash waiting on main"
+    },
+    "Create.dc.html": {
+      "x": 1496,
+      "y": 920,
+      "w": 368,
+      "h": 140,
+      "title": "New name"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Panel.dc.html",
+    "Worktree.dc.html",
+    "Start.dc.html",
+    "Running.dc.html",
+    "Blocked.dc.html",
+    "Return.dc.html",
+    "Create.dc.html"
+  ],
+  "notes": {},
+  "designSystems": []
+}

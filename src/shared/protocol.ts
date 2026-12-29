@@ -403,6 +403,8 @@ export interface GitRef {
   kind: 'head' | 'branch' | 'remote' | 'tag';
   /** The branch HEAD is on. */
   current?: boolean;
+  /** The folder of the other worktree that has this branch checked out. Git checks a branch out in one place at a time. */
+  worktree?: string;
 }
 
 /** A commit in the History view's graph. */
@@ -459,6 +461,40 @@ export interface GitCompareRefs {
   /** The branch work merges into, as the base to compare with; unset when the repository has no main or master. */
   defaultBranch?: GitRef;
 }
+
+/** The branches a folder can check out: the local ones, then the remotes' that no local one has the name of. */
+export interface GitBranches extends GitCompareRefs {
+  /** An agent is working in this checkout, so switching waits for it. */
+  busy: boolean;
+}
+
+/** What to check out: a branch, a remote's branch as a local one that tracks it, or a new branch from the current commit. */
+export interface BranchTarget {
+  name: string;
+  kind: 'branch' | 'remote' | 'new';
+}
+
+/** How checking out a branch went. */
+export type BranchSwitch =
+  | {
+      done: true;
+      /** The branch checked out now. */
+      branch: string;
+      /** The one before it; empty when HEAD was detached. */
+      from: string;
+      /** How many files were stashed on `from` to get here. */
+      stashed?: number;
+      /** How many files an earlier switch stashed on `branch`, which can be restored now. */
+      waiting?: number;
+    }
+  | {
+      /** Nothing changed: git would have overwritten uncommitted changes to the `blocked` files. */
+      done: false;
+      from: string;
+      blocked: string[];
+      /** How many files have uncommitted changes, all of which a stash takes. */
+      changed: number;
+    };
 
 /** The files that differ between two refs. */
 export interface GitCompare {
@@ -1003,8 +1039,8 @@ export interface NewSessionInput {
   /** Override the app default for this session, including its first message. */
   model?: string;
   thinkingLevel?: string;
-  /** Work in a new worktree of the project's repository, on this new branch, instead of in the project folder. */
-  worktree?: {branch: string};
+  /** Work in a new worktree of the project's repository, on this new branch, instead of in the project folder. It starts from `from`, or else HEAD. */
+  worktree?: {branch: string; from?: GitRef};
 }
 
 export interface AppProfileInfo {
@@ -1705,6 +1741,16 @@ export interface TriviumApi {
   pickFolder(): Promise<string | undefined>;
   /** The branch a project folder's repository has checked out ("" when detached), or null when it is in none. */
   projectBranch(cwd: string): Promise<string | null>;
+  /** The branches a project folder can check out. */
+  gitBranches(cwd: string): Promise<GitBranches>;
+  /** Checks one out, with every uncommitted change stashed first if `stash` is set and git would overwrite some. */
+  switchBranch(
+    cwd: string,
+    target: BranchTarget,
+    stash: boolean,
+  ): Promise<BranchSwitch>;
+  /** Puts back the files a switch stashed on the branch now checked out. False when some of them conflict. */
+  restoreStash(cwd: string, branch: string): Promise<boolean>;
   openSession(path: string): Promise<SessionView>;
   /** Says which sessions are on screen: one, or both halves of a split. */
   setVisible(paths: string[]): Promise<void>;

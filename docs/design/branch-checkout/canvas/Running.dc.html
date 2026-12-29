@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>An agent is working</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          a {
+            color: #1e46b8;
+          }
+          a:hover {
+            color: #2b5ce6;
+          }
+          button,
+          input,
+          textarea {
+            font-family: inherit;
+          }
+          button:not(:disabled) {
+            cursor: pointer;
+          }
+          button:focus-visible,
+          input:focus-visible {
+            outline: 2px solid #2b5ce6;
+            outline-offset: -1px;
+          }
+          .opt:hover:not(:disabled) {
+            background: #eaf0fd !important;
+          }
+          .ghost:hover {
+            background: #eaf0fd !important;
+          }
+          .icon:hover {
+            background: #e0e5ee !important;
+          }
+        </style>
+      </helmet>
+      <div
+        style="
+          width: 368px;
+          height: 440px;
+          box-sizing: border-box;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 0 24px;
+          background: #edf0f5;
+          font-family: Geist, Inter, system-ui, sans-serif;
+          font-size: 13px;
+          line-height: 1.5;
+          color: #16171b;
+        "
+      >
+        <div
+          role="dialog"
+          aria-label="Switch branch"
+          style="
+            position: relative;
+            box-sizing: border-box;
+            width: 320px;
+            display: flex;
+            flex-direction: column;
+            padding: 4px;
+            border-radius: 12px;
+            background: #ffffff;
+            box-shadow:
+              0 0 0 1px #dce2ec,
+              0 12px 32px rgba(19, 20, 43, 0.16);
+            text-align: left;
+            color: #16171b;
+          "
+        >
+          <input
+            type="text"
+            aria-label="{{ findLabel }}"
+            placeholder="{{ findLabel }}"
+            value="{{ query }}"
+            onChange="{{ find }}"
+            style="
+              flex: none;
+              height: 30px;
+              margin: 2px 2px 4px;
+              box-sizing: border-box;
+              padding: 0 10px;
+              border: 1px solid #dce2ec;
+              border-radius: 8px;
+              background: #ffffff;
+              color: #16171b;
+              font-size: 13px;
+            "
+          />
+          <sc-if value="{{ running }}" hint-placeholder-val="{{ false }}"
+            ><p
+              style="
+                margin: 0;
+                padding: 6px 10px 4px;
+                font-size: 12px;
+                line-height: 1.45;
+                color: #5e616b;
+              "
+            >
+              An agent is working in this folder. You can switch when it
+              finishes.
+            </p></sc-if
+          >
+          <div
+            role="group"
+            aria-label="Branches"
+            style="max-height: 280px; overflow-y: auto"
+          >
+            <sc-for list="{{ rows }}" as="row" hint-placeholder-count="6">
+              <sc-if value="{{ row.group }}" hint-placeholder-val="{{ false }}"
+                ><div
+                  style="
+                    padding: 8px 10px 4px;
+                    font-size: 11px;
+                    font-weight: 500;
+                    letter-spacing: 0.04em;
+                    text-transform: uppercase;
+                    color: #556178;
+                  "
+                >
+                  {{ row.group }}
+                </div></sc-if
+              >
+              <button
+                type="button"
+                class="opt"
+                aria-pressed="{{ row.on }}"
+                title="{{ row.title }}"
+                disabled="{{ row.off }}"
+                onClick="{{ row.pick }}"
+                style="display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0 10px 0 6px; border: 0; border-radius: 8px; background: {{ row.bg }}; color: {{ row.color }}; font-size: 13px; font-weight: {{ row.weight }}; text-align: left"
+              >
+                <span
+                  style="
+                    flex: none;
+                    width: 14px;
+                    height: 14px;
+                    display: grid;
+                    place-items: center;
+                    color: #2b5ce6;
+                  "
+                  ><sc-if
+                    value="{{ row.on }}"
+                    hint-placeholder-val="{{ false }}"
+                    ><svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      style="flex: none"
+                    >
+                      <path d="m5 12 5 5 9-10"></path></svg></sc-if
+                ></span>
+                <span
+                  style="
+                    flex: 1;
+                    min-width: 0;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                  "
+                  >{{ row.name }}</span
+                >
+                <span
+                  style="
+                    flex: none;
+                    font-family: 'Geist Mono', monospace;
+                    font-size: 11px;
+                    font-weight: 400;
+                    color: #5e616b;
+                  "
+                  >{{ row.hint }}</span
+                >
+              </button>
+            </sc-for>
+            <sc-if value="{{ canCreate }}" hint-placeholder-val="{{ false }}"
+              ><button
+                type="button"
+                class="opt"
+                onClick="{{ create }}"
+                style="display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0 10px 0 6px; border: 0; border-radius: 8px; background: {{ createBg }}; color: #16171b; font-size: 13px; text-align: left"
+              >
+                <span
+                  style="
+                    flex: none;
+                    width: 14px;
+                    display: grid;
+                    place-items: center;
+                    color: #556178;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex: none"
+                  >
+                    <path d="M12 5v14"></path>
+                    <path d="M5 12h14"></path></svg
+                ></span>
+                <span
+                  style="
+                    flex: 1;
+                    min-width: 0;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                  "
+                  >Create <span style="font-weight: 500">{{ typed }}</span> from
+                  {{ branch }}</span
+                >
+              </button></sc-if
+            >
+            <sc-if value="{{ nothing }}" hint-placeholder-val="{{ false }}"
+              ><div style="padding: 10px; color: #5e616b; font-size: 12px">
+                Nothing matches
+              </div></sc-if
+            >
+          </div>
+        </div>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"$preview": {"width": 368, "height": 440}}'
+    >
+      class Component extends DCLogic {
+        local = ['main', 'latest-button-and-failed-steps', 'acp-agents', 'mermaid-in-replies', 'subagent-views'];
+        remote = ['origin/api-proxy', 'origin/claude/memory-feature'];
+        elsewhere = { 'subagent-views': '../trivium.worktrees/subagent-views' };
+        state = Object.assign({ open: true, query: '', branch: 'main', base: 'main', worktree: false, running: false, asking: false, stashed: false, toast: '', made: [], fresh: [] }, {"running": true});
+        go(name) {
+          const { stashed } = this.state;
+          const back = name === 'main' && stashed;
+          this.setState({ branch: name, open: false, query: '', asking: false, toast: back ? 'main has 5 stashed files.' : '' });
+        }
+        renderVals() {
+          const s = this.state;
+          const locals = [...s.made, ...this.local];
+          const remotes = this.remote.filter((name) => !s.made.includes(name.slice(7)));
+          const q = s.query.trim().toLowerCase();
+          const current = s.worktree ? s.base : s.branch;
+          const row = (name, i, heading, far) => {
+            const away = !s.worktree && this.elsewhere[name];
+            const on = name === current;
+            const off = Boolean(away) || s.running;
+            return {
+              name, on, off, group: i === 0 ? heading : '',
+              title: away ? 'Checked out in ' + away : name,
+              hint: away ? 'in a worktree' : name === 'main' ? 'default' : '',
+              bg: on && !off ? '#eaf0fd' : 'transparent',
+              color: off && !on ? '#6b6e78' : '#16171b',
+              weight: on ? 500 : 400,
+              pick: () => {
+                if (s.worktree) return this.setState({ base: name, open: false, query: '' });
+                if (on) return this.setState({ open: false, query: '' });
+                if (name === 'acp-agents' && s.branch === 'main' && !s.stashed) return this.setState({ asking: true, open: false });
+                if (far) this.setState({ made: [name.slice(7), ...s.made] });
+                this.go(far ? name.slice(7) : name);
+              },
+            };
+          };
+          const match = (name) => name.toLowerCase().includes(q);
+          const rows = [
+            ...locals.filter(match).map((name, i) => row(name, i, s.worktree ? 'Start from' : 'Branches', false)),
+            ...remotes.filter(match).map((name, i) => row(name, i, 'Remote branches', true)),
+          ];
+          const typed = s.query.trim().replace(/\s+/g, '-');
+          const canCreate = Boolean(typed) && !s.worktree && !s.running && !locals.includes(typed);
+          return {
+            open: s.open, query: s.query, branch: s.branch, running: s.running, asking: s.asking, rows, typed, canCreate,
+            findLabel: s.worktree ? 'Find a branch' : 'Find or create a branch',
+            createBg: rows.length ? 'transparent' : '#eaf0fd',
+            nothing: !rows.length && !canCreate,
+            find: (event) => this.setState({ query: event.target.value }),
+            create: () => { this.setState({ made: [typed, ...s.made], fresh: [typed, ...s.fresh] }); this.go(typed); },
+            toggle: () => this.setState({ open: !s.open, query: '' }),
+            trigger: s.worktree ? 'from ' + s.base : s.branch,
+            triggerLabel: s.worktree ? 'Start the worktree from ' + s.base : 'Switch branch, on ' + s.branch,
+            triggerBg: s.open ? '#eaf0fd' : 'transparent',
+            worktree: s.worktree, inPlace: !s.worktree,
+            upstream: s.fresh.includes(s.branch) ? '' : 'origin/' + s.branch, push: s.fresh.includes(s.branch) ? 'Publish' : 'Push 1',
+            place: s.worktree ? 'Separate worktree' : 'Current directory',
+            swapPlace: () => this.setState({ worktree: !s.worktree, open: false, query: '' }),
+            cancel: () => this.setState({ asking: false }),
+            stash: () => { this.setState({ stashed: true }); this.go('acp-agents'); this.setState({ toast: 'Stashed 5 files from main.' }); },
+            toast: s.toast, canRestore: s.toast.startsWith('main has'),
+            restore: () => this.setState({ toast: '', stashed: false }),
+            dismiss: () => this.setState({ toast: '' }),
+            clean: s.stashed || s.branch !== 'main',
+          };
+        }
+      }
+    </script>
+  </body>
+</html>

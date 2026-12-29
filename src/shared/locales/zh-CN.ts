@@ -2600,4 +2600,35 @@ export default {
   '{agent} has no /{command} command.': '{agent} 没有 /{command} 命令。',
   'Pick a helper model in Settings → Agent first.':
     '请先在“设置 → 智能体”中选择辅助模型。',
+  'Switch branch': '切换分支',
+  'Start the worktree from': '工作树的起点',
+  'Start from': '起点',
+  'from {branch}': '基于 {branch}',
+  'in a worktree': '在其他工作树中',
+  'Checked out in {path}': '已在 {path} 中检出',
+  'Create {name} from {branch}': '基于 {branch} 创建 {name}',
+  'Find a branch': '查找分支',
+  'Find or create a branch': '查找或创建分支',
+  'An agent is working in this folder. You can switch when it finishes.':
+    '有智能体正在此文件夹中工作。等它完成后即可切换。',
+  'Switching': '正在切换',
+  'Stash your changes to switch?': '要贮藏更改再切换吗？',
+  'Switching to {branch} would overwrite your changes to 1 file.':
+    '切换到 {branch} 会覆盖你对 1 个文件的更改。',
+  'Switching to {branch} would overwrite your changes to {n} files.':
+    '切换到 {branch} 会覆盖你对 {n} 个文件的更改。',
+  'Trivium can stash it and offer it back when you return to {branch}.':
+    'Trivium 可以先贮藏它，等你回到 {branch} 时再提供恢复。',
+  'Trivium can stash all {n} changed files and offer them back when you return to {branch}.':
+    'Trivium 可以先贮藏全部 {n} 个已更改的文件，等你回到 {branch} 时再提供恢复。',
+  'Stash and switch': '贮藏并切换',
+  'Stashed 1 file from {branch}.': '已贮藏 {branch} 上的 1 个文件。',
+  'Stashed {n} files from {branch}.': '已贮藏 {branch} 上的 {n} 个文件。',
+  '{branch} has 1 stashed file.': '{branch} 有 1 个已贮藏的文件。',
+  '{branch} has {n} stashed files.': '{branch} 有 {n} 个已贮藏的文件。',
+  'Some restored files conflict with {branch}. Resolve them in Source Control. The stash is kept.':
+    '部分恢复的文件与 {branch} 有冲突。请在“源代码管理”中解决。贮藏仍然保留。',
+  'Switch to {branch} to restore its stashed files.':
+    '请先切换到 {branch}，再恢复其贮藏的文件。',
+  'The files stashed on {branch} are gone.': '{branch} 上贮藏的文件已不存在。',
 } satisfies Record<string, string>;

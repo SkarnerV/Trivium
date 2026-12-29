@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   changedTree,
   type ChangedRow,
+  newBranchName,
   pickerOrder,
   refKey,
   startingPair,
@@ -144,4 +145,12 @@ void test('a shut folder hides what it holds, and a renamed file sits where it i
     '0 src/new/+',
   ]);
   assert.deepEqual(shown(treeRows(changedTree([]), new Set())), []);
+});
+
+void test('a search names a new branch unless a local one has that name', () => {
+  assert.equal(newBranchName('  fix  the login ', [main]), 'fix-the-login');
+  assert.equal(newBranchName('main', [main]), undefined);
+  assert.equal(newBranchName('', [main]), undefined);
+  // A tag or a remote's branch of that name leaves it free.
+  assert.equal(newBranchName('main', [tag, remote]), 'main');
 });

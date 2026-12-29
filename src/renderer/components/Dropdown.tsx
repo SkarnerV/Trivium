@@ -18,6 +18,14 @@ export interface DropdownOption {
   description?: string;
   /** Rows with the same group are listed under that heading. */
   group?: string;
+  /** The row's tooltip. */
+  title?: string;
+  /** Listed, but can't be chosen. */
+  disabled?: boolean;
+  /** Shown where the check mark goes. */
+  icon?: ReactNode;
+  /** What the row shows in place of its label. */
+  content?: ReactNode;
 }
 
 const MENU_GAP = 6;
@@ -81,6 +89,9 @@ export function OptionList({
   searchThreshold = 9,
   searchLabel = t('Search…'),
   closeOnTab = true,
+  labelsOnly = false,
+  note,
+  extra,
 }: {
   value: string;
   options: DropdownOption[];
@@ -92,6 +103,12 @@ export function OptionList({
   searchLabel?: string;
   /** A menu with more controls lets Tab reach them and closes when focus leaves. */
   closeOnTab?: boolean;
+  /** The search looks at the labels alone, not at hints and headings. */
+  labelsOnly?: boolean;
+  /** Said above the list. */
+  note?: ReactNode;
+  /** A row after the matches, made from what was typed. */
+  extra?: (query: string) => DropdownOption | undefined;
 }) {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(() =>
@@ -105,15 +122,32 @@ export function OptionList({
   const id = useId();
   const searchable = options.length >= searchThreshold;
 
-  const visible = useMemo(() => {
+  const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return options;
     return options.filter(option =>
-      [option.label, option.hint, option.group].some(text =>
-        text?.toLowerCase().includes(q),
-      ),
+      (labelsOnly
+        ? [option.label]
+        : [option.label, option.hint, option.group]
+      ).some(text => text?.toLowerCase().includes(q)),
     );
-  }, [options, query]);
+  }, [options, query, labelsOnly]);
+  const added = extra?.(query);
+  const visible = added ? [...matches, added] : matches;
+  /** The nearest row that can be chosen, from `index` on in steps of `by`; -1 when there is none. */
+  const enabled = (index: number, by: 1 | -1): number => {
+    let at = index;
+    while (visible[at]?.disabled) {
+      at += by;
+    }
+    return visible[at] ? at : -1;
+  };
+  const current = visible[active]?.disabled ? enabled(0, 1) : active;
+  const go = (index: number) => {
+    if (index >= 0) {
+      setActive(index);
+    }
+  };
 
   useEffect(() => {
     (searchable ? search.current : list.current)?.focus();
@@ -122,25 +156,31 @@ export function OptionList({
   // Keep the highlighted row in view while moving with the keyboard.
   useLayoutEffect(() => {
     list.current
-      ?.querySelector<HTMLElement>(`[data-index="${active}"]`)
+      ?.querySelector<HTMLElement>(`[data-index="${current}"]`)
       ?.scrollIntoView({block: 'nearest'});
-  }, [active]);
+  }, [current]);
 
   const onKey = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing) {
       return;
     }
     const last = visible.length - 1;
-    if (event.key === 'ArrowDown')
-      setActive(index => Math.min(last, index + 1));
-    else if (event.key === 'ArrowUp')
-      setActive(index => Math.max(0, index - 1));
-    else if (event.key === 'Home') setActive(0);
-    else if (event.key === 'End') setActive(last);
-    else if (event.key === 'Enter')
-      visible[active] && onChoose(visible[active]);
-    else if (event.key === 'Escape') onClose(true);
-    else if (event.key === 'Tab' && closeOnTab) {
+    const chosen = visible[current];
+    if (event.key === 'ArrowDown') {
+      go(enabled(current + 1, 1));
+    } else if (event.key === 'ArrowUp') {
+      go(enabled(current - 1, -1));
+    } else if (event.key === 'Home') {
+      go(enabled(0, 1));
+    } else if (event.key === 'End') {
+      go(enabled(last, -1));
+    } else if (event.key === 'Enter') {
+      if (chosen) {
+        onChoose(chosen);
+      }
+    } else if (event.key === 'Escape') {
+      onClose(true);
+    } else if (event.key === 'Tab' && closeOnTab) {
       onClose(false);
     } else {
       return;
@@ -155,7 +195,7 @@ export function OptionList({
       {searchable && (
         <input
           ref={search}
-          className="dd-search"
+          className="dd-search bg-surface text-ink"
           aria-label={searchLabel}
           placeholder={searchLabel}
           value={query}
@@ -165,10 +205,11 @@ export function OptionList({
           }}
           aria-controls={id}
           aria-activedescendant={
-            visible[active] ? `${id}-${active}` : undefined
+            visible[current] ? `${id}-${current}` : undefined
           }
         />
       )}
+      {note && <p className="m-0 px-2.5 py-1.5 text-sm text-ink-3">{note}</p>}
       <div
         ref={list}
         id={id}
@@ -176,7 +217,9 @@ export function OptionList({
         aria-label={label}
         tabIndex={-1}
         className="dd-list"
-        aria-activedescendant={visible[active] ? `${id}-${active}` : undefined}
+        aria-activedescendant={
+          visible[current] ? `${id}-${current}` : undefined
+        }
       >
         {visible.map((option, index) => {
           const heading =
@@ -193,14 +236,20 @@ export function OptionList({
                 data-index={index}
                 role="option"
                 aria-selected={isSelected}
-                className={`dd-option${index === active ? ' active' : ''}`}
-                onMouseMove={() => index !== active && setActive(index)}
+                aria-disabled={option.disabled}
+                title={option.title}
+                className={`dd-option ${index === current ? 'active' : ''} ${option.disabled ? 'cursor-default text-ink-4' : ''}`}
+                onMouseMove={() =>
+                  !option.disabled && index !== current && setActive(index)
+                }
                 onMouseDown={event => event.preventDefault()}
-                onClick={() => onChoose(option)}
+                onClick={() => !option.disabled && onChoose(option)}
               >
-                <span className="dd-check">{isSelected && <CheckIcon />}</span>
-                <span className="dd-label">
-                  {option.label}
+                <span className="dd-check">
+                  {isSelected ? <CheckIcon /> : option.icon}
+                </span>
+                <span className="dd-label ellipsis">
+                  {option.content ?? option.label}
                   {option.description && (
                     <span className="dd-desc">{option.description}</span>
                   )}

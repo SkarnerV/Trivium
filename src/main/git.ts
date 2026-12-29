@@ -4,6 +4,8 @@ import {readdir, readFile, rm, stat} from 'node:fs/promises';
 import {basename, dirname, join, relative, resolve} from 'node:path';
 import {t} from '../shared/i18n.ts';
 import type {
+  BranchSwitch,
+  BranchTarget,
   CompareMode,
   DiffLine,
   GitArea,
@@ -48,18 +50,28 @@ const BINARY_PROBE = 8000;
 
 /**
  * Runs git in `cwd`. GIT_OPTIONAL_LOCKS=0 keeps status from refreshing the index, so reading never
- * takes index.lock while the agent runs git commands of its own.
+ * takes index.lock while the agent runs git commands of its own. Paths are taken as they are, not as patterns,
+ * unless `literal` is false.
  */
 export function git(
   cwd: string,
   args: string[],
   maxBuffer = 16 * 1024 * 1024,
-  options: {env?: Record<string, string>; timeout?: number} = {},
+  options: {
+    env?: Record<string, string>;
+    timeout?: number;
+    literal?: boolean;
+  } = {},
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     execFile(
       'git',
-      ['-c', 'core.quotepath=false', '--literal-pathspecs', ...args],
+      [
+        '-c',
+        'core.quotepath=false',
+        ...(options.literal === false ? [] : ['--literal-pathspecs']),
+        ...args,
+      ],
       {
         cwd,
         encoding: 'utf8',
@@ -297,11 +309,18 @@ export function parseRefs(text: string): GitRef[] {
   return refs;
 }
 
-/** Reads `git for-each-ref --format=%(HEAD)%00%(refname)`: a line per branch, remote branch and tag, the current branch marked "*". */
+/**
+ * Reads `git for-each-ref --format=%(HEAD)%00%(refname)%00%(worktreepath)`: a line per branch, remote branch and tag,
+ * the current branch marked "*". A branch another worktree has checked out comes with that worktree's folder.
+ */
 export function parseRefList(text: string): GitRef[] {
   return text.split('\n').flatMap(line => {
-    const [head = '', name = ''] = line.split('\0');
-    return refOf(name, head === '*') ?? [];
+    const [head = '', name = '', worktree = ''] = line.split('\0');
+    const ref = refOf(name, head === '*');
+    if (!ref) {
+      return [];
+    }
+    return worktree && !ref.current ? {...ref, worktree} : ref;
   });
 }
 
@@ -633,7 +652,7 @@ async function listRefs(root: string): Promise<GitRef[]> {
         'for-each-ref',
         '--sort=-committerdate',
         `--count=${MAX_REFS}`,
-        '--format=%(HEAD)%00%(refname)',
+        '--format=%(HEAD)%00%(refname)%00%(worktreepath)',
         'refs/heads',
         'refs/remotes',
         'refs/tags',
@@ -673,6 +692,22 @@ export async function readCompareRefs(cwd: string): Promise<GitCompareRefs> {
     branch ??
     refs.find(ref => ref.kind === 'remote' && ref.name === remoteHead);
   return defaultBranch ? {refs, defaultBranch} : {refs};
+}
+
+/** The name a local branch gets when it is made from a remote's: `origin/feature/x` becomes `feature/x`. */
+function localName(remoteBranch: string): string {
+  return remoteBranch.slice(remoteBranch.indexOf('/') + 1);
+}
+
+/** The branches a checkout can pick from: the local ones, then the remotes' that no local one has the name of. */
+export async function readBranches(cwd: string): Promise<GitCompareRefs> {
+  const all = await readCompareRefs(cwd);
+  const local = all.refs.filter(ref => ref.kind === 'branch');
+  const names = new Set(local.map(ref => ref.name));
+  const remote = all.refs.filter(
+    ref => ref.kind === 'remote' && !names.has(localName(ref.name)),
+  );
+  return {...all, refs: [...local, ...remote]};
 }
 
 /**
@@ -951,26 +986,211 @@ function gitError(error: unknown): Error {
   );
 }
 
-/**
- * Checks out `branch`, new from HEAD, in a worktree of its own beside the repository, in `<repo>.worktrees/`.
- * Returns the folder in it that matches `cwd`, which may be below the repository's top folder.
- */
-export async function addWorktree(
-  cwd: string,
-  branch: string,
-): Promise<string> {
-  const root = await repoRoot(cwd);
-  if (!root) throw new Error(t('This folder is not in a git repository.'));
-  let name: string;
+/** `branch` as git takes it for a new branch's name. */
+async function newBranchName(cwd: string, branch: string): Promise<string> {
   try {
-    name = (
-      await git(root, ['check-ref-format', '--branch', branch.trim()])
+    return (
+      await git(cwd, ['check-ref-format', '--branch', branch.trim()])
     ).trim();
   } catch {
     throw new Error(
       t('“{branch}” is not a valid branch name.', {branch: branch.trim()}),
     );
   }
+}
+
+/** The full name of a branch or remote branch the repository lists, so nothing else reaches git as a revision or an option. */
+async function listedRef(cwd: string, ref: GitRef): Promise<string> {
+  const listed = (await listRefs(cwd)).some(
+    known => known.kind === ref.kind && known.name === ref.name,
+  );
+  const full = listed && fullRef(ref);
+  if (!full) {
+    throw new Error(
+      t('“{ref}” is not a branch or tag of this repository.', {ref: ref.name}),
+    );
+  }
+  return full;
+}
+
+/** Git's words for the files a switch would lose, which `git switch` lists one to a line behind a tab. */
+const IN_THE_WAY =
+  /would be overwritten by checkout|would lose untracked files/;
+
+/** The files `git switch` refused to overwrite, or none when it failed for another reason. */
+function filesInTheWay(error: unknown): string[] {
+  const stderr =
+    error instanceof Error && 'stderr' in error ? String(error.stderr) : '';
+  return IN_THE_WAY.test(stderr)
+    ? [...stderr.matchAll(/^\t(.+?)\r?$/gm)].map(match => match[1] ?? '')
+    : [];
+}
+
+/** The message a stash made here is known by. It names the branch itself, since older versions of git shorten the one they add. */
+const STASH_MESSAGE = /: Trivium stashed (\d+) files? from (.+)$/;
+
+/** The newest stash made here on `branch`, and how many files it holds. */
+async function stashOf(
+  cwd: string,
+  branch: string,
+): Promise<{ref: string; files: number} | undefined> {
+  const lines = (await git(cwd, ['stash', 'list', '--format=%gs'])).split(
+    /\r?\n/,
+  );
+  const index = lines.findIndex(
+    line => STASH_MESSAGE.exec(line)?.[2] === branch,
+  );
+  return index < 0
+    ? undefined
+    : {
+        ref: `stash@{${index}}`,
+        files: Number(STASH_MESSAGE.exec(lines[index] ?? '')?.[1]),
+      };
+}
+
+/** Puts a stash's files back, staged ones too, and drops it. Git keeps the stash when that fails. */
+async function popStash(cwd: string, ref: string): Promise<void> {
+  await git(cwd, ['stash', 'pop', '--quiet', '--index', ref], undefined, {
+    literal: false,
+  });
+}
+
+/**
+ * Checks out a branch: one the repository has, a new one from HEAD, or a local one that tracks a remote's. Uncommitted
+ * changes come along when git can keep them. When it would overwrite some, nothing changes and those files come back,
+ * unless `stash` is set: then every uncommitted change is stashed first.
+ */
+export async function switchBranch(
+  cwd: string,
+  target: BranchTarget,
+  stash: boolean,
+): Promise<BranchSwitch> {
+  const from = await readBranch(cwd);
+  if (from === null) {
+    throw new Error(t('This folder is not in a git repository.'));
+  }
+  let branch = target.name;
+  let args: string[];
+  if (target.kind === 'new') {
+    branch = await newBranchName(cwd, target.name);
+    args = ['--create', branch];
+  } else {
+    const ref = await listedRef(cwd, {name: target.name, kind: target.kind});
+    if (target.kind === 'remote') {
+      branch = localName(target.name);
+      args = ['--create', branch, '--track', ref];
+    } else {
+      args = ['--no-guess', branch];
+    }
+  }
+  // Git's own words say which files are in the way, so they must not be translated.
+  const checkOut = () =>
+    git(cwd, ['switch', '--quiet', ...args], undefined, {env: {LC_ALL: 'C'}});
+  let stashed: number | undefined;
+  try {
+    await checkOut();
+  } catch (error) {
+    const blocked = filesInTheWay(error);
+    // A stash is offered back on the branch it was made on, so away from one there is nothing to offer.
+    if (!blocked.length || !from) {
+      throw error;
+    }
+    const changed = await changedFiles(cwd);
+    if (!stash) {
+      return {done: false, from, blocked, changed};
+    }
+    // With literal pathspecs, git stashes new files but leaves them in the folder, still in the way.
+    await git(
+      cwd,
+      [
+        'stash',
+        'push',
+        '--quiet',
+        '--include-untracked',
+        '--message',
+        `Trivium stashed ${changed} file${changed === 1 ? '' : 's'} from ${from}`,
+      ],
+      undefined,
+      {literal: false},
+    );
+    try {
+      await checkOut();
+    } catch (again) {
+      await popStash(cwd, 'stash@{0}');
+      throw again;
+    }
+    stashed = changed;
+  }
+  return {
+    done: true,
+    branch,
+    from,
+    stashed,
+    waiting: (await stashOf(cwd, branch))?.files,
+  };
+}
+
+/** How many files git has uncommitted, counting one staged and changed again once. */
+async function changedFiles(cwd: string): Promise<number> {
+  const text = await git(
+    cwd,
+    ['status', '--porcelain=v2', '--branch', '-z', '--untracked-files=all'],
+    LARGE_OUTPUT,
+  );
+  return new Set(parseStatus(text, '', Infinity).files.map(file => file.rel))
+    .size;
+}
+
+/**
+ * Puts back the files last stashed on `branch`, which must be checked out. False when some conflict with what the branch
+ * has now: git leaves both versions in those files, and keeps the stash.
+ */
+export async function restoreStash(
+  cwd: string,
+  branch: string,
+): Promise<boolean> {
+  if ((await readBranch(cwd)) !== branch) {
+    throw new Error(
+      t('Switch to {branch} to restore its stashed files.', {branch}),
+    );
+  }
+  const stash = await stashOf(cwd, branch);
+  if (!stash) {
+    throw new Error(t('The files stashed on {branch} are gone.', {branch}));
+  }
+  try {
+    await popStash(cwd, stash.ref);
+    return true;
+  } catch {
+    // What was staged may no longer apply to the index. The files themselves still can.
+  }
+  try {
+    await git(cwd, ['stash', 'pop', '--quiet', stash.ref], undefined, {
+      literal: false,
+    });
+    return true;
+  } catch (error) {
+    const status = await readGitStatus(cwd);
+    if (status?.files.some(file => file.area === 'conflicted')) {
+      return false;
+    }
+    throw error;
+  }
+}
+
+/**
+ * Checks out `branch`, new from `from` or else HEAD, in a worktree of its own beside the repository, in
+ * `<repo>.worktrees/`. Returns the folder in it that matches `cwd`, which may be below the repository's top folder.
+ */
+export async function addWorktree(
+  cwd: string,
+  branch: string,
+  from?: GitRef,
+): Promise<string> {
+  const root = await repoRoot(cwd);
+  if (!root) throw new Error(t('This folder is not in a git repository.'));
+  const name = await newBranchName(root, branch);
+  const start = from ? await listedRef(root, from) : 'HEAD';
   const parent = join(dirname(root), `${basename(root)}.worktrees`);
   const slug =
     name.replace(/[^\w.-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '') || 'worktree';
@@ -978,7 +1198,17 @@ export async function addWorktree(
   for (let n = 2; existsSync(target); n++)
     target = join(parent, `${slug}-${n}`);
   try {
-    await git(root, ['worktree', 'add', '--quiet', '-b', name, target, 'HEAD']);
+    // From a remote's branch, git would make the new one track it, and push there.
+    await git(root, [
+      'worktree',
+      'add',
+      '--quiet',
+      '--no-track',
+      '-b',
+      name,
+      target,
+      start,
+    ]);
   } catch (error) {
     throw gitError(error);
   }

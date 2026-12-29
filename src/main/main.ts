@@ -32,6 +32,7 @@ import {resolveColors} from '../shared/theme-colors.ts';
 import type {ThemeState} from '../shared/theme-file.ts';
 import type {
   AppId,
+  BranchTarget,
   SubagentWindowInput,
   ConnectorInput,
   CustomProvider,
@@ -552,6 +553,15 @@ function registerIpc(): void {
     return result.canceled ? undefined : result.filePaths[0];
   });
   handle('trivium:projectBranch', (cwd: string) => readBranch(cwd));
+  handle('trivium:gitBranches', (cwd: string) => host.gitBranches(cwd));
+  handle(
+    'trivium:switchBranch',
+    (cwd: string, target: BranchTarget, stash: boolean) =>
+      host.switchBranch(cwd, target, stash),
+  );
+  handle('trivium:restoreStash', (cwd: string, branch: string) =>
+    host.restoreStash(cwd, branch),
+  );
   handle('trivium:openSession', (path: string) => host.openSession(path));
   handle(
     'trivium:setWorkMode',

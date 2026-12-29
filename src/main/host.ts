@@ -52,6 +52,8 @@ import {
 import type {
   AppDetails,
   AppId,
+  BranchSwitch,
+  BranchTarget,
   CompletionItem,
   ContextInfo,
   ExtensionInfo,
@@ -61,6 +63,7 @@ import type {
   GitAction,
   GitCommitDetail,
   GitCommitFile,
+  GitBranches,
   GitCompare,
   GitCompareRefs,
   GitDiff,
@@ -166,6 +169,7 @@ import {
   pullBranch,
   pushBranch,
   readBranchCompare,
+  readBranches,
   readCompareDiff,
   readCompareRefs,
   readFileAtCommit,
@@ -175,7 +179,10 @@ import {
   readGitHistory,
   readGitStatus,
   readProjectFile,
+  repoDirs,
+  restoreStash,
   stageFiles,
+  switchBranch,
   undoLastCommit,
   unstageFiles,
   withSessionTrailer,
@@ -797,7 +804,11 @@ export class SessionHost {
     // A worktree is made before the session, so a branch git refuses leaves no empty session behind.
     const project =
       input.cwd && input.worktree
-        ? await addWorktree(input.cwd, input.worktree.branch)
+        ? await addWorktree(
+            input.cwd,
+            input.worktree.branch,
+            input.worktree.from,
+          )
         : input.cwd;
     const cwd = project ?? chatsDir;
     if (!project) {
@@ -1739,6 +1750,58 @@ export class SessionHost {
       await this.emitChanges(live);
     }
     return this.gitStatus(path);
+  }
+
+  /** The open sessions that work in the same checkout as `cwd`, whichever folder of it they are in. */
+  private async sharingCheckout(cwd: string): Promise<Live[]> {
+    const root = (await repoDirs(cwd))?.root;
+    const lives = [...this.live.values()].filter(live => this.hasGit(live));
+    const roots = await Promise.all(lives.map(live => repoDirs(live.cwd)));
+    return lives.filter(
+      (_, index) => root !== undefined && roots[index]?.root === root,
+    );
+  }
+
+  async gitBranches(cwd: string): Promise<GitBranches> {
+    const [refs, lives] = await Promise.all([
+      readBranches(cwd),
+      this.sharingCheckout(cwd),
+    ]);
+    return {...refs, busy: lives.some(live => this.isRunning(live))};
+  }
+
+  /** Changes a checkout's files for every session in it, so it waits for their runs to stop, as discarding does. */
+  private async changeCheckout<T>(
+    cwd: string,
+    change: () => Promise<T>,
+  ): Promise<T> {
+    const lives = await this.sharingCheckout(cwd);
+    if (lives.some(live => this.isRunning(live))) {
+      throw new Error(
+        t(
+          'An agent is working in this folder. You can switch when it finishes.',
+        ),
+      );
+    }
+    try {
+      return await change();
+    } catch (error) {
+      throw new Error(gitError(error));
+    } finally {
+      await Promise.all(lives.map(live => this.emitChanges(live)));
+    }
+  }
+
+  async switchBranch(
+    cwd: string,
+    target: BranchTarget,
+    stash: boolean,
+  ): Promise<BranchSwitch> {
+    return this.changeCheckout(cwd, () => switchBranch(cwd, target, stash));
+  }
+
+  async restoreStash(cwd: string, branch: string): Promise<boolean> {
+    return this.changeCheckout(cwd, () => restoreStash(cwd, branch));
   }
 
   /** The model set in Settings for short requests beside a conversation. */

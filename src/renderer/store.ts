@@ -208,6 +208,8 @@ export interface ConfirmRequest {
   title: string;
   message: string;
   confirmLabel: string;
+  /** Files it is about, listed below the message. */
+  files?: string[];
   /** The action can be undone, so its button isn't the red one. */
   safe?: boolean;
   resolve: (ok: boolean) => void;
@@ -443,7 +445,7 @@ export function notify(
   message: string,
   level: Notice['level'] = 'error',
   extra: Pick<ShownNotice, 'copy' | 'action'> = {},
-): void {
+): string {
   const notice: ShownNotice = {
     id: crypto.randomUUID(),
     message,
@@ -461,6 +463,7 @@ export function notify(
       ),
     );
   }
+  return notice.id;
 }
 
 /** Keeps a notice up until the user dismisses it, such as once they expand it to read. */

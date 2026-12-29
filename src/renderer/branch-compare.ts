@@ -46,6 +46,17 @@ export function pickerOrder(refs: GitRef[]): GitRef[] {
   return kinds.flatMap(kind => refs.filter(ref => ref.kind === kind));
 }
 
+/** The branch a search makes when nothing has its name: the words joined by dashes. Undefined when a local branch has it. */
+export function newBranchName(
+  query: string,
+  refs: GitRef[],
+): string | undefined {
+  const name = query.trim().replace(/\s+/g, '-');
+  return name && !refs.some(ref => ref.kind === 'branch' && ref.name === name)
+    ? name
+    : undefined;
+}
+
 /** A folder that holds changed files, with only the folders and files below it that hold or are changes. */
 export interface ChangedFolder {
   /** From the repository's top folder. */

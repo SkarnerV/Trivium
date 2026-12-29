@@ -2,9 +2,12 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import type {
   AppId,
   AppInfo,
+  BranchTarget,
+  GitRef,
   NewSessionInput,
   SessionSummary,
 } from '../../shared/protocol.ts';
+import {checkOutBranch} from '../branches.ts';
 import {baseName, relativeTime, shortPath} from '../format.ts';
 import {useMenu} from '../hooks.ts';
 import {
@@ -27,6 +30,7 @@ import {
 } from '../store.ts';
 import {commandKey, keyCombo, keyName} from '../platform.ts';
 import {t, tx, worded} from '../i18n.tsx';
+import {BranchMenu} from './BranchMenu.tsx';
 import {Dropdown} from './Dropdown.tsx';
 import {AttachmentChips, useAttachments} from './Attachments.tsx';
 import {ComposerBox} from './Composer.tsx';
@@ -38,6 +42,8 @@ const MAX_PROJECTS = 6;
 interface ProjectDraft {
   worktree: boolean;
   branch?: string;
+  /** The branch a worktree starts from, when it isn't the one checked out. */
+  from?: GitRef;
 }
 
 /** A branch name from the first words of the message, else one from the time. */
@@ -99,6 +105,8 @@ export function NewSessionPane({closable}: {closable: boolean}) {
   const [branches, setBranches] = useState<Record<string, string | null>>({});
   const [worktree, setWorktree] = useState(false);
   const [branch, setBranch] = useState<string>();
+  const [from, setFrom] = useState<GitRef>();
+  const [switching, setSwitching] = useState(false);
   const drafts = useRef(new Map<string, ProjectDraft>());
   const branchInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -141,12 +149,13 @@ export function NewSessionPane({closable}: {closable: boolean}) {
 
   const choose = (path: string | null) => {
     if (cwd) {
-      drafts.current.set(cwd, {worktree, branch});
+      drafts.current.set(cwd, {worktree, branch, from});
     }
     const saved = path ? drafts.current.get(path) : undefined;
     // Keep isolation on a first visit, but never carry a typed branch across folders.
     setWorktree(saved?.worktree ?? worktree);
     setBranch(saved?.branch);
+    setFrom(saved?.from);
     setCwd(path);
     setPicking(false);
     input.current?.focus();
@@ -172,6 +181,7 @@ export function NewSessionPane({closable}: {closable: boolean}) {
   const missingBranch = useWorktree && !branchName.trim();
   const disabled =
     busy ||
+    switching ||
     files.pending > 0 ||
     cwd === undefined ||
     head === undefined ||
@@ -179,6 +189,17 @@ export function NewSessionPane({closable}: {closable: boolean}) {
   const restore = () => {
     setBranch(undefined);
     branchInput.current?.focus();
+  };
+
+  const switchTo = async (folder: string, target: BranchTarget) => {
+    setSwitching(true);
+    const switched = await checkOutBranch(folder, target);
+    setSwitching(false);
+    if (switched !== undefined) {
+      setBranches(map => ({...map, [folder]: switched}));
+      // Other projects listed may be folders of the same repository.
+      projects.filter(path => path !== folder).forEach(readBranch);
+    }
   };
 
   const close = () => setState({overlay: null, newIn: undefined});
@@ -201,7 +222,7 @@ export function NewSessionPane({closable}: {closable: boolean}) {
       cwd: cwd ?? undefined,
       message: attachments.length ? undefined : text.trim() || undefined,
       ...choice,
-      worktree: useWorktree ? {branch: branchName.trim()} : undefined,
+      worktree: useWorktree ? {branch: branchName.trim(), from} : undefined,
     });
     if (attachments.length) {
       if (view) {
@@ -356,16 +377,26 @@ export function NewSessionPane({closable}: {closable: boolean}) {
         }}
         onFiles={files.addFiles}
         controls={
+          cwd &&
           repo && (
-            <span
-              className="ns-hint min-w-0 text-sm text-muted"
-              title={head || t('Git repository, HEAD detached')}
+            <BranchMenu
+              key={cwd}
+              cwd={cwd}
+              name={head || 'HEAD'}
+              title={head ? undefined : t('Git repository, HEAD detached')}
+              start={worktree ? (from ?? null) : undefined}
+              placement="up"
+              disabled={busy || switching}
+              onPick={target => void switchTo(cwd, target)}
+              onStart={setFrom}
             >
-              <span className="flex items-center gap-1.5">
-                <BranchIcon size={14} width={1.7} />
-                <span className="ellipsis">{head || 'HEAD'}</span>
+              <BranchIcon size={14} width={1.7} />
+              <span className="ellipsis">
+                {worktree
+                  ? t('from {branch}', {branch: from?.name ?? (head || 'HEAD')})
+                  : head || 'HEAD'}
               </span>
-            </span>
+            </BranchMenu>
           )
         }
         action={{

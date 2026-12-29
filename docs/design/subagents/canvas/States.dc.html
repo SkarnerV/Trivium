@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Every state of a row</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+        </style>
+      </helmet>
+      <div
+        style="
+          width: 960px;
+          box-sizing: border-box;
+          padding: 28px 32px 32px;
+          background: #ffffff;
+          font-family: Geist, Inter, system-ui, sans-serif;
+          font-size: 13px;
+          line-height: 1.5;
+          color: #16171b;
+        "
+      >
+        <sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+          <section style="padding-bottom: 18px">
+            <h2
+              style="
+                margin: 0;
+                padding: 0 0 6px;
+                font-size: 13px;
+                font-weight: 600;
+              "
+            >
+              {{ g.name }}
+            </h2>
+            <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="4">
+              <div
+                style="
+                  display: grid;
+                  grid-template-columns: 208px minmax(0, 1fr);
+                  align-items: center;
+                  column-gap: 16px;
+                  min-height: 40px;
+                  border-top: 1px solid #e7ebf2;
+                "
+              >
+                <span style="color: #5e616b">{{ r.when }}</span>
+                <div>
+                  <dc-import
+                    name="Row"
+                    row="{{ r.row }}"
+                    hint-size="100%,32px"
+                  ></dc-import>
+                </div>
+              </div>
+            </sc-for>
+          </section>
+        </sc-for>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"$preview":{"width":960,"height":664}}'
+    >
+      class Component extends DCLogic {
+        renderVals() {
+          const codex = { agent: "codex", name: "Codex", title: "Add the idle timeout" };
+          const claude = { agent: "claude", name: "Claude Agent", title: "Review the change" };
+          const pi = { agent: "pi", name: "pi", title: "Map the session code" };
+          const row = (base, more) => Object.assign({}, base, more);
+          return { groups: [
+            { name: "While it works", rows: [
+              { when: "Waits its turn", row: row(claude, { state: "queued", word: "Queued", detail: "Starts after Add the idle timeout" }) },
+              { when: "Works", row: row(codex, { state: "working", detail: "npm test -- session", mono: true, time: "31s" }) },
+              { when: "Asks you for permission", row: row(codex, { state: "approval", word: "Needs approval", detail: "npm test -- session", mono: true, time: "36s" }) },
+              { when: "Asks the main agent", row: row(pi, { state: "waiting", word: "Waiting", detail: "Asked the main agent: does the API count as a request?", time: "12s" }) }
+            ] },
+            { name: "Once it ends", rows: [
+              { when: "Done", row: row(pi, { state: "done", detail: "Expiry is checked only in src/auth/session.ts", time: "18s" }) },
+              { when: "Failed", row: row(claude, { state: "failed", word: "Failed", detail: "Sign in to Claude Agent in Settings", time: "2s" }) },
+              { when: "Stopped by you", row: row(codex, { state: "stopped", word: "Stopped", detail: "Stopped before it finished", time: "44s" }) },
+              { when: "Its agent went away", row: row(codex, { state: "unknown", word: "Unknown", detail: "Codex closed before it said how this ended" }) }
+            ] },
+            { name: "When its agent says little", rows: [
+              { when: "Nothing but its name", row: { agent: "opencode", name: "OpenCode", title: "Check the migrations", state: "working", detail: "Working", time: "9s" } },
+              { when: "Not even a name", row: { agent: "gemini", name: "Gemini CLI", title: "Gemini CLI subagent", state: "working", detail: "read db/schema.sql", mono: true, time: "4s" } },
+              { when: "An agent without a logo", row: { agent: "custom", name: "House agent", title: "Sort the changelog", state: "done", detail: "Sorted 14 entries under 3 headings", time: "22s" } }
+            ] }
+          ] };
+        }
+      }
+    </script>
+  </body>
+</html>

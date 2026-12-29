@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Edit an agent</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          button,
+          select,
+          textarea {
+            font-family: inherit;
+          }
+          button:focus-visible,
+          select:focus-visible,
+          textarea:focus-visible {
+            outline: 2px solid #2b5ce6;
+            outline-offset: 1px;
+          }
+        </style>
+      </helmet>
+
+      <div
+        style="
+          min-height: 660px;
+          box-sizing: border-box;
+          padding: 40px 16px;
+          display: flex;
+          justify-content: center;
+          align-items: flex-start;
+          background: #b7bcc9;
+          font-family: Geist, Inter, system-ui, sans-serif;
+          font-size: 13px;
+          line-height: 1.5;
+          color: #16171b;
+        "
+      >
+        <div
+          role="dialog"
+          aria-label="Edit Codex"
+          style="
+            box-sizing: border-box;
+            width: 600px;
+            max-width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            padding: 22px;
+            border-radius: 12px;
+            background: #ffffff;
+            box-shadow: 0 24px 64px rgba(19, 20, 43, 0.22);
+          "
+        >
+          <div>
+            <div style="display: flex; align-items: center; gap: 10px">
+              <h2 style="flex: 1; margin: 0; font-size: 16px; font-weight: 600">
+                Edit Codex
+              </h2>
+              <button
+                type="button"
+                aria-label="Close"
+                style="
+                  width: 28px;
+                  height: 28px;
+                  display: grid;
+                  place-items: center;
+                  border: 0;
+                  border-radius: 6px;
+                  background: transparent;
+                  color: #556178;
+                  cursor: pointer;
+                "
+              >
+                <svg
+                  aria-hidden="true"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                >
+                  <path d="M6 6l12 12M18 6 6 18"></path>
+                </svg>
+              </button>
+            </div>
+            <p style="margin: 2px 0 0; color: #5e616b">
+              Version 2.18.0, from the ACP Registry
+            </p>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 5px">
+            <label for="agent-env">Environment</label>
+            <textarea
+              id="agent-env"
+              rows="3"
+              spellcheck="false"
+              placeholder="API_KEY=${MY_API_KEY}"
+              style="
+                box-sizing: border-box;
+                width: 100%;
+                min-height: 72px;
+                padding: 8px 10px;
+                border: 1px solid #dce2ec;
+                border-radius: 8px;
+                background: #ffffff;
+                color: #16171b;
+                font-family: 'Geist Mono', ui-monospace, monospace;
+                font-size: 12px;
+                line-height: 1.5;
+                resize: vertical;
+              "
+            ></textarea>
+          </div>
+          <section>
+            <h3 style="margin: 0; font-size: 13px; font-weight: 600">
+              Options
+            </h3>
+            <p style="margin: 2px 0 10px; color: #5e616b">
+              What this agent offers. New sessions start with these.
+            </p>
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                gap: 16px;
+                min-height: 46px;
+                border-top: 1px solid #e7ebf2;
+              "
+            >
+              <label for="agent-mode" style="flex: 1">Mode</label
+              ><select
+                id="agent-mode"
+                style="
+                  height: 30px;
+                  padding: 0 10px;
+                  border: 0;
+                  border-radius: 8px;
+                  background: #eaf0fd;
+                  color: #16171b;
+                  font-size: 13px;
+                "
+              >
+                <option>Read only</option>
+                <option selected>Workspace write</option>
+                <option>Full access</option>
+              </select>
+            </div>
+          </section>
+          <section>
+            <h3 style="margin: 0; font-size: 13px; font-weight: 600">
+              Subagents
+            </h3>
+            <p style="margin: 2px 0 10px; color: #5e616b">
+              Sessions on other agents can hand it tasks. It sees the project
+              and what they send, and works under its own plan and permissions.
+            </p>
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                gap: 16px;
+                min-height: 46px;
+                border-top: 1px solid #e7ebf2;
+              "
+            >
+              <span id="takes" style="flex: 1"
+                >Take tasks from other agents</span
+              ><button
+                type="button"
+                role="switch"
+                aria-checked="{{ on }}"
+                aria-labelledby="takes"
+                onClick="{{ toggle }}"
+                style="{{ track }}"
+              >
+                <span style="{{ knob }}"></span>
+              </button>
+            </div>
+            <sc-if value="{{ on }}" hint-placeholder-val="{{ true }}"
+              ><div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 16px;
+                  min-height: 46px;
+                  border-top: 1px solid #e7ebf2;
+                "
+              >
+                <label for="agent-task-model" style="flex: 1"
+                  >Model for tasks</label
+                ><select
+                  id="agent-task-model"
+                  style="
+                    height: 30px;
+                    padding: 0 10px;
+                    border: 0;
+                    border-radius: 8px;
+                    background: #eaf0fd;
+                    color: #16171b;
+                    font-size: 13px;
+                  "
+                >
+                  <option selected>Codex's default</option>
+                  <option>GPT-5.5</option>
+                </select>
+              </div></sc-if
+            >
+          </section>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <button
+              type="button"
+              style="
+                min-height: 30px;
+                padding: 0 12px;
+                border: 0;
+                border-radius: 8px;
+                background: transparent;
+                color: #b4232a;
+                font-size: 13px;
+                font-weight: 500;
+                cursor: pointer;
+              "
+            >
+              Remove agent</button
+            ><span style="flex: 1"></span
+            ><button
+              type="button"
+              style="
+                min-height: 30px;
+                padding: 0 12px;
+                border: 0;
+                border-radius: 8px;
+                background: transparent;
+                color: #5e616b;
+                font-size: 13px;
+                font-weight: 500;
+                cursor: pointer;
+              "
+            >
+              Cancel</button
+            ><button
+              type="button"
+              style="
+                min-height: 30px;
+                padding: 0 14px;
+                border: 0;
+                border-radius: 8px;
+                background: #2b5ce6;
+                color: #ffffff;
+                font-size: 13px;
+                font-weight: 500;
+                cursor: pointer;
+              "
+            >
+              Save
+            </button>
+          </div>
+        </div>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"$preview":{"width":760,"height":660}}'
+    >
+      class Component extends DCLogic {
+        state = { on: true };
+        renderVals() {
+          const on = this.state.on;
+          return {
+            on,
+            toggle: () => this.setState({ on: !on }),
+            track: "flex: none; box-sizing: border-box; width: 34px; height: 20px; padding: 2px; border: 0; border-radius: 10px; display: flex; justify-content: " + (on ? "flex-end" : "flex-start") + "; cursor: pointer; background: " + (on ? "#2b5ce6" : "#7d879b"),
+            knob: "width: 16px; height: 16px; border-radius: 50%; background: #ffffff"
+          };
+        }
+      }
+    </script>
+  </body>
+</html>

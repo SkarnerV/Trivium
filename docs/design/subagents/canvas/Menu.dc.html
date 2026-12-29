@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>The header's list</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+        </style>
+      </helmet>
+      <div
+        style="
+          width: 560px;
+          box-sizing: border-box;
+          padding: 24px;
+          display: flex;
+          flex-direction: column;
+          gap: 20px;
+          background: #ffffff;
+          font-family: Geist, Inter, system-ui, sans-serif;
+          font-size: 13px;
+          line-height: 1.5;
+          color: #16171b;
+        "
+      >
+        <div
+          style="
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 10px;
+          "
+        >
+          <sc-for list="{{ pills }}" as="p" hint-placeholder-count="3"
+            ><button
+              type="button"
+              aria-label="{{ p.aria }}"
+              style="{{ p.style }}"
+            >
+              <svg
+                aria-hidden="true"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M10 4a2 2 0 1 0 4 0a2 2 0 1 0-4 0M12 6v11M4 17v-4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4M2 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0M10 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0M18 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0"
+                ></path></svg
+              >{{ p.text }}
+            </button></sc-for
+          >
+        </div>
+        <div
+          role="menu"
+          aria-label="Subagents in this session"
+          style="
+            align-self: flex-end;
+            box-sizing: border-box;
+            width: 440px;
+            padding: 6px;
+            border-radius: 12px;
+            background: #ffffff;
+            box-shadow:
+              0 16px 40px rgba(22, 23, 27, 0.14),
+              0 0 0 1px #dce2ec;
+          "
+        >
+          <sc-for list="{{ now }}" as="r" hint-placeholder-count="5"
+            ><dc-import
+              name="Row"
+              row="{{ r }}"
+              hint-size="100%,32px"
+            ></dc-import
+          ></sc-for>
+          <div
+            style="
+              margin: 6px 0 0;
+              padding: 8px 8px 4px;
+              border-top: 1px solid #e7ebf2;
+              font-size: 12px;
+              font-weight: 500;
+              color: #556178;
+            "
+          >
+            Earlier
+          </div>
+          <sc-for list="{{ earlier }}" as="r" hint-placeholder-count="2"
+            ><dc-import
+              name="Row"
+              row="{{ r }}"
+              hint-size="100%,32px"
+            ></dc-import
+          ></sc-for>
+        </div>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"$preview":{"width":560,"height":372}}'
+    >
+      class Component extends DCLogic {
+        renderVals() {
+          const pill = (text, look) => ({ text, aria: "Subagents: " + text, style: "display: flex; align-items: center; gap: 7px; min-height: 30px; padding: 0 11px; border: 1px solid #dce2ec; border-radius: 15px; background: #ffffff; font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; " + look });
+          return {
+            pills: [pill("6 subagents", "color: #43464f"), pill("1 needs approval", "color: #a65a08; font-weight: 500"), pill("2 working", "color: #43464f; background: #f6f8fb")],
+            now: [
+              { agent: "pi", name: "pi", title: "Map the session code", state: "done", detail: "Expiry is checked only in src/auth/session.ts", time: "18s" },
+              { agent: "pi", name: "pi", title: "Check the docs", state: "working", detail: "read docs/security.md", mono: true, time: "41s" },
+              { agent: "codex", name: "Codex", title: "Add the idle timeout", state: "working", detail: "npm test -- session", mono: true, time: "31s" },
+              { agent: "codex", name: "Codex", title: "Write the expiry tests", depth: 1, state: "working", detail: "edit test/session.test.ts", mono: true, time: "12s" },
+              { agent: "claude", name: "Claude Agent", title: "Review the change", state: "queued", word: "Queued", detail: "Starts after Add the idle timeout" }
+            ],
+            earlier: [
+              { agent: "claude", name: "Claude Agent", title: "Compare session libraries", state: "done", detail: "None supports an idle limit", time: "2m 05s" },
+              { agent: "pi", name: "pi", title: "List the public routes", state: "failed", word: "Failed", detail: "Timed out", time: "5m 00s" }
+            ]
+          };
+        }
+      }
+    </script>
+  </body>
+</html>

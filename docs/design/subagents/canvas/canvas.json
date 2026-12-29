@@ -1,0 +1,132 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-28T14:07:19Z"
+  },
+  "title": "Trivium subagents on any agent",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "At work (try it)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Panel.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Open beside the thread",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Approval.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Needs your permission (try it)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Done.dc.html": {
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "All done",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Row.dc.html": {
+      "x": 2800,
+      "y": 1860,
+      "w": 640,
+      "h": 40,
+      "title": "The row"
+    },
+    "Menu.dc.html": {
+      "x": 0,
+      "y": 1360,
+      "w": 560,
+      "h": 372,
+      "title": "The header's button and list"
+    },
+    "States.dc.html": {
+      "x": 720,
+      "y": 1360,
+      "w": 960,
+      "h": 664,
+      "title": "Every state of the row"
+    },
+    "Details.dc.html": {
+      "x": 1760,
+      "y": 1360,
+      "w": 960,
+      "h": 524,
+      "title": "Hover card and bottom bar"
+    },
+    "Ask.dc.html": {
+      "x": 2800,
+      "y": 1360,
+      "w": 640,
+      "h": 260,
+      "title": "The question"
+    },
+    "Settings.dc.html": {
+      "x": 3520,
+      "y": 1360,
+      "w": 760,
+      "h": 660,
+      "title": "Settings, Edit agent (try it)",
+      "is_interactive": true
+    },
+    "Dark.dc.html": {
+      "x": 4360,
+      "y": 1360,
+      "w": 1440,
+      "h": 900,
+      "title": "Dark theme, asking in the open subagent",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Panel.dc.html",
+    "Approval.dc.html",
+    "Done.dc.html",
+    "Row.dc.html",
+    "Menu.dc.html",
+    "States.dc.html",
+    "Details.dc.html",
+    "Ask.dc.html",
+    "Settings.dc.html",
+    "Dark.dc.html"
+  ],
+  "notes": {
+    "t1": {
+      "x": 0,
+      "y": -300,
+      "text": "Subagents can run on any agent",
+      "kind": "title1",
+      "maxW": 6000
+    },
+    "t2": {
+      "x": 0,
+      "y": 1060,
+      "text": "The pieces",
+      "kind": "title1",
+      "maxW": 5800
+    }
+  },
+  "designSystems": []
+}

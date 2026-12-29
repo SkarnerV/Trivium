@@ -1,0 +1,1201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>A session with subagents on three agents</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          .tv {
+            --surface: #ffffff;
+            --ink: #16171b;
+            --ink-2: #43464f;
+            --ink-3: #5e616b;
+            --chrome: #edf0f5;
+            --tab: #e0e5ee;
+            --ring: #d3dae6;
+            --muted: #556178;
+            --secondary: #2c3444;
+            --accent: #2b5ce6;
+            --accent-text: #1e46b8;
+            --on-accent: #ffffff;
+            --soft: #eaf0fd;
+            --edge: #dce2ec;
+            --line: #e7ebf2;
+            --tray: #f6f8fb;
+            --add: #146c3c;
+            --del: #b4232a;
+            --warn: #a65a08;
+          }
+          .tv.dark {
+            --surface: #141518;
+            --ink: #ecedef;
+            --ink-2: #c6c8ce;
+            --ink-3: #a6a9b1;
+            --chrome: #0b0c0e;
+            --tab: #1d2027;
+            --ring: #3a4050;
+            --muted: #9ba4b7;
+            --secondary: #d3d9e4;
+            --accent: #7c9dff;
+            --accent-text: #a0b8ff;
+            --on-accent: #0b0c0e;
+            --soft: #1b2440;
+            --edge: #262a33;
+            --line: #1f232b;
+            --tray: #17191e;
+            --add: #5cc98a;
+            --del: #f2797e;
+            --warn: #e9a94b;
+          }
+          .tv button {
+            font: inherit;
+            cursor: pointer;
+          }
+          .tv button:focus-visible,
+          .tv textarea:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 1px;
+          }
+          .tv .quiet {
+            background: transparent;
+          }
+          .tv .quiet:hover {
+            background: var(--tray);
+          }
+          .tv nav .quiet:hover {
+            background: var(--tab);
+          }
+          .tv code {
+            font-family: 'Geist Mono', ui-monospace, monospace;
+            font-size: 0.92em;
+            padding: 1px 5px;
+            border-radius: 4px;
+            background: var(--soft);
+          }
+        </style>
+      </helmet>
+      <div
+        class="{{ rootClass }}"
+        style="
+          display: flex;
+          flex-wrap: wrap;
+          min-height: 900px;
+          background: var(--chrome);
+          font-family: Geist, Inter, system-ui, sans-serif;
+          font-size: 13px;
+          line-height: 1.5;
+          color: var(--ink);
+        "
+      >
+        <nav
+          aria-label="Sessions"
+          style="
+            flex: 0 1 264px;
+            min-width: 240px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            padding: 44px 10px 14px 14px;
+            color: var(--secondary);
+          "
+        >
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <sc-for list="{{ nav }}" as="n" hint-placeholder-count="4"
+              ><button
+                type="button"
+                class="quiet"
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 9px;
+                  min-height: 32px;
+                  padding: 0 10px;
+                  border: 0;
+                  border-radius: 8px;
+                  color: var(--secondary);
+                  text-align: left;
+                "
+              >
+                <svg
+                  aria-hidden="true"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  style="color: var(--muted)"
+                >
+                  <path d="{{ n.d }}"></path></svg
+                >{{ n.label }}
+              </button></sc-for
+            >
+          </div>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+            <div
+              style="
+                padding: 0 10px 6px;
+                font-size: 12px;
+                font-weight: 500;
+                color: var(--muted);
+              "
+            >
+              Projects
+            </div>
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                min-height: 32px;
+                padding: 0 10px;
+              "
+            >
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                style="color: var(--muted)"
+              >
+                <path
+                  d="M3 18V6a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v2M3 18l2.4-6.6A2 2 0 0 1 7.3 10H21a1 1 0 0 1 .95 1.3l-2 6.3A2 2 0 0 1 18 19H4a1 1 0 0 1-1-1z"
+                ></path></svg
+              ><span style="flex: 1">trivium</span>
+            </div>
+            <button
+              type="button"
+              aria-current="page"
+              style="
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                min-height: 32px;
+                padding: 0 10px 0 34px;
+                border: 0;
+                border-radius: 8px;
+                background: var(--surface);
+                color: var(--ink);
+                text-align: left;
+                box-shadow: 0 1px 2px rgba(19, 20, 43, 0.08);
+              "
+            >
+              <span
+                style="
+                  flex: 1;
+                  min-width: 0;
+                  overflow: hidden;
+                  text-overflow: ellipsis;
+                  white-space: nowrap;
+                "
+                >End idle sessions</span
+              ><span style="{{ sideStyle }}">{{ sideWord }}</span>
+            </button>
+            <button
+              type="button"
+              class="quiet"
+              style="
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                min-height: 32px;
+                padding: 0 10px 0 34px;
+                border: 0;
+                border-radius: 8px;
+                color: var(--secondary);
+                text-align: left;
+              "
+            >
+              <span
+                style="
+                  flex: 1;
+                  min-width: 0;
+                  overflow: hidden;
+                  text-overflow: ellipsis;
+                  white-space: nowrap;
+                "
+                >Fix the flaky test</span
+              ><span style="flex: none; font-size: 12px; color: var(--muted)"
+                >2h</span
+              >
+            </button>
+          </div>
+          <button
+            type="button"
+            class="quiet"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 9px;
+              min-height: 32px;
+              padding: 0 10px;
+              border: 0;
+              border-radius: 8px;
+              color: var(--secondary);
+              text-align: left;
+            "
+          >
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              style="color: var(--muted)"
+            >
+              <path
+                d="M4 6h10M18 6h2M14 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4 12h3M11 12h9M7 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4 18h10M18 18h2M14 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0"
+              ></path></svg
+            >Settings
+          </button>
+        </nav>
+
+        <div
+          style="
+            flex: 999 1 560px;
+            min-width: 0;
+            box-sizing: border-box;
+            display: flex;
+            padding: 8px 8px 8px 0;
+          "
+        >
+          <div
+            style="
+              flex: 1;
+              min-width: 0;
+              display: flex;
+              border-radius: 12px;
+              background: var(--surface);
+              box-shadow:
+                0 0 0 1px var(--edge),
+                0 2px 8px rgba(19, 20, 43, 0.05);
+            "
+          >
+            <main
+              style="
+                flex: 1 1 0;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+              "
+            >
+              <header
+                style="
+                  position: relative;
+                  display: flex;
+                  align-items: center;
+                  gap: 8px;
+                  min-height: 58px;
+                  box-sizing: border-box;
+                  padding: 12px 16px 12px 24px;
+                "
+              >
+                <span style="color: var(--ink-3)">trivium</span
+                ><span aria-hidden="true" style="color: var(--ink-3)">/</span>
+                <h1
+                  style="
+                    flex: 1;
+                    margin: 0;
+                    min-width: 0;
+                    font-size: 14px;
+                    font-weight: 600;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                  "
+                >
+                  End idle sessions
+                </h1>
+                <button
+                  type="button"
+                  class="quiet"
+                  aria-haspopup="menu"
+                  aria-expanded="{{ menuOpen }}"
+                  aria-label="{{ pillAria }}"
+                  onClick="{{ toggleMenu }}"
+                  style="{{ pillStyle }}"
+                >
+                  <svg
+                    aria-hidden="true"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path
+                      d="M10 4a2 2 0 1 0 4 0a2 2 0 1 0-4 0M12 6v11M4 17v-4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4M2 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0M10 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0M18 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0"
+                    ></path></svg
+                  >{{ pillText }}
+                </button>
+                <sc-if
+                  value="{{ menuOpen }}"
+                  hint-placeholder-val="{{ false }}"
+                >
+                  <div
+                    role="menu"
+                    aria-label="Subagents in this session"
+                    style="
+                      position: absolute;
+                      top: 50px;
+                      right: 16px;
+                      z-index: 30;
+                      box-sizing: border-box;
+                      width: min(440px, calc(100% - 32px));
+                      padding: 6px;
+                      border-radius: 12px;
+                      background: var(--surface);
+                      box-shadow:
+                        0 16px 40px rgba(22, 23, 27, 0.14),
+                        0 0 0 1px var(--edge);
+                    "
+                  >
+                    <sc-for
+                      list="{{ menuRows }}"
+                      as="r"
+                      hint-placeholder-count="5"
+                      ><dc-import
+                        name="Row"
+                        row="{{ r }}"
+                        hint-size="100%,32px"
+                      ></dc-import
+                    ></sc-for>
+                  </div>
+                </sc-if>
+              </header>
+
+              <div
+                style="
+                  flex: 1;
+                  box-sizing: border-box;
+                  width: 100%;
+                  max-width: 768px;
+                  margin: 0 auto;
+                  padding: 8px 24px 24px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 18px;
+                "
+              >
+                <div
+                  style="
+                    align-self: flex-end;
+                    max-width: 82%;
+                    box-sizing: border-box;
+                    padding: 10px 14px;
+                    border-radius: 12px;
+                    background: var(--soft);
+                    font-size: 14px;
+                  "
+                >
+                  End a session after 30 minutes without a request. Have Codex
+                  write it, then have Claude review it.
+                </div>
+                <div style="display: flex; gap: 5px; color: var(--ink-3)">
+                  <strong style="font-weight: 500; color: var(--ink)"
+                    >{{ runWord }}</strong
+                  ><span>{{ runTime }}</span>
+                </div>
+                <p style="margin: 0; font-size: 14px; line-height: 1.6">
+                  Two scouts read the code and the docs first. Codex then writes
+                  the change, and Claude reviews it.
+                </p>
+
+                <section
+                  aria-label="Subagents"
+                  style="display: flex; flex-direction: column; gap: 2px"
+                >
+                  <button
+                    type="button"
+                    class="quiet"
+                    aria-expanded="{{ groupOpen }}"
+                    onClick="{{ toggleGroup }}"
+                    style="
+                      align-self: flex-start;
+                      display: flex;
+                      align-items: center;
+                      gap: 6px;
+                      min-height: 28px;
+                      margin-left: -8px;
+                      padding: 0 8px;
+                      border: 0;
+                      border-radius: 8px;
+                      color: var(--ink-3);
+                      text-align: left;
+                    "
+                  >
+                    <strong style="font-weight: 500; color: var(--ink)"
+                      >4 subagents</strong
+                    ><span>{{ groupText }}</span
+                    ><svg
+                      aria-hidden="true"
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.4"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="{{ chevron }}"
+                    >
+                      <path d="m9 6 6 6-6 6"></path>
+                    </svg>
+                  </button>
+                  <sc-if
+                    value="{{ groupOpen }}"
+                    hint-placeholder-val="{{ true }}"
+                  >
+                    <div
+                      style="
+                        margin: 0 -8px;
+                        display: flex;
+                        flex-direction: column;
+                      "
+                    >
+                      <sc-for
+                        list="{{ rows }}"
+                        as="r"
+                        hint-placeholder-count="4"
+                        ><dc-import
+                          name="Row"
+                          row="{{ r }}"
+                          hint-size="100%,32px"
+                        ></dc-import
+                      ></sc-for>
+                    </div>
+                  </sc-if>
+                </section>
+
+                <sc-if value="{{ asking }}" hint-placeholder-val="{{ false }}"
+                  ><dc-import
+                    name="Ask"
+                    place="thread"
+                    allow="{{ allow }}"
+                    reject="{{ reject }}"
+                    open="{{ openCodex }}"
+                    hint-size="100%,272px"
+                  ></dc-import
+                ></sc-if>
+
+                <sc-if
+                  value="{{ finished }}"
+                  hint-placeholder-val="{{ false }}"
+                >
+                  <div
+                    style="
+                      display: flex;
+                      flex-direction: column;
+                      gap: 10px;
+                      font-size: 14px;
+                      line-height: 1.6;
+                    "
+                  >
+                    <p style="margin: 0">
+                      A session now ends after 30 minutes without a request. The
+                      12 hour limit is still there.
+                    </p>
+                    <ul
+                      style="
+                        margin: 0;
+                        padding-left: 20px;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 4px;
+                      "
+                    >
+                      <li>
+                        Codex changed <code>src/auth/session.ts</code> and added
+                        four tests, which pass.
+                      </li>
+                      <li>
+                        Claude found that a slow request could reopen an ended
+                        session. I fixed that in
+                        <code>src/api/middleware.ts</code>.
+                      </li>
+                      <li>
+                        The docs don't promise a length, so they stay as they
+                        are.
+                      </li>
+                    </ul>
+                  </div>
+                </sc-if>
+              </div>
+
+              <div
+                style="
+                  box-sizing: border-box;
+                  width: 100%;
+                  max-width: 784px;
+                  margin: 0 auto;
+                  padding: 0 24px 14px;
+                "
+              >
+                <div
+                  style="
+                    display: flex;
+                    flex-direction: column;
+                    gap: 6px;
+                    padding: 12px 8px 8px 16px;
+                    border: 1px solid var(--edge);
+                    border-radius: 22px;
+                    background: var(--surface);
+                    box-shadow: 0 8px 24px rgba(22, 23, 27, 0.06);
+                  "
+                >
+                  <textarea
+                    aria-label="Message"
+                    rows="2"
+                    placeholder="{{ placeholder }}"
+                    style="
+                      box-sizing: border-box;
+                      width: 100%;
+                      padding: 0;
+                      border: 0;
+                      outline-offset: 6px;
+                      resize: none;
+                      background: transparent;
+                      color: var(--ink);
+                      font: inherit;
+                      font-size: 14px;
+                    "
+                  ></textarea>
+                  <div
+                    style="
+                      display: flex;
+                      flex-wrap: wrap;
+                      align-items: center;
+                      gap: 4px;
+                    "
+                  >
+                    <button
+                      type="button"
+                      class="quiet"
+                      aria-label="Add"
+                      style="
+                        width: 28px;
+                        height: 28px;
+                        margin-left: -8px;
+                        display: grid;
+                        place-items: center;
+                        border: 0;
+                        border-radius: 8px;
+                        color: var(--muted);
+                      "
+                    >
+                      <svg
+                        aria-hidden="true"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                      >
+                        <path d="M12 5v14M5 12h14"></path>
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      class="quiet"
+                      style="
+                        min-height: 28px;
+                        padding: 0 7px;
+                        border: 0;
+                        border-radius: 8px;
+                        color: var(--ink-2);
+                        font-size: 12px;
+                      "
+                    >
+                      Approve for me
+                    </button>
+                    <span style="flex: 1"></span>
+                    <button
+                      type="button"
+                      class="quiet"
+                      aria-label="Model: Sonnet 5.6, thinking: High"
+                      style="
+                        display: flex;
+                        gap: 6px;
+                        min-height: 28px;
+                        align-items: center;
+                        padding: 0 7px;
+                        border: 0;
+                        border-radius: 8px;
+                        color: var(--ink);
+                        white-space: nowrap;
+                      "
+                    >
+                      Sonnet 5.6<span style="color: var(--muted)">High</span>
+                    </button>
+                    <sc-if value="{{ busy }}" hint-placeholder-val="{{ true }}"
+                      ><button
+                        type="button"
+                        aria-label="Stop"
+                        style="
+                          width: 28px;
+                          height: 28px;
+                          display: grid;
+                          place-items: center;
+                          border: 0;
+                          border-radius: 50%;
+                          background: var(--ink);
+                          color: var(--surface);
+                        "
+                      >
+                        <svg
+                          aria-hidden="true"
+                          width="10"
+                          height="10"
+                          viewBox="0 0 10 10"
+                        >
+                          <rect
+                            width="10"
+                            height="10"
+                            rx="2"
+                            fill="currentColor"
+                          ></rect>
+                        </svg></button
+                    ></sc-if>
+                    <sc-if
+                      value="{{ finished }}"
+                      hint-placeholder-val="{{ false }}"
+                      ><button
+                        type="button"
+                        aria-label="Send"
+                        style="
+                          width: 28px;
+                          height: 28px;
+                          display: grid;
+                          place-items: center;
+                          border: 0;
+                          border-radius: 50%;
+                          background: var(--accent);
+                          color: var(--on-accent);
+                        "
+                      >
+                        <svg
+                          aria-hidden="true"
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.4"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <path d="M12 19V5M6 11l6-6 6 6"></path>
+                        </svg></button
+                    ></sc-if>
+                  </div>
+                </div>
+              </div>
+            </main>
+
+            <sc-if value="{{ panel }}" hint-placeholder-val="{{ false }}">
+              <aside
+                aria-label="{{ shown.title }}"
+                style="
+                  flex: 1 1 0;
+                  min-width: 0;
+                  max-width: 600px;
+                  display: flex;
+                  flex-direction: column;
+                  border-left: 1px solid var(--edge);
+                "
+              >
+                <header
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    min-height: 58px;
+                    box-sizing: border-box;
+                    padding: 10px 12px 10px 20px;
+                    border-bottom: 1px solid var(--line);
+                  "
+                >
+                  <svg
+                    aria-hidden="true"
+                    width="16"
+                    height="16"
+                    viewBox="{{ shown.logo.box }}"
+                    style="flex: none; color: var(--ink-2)"
+                  >
+                    <path
+                      d="{{ shown.logo.d }}"
+                      fill="{{ shown.logo.fill }}"
+                      stroke="{{ shown.logo.stroke }}"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    ></path>
+                  </svg>
+                  <div
+                    style="
+                      flex: 1;
+                      min-width: 0;
+                      display: flex;
+                      align-items: center;
+                      gap: 6px;
+                    "
+                  >
+                    <sc-if
+                      value="{{ shown.parent }}"
+                      hint-placeholder-val="{{ false }}"
+                      ><button
+                        type="button"
+                        class="quiet"
+                        onClick="{{ openCodex }}"
+                        style="
+                          flex: 0 1 auto;
+                          min-width: 0;
+                          margin-left: -6px;
+                          padding: 2px 6px;
+                          border: 0;
+                          border-radius: 6px;
+                          color: var(--ink-3);
+                          overflow: hidden;
+                          text-overflow: ellipsis;
+                          white-space: nowrap;
+                        "
+                      >
+                        {{ shown.parent }}</button
+                      ><span aria-hidden="true" style="color: var(--ink-3)"
+                        >/</span
+                      ></sc-if
+                    >
+                    <h2
+                      style="
+                        flex: 0 1 auto;
+                        min-width: 0;
+                        margin: 0;
+                        font-size: 14px;
+                        font-weight: 600;
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                        white-space: nowrap;
+                      "
+                    >
+                      {{ shown.title }}
+                    </h2>
+                    <span
+                      style="flex: none; padding-left: 2px; color: var(--ink-3)"
+                      >{{ shown.name }}</span
+                    >
+                  </div>
+                  <button
+                    type="button"
+                    class="quiet"
+                    aria-label="Open in a new window"
+                    title="Open in a new window"
+                    style="
+                      width: 28px;
+                      height: 28px;
+                      display: grid;
+                      place-items: center;
+                      border: 0;
+                      border-radius: 6px;
+                      color: var(--muted);
+                    "
+                  >
+                    <svg
+                      aria-hidden="true"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"
+                      ></path>
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="quiet"
+                    aria-label="Close"
+                    title="Close"
+                    onClick="{{ close }}"
+                    style="
+                      width: 28px;
+                      height: 28px;
+                      display: grid;
+                      place-items: center;
+                      border: 0;
+                      border-radius: 6px;
+                      color: var(--muted);
+                    "
+                  >
+                    <svg
+                      aria-hidden="true"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                    >
+                      <path d="M6 6l12 12M18 6 6 18"></path>
+                    </svg>
+                  </button>
+                </header>
+                <div
+                  style="
+                    flex: 1;
+                    box-sizing: border-box;
+                    padding: 20px 24px;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 16px;
+                  "
+                >
+                  <div
+                    style="
+                      display: flex;
+                      flex-direction: column;
+                      align-items: flex-end;
+                      gap: 4px;
+                    "
+                  >
+                    <span style="font-size: 12px; color: var(--ink-3)"
+                      >{{ shown.from }}</span
+                    >
+                    <div
+                      style="
+                        max-width: 88%;
+                        box-sizing: border-box;
+                        padding: 10px 14px;
+                        border-radius: 12px;
+                        background: var(--soft);
+                      "
+                    >
+                      {{ shown.task }}
+                    </div>
+                  </div>
+                  <sc-if
+                    value="{{ shown.steps }}"
+                    hint-placeholder-val="{{ true }}"
+                  >
+                    <ul
+                      style="
+                        list-style: none;
+                        margin: 0;
+                        padding: 0 0 0 14px;
+                        border-left: 1.5px solid var(--ring);
+                        display: flex;
+                        flex-direction: column;
+                      "
+                    >
+                      <sc-for
+                        list="{{ shown.steps }}"
+                        as="s"
+                        hint-placeholder-count="3"
+                        ><li
+                          style="
+                            display: grid;
+                            grid-template-columns:
+                              40px minmax(0, 1fr)
+                              auto 40px;
+                            align-items: center;
+                            column-gap: 10px;
+                            min-height: 26px;
+                            font-family: 'Geist Mono', ui-monospace, monospace;
+                            font-size: 12px;
+                            color: var(--ink-3);
+                          "
+                        >
+                          <span>{{ s.verb }}</span
+                          ><span
+                            style="
+                              overflow: hidden;
+                              text-overflow: ellipsis;
+                              white-space: nowrap;
+                              color: var(--ink-2);
+                            "
+                            >{{ s.what }}</span
+                          ><span style="{{ s.metaStyle }}">{{ s.meta }}</span
+                          ><span style="text-align: right">{{ s.time }}</span>
+                        </li></sc-for
+                      >
+                    </ul>
+                  </sc-if>
+                  <sc-if
+                    value="{{ shown.kids }}"
+                    hint-placeholder-val="{{ false }}"
+                  >
+                    <section
+                      aria-label="Its subagents"
+                      style="display: flex; flex-direction: column; gap: 2px"
+                    >
+                      <div style="display: flex; gap: 6px; color: var(--ink-3)">
+                        <strong style="font-weight: 500; color: var(--ink)"
+                          >1 subagent</strong
+                        ><span>{{ shown.kidsText }}</span>
+                      </div>
+                      <div style="margin: 0 -8px">
+                        <sc-for
+                          list="{{ shown.kids }}"
+                          as="r"
+                          hint-placeholder-count="1"
+                          ><dc-import
+                            name="Row"
+                            row="{{ r }}"
+                            hint-size="100%,32px"
+                          ></dc-import
+                        ></sc-for>
+                      </div>
+                    </section>
+                  </sc-if>
+                  <sc-if
+                    value="{{ shown.answer }}"
+                    hint-placeholder-val="{{ false }}"
+                    ><p style="margin: 0; font-size: 14px; line-height: 1.6">
+                      {{ shown.answer }}
+                    </p></sc-if
+                  >
+                  <sc-if
+                    value="{{ shown.wait }}"
+                    hint-placeholder-val="{{ false }}"
+                    ><p style="margin: 0; color: var(--ink-3)">
+                      {{ shown.wait }}
+                    </p></sc-if
+                  >
+                  <sc-if
+                    value="{{ shown.asking }}"
+                    hint-placeholder-val="{{ false }}"
+                    ><dc-import
+                      name="Ask"
+                      place="panel"
+                      allow="{{ allow }}"
+                      reject="{{ reject }}"
+                      hint-size="100%,272px"
+                    ></dc-import
+                  ></sc-if>
+                </div>
+                <div style="padding: 0 16px 14px">
+                  <div
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 8px;
+                      min-height: 48px;
+                      box-sizing: border-box;
+                      padding: 6px 8px 6px 16px;
+                      border: 1px solid var(--edge);
+                      border-radius: 22px;
+                      background: var(--surface);
+                    "
+                  >
+                    <span style="flex: none; font-weight: 500"
+                      >{{ shown.model }}</span
+                    >
+                    <sc-if
+                      value="{{ shown.effort }}"
+                      hint-placeholder-val="{{ true }}"
+                      ><span style="flex: none; color: var(--ink-3)"
+                        >{{ shown.effort }}</span
+                      ></sc-if
+                    >
+                    <span style="{{ shown.stateStyle }}"
+                      >{{ shown.stateText }}</span
+                    >
+                    <span
+                      style="
+                        flex: none;
+                        padding-right: 8px;
+                        font-size: 12px;
+                        color: var(--ink-3);
+                      "
+                      >{{ shown.note }}</span
+                    >
+                    <sc-if
+                      value="{{ shown.stop }}"
+                      hint-placeholder-val="{{ true }}"
+                      ><button
+                        type="button"
+                        class="quiet"
+                        onClick="{{ shown.stop }}"
+                        style="
+                          flex: none;
+                          display: flex;
+                          align-items: center;
+                          gap: 7px;
+                          min-height: 32px;
+                          padding: 0 12px;
+                          border: 1px solid var(--edge);
+                          border-radius: 16px;
+                          color: var(--ink);
+                          font-weight: 500;
+                        "
+                      >
+                        <svg
+                          aria-hidden="true"
+                          width="9"
+                          height="9"
+                          viewBox="0 0 10 10"
+                        >
+                          <rect
+                            width="10"
+                            height="10"
+                            rx="2"
+                            fill="currentColor"
+                          ></rect></svg
+                        >Stop
+                      </button></sc-if
+                    >
+                  </div>
+                </div>
+              </aside>
+            </sc-if>
+          </div>
+        </div>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"stage":{"editor":"enum","options":["working","approval","done"],"default":"working"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"startOpen":{"editor":null},"startMenu":{"editor":null},"$preview":{"width":1440,"height":900}}'
+    >
+      class Component extends DCLogic {
+        state = { open: undefined, menu: undefined, group: undefined, stage: undefined, stopped: {} };
+        agents(stage) {
+          const done = stage === "done";
+          const list = {
+            map: { agent: "pi", name: "pi", title: "Map the session code", model: "Haiku 5.5", state: "done", time: "18s", tools: 4,
+              detail: "Expiry is checked only in src/auth/session.ts",
+              task: "Find where a session is created, refreshed and checked for expiry. Read only.",
+              steps: [["read", "src/auth/session.ts", "184 lines", "0.1s"], ["bash", "grep -rn expiresAt src", "exit 0", "0.2s"], ["read", "src/api/middleware.ts", "96 lines", "0.1s"], ["bash", "grep -rn createSession src test", "exit 0", "0.2s"]],
+              answer: "Expiry is checked only in src/auth/session.ts, on line 88. src/api/middleware.ts calls it for every request, so the idle limit can go in the same check." },
+            docs: { agent: "pi", name: "pi", title: "Check the docs", model: "Haiku 5.5", state: done ? "done" : "working", time: done ? "47s" : "41s", tools: done ? 3 : 2, mono: !done,
+              detail: done ? "Nothing says how long a session lasts" : "read docs/security.md",
+              task: "Check whether the docs promise how long a session lasts. Read only.",
+              steps: [["bash", "grep -rln session docs", "exit 0", "0.1s"], ["read", "docs/security.md", done ? "212 lines" : "", done ? "0.1s" : "1s"]],
+              answer: done ? "Nothing in the docs says how long a session lasts." : "" },
+            idle: { agent: "codex", name: "Codex", title: "Add the idle timeout", model: "GPT-5.5", effort: "High", state: done ? "done" : stage === "approval" ? "approval" : "working", time: done ? "4m 10s" : "31s", tools: done ? 12 : 5, mono: !done,
+              detail: done ? "Added the 30 minute limit and four tests" : "npm test -- session",
+              task: "End a session after 30 minutes without a request. Keep the 12 hour limit. Change only src/auth and its tests, then run them.",
+              steps: [["read", "src/auth/session.ts", "184 lines", "0.1s"], ["edit", "src/auth/session.ts", "+21 −4", "0.1s"], ["bash", "npm test -- session", done ? "exit 0" : "", done ? "8.4s" : stage === "approval" ? "" : "6s"]],
+              answer: done ? "A session now ends 30 minutes after its last request. The 12 hour limit is unchanged, and all the session tests pass." : "" },
+            tests: { agent: "codex", name: "Codex", parent: "Add the idle timeout", title: "Write the expiry tests", model: "Codex", state: done ? "done" : "working", time: done ? "58s" : "12s", tools: done ? 3 : 2, mono: !done, noStop: true,
+              detail: done ? "Four tests, for the limit and its edges" : "edit test/session.test.ts",
+              task: "Test the idle limit: just before it, just after it, and with the 12 hour limit reached first.",
+              steps: [["read", "test/session.test.ts", "140 lines", "0.1s"], ["edit", "test/session.test.ts", done ? "+64" : "", done ? "0.1s" : "2s"]],
+              answer: done ? "Added four tests in test/session.test.ts." : "" },
+            review: { agent: "claude", name: "Claude Agent", title: "Review the change", model: "Opus 5.6", state: done ? "done" : "queued", time: done ? "1m 36s" : "", tools: done ? 6 : 0,
+              detail: done ? "One problem: a slow request can reopen an ended session" : "Starts after Add the idle timeout",
+              task: "Review the change to src/auth/session.ts. Look for ways a session could outlive its limit. Read only.",
+              steps: done ? [["bash", "git diff", "exit 0", "0.1s"], ["read", "src/auth/session.ts", "201 lines", "0.1s"], ["read", "src/api/middleware.ts", "96 lines", "0.1s"]] : null,
+              answer: done ? "One problem. src/api/middleware.ts refreshes the session when a request ends, so a slow request can reopen one that already ended." : "",
+              wait: done ? "" : "It starts once Add the idle timeout is done." }
+          };
+          for (const id of Object.keys(list)) {
+            if (!done && this.state.stopped[id]) Object.assign(list[id], { state: "stopped", detail: "Stopped before it finished", mono: false });
+          }
+          return list;
+        }
+        renderVals() {
+      const LOGOS = {"pi": {"box": "0 0 24 24", "d": "M7 8h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3zM12 4v4M9 13.5h.01M15 13.5h.01", "fill": "none", "stroke": "currentColor", "rule": "nonzero"}, "codex": {"box": "0 0 24 24", "d": "M22.282 9.821a5.985 5.985 0 0 0-.516-4.91 6.046 6.046 0 0 0-6.51-2.9A6.065 6.065 0 0 0 4.981 4.18a5.985 5.985 0 0 0-3.998 2.9 6.046 6.046 0 0 0 .743 7.097 5.98 5.98 0 0 0 .51 4.911 6.051 6.051 0 0 0 6.515 2.9A5.985 5.985 0 0 0 13.26 24a6.056 6.056 0 0 0 5.772-4.206 5.99 5.99 0 0 0 3.997-2.9 6.056 6.056 0 0 0-.747-7.073zM13.26 22.43a4.476 4.476 0 0 1-2.876-1.04l.141-.081 4.779-2.758a.795.795 0 0 0 .392-.681v-6.737l2.02 1.168a.071.071 0 0 1 .038.052v5.583a4.504 4.504 0 0 1-4.494 4.494zM3.6 18.304a4.47 4.47 0 0 1-.535-3.014l.142.085 4.783 2.759a.771.771 0 0 0 .78 0l5.843-3.369v2.332a.08.08 0 0 1-.033.062L9.74 19.95a4.5 4.5 0 0 1-6.14-1.646zM2.34 7.896a4.485 4.485 0 0 1 2.366-1.973V11.6a.766.766 0 0 0 .388.676l5.815 3.355-2.02 1.168a.076.076 0 0 1-.071 0l-4.83-2.786A4.504 4.504 0 0 1 2.34 7.872zm16.597 3.855l-5.833-3.387L15.119 7.2a.076.076 0 0 1 .071 0l4.83 2.791a4.494 4.494 0 0 1-.676 8.105v-5.678a.79.79 0 0 0-.407-.667zm2.01-3.023l-.141-.085-4.774-2.782a.776.776 0 0 0-.785 0L9.409 9.23V6.897a.066.066 0 0 1 .028-.061l4.83-2.787a4.5 4.5 0 0 1 6.68 4.66zm-12.64 4.135l-2.02-1.164a.08.08 0 0 1-.038-.057V6.075a4.5 4.5 0 0 1 7.375-3.453l-.142.08L8.704 5.46a.795.795 0 0 0-.393.681zm1.097-2.365l2.602-1.5 2.607 1.5v2.999l-2.597 1.5-2.607-1.5z", "fill": "currentColor", "stroke": "none", "rule": "nonzero"}, "claude": {"box": "0 0 1200 1200", "d": "M 234 800.2 L 468.6 668.5 L 472.6 657.1 L 468.6 650.7 L 457.2 650.7 L 418 648.3 L 283.9 644.7 L 167.6 639.9 L 54.9 633.8 L 26.6 627.8 L 0 592.8 L 2.7 575.3 L 26.6 559.2 L 60.7 562.2 L 136.2 567.4 L 249.4 575.2 L 331.6 580 L 453.3 592.7 L 472.6 592.7 L 475.3 584.9 L 468.7 580 L 463.6 575.2 L 346.4 495.8 L 219.5 411.9 L 153.1 363.5 L 117.2 339.1 L 99.1 316.1 L 91.2 266 L 123.9 230.1 L 167.7 233.1 L 178.9 236.1 L 223.2 270.2 L 318 343.6 L 441.8 434.7 L 459.9 449.8 L 467.2 444.6 L 468.1 441 L 459.9 427.4 L 392.6 305.7 L 320.8 181.9 L 288.8 130.6 L 280.3 99.9 C 277.4 87.2 275.2 76.6 275.2 63.6 L 312.3 13.2 L 332.9 6.6 L 382.4 13.2 L 403.2 31.3 L 434 101.7 L 483.9 212.5 L 561.2 363.2 L 583.8 407.9 L 595.9 449.3 L 600.4 462 L 608.2 462 L 608.2 454.7 L 614.6 369.8 L 626.3 265.6 L 637.8 131.5 L 641.7 93.7 L 660.4 48.5 L 697.5 24 L 726.5 37.9 L 750.4 72 L 747.1 94.1 L 732.9 186.2 L 705.1 330.5 L 687 427.2 L 697.5 427.2 L 709.6 415.1 L 758.5 350.2 L 840.6 247.5 L 876.9 206.7 L 919.2 161.7 L 946.3 140.3 L 997.6 140.3 L 1035.4 196.4 L 1018.5 254.4 L 965.6 321.4 L 921.8 378.2 L 859 462.8 L 819.8 530.4 L 823.4 535.8 L 832.8 534.9 L 974.7 504.7 L 1051.3 490.9 L 1142.8 475.2 L 1184.2 494.5 L 1188.7 514.1 L 1172.5 554.3 L 1074.6 578.5 L 959.8 601.4 L 788.9 641.9 L 786.8 643.4 L 789.3 646.4 L 866.3 653.6 L 899.2 655.4 L 979.8 655.4 L 1129.9 666.6 L 1169.2 692.5 L 1192.7 724.3 L 1188.7 748.4 L 1128.3 779.2 L 1046.8 759.9 L 856.6 714.6 L 791.4 698.3 L 782.3 698.3 L 782.3 703.7 L 836.7 756.9 L 936.3 846.8 L 1061.1 962.8 L 1067.4 991.5 L 1051.4 1014.1 L 1034.5 1011.7 L 924.9 929.2 L 882.6 892.1 L 786.8 811.5 L 780.5 811.5 L 780.5 819.9 L 802.6 852.2 L 919.1 1027.4 L 925.1 1081.1 L 916.7 1098.6 L 886.5 1109.2 L 853.3 1103.1 L 785.1 1007.4 L 714.7 899.5 L 657.9 802.9 L 651 806.8 L 617.5 1167.7 L 601.8 1186.1 L 565.5 1200 L 535.3 1177 L 519.3 1139.9 L 535.3 1066.6 L 554.7 970.8 L 570.4 894.7 L 584.5 800.1 L 593 768.7 L 592.4 766.6 L 585.5 767.5 L 514.2 865.4 L 405.8 1011.9 L 320.1 1103.7 L 299.5 1111.8 L 263.9 1093.4 L 267.2 1060.4 L 287.1 1031.1 L 405.8 880.1 L 477.4 786.5 L 523.7 732.5 L 523.3 724.7 L 520.6 724.7 L 205.3 929.4 L 149.2 936.6 L 125 914 L 128 876.9 L 139.4 864.8 L 234.2 799.6 L 233.9 799.9 Z", "fill": "currentColor", "stroke": "none", "rule": "nonzero"}};
+      const NAV = [
+        { label: "Search", d: "M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0M20 20l-3.5-3.5" },
+        { label: "New session", d: "M12 5v14M5 12h14" },
+        { label: "Memory", d: "M12 5a3 3 0 1 0-6 .1 4 4 0 0 0-2.5 5.8 4 4 0 0 0 .5 6.6A4 4 0 1 0 12 18zM12 5a3 3 0 1 1 6 .1 4 4 0 0 1 2.5 5.8 4 4 0 0 1-.5 6.6A4 4 0 1 1 12 18z" },
+        { label: "Archived", d: "M3 3h18a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4" }
+      ];
+      const WORD = { working: "Working", queued: "Queued", approval: "Needs approval", done: "Done", stopped: "Stopped" };
+          const stage = this.state.stage || this.props.stage || "working";
+          const done = stage === "done";
+          const all = this.agents(stage);
+          const open = this.state.open === undefined ? this.props.startOpen : this.state.open;
+          const show = (id) => () => this.setState({ open: id, menu: false });
+          const row = (id, more) => {
+            const a = all[id];
+            const words = { queued: "Queued", approval: "Needs approval", stopped: "Stopped" };
+            return Object.assign({ agent: a.agent, name: a.name, title: a.title, detail: a.detail, mono: a.mono, state: a.state, time: a.time, word: words[a.state], current: open === id, pick: show(id) }, more);
+          };
+          const order = ["map", "docs", "idle", "review"];
+          const count = (state, ids) => ids.filter((id) => all[id].state === state).length;
+              const parts = [["approval", "needs approval"], ["working", "working"], ["queued", "queued"], ["done", "done"], ["stopped", "stopped"]].map((p) => { const n = count(p[0], order); return n ? n + " " + p[1] : ""; }).filter(Boolean);
+          const asking = all.idle.state === "approval";
+          const working = count("working", order);
+          const menuOpen = this.state.menu === undefined ? Boolean(this.props.startMenu) : this.state.menu;
+          const groupOpen = this.state.group === undefined ? !done : this.state.group;
+          let shown = {};
+          if (open && all[open]) {
+            const a = all[open];
+            const live = a.state === "working" || a.state === "approval";
+            shown = {
+              title: a.title, name: a.name, parent: a.parent, from: "From " + (a.parent ? all.idle.name : "the main agent"), logo: LOGOS[a.agent], task: a.task, answer: a.answer, wait: a.wait, model: a.model, effort: a.effort,
+              steps: a.steps && a.steps.map((s) => ({ verb: s[0], what: s[1], meta: s[2], time: s[3], metaStyle: "color: " + (s[2][0] === "+" ? "var(--add)" : "var(--ink-3)") })),
+              kids: open === "idle" ? [row("tests")] : null,
+              kidsText: WORD[all.tests.state].toLowerCase(),
+              asking: open === "idle" && asking,
+              stateText: [WORD[a.state], a.time, a.tools ? a.tools + " tools" : ""].filter(Boolean).join(" · "),
+              stateStyle: "flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: " + (a.state === "approval" ? "var(--warn)" : a.state === "working" ? "var(--accent-text)" : a.state === "done" ? "var(--add)" : "var(--ink-3)"),
+              note: a.state === "working" ? "Runs on its own" : a.state === "done" ? "Its answer went to " + (a.parent ? all.idle.name : "the main agent") : "",
+              stop: live && !a.noStop ? () => this.setState({ stopped: Object.assign({}, this.state.stopped, { [open]: true }) }) : null
+            };
+          }
+          return {
+            rootClass: "tv" + (this.props.theme === "dark" ? " dark" : ""),
+            nav: NAV,
+            sideWord: asking ? "Needs you" : done ? "1m" : "Working",
+            sideStyle: "flex: none; font-size: 12px; " + (asking ? "font-weight: 500; color: var(--warn)" : done ? "color: var(--muted)" : "color: var(--accent-text)"),
+            runWord: done ? "Worked" : "Working",
+            runTime: done ? "for 6m 32s · 7 steps" : "for 52s · 3 steps",
+            groupText: count("done", order) === order.length ? "done" : parts.join(", "),
+            groupOpen, toggleGroup: () => this.setState({ group: !groupOpen }),
+            chevron: "flex: none; transform: rotate(" + (groupOpen ? 90 : 0) + "deg)",
+            rows: order.map((id) => row(id)),
+            menuOpen, toggleMenu: () => this.setState({ menu: !menuOpen }),
+            menuRows: [row("map"), row("docs"), row("idle"), row("tests", { depth: 1 }), row("review")],
+            pillText: asking ? "1 needs approval" : working ? working + " working" : "4 subagents",
+            pillAria: "Subagents: 4, " + (asking ? "1 needs approval" : working + " working"),
+            pillStyle: "flex: none; display: flex; align-items: center; gap: 7px; min-height: 30px; padding: 0 11px; border: 1px solid var(--edge); border-radius: 15px; font-size: 12px; white-space: nowrap; " + (asking ? "font-weight: 500; color: var(--warn)" : "color: var(--ink-2)"),
+            asking: asking && open !== "idle", finished: done, busy: !done,
+            allow: () => this.setState({ stage: "working" }),
+            reject: () => this.setState({ stage: "working" }),
+            openCodex: show("idle"),
+            close: () => this.setState({ open: null }),
+            panel: Boolean(open && all[open]), shown,
+            placeholder: done ? "Ask for the next change, or type / for commands" : "Queue a message for after this run"
+          };
+        }
+      }
+    </script>
+  </body>
+</html>

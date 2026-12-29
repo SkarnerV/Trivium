@@ -243,9 +243,6 @@ export default {
   'Edit': '编辑',
   'Models and logins': '模型与登录',
   'Shared with the pi CLI through {path}': '通过 {path} 与 pi CLI 共用',
-  'Default model': '默认模型',
-  'New sessions': '新会话',
-  'Used when Code has no model of its own': '在 Code 未设置自己的模型时使用',
   'Not set': '未设置',
   'Connected': '已连接',
   'No provider is connected yet. Add one below to start a session.':
@@ -419,6 +416,8 @@ export default {
   'New {mode} sessions': '新的{mode}会话',
   'Open sessions keep the model they use': '已打开的会话保留其当前模型',
   "pi's default": 'pi 默认',
+  'Used when Code has no model of its own, and by the pi CLI':
+    '在 Code 未设置自己的模型时使用，pi CLI 也使用它',
   'What the agent can call in Code. Extensions can add more.':
     'Agent 在代码中可以调用的工具。扩展可以添加更多。',
   'Instructions': '指令',
@@ -1594,6 +1593,7 @@ export default {
   'Lets other apps use the models you set up in Trivium, through an OpenAI- or Anthropic-style API on this computer.':
     '让其他应用通过本机上的 OpenAI 或 Anthropic 格式 API，使用你在 Trivium 中配置的模型。',
   'Server': '服务',
+  'Access': '访问',
   "Each provider's login and key stay in Trivium. Apps connect with a key you create below.":
     '各供应商的登录信息和密钥都留在 Trivium 中。应用使用你在下方创建的 Key 连接。',
   'Run the proxy': '运行代理',

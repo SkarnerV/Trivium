@@ -620,23 +620,6 @@ function Models({
           ),
         })}
       />
-      <Group title={t('Default model')}>
-        <Item
-          label={t('New sessions')}
-          hint={t('Used when Code has no model of its own')}
-        >
-          <ModelSelect
-            value={info?.defaultModel}
-            level={info?.defaultThinkingLevel}
-            emptyLabel={t('Not set')}
-            onChange={async (key, level) => {
-              if (!key) return;
-              await attempt(() => trivium.setDefaultModel(key, level));
-              setInfo(await attempt(() => trivium.appInfo()));
-            }}
-          />
-        </Item>
-      </Group>
       <Group
         title={`${t('Connected')}${connected.length ? ` · ${connected.length}` : ''}`}
       >
@@ -1456,49 +1439,12 @@ function ApiProxy({
     <>
       {head}
 
-      <Group
-        title={t('Server')}
-        description={t(
-          status.requireKey
-            ? "Each provider's login and key stay in Trivium. Apps connect with a key you create below."
-            : "Each provider's login and key stay in Trivium. Apps connect without a key unless you require one.",
-        )}
-        footer={
-          status.lan &&
-          !status.requireKey &&
-          t(
-            'Any device on your network can use your models, at your cost. Require an API key to choose which apps can.',
-          )
-        }
-      >
+      <Group title={t('Server')}>
         <Item label={t('Run the proxy')} hint={state}>
           <Switch
             on={status.enabled}
             label={t('Run the proxy')}
             onChange={toggle}
-          />
-        </Item>
-        <Item
-          label={t('Record requests')}
-          hint={t(
-            'Turns on with the proxy. Keeps the last 200 model requests on this computer, with their prompts and replies, until you clear them. Keys are masked.',
-          )}
-        >
-          <Switch
-            on={status.record}
-            label={t('Record requests')}
-            onChange={on => void saveOptions({record: on})}
-          />
-        </Item>
-        <Item
-          label={t('Group requests by')}
-          hint={t(
-            'One per line, tried in order: a body path such as metadata.trace_id, or header: and a header name. Requests that carry none are grouped by their history.',
-          )}
-        >
-          <GroupFields
-            saved={status.groupBy}
-            onSave={lines => saveOptions({groupBy: lines})}
           />
         </Item>
         <Item label={t('Port')} hint={t('From 1024 to 65535')}>
@@ -1534,32 +1480,6 @@ function ApiProxy({
             on={status.anthropic}
             label={t('Anthropic format')}
             onChange={on => void saveOptions({anthropic: on})}
-          />
-        </Item>
-        <Item
-          label={t('Allow other devices on your network')}
-          hint={t(
-            'Listens on every network this computer is on, over plain HTTP. Use it on networks you trust; your firewall may still block it.',
-          )}
-        >
-          <Switch
-            on={status.lan}
-            label={t('Allow other devices on your network')}
-            onChange={on => void saveOptions({lan: on})}
-          />
-        </Item>
-        <Item
-          label={t('Require an API key')}
-          hint={t(
-            status.requireKey
-              ? 'Only apps with one of the keys below can connect.'
-              : "Off: requests need no key if they arrive with localhost or this computer's IP address as their Host, which a reverse proxy may rewrite it to. Those with another Host, or from other sites' web pages, are refused without one.",
-          )}
-        >
-          <Switch
-            on={status.requireKey}
-            label={t('Require an API key')}
-            onChange={toggleRequireKey}
           />
         </Item>
       </Group>
@@ -1601,10 +1521,48 @@ function ApiProxy({
         )}
       </Group>
 
-      <AgentPrompt
-        base={base || `http://127.0.0.1:${status.port}`}
-        requireKey={status.requireKey}
-      />
+      <Group
+        title={t('Access')}
+        description={t(
+          status.requireKey
+            ? "Each provider's login and key stay in Trivium. Apps connect with a key you create below."
+            : "Each provider's login and key stay in Trivium. Apps connect without a key unless you require one.",
+        )}
+        footer={
+          status.lan &&
+          !status.requireKey &&
+          t(
+            'Any device on your network can use your models, at your cost. Require an API key to choose which apps can.',
+          )
+        }
+      >
+        <Item
+          label={t('Allow other devices on your network')}
+          hint={t(
+            'Listens on every network this computer is on, over plain HTTP. Use it on networks you trust; your firewall may still block it.',
+          )}
+        >
+          <Switch
+            on={status.lan}
+            label={t('Allow other devices on your network')}
+            onChange={on => void saveOptions({lan: on})}
+          />
+        </Item>
+        <Item
+          label={t('Require an API key')}
+          hint={t(
+            status.requireKey
+              ? 'Only apps with one of the keys below can connect.'
+              : "Off: requests need no key if they arrive with localhost or this computer's IP address as their Host, which a reverse proxy may rewrite it to. Those with another Host, or from other sites' web pages, are refused without one.",
+          )}
+        >
+          <Switch
+            on={status.requireKey}
+            label={t('Require an API key')}
+            onChange={toggleRequireKey}
+          />
+        </Item>
+      </Group>
 
       <Group
         title={`${t('API keys')}${status.keys.length ? ` · ${status.keys.length}` : ''}`}
@@ -1762,6 +1720,37 @@ function ApiProxy({
           </button>
         </div>
       </Group>
+
+      <Group title={t('Requests')}>
+        <Item
+          label={t('Record requests')}
+          hint={t(
+            'Turns on with the proxy. Keeps the last 200 model requests on this computer, with their prompts and replies, until you clear them. Keys are masked.',
+          )}
+        >
+          <Switch
+            on={status.record}
+            label={t('Record requests')}
+            onChange={on => void saveOptions({record: on})}
+          />
+        </Item>
+        <Item
+          label={t('Group requests by')}
+          hint={t(
+            'One per line, tried in order: a body path such as metadata.trace_id, or header: and a header name. Requests that carry none are grouped by their history.',
+          )}
+        >
+          <GroupFields
+            saved={status.groupBy}
+            onSave={lines => saveOptions({groupBy: lines})}
+          />
+        </Item>
+      </Group>
+
+      <AgentPrompt
+        base={base || `http://127.0.0.1:${status.port}`}
+        requireKey={status.requireKey}
+      />
 
       {editing !== undefined && (
         <ProxyKeyDialog
@@ -2166,6 +2155,10 @@ const running = (details: AppDetails) =>
 function AgentPage() {
   const setup = useCodeSetup();
   const {settings, code, details, setDetails, saveCode} = setup;
+  const [info, setInfo] = useState<AppInfo>();
+  useEffect(() => {
+    void attempt(() => trivium.appInfo()).then(setInfo);
+  }, []);
   if (!settings || !code) {
     return null;
   }
@@ -2178,6 +2171,13 @@ function AgentPage() {
     }
     setDetails(next);
     showPermissionMode(level);
+  };
+  const setPiDefault = async (key: string | undefined, level: string) => {
+    if (!key) {
+      return;
+    }
+    await attempt(() => trivium.setDefaultModel(key, level));
+    setInfo(await attempt(() => trivium.appInfo()));
   };
   return (
     <>
@@ -2195,8 +2195,6 @@ function AgentPage() {
 
       <SetupNotice setup={setup} />
 
-      <AgentsGroup Frame={Group} />
-
       <Group title={t('Model')}>
         <Item
           label={t('New {mode} sessions', {mode: t(THEMES.code.name)})}
@@ -2213,6 +2211,17 @@ function AgentPage() {
                 thinkingLevel: key ? level : undefined,
               })
             }
+          />
+        </Item>
+        <Item
+          label={t("pi's default")}
+          hint={t('Used when Code has no model of its own, and by the pi CLI')}
+        >
+          <ModelSelect
+            value={info?.defaultModel}
+            level={info?.defaultThinkingLevel}
+            emptyLabel={t('Not set')}
+            onChange={(key, level) => void setPiDefault(key, level)}
           />
         </Item>
         <Item
@@ -2269,6 +2278,8 @@ function AgentPage() {
       )}
 
       <CredentialsGroup Frame={Group} />
+
+      <AgentsGroup Frame={Group} />
 
       {details && (
         <Group
@@ -3837,31 +3848,8 @@ export function SettingsPage() {
         <h1 className="text-lg">{t('Settings')}</h1>
         {item('general', t('General'), <SlidersIcon size={16} />)}
         {item('theme', t('Theme'), <PaletteIcon size={16} />)}
-        {item(
-          'models',
-          t('Models and logins'),
-          <KeyIcon size={16} />,
-          connected ? (
-            <NavMeta>{connected}</NavMeta>
-          ) : (
-            <NavMeta tone="warn">{t('Set up')}</NavMeta>
-          ),
-        )}
-        {item(
-          'connectors',
-          t('Connectors'),
-          <PlugIcon size={16} />,
-          servers ? <NavMeta>{servers}</NavMeta> : undefined,
-        )}
-        {item(
-          'proxy',
-          t('API proxy'),
-          <ServerIcon size={16} />,
-          proxyOn ? <NavMeta>{t('On')}</NavMeta> : undefined,
-        )}
-        {item('limits', t('Limits'), <GaugeIcon size={16} />)}
-        {item('usage', t('Usage'), <ChartIcon size={16} />)}
         {item('shortcuts', t('Keyboard shortcuts'), <KeyboardIcon size={16} />)}
+        <div className="set-nav-head">{t('Code')}</div>
         {item('agent', t('Agent'), <BotIcon size={16} />)}
         {item(
           'extensions',
@@ -3882,6 +3870,31 @@ export function SettingsPage() {
           ) : undefined,
         )}
         {item('skills', t('Skills'), <BookIcon size={16} />)}
+        {item(
+          'connectors',
+          t('Connectors'),
+          <PlugIcon size={16} />,
+          servers ? <NavMeta>{servers}</NavMeta> : undefined,
+        )}
+        <div className="set-nav-head">{t('Models')}</div>
+        {item(
+          'models',
+          t('Models and logins'),
+          <KeyIcon size={16} />,
+          connected ? (
+            <NavMeta>{connected}</NavMeta>
+          ) : (
+            <NavMeta tone="warn">{t('Set up')}</NavMeta>
+          ),
+        )}
+        {item('limits', t('Limits'), <GaugeIcon size={16} />)}
+        {item('usage', t('Usage'), <ChartIcon size={16} />)}
+        {item(
+          'proxy',
+          t('API proxy'),
+          <ServerIcon size={16} />,
+          proxyOn ? <NavMeta>{t('On')}</NavMeta> : undefined,
+        )}
         <span className="flex-1" />
         {item('about', t('About'), <InfoIcon size={16} />)}
       </nav>

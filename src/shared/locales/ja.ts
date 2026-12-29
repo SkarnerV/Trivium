@@ -258,10 +258,6 @@ export default {
   'Edit': '編集',
   'Models and logins': 'モデルとログイン',
   'Shared with the pi CLI through {path}': '{path} を通じて pi CLI と共有',
-  'Default model': 'デフォルトのモデル',
-  'New sessions': '新しいセッション',
-  'Used when Code has no model of its own':
-    'Code に独自のモデルがないときに使います',
   'Not set': '未設定',
   'Connected': '接続済み',
   'No provider is connected yet. Add one below to start a session.':
@@ -445,6 +441,8 @@ export default {
   'Open sessions keep the model they use':
     '開いているセッションは今のモデルを使い続けます',
   "pi's default": 'pi のデフォルト',
+  'Used when Code has no model of its own, and by the pi CLI':
+    'Code に独自のモデルがないときに使います。pi CLI でも使われます',
   'What the agent can call in Code. Extensions can add more.':
     'コードでエージェントが呼び出せるもの。拡張機能で追加できます。',
   'Instructions': '指示',
@@ -1686,6 +1684,7 @@ export default {
   'Lets other apps use the models you set up in Trivium, through an OpenAI- or Anthropic-style API on this computer.':
     'Trivium で設定したモデルを、このコンピューター上の OpenAI 形式または Anthropic 形式の API を通じてほかのアプリから使えるようにします。',
   'Server': 'サーバー',
+  'Access': 'アクセス',
   "Each provider's login and key stay in Trivium. Apps connect with a key you create below.":
     '各プロバイダーのログイン情報とキーは Trivium の中に留まります。アプリは下で作成するキーで接続します。',
   'Run the proxy': 'プロキシを実行',

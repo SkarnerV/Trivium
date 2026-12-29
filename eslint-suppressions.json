@@ -1825,9 +1825,6 @@
     "@typescript-eslint/array-type": {
       "count": 2
     },
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     },
@@ -1841,7 +1838,7 @@
       "count": 1
     },
     "curly": {
-      "count": 22
+      "count": 21
     },
     "i18next/no-literal-string": {
       "count": 11

@@ -1,16 +1,25 @@
 import {agentCounts} from '../agents.ts';
 import {OrchestrateIcon} from '../icons.tsx';
-import {type MouseEvent, useCallback, useEffect, useRef, useState} from 'react';
+import {
+  type MouseEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import type {
   AppId,
   SessionSummary,
   UpdateStatus,
 } from '../../shared/protocol.ts';
 import {duration, relativeTime} from '../format.ts';
-import {byWorkspace, type WorkspaceGroup} from '../grouping.ts';
+import {byWorkspace, type WorkspaceGroup, workspaceName} from '../grouping.ts';
 import {
   ArchiveIcon,
   ChatIcon,
+  CheckIcon,
+  ComposeIcon,
   CopyIcon,
   DownloadIcon,
   FolderIcon,
@@ -25,6 +34,7 @@ import {
   SearchIcon,
   SplitIcon,
   TrashIcon,
+  UndoIcon,
 } from '../icons.tsx';
 import {useNow} from '../hooks.ts';
 import {commandKey, IS_MAC, IS_WINDOWS, keyName} from '../platform.ts';
@@ -41,16 +51,19 @@ import {
   openSession,
   openSettings,
   setState,
+  settleSession,
   openNewSession,
   togglePin,
   trivium,
+  unsettleSession,
   useStore,
 } from '../store.ts';
 import {MODAL} from '../modal-focus.ts';
 import {SESSION_DRAG_TYPE, type Split} from '../split.ts';
 import {THEMES} from '../theme.ts';
+import {canSettle, threadList} from '../threads.ts';
 import {t} from '../i18n.tsx';
-import {ContextMenu, type MenuEntry} from './ContextMenu.tsx';
+import {ContextMenu, type MenuEntry, type MenuItem} from './ContextMenu.tsx';
 import {QuotaButton} from './Quota.tsx';
 import {RailStatus} from './RailStatus.tsx';
 import {Resizer} from './Resizer.tsx';
@@ -63,6 +76,9 @@ interface ProjectGroup extends WorkspaceGroup {
 
 /** Sessions a project shows before the rest fold behind a "Show more" row. */
 const PER_PROJECT = 8;
+
+/** Settled sessions the thread inbox shows at first, and how many more each time it is asked. */
+const SETTLED_PAGE = 10;
 
 const pinnedFirst = <T,>(items: T[], pinned: (item: T) => boolean): T[] => [
   ...items.filter(pinned),
@@ -165,10 +181,35 @@ async function copySessionId(session: SessionSummary): Promise<void> {
   }
 }
 
+/** Where a row stands in the thread inbox. */
+interface ThreadRow {
+  /** Since when it is settled; unset while it is active. */
+  settledAt?: number;
+}
+
+function settleItem(session: SessionSummary, thread: ThreadRow): MenuItem {
+  return thread.settledAt === undefined
+    ? {
+        label: t('Settle session'),
+        icon: <CheckIcon size={14} />,
+        disabled: !canSettle(session),
+        title: session.running
+          ? t('Stop the session before settling it')
+          : undefined,
+        onSelect: () => settleSession(session.path),
+      }
+    : {
+        label: t('Un-settle session'),
+        icon: <UndoIcon size={14} />,
+        onSelect: () => unsettleSession(session.path),
+      };
+}
+
 function sessionMenu(
   session: SessionSummary,
   pinned: boolean,
   active: boolean,
+  thread: ThreadRow | undefined,
   rename: () => void,
 ): MenuEntry[] {
   return [
@@ -204,6 +245,7 @@ function sessionMenu(
       onSelect: () => void copySessionId(session),
     },
     'separator',
+    ...(thread ? [settleItem(session, thread)] : []),
     {
       label: t('Archive session'),
       icon: <ArchiveIcon size={14} />,
@@ -227,12 +269,71 @@ function sessionMenu(
   ];
 }
 
+/** The button over a hovered row's time: Settle or Un-settle in the thread inbox, and Archive in a project's list. */
+function RowAction({
+  session,
+  thread,
+}: {
+  session: SessionSummary;
+  thread?: ThreadRow;
+}) {
+  const {path, title} = session;
+  const settled = thread?.settledAt !== undefined;
+  const button = (
+    label: string,
+    hint: string,
+    icon: ReactNode,
+    onClick: () => void,
+  ) => (
+    <button
+      type="button"
+      className={
+        thread && !settled
+          ? 'row-action top-auto bottom-0.5 transform-none'
+          : 'row-action'
+      }
+      aria-label={label}
+      title={hint}
+      onClick={onClick}
+    >
+      {icon}
+    </button>
+  );
+  if (settled) {
+    return button(
+      t('Un-settle {title}', {title}),
+      t('Un-settle session'),
+      <UndoIcon size={13} />,
+      () => unsettleSession(path),
+    );
+  }
+  if (thread) {
+    return canSettle(session)
+      ? button(
+          t('Settle {title}', {title}),
+          t('Settle session'),
+          <CheckIcon size={14} />,
+          () => settleSession(path),
+        )
+      : null;
+  }
+  return session.running
+    ? null
+    : button(
+        t('Archive {title}', {title}),
+        t('Archive session'),
+        <ArchiveIcon size={13} />,
+        () => void archiveSessions([path], true),
+      );
+}
+
 function SessionRow({
   session,
   active,
   inSplit,
   pinned,
   startedAt,
+  thread,
 }: {
   session: SessionSummary;
   active: boolean;
@@ -240,6 +341,8 @@ function SessionRow({
   inSplit: boolean;
   pinned: boolean;
   startedAt?: number;
+  /** Set in the thread inbox, where the row says which project it is in and settles instead of archiving. */
+  thread?: ThreadRow;
 }) {
   const now = useNow(session.running ? 1000 : 60_000);
   const services = useStore(s => s.services[session.path]?.length ?? 0);
@@ -256,6 +359,9 @@ function SessionRow({
   const closeMenu = useCallback(() => setMenu(undefined), []);
   const [renaming, setRenaming] = useState(false);
   const row = useRef<HTMLButtonElement>(null);
+  const settled = thread?.settledAt !== undefined;
+  // Active in the thread inbox, its title has a line to itself, over its project, what the row marks and the time.
+  const twoLines = thread !== undefined && !settled;
   // F2 renames the row in focus, or else the session on screen.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -275,6 +381,7 @@ function SessionRow({
     return (
       <SessionName
         session={session}
+        indented={!twoLines}
         onDone={keyboard => {
           setRenaming(false);
           if (keyboard) {
@@ -291,7 +398,11 @@ function SessionRow({
       <button
         ref={row}
         type="button"
-        className="session-row"
+        className={
+          twoLines
+            ? 'session-row min-h-11.5 flex-wrap content-center gap-y-0 pl-2.5'
+            : 'session-row'
+        }
         aria-current={active ? 'page' : undefined}
         aria-label={
           needsYou
@@ -310,9 +421,22 @@ function SessionRow({
             : openSession(session.path))
         }
         onContextMenu={event => setMenu(menuPoint(event))}
-        title={session.title}
+        title={
+          settled
+            ? `${session.title} · ${workspaceName(session)}`
+            : session.title
+        }
       >
-        <span className="title ellipsis">{session.title}</span>
+        {twoLines ? (
+          <>
+            <span className="w-full truncate">{session.title}</span>
+            <span className="min-w-0 flex-1 truncate text-sm text-muted">
+              {workspaceName(session)}
+            </span>
+          </>
+        ) : (
+          <span className="title ellipsis">{session.title}</span>
+        )}
         {inSplit && (
           <span
             className="split-mark"
@@ -364,28 +488,18 @@ function SessionRow({
               <span className="unread-dot" aria-label={t('Unread')} />
             )}
             <span className="session-meta">
-              {relativeTime(session.modified, now)}
+              {relativeTime(thread?.settledAt ?? session.modified, now)}
             </span>
           </>
         )}
       </button>
-      {!session.running && (
-        <button
-          type="button"
-          className="row-action"
-          aria-label={t('Archive {title}', {title: session.title})}
-          title={t('Archive session')}
-          onClick={() => void archiveSessions([session.path], true)}
-        >
-          <ArchiveIcon size={13} />
-        </button>
-      )}
+      <RowAction session={session} thread={thread} />
       {menu && (
         <ContextMenu
           x={menu.x}
           y={menu.y}
           label={session.title}
-          entries={sessionMenu(session, pinned, active, () =>
+          entries={sessionMenu(session, pinned, active, thread, () =>
             setRenaming(true),
           )}
           onClose={closeMenu}
@@ -568,8 +682,86 @@ function ProjectSection({
   );
 }
 
+/** Every project's active sessions as one list, with the settled ones folded at the bottom. */
+function ThreadInbox({selected, split}: {selected?: string; split?: Split}) {
+  const sessions = useStore(s => s.sessions);
+  const marks = useStore(s => s.threadMarks);
+  const pinnedSessions = useStore(s => s.pinnedSessions);
+  const views = useStore(s => s.views);
+  // Not kept like a project's fold: the sidebar always opens on the sessions still to finish.
+  const [open, setOpen] = useState(false);
+  const [limit, setLimit] = useState(SETTLED_PAGE);
+  const now = useNow(60_000);
+  const {active, settled} = threadList(sessions, marks, pinnedSessions, now);
+  const hidden = settled.length - limit;
+  const row = (session: SessionSummary, thread: ThreadRow) => (
+    <SessionRow
+      key={session.path}
+      session={session}
+      active={session.path === selected}
+      inSplit={session.path !== selected && !!split?.includes(session.path)}
+      pinned={!!pinnedSessions[session.path]}
+      startedAt={views[session.path]?.runs.at(-1)?.startedAt}
+      thread={thread}
+    />
+  );
+  return (
+    <>
+      <section
+        className="project -mr-1.5 min-h-0 flex-1 overflow-y-auto pr-1.5"
+        aria-label={t('Active sessions')}
+      >
+        {active.map(session => row(session, {}))}
+        {!active.length && (
+          <p className="sb-empty">{t('No active sessions.')}</p>
+        )}
+      </section>
+      {settled.length > 0 && (
+        <section
+          className="flex max-h-1/2 flex-col gap-0.5"
+          aria-label={t('Settled')}
+        >
+          {/* Set like the Settings row, which it sits over in the sidebar. */}
+          <div className="project-head">
+            <button
+              type="button"
+              className="project-toggle gap-2.25 font-normal"
+              aria-expanded={open}
+              onClick={() => setOpen(!open)}
+            >
+              <CheckIcon size={16} />
+              <span className="flex-1">{t('Settled')}</span>
+              <span className="text-xs text-muted tabular-nums">
+                {settled.length}
+              </span>
+            </button>
+          </div>
+          {open && (
+            <div className="project -mr-1.5 min-h-0 overflow-y-auto pr-1.5">
+              {settled
+                .slice(0, limit)
+                .map(({session, at}) => row(session, {settledAt: at}))}
+              {hidden > 0 && (
+                <button
+                  type="button"
+                  className="show-more"
+                  onClick={() => setLimit(limit + SETTLED_PAGE)}
+                >
+                  {t('Show {n} more', {n: Math.min(hidden, SETTLED_PAGE)})}
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+    </>
+  );
+}
+
+/** The sidebar's sessions: by project, or as one inbox while that beta is on. */
 export function SessionGroups() {
   const app = useStore(s => s.app);
+  const threadInbox = useStore(s => s.settings?.threadInbox);
   const sessions = useStore(s => s.sessions);
   const selected = useStore(s => s.selected[s.app]);
   const split = useStore(s => s.split[s.app]);
@@ -582,6 +774,9 @@ export function SessionGroups() {
         {t('No {mode} sessions yet.', {mode: t(THEMES[app].name)})}
       </p>
     );
+  }
+  if (threadInbox) {
+    return <ThreadInbox selected={selected} split={split} />;
   }
   return (
     <>
@@ -631,6 +826,24 @@ export function SidebarToggle({rail = false}: {rail?: boolean}) {
 }
 
 export function Sidebar() {
+  const threadInbox = useStore(s => s.settings?.threadInbox);
+  // In the thread inbox the other commands are icons at the end of Search's line, which leaves the height to the sessions.
+  const command = (label: string, icon: ReactNode, onClick: () => void) => (
+    <button
+      type="button"
+      className={threadInbox ? 'icon-btn' : 'sb-row'}
+      title={threadInbox ? label : undefined}
+      onClick={onClick}
+    >
+      {icon}
+      <span className={threadInbox ? 'sr-only' : 'label'}>{label}</span>
+    </button>
+  );
+  const newSession = command(
+    t('New session'),
+    threadInbox ? <ComposeIcon /> : <PlusIcon />,
+    () => openNewSession(),
+  );
   return (
     <nav className="sidebar" aria-label={t('Sessions')}>
       <Resizer target="sidebar" />
@@ -645,7 +858,7 @@ export function Sidebar() {
           <SidebarToggle />
         </div>
       )}
-      <div className="sb-rows">
+      <div className={threadInbox ? 'flex items-center pr-1' : 'sb-rows'}>
         <button
           type="button"
           className="sb-row"
@@ -654,31 +867,17 @@ export function Sidebar() {
           <SearchIcon />
           <span className="label">{t('Search')}</span>
         </button>
-        <button
-          type="button"
-          className="sb-row"
-          onClick={() => openNewSession()}
-        >
-          <PlusIcon />
-          <span className="label">{t('New session')}</span>
-        </button>
-        <button type="button" className="sb-row" onClick={openMemory}>
-          <MemoryIcon />
-          <span className="label">{t('Memory')}</span>
-        </button>
-        <button
-          type="button"
-          className="sb-row"
-          onClick={() => setState({overlay: 'archived'})}
-        >
-          <ArchiveIcon />
-          <span className="label">{t('Archived')}</span>
-        </button>
+        {!threadInbox && newSession}
+        {command(t('Memory'), <MemoryIcon />, openMemory)}
+        {command(t('Archived'), <ArchiveIcon />, () =>
+          setState({overlay: 'archived'}),
+        )}
+        {threadInbox && newSession}
       </div>
       <div className="sb-label" aria-hidden="true">
-        {t('Projects')}
+        {t(threadInbox ? 'Sessions' : 'Projects')}
       </div>
-      <div className="sb-sessions">
+      <div className={threadInbox ? 'sb-sessions -mb-3' : 'sb-sessions'}>
         <SessionGroups />
       </div>
       <UpdateRow />
@@ -802,6 +1001,7 @@ export const schedulePeekClose = () => {
 };
 
 export function Rail() {
+  const threadInbox = useStore(s => s.settings?.threadInbox);
   return (
     <nav
       className="rail drag"
@@ -830,7 +1030,7 @@ export function Rail() {
         title={t('New session')}
         onClick={() => openNewSession()}
       >
-        <PlusIcon size={17} />
+        {threadInbox ? <ComposeIcon size={17} /> : <PlusIcon size={17} />}
       </button>
       <button
         type="button"

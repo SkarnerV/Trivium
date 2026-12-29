@@ -225,6 +225,12 @@ export default {
   'Agent folder': 'Agent 文件夹',
   'Session files': '会话文件',
   'Trivium data': 'Trivium 数据',
+  'Beta': '测试版功能',
+  'Still being tried out, so it may change or go away.':
+    '仍在试用，之后可能会更改或移除。',
+  'Thread inbox': '线程收件箱',
+  "Shows your conversations from every project as threads in one list, newest first. Settle a thread when you're done with it, and a new message brings it back. After {n} days without one, it settles itself.":
+    '把所有项目的对话作为线程列在一起，最新的在最前。处理完的线程可以标为已处理，有新消息时会自动回到列表。{n} 天没有新消息的线程会自动标为已处理。',
   'Log in again': '重新登录',
   'Log in': '登录',
   'Replace key': '替换密钥',
@@ -602,6 +608,7 @@ export default {
   '{n} sessions moved to the Trash': '{n} 个会话已移到废纸篓',
   'Session archived': '会话已归档',
   '{n} sessions archived': '{n} 个会话已归档',
+  'Session settled': '会话已标为已处理',
   'Restart to update?': '重启以更新？',
   'Trivium restarts once {version} is downloaded, which stops the session that is running.':
     '{version} 下载完成后 Trivium 将重启，正在运行的会话会被停止。',
@@ -644,6 +651,7 @@ export default {
   'Copy session ID': '复制会话 ID',
   'Stop the session before archiving it': '请先停止会话再归档',
   'Stop the session before deleting it': '请先停止会话再删除',
+  'Stop the session before settling it': '请先停止会话再标为已处理',
   'Stop “{title}” before archiving it.': '请先停止“{title}”再归档。',
   '“{title}”': '“{title}”',
   'Pinned': '已置顶',
@@ -662,6 +670,12 @@ export default {
   'Archive session': '归档会话',
   'Archive {n} sessions': '归档 {n} 个会话',
   'Archive {title}': '归档 {title}',
+  'Settled': '已处理',
+  'Settle session': '标为已处理',
+  'Settle {title}': '将 {title} 标为已处理',
+  'Un-settle session': '取消已处理标记',
+  'Un-settle {title}': '取消 {title} 的已处理标记',
+  'No active sessions.': '没有进行中的会话。',
   'Archive {project} in {mode}?': '归档{mode}中的 {project}？',
   '{what} moves to Archived, so you can restore it from there.':
     '{what}将移到“已归档”，之后可以从那里还原。',

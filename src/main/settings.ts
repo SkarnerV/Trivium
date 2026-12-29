@@ -20,6 +20,7 @@ const DEFAULTS: TriviumSettings = {
   checkUpdates: true,
   betaUpdates: false,
   showWhatsNew: true,
+  threadInbox: false,
   apps: {code: emptyApp()},
   hiddenModels: [],
   archivedSessions: [],

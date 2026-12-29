@@ -61,6 +61,7 @@ another.
 - **Edit, fork or copy any message.** Edit opens a message in place and starts over from it when you send; pi keeps the old replies on their own branch. Fork copies the conversation up to a message into a new session. Copy takes a message or a reply's Markdown as written.
 - **Chats without a project.** Pick **No project** in New session for a conversation that needs no folder. Chats sit under "Chats" in the sidebar.
 - **Pin and organize.** Right-click a project or session to pin it to the top, start a new session, export the messages as Markdown, copy the session ID, archive it or delete it. Projects with more than eight sessions fold older ones behind **Show more**. Archived sessions leave the sidebar and search for **Archived**, where they are listed by workspace to restore or delete.
+- **Thread inbox (beta).** Turn it on in **Settings → General** to list every project's sessions together, newest first, in place of project groups. Trivium then calls them threads. Click a thread's ✓ to settle it once you're done: it moves to **Settled**, folded at the bottom of the sidebar but still there to open and search, and a new message brings it back to the top. Threads settle by themselves after 7 days without a message, unless they're pinned, running or waiting for you.
 - **One button for model and effort.** The composer's model button opens a menu with the thinking effort as a slider and a searchable model list.
 
 <p align="center">

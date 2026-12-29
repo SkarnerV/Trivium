@@ -213,6 +213,7 @@ function session(
     cwd: '/p',
     title: 'A session',
     app,
+    created: 0,
     modified: 0,
     messageCount: 1,
     running: false,

@@ -350,8 +350,9 @@ function useDialogAlerts() {
 }
 
 export function App() {
-  // Read so that every component renders again, in the new language, when it changes.
+  // Read so that every component renders again when the language, or its word for a session, changes.
   useStore(s => s.locale);
+  useStore(s => s.settings?.threadInbox);
   const app = useStore(s => s.app);
   const folded = useStore(s => s.folded);
   const peek = useStore(s => s.peek);

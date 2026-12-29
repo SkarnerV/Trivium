@@ -19,11 +19,11 @@ mkdirSync(process.env.TRIVIUM_HOME, {recursive: true});
 // Reads the agent folder and Trivium's home when it loads, so it comes after they are set.
 const {SessionHost} = await import('../src/main/host.ts');
 
-function writeSession(id: string): string {
+function writeSession(id: string, started = new Date()): string {
   const dir = join(home, 'agent', 'sessions', '--project--');
   mkdirSync(dir, {recursive: true});
   const path = join(dir, `${id}.jsonl`);
-  const timestamp = new Date().toISOString();
+  const timestamp = started.toISOString();
   const lines = [
     {type: 'session', version: 3, id, timestamp, cwd: join(home, 'project')},
     {
@@ -98,6 +98,27 @@ test('a settings file from before archiving reads as nothing archived', () => {
   const file = join(home, 'trivium', 'old-settings.json');
   writeFileSync(file, JSON.stringify({language: 'system'}));
   assert.deepEqual(new SettingsStore(file).get().archivedSessions, []);
+});
+
+void test('the thread inbox is off until it is turned on, with settings from before it too', async () => {
+  const file = join(home, 'trivium', 'inbox-settings.json');
+  assert.equal(new SettingsStore(file).get().threadInbox, false);
+  writeFileSync(file, JSON.stringify({language: 'system'}));
+  const settings = new SettingsStore(file);
+  assert.equal(settings.get().threadInbox, false);
+  await settings.update({threadInbox: true});
+  assert.equal(new SettingsStore(file).get().threadInbox, true);
+});
+
+void test('a session is listed with when it started, apart from its latest message', async () => {
+  const started = new Date('2026-01-02T03:04:05.678Z');
+  const path = writeSession('started', started);
+  const settings = new SettingsStore(join(home, 'trivium', 'dates.json'));
+  const listed = (await hostFor(settings).listSessions()).find(
+    session => session.path === path,
+  );
+  assert.equal(listed?.created, started.getTime());
+  assert.ok(listed.modified > listed.created);
 });
 
 void test('a session that is not open is renamed in its file', async () => {

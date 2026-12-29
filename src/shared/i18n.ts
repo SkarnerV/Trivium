@@ -43,10 +43,27 @@ export function resolveLocale(
   return 'en';
 }
 
-let current: Locale = 'en';
+/** What a session is called while the thread inbox is on, in every language: each text to look for and what replaces it. */
+const THREAD_WORDS: Array<[RegExp, string]> = [
+  // A subagent's session opens beside what these call the thread. Once both are threads, that is the main one.
+  [/beside the thread/g, 'beside the main thread'],
+  [/スレッドの横に/g, 'メインスレッドの横に'],
+  // 本次 is said of an occasion, which a thread isn't.
+  [/本次会话/g, '此线程'],
+  // Not in a placeholder such as {sessions}, nor in a name such as x-session-id.
+  [/(?<![\w{-])session(?=s?(?![\w-]))/g, 'thread'],
+  [/(?<![\w{-])Session(?=s?(?![\w-]))/g, 'Thread'],
+  [/会话/g, '线程'],
+  [/セッション/g, 'スレッド'],
+];
 
-export function setLocale(locale: Locale): void {
+let current: Locale = 'en';
+let threads = false;
+
+/** Sets the language, and whether a session is called a thread in it, as it is while the thread inbox is on. */
+export function setLocale(locale: Locale, callThreads = false): void {
   current = locale;
+  threads = callThreads;
 }
 
 export function getLocale(): Locale {
@@ -58,6 +75,13 @@ export function sentences(...parts: (string | false | undefined)[]): string {
   return parts.filter(Boolean).join(current === 'en' ? ' ' : '');
 }
 
+/** Trivium's own text with its word of the moment for a session. t() does this, so it is for text without translations. */
+export function worded(text: string): string {
+  return threads
+    ? THREAD_WORDS.reduce((now, [from, to]) => now.replace(from, to), text)
+    : text;
+}
+
 /**
  * English text in the current language. `{name}` in the text is replaced with `vars.name`, in every language, so a
  * translation can put it where its grammar needs. Text with no translation shows in English.
@@ -66,7 +90,9 @@ export function t(
   text: string,
   vars?: Record<string, string | number>,
 ): string {
-  const translated = current === 'en' ? text : (TABLES[current][text] ?? text);
+  const translated = worded(
+    current === 'en' ? text : (TABLES[current][text] ?? text),
+  );
   if (!vars) {
     return translated;
   }

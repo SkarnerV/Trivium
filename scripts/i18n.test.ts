@@ -5,10 +5,12 @@ import test from 'node:test';
 import ts from 'typescript';
 import {
   getLocale,
+  LOCALES,
   resolveLocale,
   setLocale,
   t,
   TABLES,
+  worded,
 } from '../src/shared/i18n.ts';
 import {EXPOSURES} from '../src/shared/connectors.ts';
 import {PERMISSION_MODES} from '../src/shared/permissions.ts';
@@ -171,6 +173,81 @@ test('t() fills placeholders and falls back to English', () => {
     );
     setLocale('en');
     assert.equal(t('{n} files', {n: 3}), '3 files');
+  } finally {
+    setLocale(before);
+  }
+});
+
+void test('sessions are threads in every text while the thread inbox is on, and only then', () => {
+  const before = getLocale();
+  try {
+    for (const locale of LOCALES) {
+      for (const text of Object.keys(TABLES.ja)) {
+        setLocale(locale);
+        const usual = t(text);
+        assert.equal(
+          usual,
+          locale === 'en' ? text : TABLES[locale][text],
+          locale,
+        );
+        setLocale(locale, true);
+        const now = t(text);
+        assert.doesNotMatch(
+          now.replace('{sessions}', '').replace('x-session-id', ''),
+          /session|会话|セッション/i,
+          locale,
+        );
+        assert.deepEqual(placeholders(now), placeholders(usual), locale);
+      }
+    }
+  } finally {
+    setLocale(before);
+  }
+});
+
+void test('calling a session a thread leaves names, placeholders and what people wrote alone', () => {
+  const before = getLocale();
+  try {
+    setLocale('en', true);
+    assert.equal(t('New session'), 'New thread');
+    assert.equal(
+      t(
+        "{line} isn't a body path like metadata.trace_id or a header like header:x-session-id.",
+        {line: 'a b'},
+      ),
+      "a b isn't a body path like metadata.trace_id or a header like header:x-session-id.",
+    );
+    assert.equal(
+      t('Session: {title}', {title: 'Fix the session cookie'}),
+      'Thread: Fix the session cookie',
+    );
+    assert.equal(
+      t('{sessions} use it too, and their apps lose it. Saved data is kept.', {
+        sessions: t('{n} sessions', {n: 2}),
+      }),
+      '2 threads use it too, and their apps lose it. Saved data is kept.',
+    );
+    // The conversation such a text calls the thread is the main one, once the other is a thread as well.
+    assert.equal(
+      t('Click opens the session beside the thread'),
+      'Click opens the thread beside the main thread',
+    );
+    setLocale('zh-CN', true);
+    assert.equal(t('New session'), '新线程');
+    assert.equal(
+      t('Allow edits in the project for this session'),
+      '此线程中允许编辑项目',
+    );
+    // Text without a translation is English in every language.
+    assert.equal(worded('Rename this session'), 'Rename this thread');
+    setLocale('ja', true);
+    assert.equal(t('New session'), '新しいスレッド');
+    assert.equal(
+      t('Click opens the session beside the thread'),
+      'クリックでメインスレッドの横にスレッドを開く',
+    );
+    setLocale('en');
+    assert.equal(worded('Rename this session'), 'Rename this session');
   } finally {
     setLocale(before);
   }

@@ -1,4 +1,5 @@
 import type {AgentMessage} from '@earendil-works/pi-agent-core';
+import {worded} from '../shared/i18n.ts';
 import {splitAttachments} from './transcript.ts';
 
 export interface ExportInfo {
@@ -52,7 +53,7 @@ export function sessionMarkdown(
   const lines = [
     `# ${info.title}`,
     '',
-    `Session \`${info.id}\` · ${info.cwd} · exported ${stamp(exported)}`,
+    `${worded('Session')} \`${info.id}\` · ${info.cwd} · exported ${stamp(exported)}`,
   ];
   let speaker: 'user' | 'assistant' | undefined;
   for (const message of info.messages) {
@@ -110,5 +111,5 @@ export function exportFileName(title: string): string {
     .trim()
     .slice(0, 80)
     .trim();
-  return name || 'Session';
+  return name || worded('Session');
 }

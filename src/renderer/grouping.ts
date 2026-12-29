@@ -10,6 +10,14 @@ export interface WorkspaceGroup {
   sessions: SessionSummary[];
 }
 
+/** What the folder a session ran in is called in a list. */
+export function workspaceName({
+  chat,
+  cwd,
+}: Pick<SessionSummary, 'chat' | 'cwd'>): string {
+  return chat ? t('Chats') : baseName(cwd) || t('No project');
+}
+
 /** Sessions by the folder they ran in. Workspaces come in the order their first session does, and sessions keep theirs. */
 export function byWorkspace(sessions: SessionSummary[]): WorkspaceGroup[] {
   const groups = new Map<string, WorkspaceGroup>();
@@ -18,9 +26,7 @@ export function byWorkspace(sessions: SessionSummary[]): WorkspaceGroup[] {
     if (!group) {
       group = {
         cwd: session.cwd,
-        name: session.chat
-          ? t('Chats')
-          : baseName(session.cwd) || t('No project'),
+        name: workspaceName(session),
         chat: session.chat,
         sessions: [],
       };

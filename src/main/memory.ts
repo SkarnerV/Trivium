@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import {basename, dirname, join, relative, resolve, sep} from 'node:path';
 import {promisify} from 'node:util';
+import {worded} from '../shared/i18n.ts';
 import {
   MEMORY_CATEGORIES,
   type MemoryCategory,
@@ -205,8 +206,9 @@ export class MemoryStore {
         throw new Error('Invalid date.');
       return join(this.dailyDir, `${target.date}.md`);
     }
-    if (!(await this.projects()).includes(target.cwd))
-      throw new Error('Trivium has no sessions in that folder.');
+    if (!(await this.projects()).includes(target.cwd)) {
+      throw new Error(worded('Trivium has no sessions in that folder.'));
+    }
     return projectFile(target.cwd);
   }
 

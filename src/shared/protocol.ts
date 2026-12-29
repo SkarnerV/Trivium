@@ -30,6 +30,8 @@ export interface SessionSummary {
   cwd: string;
   title: string;
   app: AppId;
+  created: number;
+  /** When its latest message was written. */
   modified: number;
   messageCount: number;
   running: boolean;
@@ -1049,6 +1051,11 @@ export interface TriviumSettings {
   betaUpdates: boolean;
   /** Show What's new the first time a new version opens. */
   showWhatsNew: boolean;
+  /**
+   * Beta: the sidebar lists every project's sessions as one inbox, to settle them from as they get done, and Trivium
+   * calls them threads.
+   */
+  threadInbox: boolean;
   /** The newest version whose What's new the user has seen; a new copy starts with its own. */
   seenVersion?: string;
   apps: Record<AppId, AppSettings>;

@@ -2,6 +2,7 @@ import {createHash, randomUUID} from 'node:crypto';
 import {existsSync} from 'node:fs';
 import {readFile, realpath} from 'node:fs/promises';
 import {dirname, isAbsolute, join, relative, sep} from 'node:path';
+import {worded} from '../shared/i18n.ts';
 import type {
   AppLaunchInfo,
   LaunchState,
@@ -151,7 +152,9 @@ export class LaunchManager {
   private session(path: string): LaunchSession {
     const session = this.host.session(path);
     if (!session?.eligible) {
-      throw new Error('Launch is for Code sessions with a project folder.');
+      throw new Error(
+        worded('Launch is for Code sessions with a project folder.'),
+      );
     }
     return session;
   }
@@ -338,7 +341,7 @@ export class LaunchManager {
       throw new Error('Trivium is quitting.');
     }
     if (this.deleted.has(plan.sessionPath)) {
-      throw new Error('This session is being deleted.');
+      throw new Error(worded('This session is being deleted.'));
     }
     if (this.pending.has(key)) {
       throw new Error(`${plan.label} is already starting.`);

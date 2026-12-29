@@ -89,7 +89,7 @@ import type {
 } from '../shared/protocol.ts';
 import type {Run} from '../shared/protocol.ts';
 import {parseAgentKey} from '../shared/acp-agents.ts';
-import {t} from '../shared/i18n.ts';
+import {t, worded} from '../shared/i18n.ts';
 import type {AcpAgents} from './acp-agents.ts';
 import {AcpSession} from './acp-session.ts';
 import {
@@ -346,7 +346,10 @@ const TRIVIUM_COMMANDS: SlashCommand[] = [
   },
   {
     name: 'name',
-    description: 'Rename this session',
+    // Read each time, as the word for a session can change while Trivium runs.
+    get description() {
+      return worded('Rename this session');
+    },
     argumentHint: '<title>',
     source: 'trivium',
     completes: false,
@@ -400,7 +403,9 @@ function titleOf(text: string | undefined): string {
     (prompt.trim().split('\n')[0] ||
       attachments?.map(file => file.name).join(', ') ||
       '');
-  return line.length > 80 ? `${line.slice(0, 79)}…` : line || 'New session';
+  return line.length > 80
+    ? `${line.slice(0, 79)}…`
+    : line || worded('New session');
 }
 
 /**
@@ -597,6 +602,8 @@ export class SessionHost {
         title:
           live?.session.sessionName ?? info.name ?? titleOf(info.firstMessage),
         app: 'code',
+        // A damaged header has no date.
+        created: info.created.getTime() || info.modified.getTime(),
         modified: info.modified.getTime(),
         messageCount: info.messageCount,
         running: live ? this.isRunning(live) : false,
@@ -616,6 +623,9 @@ export class SessionHost {
         cwd: live.cwd,
         title: this.titleFor(live),
         app: live.app,
+        created: new Date(
+          live.session.sessionManager.getHeader()?.timestamp ?? Date.now(),
+        ).getTime(),
         modified: Date.now(),
         messageCount:
           live.session instanceof AcpSession ? 0 : live.session.messages.length,

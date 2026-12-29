@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test, {afterEach} from 'node:test';
+import {SettingsStore} from '../src/main/settings.ts';
 import type {
   AttachmentInfo,
   EditResult,
@@ -1078,6 +1079,123 @@ void test('undoing an archive leaves a session opened since then on screen', asy
   }
 });
 
+/** The settings of a new install, with no file yet. */
+const defaults = new SettingsStore('').get();
+
+/** The thread inbox turned on, with sessions in it started one after the other, the first the newest. */
+function threads(count: number): string[] {
+  const now = Date.now();
+  const paths = Array.from({length: count}, () => open());
+  store.setState({
+    settings: {...defaults, threadInbox: true},
+    split: {},
+    threadMarks: {},
+    pinnedSessions: {},
+    sessions: paths.map((path, index): SessionSummary => ({
+      path,
+      id: path,
+      cwd: '/project',
+      title: path,
+      app: 'code',
+      created: now - index * 1000,
+      modified: now - index * 1000,
+      messageCount: 1,
+      running: false,
+      unread: false,
+      chat: false,
+      archived: false,
+    })),
+  });
+  return paths;
+}
+const marked = (path: string) => store.getState().threadMarks[path]?.settled;
+const undo = async () => {
+  store.getState().notices.at(-1)?.action?.run();
+  await settle();
+};
+
+void test('settling the session on screen goes on to the next, and Undo comes back to it', async () => {
+  const [first = '', second = '', third = ''] = threads(3);
+  store.togglePin('pinnedSessions', second);
+  await store.openSession(second);
+  // Pinned, it is above the first, which is next.
+  store.settleSession(second);
+  await settle();
+  assert.equal(marked(second), true);
+  assert.deepEqual(store.getState().pinnedSessions, {});
+  assert.equal(store.getState().selected.code, first);
+  await undo();
+  assert.equal(marked(second), undefined);
+  assert.deepEqual(store.getState().pinnedSessions, {[second]: true});
+  assert.equal(store.getState().selected.code, second);
+  // Settling one that isn't on screen leaves what is.
+  store.settleSession(third);
+  await settle();
+  assert.equal(store.getState().selected.code, second);
+});
+
+void test('undoing a settle leaves a session opened since then on screen', async () => {
+  const [first = '', , third = ''] = threads(3);
+  await store.openSession(first);
+  store.settleSession(first);
+  await store.openSession(third);
+  await undo();
+  assert.equal(marked(first), undefined);
+  assert.equal(store.getState().selected.code, third);
+});
+
+void test('settling the last active session leaves none on screen', async () => {
+  const [only = ''] = threads(1);
+  await store.openSession(only);
+  store.settleSession(only);
+  assert.equal(store.getState().selected.code, undefined);
+  await undo();
+  assert.equal(store.getState().selected.code, only);
+});
+
+void test('settling half of a split leaves the other half, not the next session, and so does Undo', async () => {
+  const [, left = '', right = ''] = threads(3);
+  await store.openSession(left);
+  await store.openInSplit(right);
+  assert.deepEqual(store.getState().split.code, [left, right]);
+  store.settleSession(right);
+  await settle();
+  assert.deepEqual(store.getState().split, {});
+  assert.equal(store.getState().selected.code, left);
+  await undo();
+  assert.equal(marked(right), undefined);
+  assert.equal(store.getState().selected.code, left);
+});
+
+void test('a message to a settled session brings it back, only while the inbox is on', async () => {
+  const [first = '', second = ''] = threads(2);
+  store.settleSession(first);
+  void store.sendMessage(first, 'one more thing', 'prompt', []);
+  assert.equal(marked(first), false);
+  await sent[0]?.take('started', {running: true});
+  // One that was active keeps its place.
+  void store.sendMessage(second, 'go on', 'prompt', []);
+  assert.equal(marked(second), undefined);
+  await sent[1]?.take('started', {running: true});
+  store.settleSession(second);
+  store.setState({settings: defaults});
+  void store.sendMessage(second, 'and this', 'prompt', []);
+  assert.equal(marked(second), true);
+  await sent[2]?.take('started', {running: true});
+});
+
+void test('a deleted session leaves nothing behind in the thread inbox', async () => {
+  const [path = ''] = threads(1);
+  store.settleSession(path);
+  host.deleteSessions = (paths: string[]) => Promise.resolve(paths);
+  try {
+    await store.deleteSessions([path]);
+    assert.deepEqual(store.getState().threadMarks, {});
+  } finally {
+    delete host.deleteSessions;
+  }
+});
+
 void test('a model that could not be set leaves the session on its own', async () => {
   const path = open();
   host.setModel = () => Promise.resolve();
@@ -1101,6 +1219,7 @@ void test('a new session name shows at once, and the old one returns if it was n
     cwd: '/project',
     title: 'Old',
     app: 'code',
+    created: 0,
     modified: 0,
     messageCount: 1,
     running: false,

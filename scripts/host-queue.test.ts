@@ -712,6 +712,20 @@ test('a new session shows at once, and its first message that fails is reported'
   assert.equal(last(failing.path)?.running, false);
 });
 
+void test('when a session started stays the same once its first message is saved', async () => {
+  const before = Date.now();
+  const path = await open();
+  const started = async () =>
+    (await host.listSessions()).find(session => session.path === path)?.created;
+  const unsaved = await started();
+  assert.equal(existsSync(path), false);
+  assert.ok(unsaved && unsaved >= before && unsaved <= Date.now());
+  await host.send(path, 'hello', 'prompt');
+  await settled(path);
+  assert.ok(existsSync(path));
+  assert.equal(await started(), unsaved);
+});
+
 test('views and statuses count on, also over a session that was unloaded and opened again', async () => {
   const path = await open();
   const opened = await host.openSession(path);

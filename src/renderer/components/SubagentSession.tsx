@@ -361,6 +361,7 @@ export function SubagentWindow() {
     [file, title],
   );
   const locale = useStore(s => s.locale);
+  const threads = useStore(s => s.settings?.threadInbox);
   useEffect(() => {
     document.title = `Trivium · ${title}`;
     void attempt(() => trivium.getSettings()).then(
@@ -381,7 +382,7 @@ export function SubagentWindow() {
     <div
       className="subagent-window"
       style={styleVars(themeVars(colors.themes.code))}
-      key={locale}
+      key={threads ? `${locale} threads` : locale}
     >
       <SubagentThread
         parent={parent}

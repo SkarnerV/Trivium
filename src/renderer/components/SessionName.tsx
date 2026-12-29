@@ -9,9 +9,12 @@ import {renameSession} from '../store.ts';
  */
 export function SessionName({
   session,
+  indented,
   onDone,
 }: {
   session: SessionSummary;
+  /** The names around it are indented under their project's. */
+  indented: boolean;
   /** With `keyboard`, the user is still at the sidebar. */
   onDone: (keyboard: boolean) => void;
 }) {
@@ -23,6 +26,7 @@ export function SessionName({
     input.current?.focus();
     input.current?.select();
   }, []);
+  const indent = indented ? 'pl-8.25' : 'pl-2.5';
   const finish = (name: string, keyboard: boolean) => {
     if (done.current) {
       return;
@@ -38,7 +42,7 @@ export function SessionName({
     <div className="flex flex-col gap-1 pb-1">
       <input
         ref={input}
-        className="min-h-8 w-full rounded-lg border-0 bg-surface pr-2.5 pl-8.25 text-base text-ink ring-2 ring-accent outline-none ring-inset"
+        className={`min-h-8 w-full rounded-lg border-0 bg-surface pr-2.5 text-base text-ink ring-2 ring-accent outline-none ring-inset ${indent}`}
         defaultValue={session.title}
         spellCheck={false}
         aria-label={t('Session name')}
@@ -58,7 +62,7 @@ export function SessionName({
           event.preventDefault();
         }}
       />
-      <span id={hint} className="pl-8.25 text-sm text-muted">
+      <span id={hint} className={`text-sm text-muted ${indent}`}>
         {t('Enter saves, Esc keeps the old name')}
       </span>
     </div>

@@ -161,10 +161,12 @@ if (!settings.get().permissionMode) {
   void settings.update({permissionMode: legacyPermissionMode(getAgentDir())});
 }
 
-/** Menus, dialogs and notifications from this process speak the language the window does. */
+/** Menus, dialogs and notifications from this process speak the language the window does, with its word for a session. */
 function applyLanguage(): void {
+  const {language, threadInbox} = settings.get();
   setLocale(
-    resolveLocale(settings.get().language, app.getPreferredSystemLanguages()),
+    resolveLocale(language, app.getPreferredSystemLanguages()),
+    threadInbox,
   );
 }
 
@@ -708,8 +710,8 @@ function registerIpc(): void {
     if (patch.textSize) {
       window?.webContents.setZoomFactor(next.textSize);
     }
+    applyLanguage();
     if (patch.language) {
-      applyLanguage();
       quotas.clear();
       setMenu();
     }

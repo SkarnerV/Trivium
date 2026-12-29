@@ -26,7 +26,7 @@ import {
   useStore,
 } from '../store.ts';
 import {commandKey, keyCombo, keyName} from '../platform.ts';
-import {t, tx} from '../i18n.tsx';
+import {t, tx, worded} from '../i18n.tsx';
 import {Dropdown} from './Dropdown.tsx';
 import {AttachmentChips, useAttachments} from './Attachments.tsx';
 import {ComposerBox} from './Composer.tsx';
@@ -56,7 +56,7 @@ export function suggestBranch(message: string, now = new Date()): string {
     return `trivium/${words}`;
   }
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `trivium/session-${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
+  return `trivium/${worded('session')}-${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
 }
 
 /** What the user has done in a project in this app: how many sessions, and when last. */

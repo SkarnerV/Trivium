@@ -54,6 +54,7 @@ import {
 import {duration, relativeTime, shortPath, tokens} from '../format.ts';
 import {useNow} from '../hooks.ts';
 import {IS_WINDOWS, keyName} from '../platform.ts';
+import {IDLE_DAYS} from '../threads.ts';
 import {packageName} from '../../shared/packages.ts';
 import {RECOMMENDED} from '../../shared/recommended.ts';
 import {
@@ -399,6 +400,24 @@ function General() {
           >
             {t('Clear…')}
           </button>
+        </Item>
+      </Group>
+      <Group
+        title={t('Beta')}
+        description={t('Still being tried out, so it may change or go away.')}
+      >
+        <Item
+          label={t('Thread inbox')}
+          hint={t(
+            "Shows your conversations from every project as threads in one list, newest first. Settle a thread when you're done with it, and a new message brings it back. After {n} days without one, it settles itself.",
+            {n: IDLE_DAYS},
+          )}
+        >
+          <Switch
+            on={settings.threadInbox}
+            label={t('Thread inbox')}
+            onChange={on => void updateSettings({threadInbox: on})}
+          />
         </Item>
       </Group>
     </>

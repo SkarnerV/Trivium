@@ -61,6 +61,7 @@ import {
   visibleSessions,
   withoutSessions,
 } from './split.ts';
+import {nextThread, threadList, type ThreadMark} from './threads.ts';
 import {transition} from './transition.ts';
 import {
   type ColorScheme,
@@ -108,6 +109,8 @@ export interface State {
   pinnedProjects: Record<string, boolean>;
   /** Sessions kept at the top of their project, by session path. */
   pinnedSessions: Record<string, boolean>;
+  /** The sessions settled in the thread inbox, or brought back there, by session path. */
+  threadMarks: Record<string, ThreadMark>;
   /** Widths the user dragged the sidebar and the right panel to; unset means the default. */
   sidebarWidth?: number;
   panelWidth?: number;
@@ -244,6 +247,7 @@ const PREF_KEYS = [
   'collapsed',
   'pinnedProjects',
   'pinnedSessions',
+  'threadMarks',
   'sidebarWidth',
   'panelWidth',
   'fileWidth',
@@ -262,6 +266,7 @@ function loadPrefs(): Pick<State, (typeof PREF_KEYS)[number]> {
       collapsed: parsed.collapsed ?? {},
       pinnedProjects: parsed.pinnedProjects ?? {},
       pinnedSessions: parsed.pinnedSessions ?? {},
+      threadMarks: parsed.threadMarks ?? {},
       sidebarWidth: parsed.sidebarWidth,
       panelWidth: parsed.panelWidth,
       fileWidth: parsed.fileWidth,
@@ -275,6 +280,7 @@ function loadPrefs(): Pick<State, (typeof PREF_KEYS)[number]> {
       collapsed: {},
       pinnedProjects: {},
       pinnedSessions: {},
+      threadMarks: {},
     };
   }
 }
@@ -1796,6 +1802,7 @@ async function whileSending<T extends {status: SessionStatus}>(
   path: string,
   send: () => Promise<T | undefined>,
 ): Promise<T | undefined> {
+  bringBack(path);
   sending.set(path, (sending.get(path) ?? 0) + 1);
   try {
     const result = await attempt(send);
@@ -2186,6 +2193,9 @@ export async function deleteSessions(paths: string[]): Promise<void> {
     pinnedSessions: Object.fromEntries(
       Object.entries(s.pinnedSessions).filter(([path]) => !gone.has(path)),
     ),
+    threadMarks: Object.fromEntries(
+      Object.entries(s.threadMarks).filter(([path]) => !gone.has(path)),
+    ),
   }));
   notify(
     deleted.length === 1
@@ -2269,6 +2279,81 @@ export function togglePin(
     const {[key]: was, ...rest} = s[kind];
     return {[kind]: was ? rest : {...rest, [key]: true}};
   });
+}
+
+/** `record` with an entry set, or without it when `value` is undefined. */
+function withEntry<T>(
+  record: Record<string, T>,
+  key: string,
+  value: T | undefined,
+): Record<string, T> {
+  const {[key]: _, ...rest} = record;
+  return value === undefined ? rest : {...rest, [key]: value};
+}
+
+/** The thread inbox as the sidebar lists it now. */
+const inbox = ({sessions, threadMarks, pinnedSessions}: State) =>
+  threadList(sessions, threadMarks, pinnedSessions, Date.now());
+
+/**
+ * Moves a session to the settled ones in the thread inbox, unpinned. One that was on screen makes way for the other
+ * half of its split, or for the next active session.
+ */
+export function settleSession(path: string): void {
+  const before = getState();
+  const {app, selected, split, threadMarks, pinnedSessions} = before;
+  const inSplit = split[app]?.includes(path) ?? false;
+  const shown = selected[app] === path && !inSplit;
+  const next = nextThread(inbox(before).active, path);
+  setState(s => ({
+    threadMarks: {...s.threadMarks, [path]: {settled: true, at: Date.now()}},
+    pinnedSessions: withEntry(s.pinnedSessions, path, undefined),
+  }));
+  if (inSplit) {
+    closePane(path);
+  } else if (shown && next) {
+    void openSession(next);
+  } else if (shown) {
+    setState(s => withoutSessions(s.split, s.selected, item => item === path));
+  }
+  const moves = navigation;
+  notify(t('Session settled'), 'info', {
+    action: {
+      label: t('Undo'),
+      run: () => {
+        setState(s => ({
+          threadMarks: withEntry(s.threadMarks, path, threadMarks[path]),
+          pinnedSessions: withEntry(
+            s.pinnedSessions,
+            path,
+            pinnedSessions[path],
+          ),
+        }));
+        // Back on screen too, unless the user has gone to another session since.
+        if (shown && moves === navigation) {
+          void openSession(path);
+        }
+      },
+    },
+  });
+}
+
+/** Puts a settled session first among the active ones that aren't pinned. */
+export function unsettleSession(path: string): void {
+  setState(s => ({
+    threadMarks: {...s.threadMarks, [path]: {settled: false, at: Date.now()}},
+  }));
+}
+
+/** A message to a settled session brings it back at once, before the run it starts is heard of. */
+function bringBack(path: string): void {
+  const state = getState();
+  if (
+    state.settings?.threadInbox &&
+    inbox(state).settled.some(({session}) => session.path === path)
+  ) {
+    unsettleSession(path);
+  }
 }
 
 export function openSettings(section?: SettingsSection): void {
@@ -2379,7 +2464,7 @@ async function confirmRestart(
 /** Shows new settings, in the language and colors they pick. */
 export function showSettings(settings: TriviumSettings): void {
   const locale = resolveLocale(settings.language, navigator.languages);
-  setLocale(locale);
+  setLocale(locale, settings.threadInbox);
   document.documentElement.lang = locale;
   setState({
     settings,

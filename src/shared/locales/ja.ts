@@ -240,6 +240,12 @@ export default {
   'Agent folder': 'エージェントフォルダ',
   'Session files': 'セッションファイル',
   'Trivium data': 'Trivium のデータ',
+  'Beta': 'ベータ機能',
+  'Still being tried out, so it may change or go away.':
+    '試験中のため、変更またはなくなることがあります。',
+  'Thread inbox': 'スレッドの受信トレイ',
+  "Shows your conversations from every project as threads in one list, newest first. Settle a thread when you're done with it, and a new message brings it back. After {n} days without one, it settles itself.":
+    'すべてのプロジェクトの会話をスレッドとして、新しい順に 1 つの一覧で表示します。用が済んだスレッドは対応済みにでき、新しいメッセージがあると一覧に戻ります。{n} 日間メッセージがないと、自動で対応済みになります。',
   'Log in again': '再ログイン',
   'Log in': 'ログイン',
   'Replace key': 'キーを置き換え',
@@ -641,6 +647,7 @@ export default {
   '{n} sessions moved to the Trash': '{n} 件のセッションをゴミ箱に移動しました',
   'Session archived': 'セッションをアーカイブしました',
   '{n} sessions archived': '{n} 件のセッションをアーカイブしました',
+  'Session settled': 'セッションを対応済みにしました',
   'Restart to update?': '再起動してアップデートしますか？',
   'Trivium restarts once {version} is downloaded, which stops the session that is running.':
     '{version} のダウンロードが終わると Trivium が再起動し、実行中のセッションは停止します。',
@@ -686,6 +693,8 @@ export default {
     'アーカイブする前にセッションを停止してください',
   'Stop the session before deleting it':
     '削除する前にセッションを停止してください',
+  'Stop the session before settling it':
+    '対応済みにする前にセッションを停止してください',
   'Stop “{title}” before archiving it.':
     'アーカイブする前に「{title}」を停止してください。',
   '“{title}”': '「{title}」',
@@ -705,6 +714,12 @@ export default {
   'Archive session': 'セッションをアーカイブ',
   'Archive {n} sessions': '{n} 件のセッションをアーカイブ',
   'Archive {title}': '{title} をアーカイブ',
+  'Settled': '対応済み',
+  'Settle session': 'セッションを対応済みにする',
+  'Settle {title}': '{title} を対応済みにする',
+  'Un-settle session': '対応済みを解除',
+  'Un-settle {title}': '{title} の対応済みを解除',
+  'No active sessions.': '進行中のセッションはありません。',
   'Archive {project} in {mode}?': '{mode} の {project} をアーカイブしますか？',
   '{what} moves to Archived, so you can restore it from there.':
     '{what}は「アーカイブ済み」に移動し、そこから元に戻せます。',

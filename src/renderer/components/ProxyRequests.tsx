@@ -17,9 +17,11 @@ import {getLocale, t} from '../i18n.tsx';
 import {Chevron, CopyIcon} from '../icons.tsx';
 import {finder, structure} from '../json-structure.ts';
 import {JsonView, Marked} from './JsonView.tsx';
+import {Tag, type Tone, TONES} from './Tag.tsx';
 import {
   type Ask,
   askOf,
+  combined,
   type Reply,
   replyOf,
   type ToolCall,
@@ -31,7 +33,7 @@ import {styleVars} from '../ui/style-vars.ts';
 const QUIET =
   'inline-flex min-h-7.5 flex-none cursor-pointer items-center rounded-lg border border-transparent bg-transparent px-2.5 text-sm whitespace-nowrap text-ink-2 hover:bg-tab disabled:cursor-default disabled:opacity-45';
 const SEGMENT =
-  'cursor-pointer rounded-md border-0 px-2.5 py-1 text-sm text-ink-2 aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:ring-1 aria-pressed:ring-edge';
+  'cursor-pointer rounded-md border-0 bg-transparent px-2.5 py-1 text-sm text-ink-2 aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:ring-1 aria-pressed:ring-edge';
 const TAB =
   'cursor-pointer border-0 border-b-2 border-transparent bg-transparent px-0 pb-2 text-sm text-ink-3 aria-selected:border-accent aria-selected:text-ink';
 
@@ -150,14 +152,25 @@ ${count}`,
   );
 }
 
+/** Whether a stream shows as the one response it adds up to, and how to change that. */
+interface Combine {
+  on: boolean;
+  onChange: (on: boolean) => void;
+}
+
+/** How deep a combined response starts open: down to what its tool calls ask for. */
+const RESPONSE_DEPTH = 7;
+
 function Body({
   title,
   body,
   kind,
+  combine,
 }: {
   title: string;
   body: ProxyBody;
   kind?: string;
+  combine: Combine;
 }) {
   const [raw, setRaw] = useState(false);
   /** How deep the tree is open, and a count that starts it over at that depth. */
@@ -190,7 +203,7 @@ function Body({
       jump.current = false;
       marks[current]?.scrollIntoView({block: 'nearest'});
     }
-  }, [current, total, find, raw]);
+  }, [current, total, find, raw, combine.on]);
   const step = (by: number) => {
     if (total) {
       jump.current = true;
@@ -201,9 +214,23 @@ function Body({
     () => structure(body.text, !body.truncated),
     [body.text, body.truncated],
   );
-  // A stream starts with each event on one line; JSON with its top two levels open.
+  const whole = useMemo(
+    () => (data?.kind === 'events' ? combined(data.events) : undefined),
+    [data],
+  );
+  const one = combine.on ? whole : undefined;
+  // A stream starts with each event on one line, or the response it adds up to open; JSON with its top two levels open.
   const events = data?.kind === 'events' ? data.events.length : undefined;
-  const openTo = fold?.to ?? (events === undefined ? 2 : 1);
+  const openTo =
+    fold?.to ?? (one ? RESPONSE_DEPTH : events === undefined ? 2 : 1);
+  /** Shows the tree: a stream's events or, combined, its one response, folded as each starts out. */
+  const showTree = (on: boolean) => {
+    setRaw(false);
+    if (whole && on !== combine.on) {
+      setFold(undefined);
+      combine.onChange(on);
+    }
+  };
   const refold = (to: number) => setFold({to, n: (fold?.n ?? 0) + 1});
   const meta = [
     fileSize(body.size),
@@ -275,11 +302,22 @@ function Body({
             <button
               type="button"
               className={SEGMENT}
-              aria-pressed={!raw}
-              onClick={() => setRaw(false)}
+              aria-pressed={!raw && !one}
+              onClick={() => showTree(false)}
             >
-              {t('Pretty')}
+              {whole ? t('Events') : t('Pretty')}
             </button>
+            {whole && (
+              <button
+                type="button"
+                className={SEGMENT}
+                aria-pressed={!raw && one !== undefined}
+                title={t('The stream put together as one response')}
+                onClick={() => showTree(true)}
+              >
+                {t('Combined')}
+              </button>
+            )}
             <button
               type="button"
               className={SEGMENT}
@@ -296,7 +334,9 @@ function Body({
           aria-label={t('Copy {name}', {name: title})}
           title={t('Copy')}
           disabled={!body.text}
-          onClick={() => void copy(body.text)}
+          onClick={() =>
+            void copy(one && !raw ? JSON.stringify(one, null, 2) : body.text)
+          }
         >
           <CopyIcon size={14} />
         </button>
@@ -313,7 +353,7 @@ function Body({
           {data && !raw ? (
             <JsonView
               key={`${fold?.n ?? 0}:${searched}`}
-              data={data}
+              data={one ? {kind: 'json', value: one} : data}
               open={openTo}
               find={find}
             />
@@ -327,34 +367,6 @@ function Body({
         <p className="m-0 text-sm text-ink-3">{t('Empty')}</p>
       )}
     </section>
-  );
-}
-
-type Tone = 'ok' | 'bad' | 'warn' | 'accent' | 'neutral';
-/** What a tag's color says: it went well, it failed, it needs a look, it is live or a tool, or it is a plain fact. */
-const TONES: Record<Tone, string> = {
-  ok: 'bg-add-bg text-add',
-  bad: 'bg-del-bg text-del',
-  warn: 'bg-warn-bg text-warn',
-  accent: 'bg-soft text-accent-text',
-  neutral: 'bg-tab text-ink-2',
-};
-
-function Tag({
-  tone,
-  mono = false,
-  children,
-}: {
-  tone: Tone;
-  mono?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <span
-      className={`inline-flex flex-none items-center gap-1 rounded-md px-1.75 text-xs/4.5 font-medium whitespace-nowrap ${mono ? 'font-mono' : 'font-sans'} ${TONES[tone]}`}
-    >
-      {children}
-    </span>
   );
 }
 
@@ -593,11 +605,13 @@ function PaneContent({
   pane,
   headers,
   raw,
+  combine,
 }: {
   exchange: ProxyExchange;
   pane: Pane;
   headers: Fold;
   raw: Choice;
+  combine: Combine;
 }) {
   const {upstream, response} = exchange;
   const live = exchange.state === 'pending';
@@ -628,7 +642,11 @@ function PaneContent({
           >
             <Headers headers={exchange.request.headers} fold={headers} />
             {exchange.request.body && (
-              <Body title={t('Body')} body={exchange.request.body} />
+              <Body
+                title={t('Body')}
+                body={exchange.request.body}
+                combine={combine}
+              />
             )}
           </Raw>
         </>
@@ -660,6 +678,7 @@ function PaneContent({
               title={t('Body')}
               body={response.body}
               kind={exchange.stream ? t('as sent') : undefined}
+              combine={combine}
             />
           </Raw>
         </>
@@ -693,6 +712,7 @@ function PaneContent({
                 title={t('Payload')}
                 body={upstream.payload}
                 kind={t('as pi sent it')}
+                combine={combine}
               />
             ) : (
               nothing(t('pi sent nothing yet.'))
@@ -728,7 +748,11 @@ function PaneContent({
               <Headers fold={headers} headers={answer} />
             )}
             {upstream.eventCount > 0 ? (
-              <Body title={t('Events')} body={upstream.events} />
+              <Body
+                title={t('Events')}
+                body={upstream.events}
+                combine={combine}
+              />
             ) : (
               nothing(t("pi reports no events of this provider's reply."))
             )}
@@ -745,6 +769,7 @@ function Detail({
   onPane,
   headers,
   raw,
+  combine,
   older,
   newer,
 }: {
@@ -753,6 +778,7 @@ function Detail({
   onPane: (pane: Pane) => void;
   headers: Fold;
   raw: Choice;
+  combine: Combine;
   /** Picks the request before or after it in the conversation, where there is one. */
   older?: () => void;
   newer?: () => void;
@@ -913,6 +939,7 @@ function Detail({
           pane={pane}
           headers={headers}
           raw={raw}
+          combine={combine}
         />
       </div>
     </section>
@@ -1307,6 +1334,8 @@ export function ProxyRequests({recording}: {recording: boolean}) {
   const [headersOpen, setHeadersOpen] = useState(false);
   /** Whether the raw parts show, once chosen by hand, kept from request to request. */
   const [rawOpen, setRawOpen] = useState<boolean>();
+  /** Whether streams show as one response, kept from request to request. */
+  const [combining, setCombining] = useState(false);
   const [filter, setFilter] = useState('');
   const [errorsOnly, setErrorsOnly] = useState(false);
   /** Where the picked request shows, to bring it into view when it sits below the list. */
@@ -1392,6 +1421,7 @@ export function ProxyRequests({recording}: {recording: boolean}) {
       onPane={setPane}
       headers={{open: headersOpen, onOpen: setHeadersOpen}}
       raw={{open: rawOpen, onOpen: setRawOpen}}
+      combine={{on: combining, onChange: setCombining}}
       older={at + 1 < items.length ? () => pick(items[at + 1].id) : undefined}
       newer={at > 0 ? () => pick(items[at - 1].id) : undefined}
     />

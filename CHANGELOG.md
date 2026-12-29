@@ -21,6 +21,7 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 - **The side panel's tabs have a new look.** The current tab is a card with a ⋯ button for what a right click offers, such as Close others.
 - **Enter sends the first message of a new session.** It starts the session and sends what you wrote, as it does in a running one. Shift+Enter adds a line. Ctrl+Enter (Cmd+Enter on macOS) still works, and also starts a session without a message.
 - **PPTX files preview with charts, SmartArt and shapes.** Preview draws them itself, with nothing to install. Charts used to show as empty boxes, and arrows and other shapes were left out. Speaker notes no longer show under the slides.
+- **API proxy requests are quicker to read.** In a body, a folded message shows its role and a folded tool its name, so you can follow a request without opening each one. A streamed response has a Combined view beside Events and Raw, which shows it as the one response it adds up to. Your choice stays as you go from request to request.
 - **Clearer words when a presentation can't be shown.** Preview says why and offers to open the file in its default app, instead of asking you to install LibreOffice.
 
 ### Fixed
@@ -31,6 +32,7 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 - **Text in slides keeps its design.** Decks made with python-pptx showed all their text in one size and color, and small text was cut off.
 - **Selecting lines no longer jumps to the end of the file.** The Mention button could get under the pointer while you dragged. It now shows once you let go.
 - **Commands that are one program show in Services on a Mac.** One that runs a program that comes with macOS, such as `tail -f` or `ping`, wasn't listed after it moved to the background, so you couldn't stop it, and it ran on after its session was deleted or Trivium quit. Stopping a shell script now ends the script too, not just the program it was running.
+- **No more grey blocks in the API proxy's toggles.** In the Black theme, the choices that weren't picked, such as All requests and Raw, showed as solid grey buttons.
 
 ## [0.25.0] - 2026-12-23
 

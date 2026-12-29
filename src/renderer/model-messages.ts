@@ -1,9 +1,14 @@
 /**
  * What a recorded request asks a model and what the model said back, read out of OpenAI Chat Completions and
  * Anthropic Messages bodies for the API proxy's Requests view. Anything else reads as nothing, and the view shows
- * the body as it is.
+ * the body as it is. It also puts a stream back together as one response, OpenAI's Responses included.
  */
-import type {JsonEvent, JsonValue, Structured} from './json-structure.ts';
+import {
+  type JsonEvent,
+  type JsonValue,
+  parse,
+  type Structured,
+} from './json-structure.ts';
 
 interface JsonObject {
   [key: string]: JsonValue;
@@ -279,4 +284,193 @@ export function replyOf(data: Structured): Reply | undefined {
   return data.kind === 'json'
     ? wholeReply(data.value)
     : streamedReply(data.events);
+}
+
+/** The text a stream sends a piece at a time. Anything else comes whole, and some providers repeat it. */
+const PIECES = new Set([
+  'arguments',
+  'content',
+  'input',
+  'name',
+  'partial_json',
+  'reasoning',
+  'reasoning_content',
+  'refusal',
+  'summary',
+  'text',
+  'thinking',
+]);
+
+/** What a stream has sent so far with its next piece added. Items of a list belong together by their `index`. */
+function joined(
+  held: JsonValue | undefined,
+  piece: JsonValue,
+  key = '',
+): JsonValue {
+  if (held === undefined || held === null) {
+    return piece;
+  }
+  if (piece === null) {
+    return held;
+  }
+  if (typeof held === 'string' && typeof piece === 'string') {
+    return PIECES.has(key) ? held + piece : piece || held;
+  }
+  if (Array.isArray(held) && Array.isArray(piece)) {
+    const items = [...held];
+    for (const item of piece) {
+      const index = objectOf(item)?.index;
+      const at =
+        index === undefined
+          ? -1
+          : items.findIndex(other => objectOf(other)?.index === index);
+      if (at < 0) {
+        items.push(item);
+      } else {
+        items[at] = joined(items[at], item);
+      }
+    }
+    return items;
+  }
+  const before = objectOf(held);
+  const added = objectOf(piece);
+  return before && added ? joinedObject(before, added) : piece;
+}
+
+const joinedObject = (held: JsonObject, piece: JsonObject): JsonObject => ({
+  ...held,
+  ...Object.fromEntries(
+    Object.entries(piece).map(([key, value]) => [
+      key,
+      joined(held[key], value, key),
+    ]),
+  ),
+});
+
+const numberOf = (value: JsonValue | undefined): number =>
+  typeof value === 'number' ? value : 0;
+
+const inOrder = (items: Map<number, JsonObject>): JsonObject[] =>
+  [...items.entries()].sort(([a], [b]) => a - b).map(([, item]) => item);
+
+/** OpenAI's chunks as one `chat.completion`: each choice's deltas make its message. */
+function chatCompletion(chunks: JsonObject[]): JsonObject {
+  let whole: JsonObject = {};
+  for (const chunk of chunks) {
+    whole = joinedObject(whole, {
+      ...chunk,
+      ...(chunk.object === undefined ? {} : {object: 'chat.completion'}),
+      choices: listOf(chunk.choices).map(choice =>
+        Object.fromEntries(
+          Object.entries(objectOf(choice) ?? {}).map(([key, value]) => [
+            key === 'delta' ? 'message' : key,
+            value,
+          ]),
+        ),
+      ),
+    });
+  }
+  return whole;
+}
+
+/** Anthropic's events as one `message`, a tool's input read from the JSON its pieces make. */
+function anthropicMessage(events: JsonObject[]): JsonObject {
+  let message: JsonObject = {};
+  const blocks = new Map<number, JsonObject>();
+  for (const event of events) {
+    const at = numberOf(event.index);
+    const delta = objectOf(event.delta) ?? {};
+    switch (event.type) {
+      case 'message_start':
+        message = objectOf(event.message) ?? {};
+        break;
+      case 'content_block_start':
+        blocks.set(at, objectOf(event.content_block) ?? {});
+        break;
+      case 'content_block_delta': {
+        const pieces = Object.entries(delta)
+          .filter(([key]) => key !== 'type')
+          .map(([key, value]): [string, JsonValue] =>
+            key === 'citation' ? ['citations', [value]] : [key, value],
+          );
+        blocks.set(
+          at,
+          joinedObject(blocks.get(at) ?? {}, Object.fromEntries(pieces)),
+        );
+        break;
+      }
+      case 'message_delta':
+        message = joinedObject(message, {
+          ...delta,
+          usage: event.usage ?? null,
+        });
+        break;
+      case 'error':
+        message = {...message, error: event.error ?? null};
+        break;
+      default:
+        break;
+    }
+  }
+  return {
+    ...message,
+    content: inOrder(blocks).map(({partial_json: input, ...block}) =>
+      typeof input === 'string' && input
+        ? {...block, input: parse(input) ?? input}
+        : block,
+    ),
+  };
+}
+
+/** The Responses API's events as one `response`: the last one they carry, with its output from the items until it has one. */
+function openAiResponse(events: JsonObject[]): JsonObject {
+  let response: JsonObject = {};
+  const output = new Map<number, JsonObject>();
+  for (const event of events) {
+    response = objectOf(event.response) ?? response;
+    const at = numberOf(event.output_index);
+    const item = output.get(at) ?? {};
+    switch (event.type) {
+      case 'response.output_item.added':
+      case 'response.output_item.done':
+        output.set(at, objectOf(event.item) ?? {});
+        break;
+      case 'response.output_text.delta': {
+        const content = [...listOf(item.content)];
+        const part = numberOf(event.content_index);
+        content[part] = joined(content[part] ?? {type: 'output_text'}, {
+          text: event.delta ?? '',
+        });
+        output.set(at, {...item, content});
+        break;
+      }
+      case 'response.function_call_arguments.delta':
+        output.set(at, joinedObject(item, {arguments: event.delta ?? ''}));
+        break;
+      default:
+        break;
+    }
+  }
+  return listOf(response.output).length
+    ? response
+    : {...response, output: inOrder(output)};
+}
+
+/**
+ * A stream as the one response its API sends when it isn't streamed, as far as the stream got: OpenAI's Chat
+ * Completions and Responses, and Anthropic's Messages. Nothing for any other stream.
+ */
+export function combined(events: JsonEvent[]): JsonObject | undefined {
+  const values = events
+    .map(event => objectOf(event.value))
+    .filter(value => value !== undefined);
+  if (values.some(value => Array.isArray(value.choices))) {
+    return chatCompletion(values);
+  }
+  if (values.some(value => value.type === 'message_start')) {
+    return anthropicMessage(values);
+  }
+  return values.some(value => textOf(value.type)?.startsWith('response.'))
+    ? openAiResponse(values)
+    : undefined;
 }

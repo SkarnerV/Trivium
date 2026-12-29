@@ -2199,6 +2199,9 @@ export default {
   'Body view': '本文の表示',
   'Pretty': '整形',
   'Raw': '生データ',
+  'Combined': '結合',
+  'The stream put together as one response':
+    'ストリームを 1 つのレスポンスにまとめて表示',
   'Only the first {size} of it is kept.':
     '先頭の {size} だけを保持しています。',
   'Empty': '空',

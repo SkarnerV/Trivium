@@ -5,12 +5,14 @@ import {oneLine} from '../format.ts';
 import {
   eventSummary,
   hasMatch,
+  itemName,
   type JsonEvent,
   type JsonValue,
   shown,
   splitMatches,
   type Structured,
 } from '../json-structure.ts';
+import {Tag} from './Tag.tsx';
 
 /** Strings past this many characters show their start until opened. */
 const LONG_STRING = 400;
@@ -137,6 +139,14 @@ function Node({
   }
   const [start, end] = Array.isArray(value) ? ['[', ']'] : ['{', '}'];
   const entries = entriesOf(value);
+  // Only an item of a list is below the top and has no key.
+  const label =
+    depth > 0 && name === undefined ? oneLine(itemName(value), 80) : undefined;
+  // Tools are listed by name until everything is opened: their schemas would bury the rest.
+  const inner =
+    name === 'tools' && openTo !== Infinity
+      ? Math.min(openTo, depth + 1)
+      : openTo;
   if (!entries.length) {
     return (
       <div className="pl-4">
@@ -165,7 +175,16 @@ function Node({
           <span className="text-ink-3">{start}</span>
           {!open && (
             <>
-              <span className="text-ink-3"> … {end}</span>
+              {label ? (
+                <span className="mx-1.5">
+                  <Tag tone={label === 'assistant' ? 'accent' : 'neutral'}>
+                    {label}
+                  </Tag>
+                </span>
+              ) : (
+                <span className="text-ink-3"> … </span>
+              )}
+              <span className="text-ink-3">{end}</span>
               <span className="ml-2 font-sans text-xs text-ink-3">
                 {count(value)}
               </span>
@@ -183,7 +202,7 @@ function Node({
                 name={Array.isArray(value) ? undefined : key}
                 value={item}
                 depth={depth + 1}
-                open={openTo}
+                open={inner}
                 comma={index < entries.length - 1}
               />
             ))}
@@ -246,7 +265,7 @@ function EventRow({event, open: openTo}: {event: JsonEvent; open: number}) {
 
 /**
  * JSON laid out as a tree that folds, with keys, strings, numbers and literals told apart by color. `open` is how
- * deep it starts open: 1 shows only the top, Infinity everything. With `find`, what holds a match starts open too,
+ * deep it starts open: 1 shows only the top, Infinity everything; short of that, tools stay folded. With `find`, what holds a match starts open too,
  * and each match is marked; give it a new key when `find` changes.
  */
 export function JsonView({

@@ -18,7 +18,7 @@ export type Structured =
 /** What JSON.parse returns is JSON by construction; it only needs telling apart from nothing. */
 const isJson = (value: unknown): value is JsonValue => value !== undefined;
 
-const parse = (text: string): JsonValue | undefined => {
+export const parse = (text: string): JsonValue | undefined => {
   try {
     const value: unknown = JSON.parse(text);
     return isJson(value) ? value : undefined;
@@ -130,6 +130,19 @@ export function eventSummary(event: JsonEvent): {
       )
     : value;
   return {label, preview: JSON.stringify(rest)};
+}
+
+/**
+ * What an item of a list is, to tell it apart while it is folded: a message's role, a tool's name, or else its type.
+ * OpenAI's Chat Completions puts a tool's name in an object named after its type.
+ */
+export function itemName(item: JsonValue): string | undefined {
+  const value = objectOf(item);
+  const inner =
+    typeof value?.type === 'string' ? objectOf(value[value.type]) : undefined;
+  return [value?.role, value?.name, inner?.name, value?.type].find(
+    (name): name is string => typeof name === 'string' && name !== '',
+  );
 }
 
 /** A pattern that finds `text` anywhere, case aside, or nothing when there is no text to find. */

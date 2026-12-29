@@ -33,9 +33,11 @@ the provider, and what came back on each side.
    **Provider request** and **Provider response** tabs, Pretty / Raw, Find, Copy, and Copy as cURL.
 5. **Bodies as a tree.** Pretty shows a JSON body as a tree that folds, two levels open, with keys, strings,
    numbers and literals told apart by color, item and key counts on folded nodes, and **Expand all** /
-   **Collapse all**. A stream (SSE frames, or pi's events one JSON per line) shows one row per event: its name
+   **Collapse all**. A folded item of a list has a tag in its braces that says what it is: a message's role, a tool's name, or else its type. A stream (SSE frames, or pi's events one JSON per line) shows one row per event: its name
    or type and what it adds (for OpenAI chunks, the delta's text and why it stopped), opening to its own tree.
-   Strings past 400 characters are cut, with a button for the rest.
+   Strings past 400 characters are cut, with a button for the rest. A stream has **Events / Combined / Raw** instead:
+   Combined is the one response its API would have sent without streaming, open but for its tools, and Copy copies that. It
+   reads OpenAI's Chat Completions and Responses and Anthropic's Messages. The choice holds from request to request.
 6. **Find in a body.** Each body has a Find box. What holds a match opens, strings cut short show in full, and
    each match is marked, in Raw too. It counts the matches on show; Enter and Shift+Enter step through them.
 7. **List beside detail.** Requests uses the full width and height of the Settings page: a 360px list column on
@@ -136,7 +138,8 @@ hung up before the end (**Closed by the app**).
 - `src/main/proxy-log.ts`: the log and a request's recording.
 - `src/main/proxy.ts`: records each request while `record` is on, and passes pi's hooks.
 - `src/renderer/json-structure.ts`: reads a body as JSON, SSE frames or JSON lines, and sums up an event.
-- `src/renderer/model-messages.ts`: reads a request's turn and a model's reply out of those bodies.
+- `src/renderer/model-messages.ts`: reads a request's turn and a model's reply out of those bodies, and combines a
+  stream into one response.
 - `src/renderer/components/JsonView.tsx`: the tree.
 - `src/renderer/components/ProxyRequests.tsx`: the view. IPC: `proxyLog`, `proxyExchange`, `clearProxyLog`,
   and the `proxy_log` / `proxy_log_cleared` events.

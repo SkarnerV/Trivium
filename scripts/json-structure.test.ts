@@ -4,6 +4,7 @@ import {
   eventSummary,
   finder,
   hasMatch,
+  itemName,
   type JsonValue,
   splitMatches,
   structure,
@@ -120,6 +121,42 @@ await test('an event sums up as its name or type and what it adds', () => {
     label: undefined,
     preview: '[DONE]',
   });
+});
+
+await test("a list's item is called by its role, its tool's name or its type", () => {
+  const names = (text: string) => {
+    const data = structure(text, true);
+    assert.ok(data?.kind === 'json' && Array.isArray(data.value));
+    return data.value.map(itemName);
+  };
+  assert.deepEqual(
+    names(`[
+      {"role": "user", "content": "Hi"},
+      {"type": "message", "role": "assistant", "content": []},
+      {"type": "function", "function": {"name": "read_file", "parameters": {}}},
+      {"type": "custom", "custom": {"name": "patch"}},
+      {"type": "function", "name": "bash", "parameters": {}},
+      {"name": "grep", "input_schema": {"type": "object"}},
+      {"type": "web_search"},
+      {"id": 1, "role": ""},
+      ["user"],
+      "user",
+      null
+    ]`),
+    [
+      'user',
+      'assistant',
+      'read_file',
+      'patch',
+      'bash',
+      'grep',
+      'web_search',
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ],
+  );
 });
 
 await test('a search finds text in keys and values, case aside, and marks where', () => {

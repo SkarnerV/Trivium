@@ -2089,6 +2089,8 @@ export default {
   'Body view': '正文视图',
   'Pretty': '格式化',
   'Raw': '原始',
+  'Combined': '合并',
+  'The stream put together as one response': '把流式事件合并为一个完整响应',
   'Only the first {size} of it is kept.': '只保留了前 {size}。',
   'Empty': '空',
   'Body': '正文',

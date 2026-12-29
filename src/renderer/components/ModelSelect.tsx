@@ -15,7 +15,7 @@ import {
 import type {ModelOption} from '../../shared/protocol.ts';
 import {useStore} from '../store.ts';
 import {useMenu} from '../hooks.ts';
-import {BotIcon} from '../icons.tsx';
+import {TriviumIcon} from '../icons.tsx';
 import {
   Dropdown,
   type DropdownOption,
@@ -167,8 +167,8 @@ export function ModelSelect({
   );
 }
 
-/** The agent built into Trivium. */
-const PI = 'pi';
+/** What the agent built into Trivium, pi, is called. */
+const BUILT_IN = 'Trivium';
 
 /** Scrolls a long strip to a logo. */
 const reveal = (logo: HTMLButtonElement | null): void => {
@@ -190,7 +190,7 @@ function AgentStrip({
     const isShown = id === shown;
     return (
       <button
-        key={id ?? PI}
+        key={id ?? BUILT_IN}
         ref={isShown ? reveal : undefined}
         type="button"
         aria-label={name}
@@ -215,7 +215,7 @@ function AgentStrip({
       aria-label={t('Agent')}
       className="absolute inset-y-0 left-0 flex w-11.25 flex-col gap-1 overflow-y-auto rounded-l-xl border-r border-line bg-tray p-1"
     >
-      {logo(PI, <BotIcon size={19} width={1.8} />)}
+      {logo(BUILT_IN, <TriviumIcon size={20} />)}
       {agents.map(agent =>
         logo(
           agent.name,

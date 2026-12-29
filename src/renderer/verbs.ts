@@ -1,3 +1,4 @@
+import {ADD_AGENT_TOOL} from '../shared/acp-agents.ts';
 import type {Step} from '../shared/protocol.ts';
 import {GOAL_TOOL} from '../shared/goals.ts';
 import {t} from '../shared/i18n.ts';
@@ -15,6 +16,7 @@ export const VERBS: Record<string, string> = {
   ls: 'Listing',
   think: 'Thinking',
   design: 'Designing',
+  [ADD_AGENT_TOOL]: 'Adding',
   // What other agents say of a step is its kind, and its title is the target.
   delete: 'Deleting',
   move: 'Moving',

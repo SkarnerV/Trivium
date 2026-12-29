@@ -2626,8 +2626,34 @@ export default {
   'Search agents': 'エージェントを検索',
   'Search {count} agents': '{count} 個のエージェントを検索',
   'Add {name}': '{name} を追加',
-  'Nothing matches. You can still add it by its command.':
-    '一致するものがありません。コマンドで追加することもできます。',
+  'Nothing matches. Trivium can look for it and add it.':
+    '一致するものがありません。Trivium が探して追加できます。',
+  'Ask Trivium': 'Trivium に頼む',
+  'Which agent?': 'どのエージェントですか？',
+  'Its name, or a link to it': '名前またはリンク',
+  'An install command or a folder on this computer works too. Trivium finds out how to start the agent in a new session, and asks you before it adds it.':
+    'インストール用のコマンドや、このコンピュータのフォルダでもかまいません。Trivium が新しいセッションで起動方法を調べ、追加する前に確認します。',
+  'Trivium needs a model of its own for this. Add one in Settings → Models and logins.':
+    'これには Trivium 自身のモデルが必要です。「設定 → モデルとログイン」で追加してください。',
+  'Add {name} to Trivium and start it?\n\n{command}':
+    '{name} を Trivium に追加して起動しますか？\n\n{command}',
+  'Adding': '追加中',
+  'Add this agent to Trivium, so that I can run sessions on it:':
+    'このエージェントを Trivium に追加して、セッションを実行できるようにしてください：',
+  'It has to speak the Agent Client Protocol (ACP) over stdio, by itself or through an adapter. Find the command that starts it that way:':
+    'エージェント自身、またはアダプターを通じて、stdio で Agent Client Protocol（ACP）を話せる必要があります。そのように起動するコマンドを見つけてください：',
+  'Be sure which agent I mean. If more than one fits, ask me.':
+    'どのエージェントのことかを確かめてください。当てはまるものが複数あれば、私に聞いてください。',
+  "Look it up in the ACP Registry, {url}. If it's there, stop and tell me to add it from there in Settings → Agent → Add agent, so that Trivium can keep it up to date.":
+    'ACP Registry（{url}）で探してください。載っていれば、そこで止めて、「設定 → エージェント → エージェントを追加」でそこから追加するよう私に伝えてください。そうすれば Trivium が最新に保てます。',
+  "Go by its makers' own documentation and code, not by articles about it. If only someone else's adapter gives it ACP, ask me before you use that.":
+    '紹介記事ではなく、開発元のドキュメントとコードを根拠にしてください。第三者のアダプターでしか ACP に対応できない場合は、使う前に私に聞いてください。',
+  'See whether it is on this computer already. If not, prefer a command that needs no installation, such as npx or uvx, and ask me before you install anything.':
+    'このコンピュータにすでにあるかを確かめてください。なければ、npx や uvx のようにインストールのいらないコマンドを優先し、何かをインストールする前に私に聞いてください。',
+  "Add it with the {tool} tool, which starts it and says whether that worked. If it didn't, find out why, fix the command and add it again under the same name.":
+    '{tool} ツールで追加してください。ツールがエージェントを起動し、うまくいったかを伝えます。失敗したら原因を調べ、コマンドを直して、同じ名前でもう一度追加してください。',
+  "Don't ask me for keys or passwords, and don't put any in the command. At the end, tell me briefly what you added, who publishes it and what is left for me to do, such as signing in, or which API key to enter in Settings → Agent → Edit → Environment.":
+    'キーやパスワードを私に聞いたり、コマンドに書いたりしないでください。最後に、追加したもの、その提供元、そして私が行うこと（サインインや、「設定 → エージェント → 編集 → 環境変数」に入力する API キーなど）を簡潔に教えてください。',
   'From the ACP Registry, an open list of agents. Adding one downloads it and runs it on this computer.':
     'エージェントの公開リスト、ACP Registry から。追加すると、ダウンロードしてこのコンピュータで実行します。',
   'My agent': 'マイエージェント',

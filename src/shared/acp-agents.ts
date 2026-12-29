@@ -5,6 +5,13 @@ import type {ModelOption} from './protocol.ts';
  * Registry or by a command, and it says itself what it can do, so nothing here is about any one of them.
  */
 
+/** The ACP Registry's list of agents. */
+export const REGISTRY_URL =
+  'https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json';
+
+/** The tool with which Trivium's own agent adds another, in a chat. */
+export const ADD_AGENT_TOOL = 'add_agent';
+
 /** One value of an option, such as a model. */
 export interface AgentChoice {
   value: string;

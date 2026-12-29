@@ -289,6 +289,13 @@ void test('an agent that cannot start says why, and starts once its command is r
   assert.equal(missing.error, "no-such-program-here isn't on this computer.");
   await save(node('console.error("no license found"); process.exit(4)'), id);
   assert.equal((await settled(id)).error, 'no license found');
+  await save(
+    node(
+      'const dive = n => { if (!n) throw new Error("no such profile"); dive(n - 1); }; dive(9);',
+    ),
+    id,
+  );
+  assert.match((await settled(id)).error ?? '', /Error: no such profile/);
   await save(node('process.exit(4)'), id);
   assert.equal((await settled(id)).error, 'It stopped with code 4.');
   await save([process.execPath, '--experimental-strip-types', program], id);
@@ -300,6 +307,43 @@ void test('an agent that cannot start says why, and starts once its command is r
     agents.save({name: ' ', command: ['x'], env: {}, defaults: {}}),
     /Give the agent a name/,
   );
+});
+
+void test("Trivium's own agent adds one and hears how it went, and changes it under the same name", async () => {
+  const {agents, settings} = setUp();
+  const node = [process.execPath, '--experimental-strip-types'];
+  const failed = await agents.add({
+    name: 'Mine',
+    command: [...node, '-e', 'console.error("no such mode"); process.exit(2)'],
+    env: {},
+  });
+  assert.equal(failed.state, 'failed');
+  assert.match(failed.error ?? '', /no such mode/);
+
+  // What the user set meanwhile outlives the next try.
+  await agents.save(
+    {name: 'Mine', command: node, env: {KEY: 'secret'}, defaults: {a: 'b'}},
+    failed.id,
+  );
+  const state = newState();
+  const ready = await agents.add({
+    name: ' mine ',
+    command: [...node, program, `--state=${state}`],
+    env: {NODE_NO_WARNINGS: '1'},
+  });
+  assert.equal(ready.state, 'ready', ready.error);
+  assert.equal(ready.id, failed.id);
+  assert.deepEqual(ready.env, {KEY: 'secret', NODE_NO_WARNINGS: '1'});
+  assert.deepEqual(ready.defaults, {a: 'b'});
+  assert.equal(settings.get().agents.length, 1);
+  await gone(state);
+
+  const signIn = await agents.add({
+    name: 'Locked',
+    command: [...node, program, `--state=${newState()}`, '--sign-in=agent'],
+    env: {NODE_NO_WARNINGS: '1'},
+  });
+  assert.equal(signIn.state, 'needs-auth');
 });
 
 void test("an agent's variables read the environment or a command, and a home folder is found", async () => {

@@ -137,6 +137,7 @@ import {
 import {handoffRoots} from './extension-paths.ts';
 import {WorkModeIndex, workModeExtension} from './work-modes.ts';
 import {goalExtension, GoalIndex, pausedGoal, workflowHeld} from './goals.ts';
+import {agentTool} from './agent-tool.ts';
 import {launchTool, type LaunchToolHost} from './launch-tool.ts';
 import {designTool} from './design-tool.ts';
 import {deleteDesigns, designsDir, sessionDesigns} from './designs.ts';
@@ -3114,6 +3115,10 @@ export class SessionHost {
                 ),
               },
             ]
+          : []),
+        // Only in a chat: which agents Trivium has is no project's business, nor that of the files in one.
+        ...(app === 'code' && isChat(cwd) && this.agents
+          ? [{name: 'agents', factory: agentTool(this.agents)}]
           : []),
         ...(app === 'code' && this.browser
           ? [

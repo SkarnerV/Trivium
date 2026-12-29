@@ -17,7 +17,13 @@ import {
 import {t, tx} from '../i18n.tsx';
 import {CloseIcon, TrashIcon} from '../icons.tsx';
 import {commandKey} from '../platform.ts';
-import {attempt, errorText, trivium, useStore} from '../store.ts';
+import {
+  askToAddAgent,
+  attempt,
+  errorText,
+  trivium,
+  useStore,
+} from '../store.ts';
 import {Dropdown} from './Dropdown.tsx';
 import {AgentTile} from './PageParts.tsx';
 import {ProgramTerminal} from './TerminalPanel.tsx';
@@ -93,7 +99,14 @@ function Modal({
 }
 
 /** The agents in the ACP Registry that run on this computer, to add with a click. */
-function RegistryList({onAdd}: {onAdd: (id: string) => void}) {
+function RegistryList({
+  onAdd,
+  onAsk,
+}: {
+  onAdd: (id: string) => void;
+  /** Has Trivium add the one that was searched for, which the registry doesn't list. */
+  onAsk: (name: string) => void;
+}) {
   const added = useStore(s => s.agents);
   const [agents, setAgents] = useState<RegistryAgent[]>();
   const [error, setError] = useState<string>();
@@ -167,9 +180,18 @@ function RegistryList({onAdd}: {onAdd: (id: string) => void}) {
               {error && !agents
                 ? error
                 : agents
-                  ? t('Nothing matches. You can still add it by its command.')
+                  ? t('Nothing matches. Trivium can look for it and add it.')
                   : t('Loading…')}
             </span>
+            {agents && (
+              <button
+                type="button"
+                className={BUTTON}
+                onClick={() => onAsk(query.trim())}
+              >
+                {t('Ask Trivium')}
+              </button>
+            )}
             {error && !agents && (
               <button type="button" className={BUTTON} onClick={retry}>
                 {t('Try again')}
@@ -184,6 +206,72 @@ function RegistryList({onAdd}: {onAdd: (id: string) => void}) {
         )}
       </p>
     </div>
+  );
+}
+
+/** Has Trivium find an agent and add it. One box takes whatever the user has, as a name, a link and a folder all say which. */
+function AskForm({
+  about: given,
+  onClose,
+}: {
+  about: string;
+  onClose: () => void;
+}) {
+  const [about, setAbout] = useState(given);
+  const [starting, setStarting] = useState(false);
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => box.current?.focus(), []);
+  const ask = async () => {
+    setStarting(true);
+    // The chat takes the place of Settings, and of this dialog with it.
+    if (!(await askToAddAgent(about))) {
+      setStarting(false);
+    }
+  };
+  return (
+    <form
+      className="flex flex-col gap-4.5"
+      onSubmit={event => {
+        event.preventDefault();
+        void ask();
+      }}
+    >
+      <label className="flex flex-col gap-1.25">
+        {t('Which agent?')}
+        <textarea
+          ref={box}
+          className={`${INPUT} min-h-18 resize-y py-2`}
+          rows={3}
+          value={about}
+          placeholder={t('Its name, or a link to it')}
+          spellCheck={false}
+          onChange={event => setAbout(event.target.value)}
+          onKeyDown={event => {
+            if (event.key === 'Enter' && commandKey(event)) {
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            }
+          }}
+        />
+        <span className={HELP}>
+          {t(
+            'An install command or a folder on this computer works too. Trivium finds out how to start the agent in a new session, and asks you before it adds it.',
+          )}
+        </span>
+      </label>
+      <div className="flex items-center gap-2">
+        <button type="button" className={`${QUIET} ml-auto`} onClick={onClose}>
+          {t('Cancel')}
+        </button>
+        <button
+          type="submit"
+          className={PRIMARY}
+          disabled={starting || !about.trim()}
+        >
+          {starting ? t('Starting…') : t('Ask Trivium')}
+        </button>
+      </div>
+    </form>
   );
 }
 
@@ -388,20 +476,21 @@ function AgentForm({
 const COMMAND_EXAMPLE = 'my-agent acp';
 const ENV_EXAMPLE = 'API_KEY=${MY_API_KEY}';
 
-/** Adds an agent, from the ACP Registry or by its command. */
+/** Adds an agent, from the ACP Registry, by its command, or by having Trivium find out how. */
 export function AddAgentDialog({onClose}: {onClose: () => void}) {
-  const [byCommand, setByCommand] = useState(false);
-  const tab = (label: string, isCommand: boolean) => (
+  const [way, setWay] = useState<'registry' | 'command' | 'ask'>('registry');
+  const [about, setAbout] = useState('');
+  const tab = (label: string, its: typeof way) => (
     <button
       type="button"
       role="tab"
-      aria-selected={byCommand === isCommand}
+      aria-selected={way === its}
       className={`min-h-7 rounded-md border-0 px-2.5 text-sm ${
-        byCommand === isCommand
+        way === its
           ? 'bg-surface font-medium text-ink'
           : 'bg-transparent text-ink-3'
       }`}
-      onClick={() => setByCommand(isCommand)}
+      onClick={() => setWay(its)}
     >
       {label}
     </button>
@@ -413,16 +502,23 @@ export function AddAgentDialog({onClose}: {onClose: () => void}) {
         aria-label={t('How to add it')}
         className="flex flex-none gap-0.5 self-start rounded-lg bg-tab p-0.5"
       >
-        {tab(t('ACP Registry'), false)}
-        {tab(t('Command'), true)}
+        {tab(t('ACP Registry'), 'registry')}
+        {tab(t('Command'), 'command')}
+        {tab(t('Ask Trivium'), 'ask')}
       </div>
-      {byCommand ? (
+      {way === 'command' ? (
         <AgentForm onClose={onClose} />
+      ) : way === 'ask' ? (
+        <AskForm about={about} onClose={onClose} />
       ) : (
         <RegistryList
           onAdd={id => {
             onClose();
             void attempt(() => trivium.installAgent(id));
+          }}
+          onAsk={name => {
+            setAbout(name);
+            setWay('ask');
           }}
         />
       )}

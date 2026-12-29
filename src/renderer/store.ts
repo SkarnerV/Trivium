@@ -1,5 +1,5 @@
 import {useSyncExternalStore} from 'react';
-import type {AgentInfo} from '../shared/acp-agents.ts';
+import {type AgentInfo, parseAgentKey} from '../shared/acp-agents.ts';
 import type {
   AppId,
   AttachmentInfo,
@@ -51,6 +51,7 @@ import {
   withClosed,
   withoutClosed,
 } from './panels.ts';
+import {addAgentPrompt} from './add-agent.ts';
 import {canvasWrites, type DrawnDiagram} from './preview.ts';
 import type {BranchCompareState} from './branch-compare.ts';
 import type {SubagentTarget} from './components/Subagents.tsx';
@@ -1706,6 +1707,7 @@ export async function startSession(
           showInSplit(s.split[input.app], s.selected[input.app], view.path),
         ),
         app: input.app,
+        page: 'main',
         overlay: null,
       })),
     );
@@ -1713,6 +1715,31 @@ export async function startSession(
   void refreshSessions();
   void refreshModels();
   return view;
+}
+
+/**
+ * Has Trivium's own agent find out how to start another one and add it, in a chat of its own. That takes a model of
+ * pi's, as only pi has the tool for it, so where Code starts on another agent, pi's default stands in. Resolves with
+ * whether the chat has started.
+ */
+export async function askToAddAgent(about: string): Promise<boolean> {
+  const view = await attempt(async () => {
+    let model: string | undefined;
+    if (parseAgentKey(state.settings?.apps.code.model)) {
+      const {defaultModel} = await trivium.appInfo();
+      const models = await trivium.listModels();
+      model = (models.find(({key}) => key === defaultModel) ?? models[0])?.key;
+      if (!model) {
+        throw new Error(
+          t(
+            'Trivium needs a model of its own for this. Add one in Settings → Models and logins.',
+          ),
+        );
+      }
+    }
+    return startSession({app: 'code', message: addAgentPrompt(about), model});
+  });
+  return view !== undefined;
 }
 
 let queuedIds = 0;

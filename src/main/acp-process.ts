@@ -333,7 +333,13 @@ export async function startAgent(
     if (child.exitCode === null && child.signalCode === null) {
       return error instanceof Error ? error : new Error(String(error));
     }
-    const said = log.trim().split('\n').slice(-6).join('\n');
+    // The reason stands above the stack that Node prints with it.
+    const said = log
+      .split('\n')
+      .filter(line => line.trim() && !/^\s+at /.test(line))
+      .slice(-6)
+      .join('\n')
+      .trim();
     return new Error(
       said ||
         t('It stopped with code {code}.', {

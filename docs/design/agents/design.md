@@ -15,8 +15,8 @@ those in the same window, without Trivium deciding which ones.
    and its code names no agent. Models, thinking levels, modes, commands and ways to sign in all come from the agent
    itself. The price: what ACP lacks these sessions lack too, and an agent that strays from it can misbehave here.
 2. **People add agents.** They come from the [ACP Registry](https://agentclientprotocol.com/registry), an open list
-   that other editors read too, or from a command. None ship with Trivium, and none is downloaded, updated or signed
-   in to until someone clicks.
+   that other editors read too, or from a command, which Trivium's own agent can find for them. None ship with Trivium,
+   and none is downloaded, updated or signed in to until someone clicks.
 3. **The agent comes with the model.** Once an agent is ready, the model menu of a new session gets a strip of logos,
    pi first. A logo shows that agent's models, and picking a model picks the agent. With pi alone the menu is as it
    was. Everything else about agents is in Settings › Agent.
@@ -39,7 +39,9 @@ those in the same window, without Trivium deciding which ones.
   menu lists `/name` and the agent's own commands.
 - **Settings › Agent** (`Settings`, `States`): each agent's row says Downloading…, Starting…, Ready, Needs sign-in or
   Can't start, with one button for the next step: Sign in, Try again or Update.
-- **Add an agent** (`AddAgent`): the ACP Registry, with search, or a name, a command and environment variables.
+- **Add an agent** (`AddAgent`): the ACP Registry, with search, or a name, a command and environment variables, or
+  **Ask Trivium**, for an agent the registry lacks and whose command isn't known. It has one box, since a name, a link,
+  an install command and a folder all say which agent is meant. A search without a match leads there with what was typed.
 - **Edit** (`EditAgent`): the environment, what new sessions start with for the agent's other options, and Remove. One
   added by command can also change its name and command.
 - **Sign in** (`SignIn`): the agent's own way, in the browser or in a terminal over the page. With several ways, a
@@ -66,6 +68,13 @@ those in the same window, without Trivium deciding which ones.
   it. Each open session has an agent process of its own, which ends when the session unloads or Trivium quits.
 - **Looking.** An agent that was added or changed is started once, to see whether it runs, is signed in and what it
   offers. If it can't say that without a session, one is opened in an empty folder, then closed and deleted.
+- **Asking Trivium.** The box becomes a message in a new chat, which any model of pi's can follow: which agent it is, the
+  registry first, its makers' own documentation, then the `add_agent` tool. The tool saves the agent as the form does,
+  waits for the check and says what came of it, so a wrong command can be put right under the same name. It is there
+  only in chats, as a project's files have no say in which agents there are. The user sees the command and its variables
+  and is asked each time, except in Bypass permissions, and Plan mode refuses it. Keys stay out of the chat: the message says to name the
+  one that is needed, and the user enters it in Edit. A check can't tell that one is missing, as some agents start
+  without it and fail at the first message.
 - **A session.** `AcpSession` stands where pi's `AgentSession` does. What the agent says becomes the events pi's
   sessions send, and the transcript is a session file like pi's in `~/.trivium/sessions/<agent>/`, so the thread,
   search, rename and export need to know nothing of ACP. An entry in that file keeps the agent's id for the session
@@ -91,6 +100,7 @@ those in the same window, without Trivium deciding which ones.
 - `src/main/acp-registry.ts`, `src/main/download.ts`: the registry's list, and downloads.
 - `src/main/acp-process.ts`: finds, starts and stops an agent's program.
 - `src/main/acp-agents.ts`: adding, checking, signing in to and removing agents.
+- `src/main/agent-tool.ts`, `src/renderer/add-agent.ts`: the `add_agent` tool, and the message that asks for it.
 - `src/main/acp-session.ts`: a session on an agent. `src/main/host.ts` picks it from the model's key, or from the
   folder a session is saved in.
 - `src/main/acp-reply.ts`, `src/main/acp-events.ts`: what the agent says, as messages, steps and questions.

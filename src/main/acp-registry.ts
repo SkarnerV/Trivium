@@ -11,6 +11,7 @@ import {
 } from 'node:fs/promises';
 import {dirname, join} from 'node:path';
 import {promisify} from 'node:util';
+import {REGISTRY_URL} from '../shared/acp-agents.ts';
 import {t} from '../shared/i18n.ts';
 import {type Fetch, saveDownload} from './download.ts';
 import {isInside} from './reader.ts';
@@ -19,9 +20,6 @@ import {isInside} from './reader.ts';
  * The ACP Registry, an open list of agents with each one's name, logo, version and how to run it. Trivium keeps the
  * last copy it read, so the list still opens offline, and checks every field before using it.
  */
-
-const URL_OF_REGISTRY =
-  'https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json';
 
 /** How old the saved copy may be when someone opens the list. The registry is rebuilt every hour. */
 const FRESH_MS = 60 * 60_000;
@@ -239,7 +237,7 @@ export class AcpRegistry {
   }
 
   private async refresh(): Promise<void> {
-    const response = await this.fetch(URL_OF_REGISTRY, {
+    const response = await this.fetch(REGISTRY_URL, {
       signal: AbortSignal.timeout(REGISTRY_TIMEOUT_MS),
     });
     if (!response.ok) {

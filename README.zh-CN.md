@@ -99,7 +99,7 @@ Trivium 专为修复和构建软件而设计。Agent 默认可以使用 `read` `
 [Agent Client Protocol](https://agentclientprotocol.com)（ACP）的 Agent，例如 Codex、Claude Agent、Gemini CLI 和
 DeepSeek Harness，登录、模型和工具都用它们自己的。
 
-- **在设置 → 智能体中添加。** 从开放的 Agent 列表 [ACP Registry](https://agentclientprotocol.com/registry) 中选择，或输入启动它的命令。只有在你操作时，Trivium 才会下载、更新或登录 Agent；列表中有新版本时会提示。
+- **在设置 → 智能体中添加。** 从开放的 Agent 列表 [ACP Registry](https://agentclientprotocol.com/registry) 中选择，输入启动它的命令，或选择**让 Trivium 添加**并填写名称或链接：Trivium 会在新会话中找出启动方法，在你同意所用的命令后添加。只有在你操作时，Trivium 才会下载、更新或登录 Agent；列表中有新版本时会提示。
 - **和模型一起选。** 添加后，“新会话”的模型菜单中会出现一列图标，每个 Agent 一个，点击即可查看它的模型和思考强度。会话开始后不能更换 Agent。
 - **同一个窗口。** 步骤、差异、提问、消息队列、源代码管理、分屏视图和导出都与使用 pi 时一样。之后重新打开会话时，只要 Agent 支持，就会从上次停下的地方继续；否则，对话中会标出它不再知道的消息。
 - **规则由 Agent 自己定。** 它按自己的方式请求许可，它自己的模式显示在消息框中。Trivium 的权限模式对它不起作用，也不会阻止它访问 `.env` 文件。

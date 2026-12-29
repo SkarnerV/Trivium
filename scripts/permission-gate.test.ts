@@ -215,6 +215,12 @@ test('each mode asks about exactly what its hint says', () => {
     ['ask', 'launch', {action: 'status'}, 'allow'],
     ['auto', 'launch', {action: 'start', task: 'API'}, 'allow'],
     ['bypass', 'launch', {action: 'restart', task: 'API'}, 'allow'],
+    // Trivium's settings are a file outside the project.
+    ['plan', 'add_agent', {name: 'Mine', command: ['mine']}, 'deny'],
+    ['ask', 'add_agent', {name: 'Mine', command: ['mine']}, 'ask'],
+    ['edits', 'add_agent', {name: 'Mine', command: ['mine']}, 'ask'],
+    ['auto', 'add_agent', {name: 'Mine', command: ['mine']}, 'ask'],
+    ['bypass', 'add_agent', {name: 'Mine', command: ['mine']}, 'allow'],
   ];
   for (const [mode, tool, input, expected] of table)
     assert.equal(
@@ -222,6 +228,19 @@ test('each mode asks about exactly what its hint says', () => {
       expected,
       `${mode} ${tool} ${JSON.stringify(input)}`,
     );
+});
+
+void test('adding an agent shows all that decides what runs, each time', () => {
+  const input = {
+    name: ' My agent ',
+    command: ['npx', '-y', 'my agent', '--acp'],
+    env: {MODE: '!mode'},
+  };
+  assert.deepEqual(decide('auto', 'add_agent', input, cwd, noApprovals()), {
+    action: 'ask',
+    title:
+      "Add My agent to Trivium and start it?\n\nnpx -y 'my agent' --acp\nMODE=!mode",
+  });
 });
 
 test("Allow for this session approves the command's words, edits, or the folder outside", () => {

@@ -18,7 +18,8 @@ import type {
   SessionStatus,
   SessionView,
 } from '../src/shared/protocol.ts';
-import {ModelServer} from './real/model-server.ts';
+import {addAgentPrompt} from '../src/renderer/add-agent.ts';
+import {messageText, ModelServer} from './real/model-server.ts';
 
 /**
  * Sessions on an agent other than pi, as the window has them from the host: the scripted agent as a program of its own,
@@ -402,6 +403,56 @@ void test('a default model on an agent that is gone leaves the choice to pi', as
   assert.equal(view.agent, undefined);
   assert.equal(view.model, 'scripted/helper');
   await withDefault(undefined);
+});
+
+void test("in a chat, Trivium's own agent adds another once the user allows it", async () => {
+  const {host, agents, events, pick, settled} = app;
+  const command = [
+    process.execPath,
+    '--experimental-strip-types',
+    resolve(import.meta.dirname, '../dev/acp-agent.ts'),
+    `--state=${join(dir, 'state-asked')}`,
+  ];
+  model.scripts.set('asked', [
+    () => ({tools: [{name: 'add_agent', input: {name: 'Asked', command}}]}),
+    messages => ({text: messageText(messages.at(-1) ?? {role: 'tool'})}),
+  ]);
+  const ask = async (answer: string, cwd?: string) => {
+    pick(answer);
+    const {path} = await host.newSession({
+      app: 'code',
+      cwd,
+      message: addAgentPrompt('the one of @@asked@@'),
+    });
+    await settled(path);
+    return host.openSession(path);
+  };
+  const saved = () => agents.get('custom.asked');
+
+  await ask('Deny');
+  assert.equal(saved(), undefined);
+
+  const {runs} = await ask('Allow');
+  assert.equal(saved()?.state, 'ready', saved()?.error);
+  assert.match(
+    JSON.stringify(runs.at(-1)),
+    /Asked is in Settings → Agent and starts/,
+  );
+  const asked = events.findLast(
+    event => event.type === 'dialog' && event.request.kind === 'select',
+  );
+  assert.match(JSON.stringify(asked), /Add Asked to Trivium and start it\?/);
+  await agents.remove('custom.asked');
+
+  // A project's files have no say in which agents there are.
+  await ask('Allow', folders.project);
+  assert.equal(saved(), undefined);
+  // The requests without tools ask for a title.
+  const offered = model.seen
+    .filter(({script, tools}) => script === 'asked' && tools.length > 0)
+    .map(({tools}) => tools.includes('add_agent'));
+  assert.deepEqual(offered, [true, true, true, true, false, false]);
+  pick('Allow once');
 });
 
 void test('sessions on another agent are listed, named, exported, archived and deleted like any other', async () => {

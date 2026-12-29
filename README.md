@@ -105,7 +105,7 @@ Sessions run on pi unless you pick another agent. Trivium works with any agent t
 [Agent Client Protocol](https://agentclientprotocol.com) (ACP), such as Codex, Claude Agent, Gemini CLI or
 DeepSeek Harness, each with its own sign-in, models and tools.
 
-- **Add one in Settings → Agent.** Pick it from the [ACP Registry](https://agentclientprotocol.com/registry), an open list of agents, or enter the command that starts it. Trivium downloads, updates and signs in to an agent only when you ask, and shows when the registry has a newer version.
+- **Add one in Settings → Agent.** Pick it from the [ACP Registry](https://agentclientprotocol.com/registry), an open list of agents, enter the command that starts it, or choose **Ask Trivium** and give its name or a link: in a new session, Trivium finds out how to start it and adds it once you approve the command. Trivium downloads, updates and signs in to an agent only when you ask, and shows when the registry has a newer version.
 - **Pick it with the model.** The model menu in New session then has a strip of logos, one for each agent, with that agent's models and thinking levels. A session stays with the agent it started on.
 - **The same window.** Steps, diffs, questions, queued messages, Source Control, split view and export work as they do with pi. Reopen a session later and the agent carries on where it left off, if it can. If it can't, a line in the conversation marks the messages it no longer knows.
 - **The agent's own rules.** It asks for permission in its own way, and its own modes are in the message box. Trivium's permission modes don't apply to it, and neither does the block on `.env` files.

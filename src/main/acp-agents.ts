@@ -315,6 +315,47 @@ export class AcpAgents {
 
   /** Adds an agent by its command, or changes the one with this id. One from the registry keeps its name and command. */
   async save(input: AgentInput, id?: string): Promise<void> {
+    const {agent, starts} = await this.keep(input, id);
+    if (starts) {
+      void this.check(agent.id);
+    }
+  }
+
+  /**
+   * Adds an agent by its command, or changes the one added so under that name, and resolves once it was checked. Of a
+   * changed one, what the user set for it stays, such as a key among its variables.
+   */
+  async add({
+    name,
+    command,
+    env,
+  }: Omit<AgentInput, 'defaults'>): Promise<AgentInfo> {
+    const wanted = name.trim().toLowerCase();
+    const known = this.saved().find(
+      other => !other.version && other.name.toLowerCase() === wanted,
+    );
+    const {agent} = await this.keep(
+      {
+        name,
+        command,
+        env: {...known?.env, ...env},
+        defaults: known?.defaults ?? {},
+      },
+      known?.id,
+    );
+    await this.check(agent.id);
+    const checked = this.list().find(other => other.id === agent.id);
+    if (!checked) {
+      throw new Error(t('That agent is no longer in Settings.'));
+    }
+    return checked;
+  }
+
+  /** Saves an agent as `save` does, and says whether it is to be checked, as it starts another way than before. */
+  private async keep(
+    input: AgentInput,
+    id?: string,
+  ): Promise<{agent: AgentConfig; starts: boolean}> {
     const current = id === undefined ? undefined : this.known(id);
     const [command = '', ...args] = current?.version
       ? [current.command, ...current.args]
@@ -350,12 +391,15 @@ export class AcpAgents {
       env: input.env,
       defaults: input.defaults,
     };
-    const starts = ({command, args, env}: AgentConfig) =>
+    const start = ({command, args, env}: AgentConfig) =>
       JSON.stringify([command, args, env]);
     await this.put(agent);
-    if (this.get(agent.id) && (!current || starts(current) !== starts(agent))) {
-      void this.check(agent.id);
-    }
+    return {
+      agent,
+      starts:
+        this.get(agent.id) !== undefined &&
+        (!current || start(current) !== start(agent)),
+    };
   }
 
   async remove(id: string): Promise<void> {

@@ -5,6 +5,8 @@ import type {
   ExtensionContext,
   ToolCallEventResult,
 } from '@earendil-works/pi-coding-agent';
+import {ADD_AGENT_TOOL} from '../shared/acp-agents.ts';
+import {joinCommand} from '../shared/connectors.ts';
 import type {PermissionModeId} from '../shared/permissions.ts';
 import {t} from '../shared/i18n.ts';
 import {isInside} from './reader.ts';
@@ -389,6 +391,31 @@ function decideBrowser(
   };
 }
 
+/**
+ * Adding an agent changes Trivium's settings, a file outside the project, and starts a program that follows none of
+ * these rules, now and in each session on it. So all that decides what runs is shown, and approving one covers no other.
+ */
+function decideAgent(
+  mode: PermissionModeId,
+  input: Record<string, unknown>,
+): Decision {
+  if (mode === 'bypass') {
+    return {action: 'allow'};
+  }
+  const {name, command, env} = input;
+  const words = Array.isArray(command) ? command.map(String) : [];
+  const variables = Object.entries(env ?? {}).map(
+    ([key, value]) => `${key}=${String(value)}`,
+  );
+  return {
+    action: 'ask',
+    title: t('Add {name} to Trivium and start it?\n\n{command}', {
+      name: typeof name === 'string' ? name.trim() : '',
+      command: [joinCommand(words), ...variables].join('\n'),
+    }),
+  };
+}
+
 const PLAN_REASON =
   "Blocked: the permission mode is Plan mode, so no file may be changed. Don't try it another way; put the change in your plan, and the user picks another mode to have it made.";
 
@@ -445,6 +472,7 @@ function decidePlan(
   }
   if (
     WRITE_TOOLS.has(toolName) ||
+    toolName === ADD_AGENT_TOOL ||
     (toolName === 'subagent' && subagentChanges(input, cwd))
   ) {
     return {action: 'deny', reason: PLAN_REASON};
@@ -510,6 +538,9 @@ export function decide(
   }
   if (toolName === 'browser') {
     return decideBrowser(mode, input, approved);
+  }
+  if (toolName === ADD_AGENT_TOOL) {
+    return decideAgent(mode, input);
   }
   if (!FILE_TOOLS.has(toolName)) {
     return allow;

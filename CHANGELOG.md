@@ -9,6 +9,7 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 ### Added
 
 - **Thread inbox (beta).** Turn it on in Settings → General → Beta to see the sessions of every project in one list, newest first, instead of grouped by project. While it's on, a session is called a thread throughout Trivium. When you're done with one, click its ✓ to settle it. It moves to Settled, folded at the bottom of the sidebar, where you can still open it, and if it was on screen, the next one takes its place. A new message brings it back to the top. Threads without a message for 7 days settle by themselves, unless they're pinned, running or waiting for your answer. To make room for your threads, Memory, Archived and New thread become icons at the end of the Search line. It's off by default.
+- **Ask Trivium to add an agent.** For an agent that isn't in the ACP Registry, open Settings → Agent → Add agent → Ask Trivium and give its name, a link, an install command or a folder. In a new session, Trivium finds the command that starts it, shows you that command before adding it, checks that the agent starts, and tells you what is left to do, such as entering an API key. A registry search without a match leads there too.
 
 ### Changed
 
@@ -17,6 +18,7 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 ### Fixed
 
 - **F2 renames the right session.** Pressing it on another session in the sidebar, or with that session's right-click menu open, could rename the open session instead.
+- **An agent that can't start now shows why.** For agents that run on Node.js, Settings showed the end of a stack trace instead of the error.
 
 ## [0.26.0] - 2026-12-29
 

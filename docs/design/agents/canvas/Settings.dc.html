@@ -1010,7 +1010,73 @@
                     onClick="{{ byCommand.show }}"
                     style="min-height:28px;padding:0 10px;border:0;border-radius:6px;background:{{ byCommand.bg }};color:{{ byCommand.ink }};font-size:12px;font-weight:{{ byCommand.weight }};box-shadow:{{ byCommand.shadow }}"
                   >
-                    Command
+                    Command</button
+                  ><button
+                    type="button"
+                    role="tab"
+                    aria-selected="{{ asking.on }}"
+                    onClick="{{ asking.show }}"
+                    style="min-height:28px;padding:0 10px;border:0;border-radius:6px;background:{{ asking.bg }};color:{{ asking.ink }};font-size:12px;font-weight:{{ asking.weight }};box-shadow:{{ asking.shadow }}"
+                  >
+                    Ask Trivium
+                  </button>
+                </div></sc-if
+              >
+              <sc-if value="{{ asking.on }}" hint-placeholder-val="{{ false }}"
+                ><div style="display: flex; flex-direction: column; gap: 5px">
+                  <label for="agent-about" style="font-size: 13px"
+                    >Which agent?</label
+                  ><textarea
+                    id="agent-about"
+                    rows="3"
+                    placeholder="Its name, or a link to it"
+                    spellcheck="false"
+                    value="{{ about }}"
+                    onChange="{{ setAbout }}"
+                    style="
+                      box-sizing: border-box;
+                      width: 100%;
+                      min-height: 72px;
+                      padding: 8px 10px;
+                      border: 1px solid #dce2ec;
+                      border-radius: 8px;
+                      outline: none;
+                      resize: vertical;
+                      background: #ffffff;
+                      color: #16171b;
+                      font-size: 13px;
+                      line-height: 1.5;
+                    "
+                  ></textarea
+                  ><span style="font-size: 12px; color: #5e616b"
+                    >An install command or a folder on this computer works too.
+                    Trivium finds out how to start the agent in a new session,
+                    and asks you before it adds it.</span
+                  >
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px">
+                  <button
+                    type="button"
+                    onClick="{{ close }}"
+                    style="
+                      min-height: 30px;
+                      padding: 0 12px;
+                      border: 0;
+                      border-radius: 8px;
+                      background: transparent;
+                      color: #5e616b;
+                      font-size: 13px;
+                      font-weight: 500;
+                    "
+                  >
+                    Cancel</button
+                  ><button
+                    type="button"
+                    onClick="{{ close }}"
+                    disabled="{{ cannotAsk }}"
+                    style="min-height:30px;padding:0 14px;border:0;border-radius:8px;background:{{ askBg }};color:{{ askInk }};font-size:13px;font-weight:500"
+                  >
+                    Ask Trivium
                   </button>
                 </div></sc-if
               >
@@ -1110,9 +1176,36 @@
                       </div>
                     </sc-for>
                     <sc-if value="{{ none }}" hint-placeholder-val="{{ false }}"
-                      ><p style="margin: 0; padding: 18px 16px; color: #5e616b">
-                        Nothing matches. You can still add it by its command.
-                      </p></sc-if
+                      ><div
+                        style="
+                          display: flex;
+                          align-items: center;
+                          gap: 16px;
+                          padding: 14px 16px;
+                          color: #5e616b;
+                        "
+                      >
+                        <span style="flex: 1"
+                          >Nothing matches. Trivium can look for it and add
+                          it.</span
+                        ><button
+                          type="button"
+                          onClick="{{ askFor }}"
+                          style="
+                            min-height: 30px;
+                            padding: 0 12px;
+                            border: 1px solid #dce2ec;
+                            border-radius: 8px;
+                            background: #ffffff;
+                            color: #16171b;
+                            font-size: 13px;
+                            font-weight: 500;
+                            white-space: nowrap;
+                          "
+                        >
+                          Ask Trivium
+                        </button>
+                      </div></sc-if
                     >
                   </div>
                   <p style="margin: 0; font-size: 12px; color: #5e616b">
@@ -1512,7 +1605,7 @@
           ],
         };
         renderVals() {
-          const { dialog, tab, query, at, name, command, env, mode, speed, agents } = this.state;
+          const { dialog, tab, query, about = '', at, name, command, env, mode, speed, agents } = this.state;
           const nameOf = (a) => (a.i === undefined ? a.name : this.list[a.i][0]);
           const mark = (i, status) => this.setState({ agents: this.state.agents.map((a) => (a.i === i ? { ...a, status } : a)) });
           const edited = dialog === 'edit' ? agents[at] : undefined;
@@ -1538,12 +1631,15 @@
               editLabel: 'Edit ' + nameOf(a), edit: () => this.setState({ dialog: 'edit', at: n, name: a.name ?? '', command: a.command ?? '', env: a.env ?? '' }),
             })),
             empty: agents.length === 0,
-            openAdd: () => this.setState({ dialog: 'add', tab: 'registry', query: '', name: '', command: '', env: '' }),
+            openAdd: () => this.setState({ dialog: 'add', tab: 'registry', query: '', about: '', name: '', command: '', env: '' }),
             close: () => this.setState({ dialog: '' }),
             open: Boolean(dialog), title: edited ? 'Edit ' + nameOf(edited) : 'Add an agent',
             adding: dialog === 'add', editing: Boolean(edited), listing: dialog === 'add' && tab === 'registry', form, custom, options: Boolean(edited) && !custom,
             registry: { ...look(tab === 'registry'), show: () => this.setState({ tab: 'registry' }) },
             byCommand: { ...look(tab === 'command'), show: () => this.setState({ tab: 'command' }) },
+            asking: { ...look(dialog === 'add' && tab === 'ask'), show: () => this.setState({ tab: 'ask' }) },
+            about, setAbout: (event) => this.setState({ about: event.target.value }), askFor: () => this.setState({ tab: 'ask', about: query.trim() }),
+            cannotAsk: !about.trim(), askBg: about.trim() ? '#2b5ce6' : '#e0e5ee', askInk: about.trim() ? '#ffffff' : '#556178',
             query, find: (event) => this.setState({ query: event.target.value }), none: found.length === 0,
             found: found.map((a, n) => {
               const added = agents.some((b) => b.i === a.i);

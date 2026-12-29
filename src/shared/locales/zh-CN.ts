@@ -2500,8 +2500,34 @@ export default {
   'Search agents': '搜索智能体',
   'Search {count} agents': '搜索 {count} 个智能体',
   'Add {name}': '添加 {name}',
-  'Nothing matches. You can still add it by its command.':
-    '没有匹配项。你仍然可以用命令添加。',
+  'Nothing matches. Trivium can look for it and add it.':
+    '没有匹配项。Trivium 可以查找并添加它。',
+  'Ask Trivium': '让 Trivium 添加',
+  'Which agent?': '哪个智能体？',
+  'Its name, or a link to it': '名称或链接',
+  'An install command or a folder on this computer works too. Trivium finds out how to start the agent in a new session, and asks you before it adds it.':
+    '也可以填写安装命令或这台电脑上的文件夹。Trivium 会在新会话中找出启动该智能体的方法，并在添加前征求你的同意。',
+  'Trivium needs a model of its own for this. Add one in Settings → Models and logins.':
+    '这需要 Trivium 自己的模型。请在“设置 → 模型与登录”中添加一个。',
+  'Add {name} to Trivium and start it?\n\n{command}':
+    '将 {name} 添加到 Trivium 并启动？\n\n{command}',
+  'Adding': '正在添加',
+  'Add this agent to Trivium, so that I can run sessions on it:':
+    '请把这个智能体添加到 Trivium，让我可以用它运行会话：',
+  'It has to speak the Agent Client Protocol (ACP) over stdio, by itself or through an adapter. Find the command that starts it that way:':
+    '它必须能通过 stdio 使用 Agent Client Protocol（ACP），可以是自身支持，也可以借助适配器。请找出以这种方式启动它的命令：',
+  'Be sure which agent I mean. If more than one fits, ask me.':
+    '先确认我指的是哪个智能体。如果有多个符合，请问我。',
+  "Look it up in the ACP Registry, {url}. If it's there, stop and tell me to add it from there in Settings → Agent → Add agent, so that Trivium can keep it up to date.":
+    '在 ACP Registry（{url}）中查找它。如果里面有，就停下来，告诉我在“设置 → 智能体 → 添加智能体”中从那里添加，这样 Trivium 才能让它保持最新。',
+  "Go by its makers' own documentation and code, not by articles about it. If only someone else's adapter gives it ACP, ask me before you use that.":
+    '以开发者自己的文档和代码为准，不要依据介绍它的文章。如果只有第三方的适配器能让它支持 ACP，使用前请先问我。',
+  'See whether it is on this computer already. If not, prefer a command that needs no installation, such as npx or uvx, and ask me before you install anything.':
+    '看看这台电脑上是否已经有它。如果没有，优先使用无需安装的命令，例如 npx 或 uvx；安装任何东西之前请先问我。',
+  "Add it with the {tool} tool, which starts it and says whether that worked. If it didn't, find out why, fix the command and add it again under the same name.":
+    '用 {tool} 工具添加它，该工具会启动它并告诉你是否成功。如果失败，请找出原因，修正命令，再用同一个名称添加一次。',
+  "Don't ask me for keys or passwords, and don't put any in the command. At the end, tell me briefly what you added, who publishes it and what is left for me to do, such as signing in, or which API key to enter in Settings → Agent → Edit → Environment.":
+    '不要向我索要密钥或密码，也不要把它们写进命令。最后简要告诉我：你添加了什么、由谁发布，以及还有哪些事需要我来做，例如登录，或者要在“设置 → 智能体 → 编辑 → 环境变量”中填写哪个 API 密钥。',
   'From the ACP Registry, an open list of agents. Adding one downloads it and runs it on this computer.':
     '来自 ACP Registry，一个开放的智能体列表。添加后会下载并在这台电脑上运行。',
   'My agent': '我的智能体',

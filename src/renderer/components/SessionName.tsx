@@ -56,9 +56,10 @@ export function SessionName({
             finish(event.currentTarget.value, true);
           } else if (event.key === 'Escape') {
             finish('', true);
-          } else {
+          } else if (event.key !== 'F2') {
             return;
           }
+          // Held down or pressed again, F2 would go on to the session on screen.
           event.preventDefault();
         }}
       />

@@ -362,21 +362,29 @@ function SessionRow({
   const settled = thread?.settledAt !== undefined;
   // Active in the thread inbox, its title has a line to itself, over its project, what the row marks and the time.
   const twoLines = thread !== undefined && !settled;
-  // F2 renames the row in focus, or else the session on screen.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'F2' || document.querySelector(MODAL)) {
+  // F2 renames the session whose row or menu has focus. If none takes the key, the one on screen hears it on the window.
+  const onKey = useCallback(
+    (event: KeyboardEvent) => {
+      if (
+        event.key !== 'F2' ||
+        event.defaultPrevented ||
+        document.querySelector(MODAL)
+      ) {
         return;
       }
-      const inFocus = document.activeElement?.closest('.session-row');
-      if (inFocus ? inFocus === row.current : active) {
-        event.preventDefault();
-        setRenaming(true);
-      }
-    };
+      event.preventDefault();
+      closeMenu();
+      setRenaming(true);
+    },
+    [closeMenu],
+  );
+  useEffect(() => {
+    if (!active) {
+      return;
+    }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [active]);
+  }, [active, onKey]);
   if (renaming) {
     return (
       <SessionName
@@ -394,6 +402,8 @@ function SessionRow({
   return (
     <div
       className={`session-item${session.running ? ' running' : ''}${menu ? ' menu-open' : ''}${inSplit ? ' in-split' : ''}`}
+      role="presentation"
+      onKeyDown={event => onKey(event.nativeEvent)}
     >
       <button
         ref={row}

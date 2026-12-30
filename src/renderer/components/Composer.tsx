@@ -54,6 +54,7 @@ import {
 import {AttachmentChips, MentionChips, useAttachments} from './Attachments.tsx';
 import {AddMenu} from './AddMenu.tsx';
 import {withMentions} from '../select-area.ts';
+import {MODAL} from '../modal-focus.ts';
 import {CommandMenu, useCommandMenu} from './CommandMenu.tsx';
 import {GoalRow} from './GoalRow.tsx';
 import {
@@ -620,7 +621,10 @@ export function Composer({
       : undefined;
 
   useEffect(() => {
-    if (focus) ref.current?.focus();
+    // A question over the page, such as whether to trust a project, keeps the keyboard.
+    if (focus && !document.querySelector(MODAL)) {
+      ref.current?.focus();
+    }
   }, [view.path]);
 
   const send = async (mode: 'prompt' | 'steer') => {

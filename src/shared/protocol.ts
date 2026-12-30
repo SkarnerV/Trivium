@@ -1802,6 +1802,8 @@ export interface TriviumApi {
   dropAttachments(ids: string[]): Promise<void>;
   /** The file path behind a dropped File, or "" when it has none. Synchronous; runs in the preload. */
   pathForFile(file: DroppedFile): string;
+  /** The projects still waiting to be trusted or not, oldest first, as `pendingDialogs` lists the agents' questions. */
+  pendingTrust(): Promise<TrustRequest[]>;
   answerTrust(id: string, choice: TrustChoice): Promise<void>;
   abort(path: string): Promise<void>;
   commands(path: string): Promise<SlashCommand[]>;

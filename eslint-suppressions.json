@@ -1419,7 +1419,7 @@
   },
   "src/renderer/components/Composer.tsx": {
     "curly": {
-      "count": 7
+      "count": 6
     },
     "react-hooks/exhaustive-deps": {
       "count": 2

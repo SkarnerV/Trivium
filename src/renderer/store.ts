@@ -567,7 +567,7 @@ function handleEvent(event: HostEvent): void {
       setState(s => ({git: {...s.git, [event.path]: event.git}}));
       break;
     case 'dialog':
-      setState(s => ({dialogs: withDialogs(s.dialogs, [event.request])}));
+      setState(s => ({dialogs: withAsked(s.dialogs, [event.request])}));
       break;
     case 'dialog_closed':
       closedMeanwhile?.add(event.id);
@@ -595,9 +595,10 @@ function handleEvent(event: HostEvent): void {
       setState({agents: event.agents});
       break;
     case 'trust':
-      setState(s => ({trust: [...s.trust, event.request]}));
+      setState(s => ({trust: withAsked(s.trust, [event.request])}));
       break;
     case 'trust_closed':
+      closedMeanwhile?.add(event.id);
       setState(s => ({
         trust: s.trust.filter(request => request.id !== event.id),
       }));
@@ -2570,23 +2571,28 @@ export async function updateSettings(
 }
 
 /** The first questions, then those of the others not among them. */
-const withDialogs = (first: DialogRequest[], others: DialogRequest[]) => [
+const withAsked = <T extends {id: string}>(first: T[], others: T[]): T[] => [
   ...first,
-  ...others.filter(({id}) => !first.some(dialog => dialog.id === id)),
+  ...others.filter(({id}) => !first.some(asked => asked.id === id)),
 ];
 
 /** The questions closed while the pending ones are being read, which may still list them. */
 let closedMeanwhile: Set<string> | undefined;
 
-/** Shows the questions asked before the window reloaded again; their sessions still wait for the answers. */
-async function restoreDialogs(): Promise<void> {
+/** Shows what agents and projects asked before the window reloaded again; their sessions still wait for the answers. */
+async function restoreQuestions(): Promise<void> {
   const closed = (closedMeanwhile = new Set<string>());
-  const pending = await attempt(() => trivium.pendingDialogs());
+  const [dialogs, trust] = await Promise.all([
+    attempt(() => trivium.pendingDialogs()),
+    attempt(() => trivium.pendingTrust()),
+  ]);
   closedMeanwhile = undefined;
-  if (pending) {
-    const open = pending.filter(({id}) => !closed.has(id));
-    setState(s => ({dialogs: withDialogs(open, s.dialogs)}));
-  }
+  const open = <T extends {id: string}>(asked: T[] = []) =>
+    asked.filter(({id}) => !closed.has(id));
+  setState(s => ({
+    dialogs: withAsked(open(dialogs), s.dialogs),
+    trust: withAsked(open(trust), s.trust),
+  }));
 }
 
 export async function init(): Promise<void> {
@@ -2648,7 +2654,7 @@ export async function init(): Promise<void> {
   reportVisible();
   await refreshModels();
   // Before the session on screen opens: one that asks while it starts opens only once it is answered.
-  await restoreDialogs();
+  await restoreQuestions();
   const {app, selected} = getState();
   const path = selected[app];
   if (path && getState().sessions.some(session => session.path === path)) {

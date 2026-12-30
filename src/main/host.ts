@@ -89,6 +89,7 @@ import type {
   SlashCommand,
   SubagentSession,
   TrustChoice,
+  TrustRequest,
 } from '../shared/protocol.ts';
 import type {Run} from '../shared/protocol.ts';
 import {parseAgentKey} from '../shared/acp-agents.ts';
@@ -438,6 +439,7 @@ export class SessionHost {
    * has, keeps its entry so it stays out of the list; sessions without one are Code's.
    */
   private appIndex: Record<string, string> = {};
+  private savingIndex: Promise<void> = Promise.resolve();
   private workModes: WorkModeIndex;
   private readonly goals: GoalIndex;
   /** Sessions unloaded before their first message was saved, so they can start again where they were. */
@@ -469,7 +471,10 @@ export class SessionHost {
   private trustAsks = new Map<string, Promise<boolean>>();
   private trustAnswers = new Map<
     string,
-    {cwd: string; resolve: (choice: TrustChoice | undefined) => void}
+    {
+      request: TrustRequest;
+      resolve: (choice: TrustChoice | undefined) => void;
+    }
   >();
   /** Prompt rewrites the window is waiting for, by the id it gave each, so it can stop one. */
   private rewrites = new Map<string, AbortController>();
@@ -2457,9 +2462,18 @@ export class SessionHost {
       return pending;
     }
     const id = randomUUID();
+    const resources = [
+      'settings.json',
+      'mcp.json',
+      'extensions',
+      'skills',
+      'prompts',
+      'themes',
+    ].filter(entry => existsSync(join(cwd, '.pi', entry)));
+    const request = {id, cwd, resources};
     const asked = new Promise<boolean>(resolve => {
       this.trustAnswers.set(id, {
-        cwd,
+        request,
         resolve: choice => {
           this.trustAnswers.delete(id);
           this.trustAsks.delete(cwd);
@@ -2476,16 +2490,13 @@ export class SessionHost {
       });
     });
     this.trustAsks.set(cwd, asked);
-    const resources = [
-      'settings.json',
-      'mcp.json',
-      'extensions',
-      'skills',
-      'prompts',
-      'themes',
-    ].filter(entry => existsSync(join(cwd, '.pi', entry)));
-    this.emit({type: 'trust', request: {id, cwd, resources}});
+    this.emit({type: 'trust', request});
     return asked;
+  }
+
+  /** The projects still waiting to be trusted or not, oldest first, for a window that loads after they asked. */
+  trustRequests(): TrustRequest[] {
+    return [...this.trustAnswers.values()].map(pending => pending.request);
   }
 
   answerTrust(id: string, choice: TrustChoice): void {
@@ -3804,10 +3815,17 @@ export class SessionHost {
     return live;
   }
 
-  private async saveIndex(): Promise<void> {
-    const tmp = `${this.indexFile}.tmp`;
-    await writeFile(tmp, JSON.stringify(this.appIndex, null, 2), {mode: 0o600});
-    await rename(tmp, this.indexFile);
+  /** One save at a time, as they share a temporary file: sessions that waited for the same answer go on at once. */
+  private saveIndex(): Promise<void> {
+    const contents = JSON.stringify(this.appIndex, null, 2);
+    this.savingIndex = this.savingIndex
+      .catch(() => {})
+      .then(async () => {
+        const tmp = `${this.indexFile}.tmp`;
+        await writeFile(tmp, contents, {mode: 0o600});
+        await rename(tmp, this.indexFile);
+      });
+    return this.savingIndex;
   }
 }
 

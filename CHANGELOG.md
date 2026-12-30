@@ -15,6 +15,7 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 - **The message box stays beside an open subagent.** Opening a subagent's session next to the thread covered part of the message box, including its send button. The box now moves aside with the thread.
 - **An agent's question survives a reload.** If the window reloaded while an agent waited for your answer, the question was gone and you could only stop the run. The question now shows again, and answering it lets the agent go on.
+- **The question whether to trust a project survives a reload.** If the window reloaded before you answered it, the question was gone, and that project's sessions didn't open until you restarted Trivium. The question now shows again, and answering it opens them. When several sessions wait for the same answer, they now all start; before, one could fail.
 
 ## [0.27.0] - 2026-12-30
 

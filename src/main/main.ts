@@ -656,6 +656,7 @@ function registerIpc(): void {
       attachments.fromImageData(name, mimeType, base64),
   );
   handle('trivium:dropAttachments', (ids: string[]) => attachments.drop(ids));
+  handle('trivium:pendingTrust', () => host.trustRequests());
   handle('trivium:answerTrust', (id: string, choice: TrustChoice) =>
     host.answerTrust(id, choice),
   );

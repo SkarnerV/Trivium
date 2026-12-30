@@ -43,6 +43,7 @@ const api: TriviumApi = {
   attachPaths: call('attachPaths') as TriviumApi['attachPaths'],
   attachImageData: call('attachImageData') as TriviumApi['attachImageData'],
   dropAttachments: call('dropAttachments') as TriviumApi['dropAttachments'],
+  pendingTrust: call('pendingTrust') as TriviumApi['pendingTrust'],
   answerTrust: call('answerTrust') as TriviumApi['answerTrust'],
   pathForFile: (file: File) => {
     try {

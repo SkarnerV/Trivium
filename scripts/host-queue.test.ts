@@ -2003,3 +2003,28 @@ void test('a goal follows a session that had no file yet to the id it gets when 
   assert.notEqual(again.id, id);
   assert.deepEqual(again.goal, goal);
 });
+
+void test('a project waiting to be trusted is listed as it asked, once for all its sessions, until it is answered', async () => {
+  const cwd = join(dir, 'untrusted');
+  mkdirSync(join(cwd, '.pi'), {recursive: true});
+  writeFileSync(join(cwd, '.pi', 'settings.json'), '{}');
+  const start = () => host.newSession({app: 'code', cwd});
+  const starting = Promise.all([start(), start()]);
+  await until('the question', () => host.trustRequests().length);
+  const [request, ...others] = host.trustRequests();
+  assert.deepEqual(request, {
+    id: request.id,
+    cwd,
+    resources: ['settings.json'],
+  });
+  assert.deepEqual(others, []);
+  assert.equal(await pending(starting), true);
+
+  host.answerTrust(request.id, 'once');
+  assert.equal((await starting).length, 2);
+  assert.deepEqual(host.trustRequests(), []);
+  assert.deepEqual(
+    events.filter(event => event.type === 'trust'),
+    [{type: 'trust', request}],
+  );
+});

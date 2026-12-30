@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict';
 import test, {beforeEach} from 'node:test';
 import {DialogBroker} from '../src/main/dialogs.ts';
-import type {DialogRequest, HostEvent} from '../src/shared/protocol.ts';
+import type {
+  DialogRequest,
+  HostEvent,
+  TrustRequest,
+} from '../src/shared/protocol.ts';
 
-/** The questions agents ask: the broker that keeps them, and the window's store that shows them after a reload. */
+/**
+ * The questions agents ask: the broker that keeps them, and the window's store that shows them after a reload, along
+ * with the projects waiting to be trusted, which the host keeps.
+ */
 
 let told: HostEvent[] = [];
 const broker = new DialogBroker(event => void told.push(event));
@@ -55,6 +62,7 @@ void test('the broker drops a question whose run is stopped or whose time is up'
 let emit: (event: HostEvent) => void = () => {};
 /** What the main process answers, and what reaches the window before that answer does. */
 let onPending: () => Promise<DialogRequest[]> = () => Promise.resolve([]);
+let onPendingTrust: () => Promise<TrustRequest[]> = () => Promise.resolve([]);
 
 const host: Record<string, unknown> = {
   onEvent: (listener: typeof emit) => {
@@ -62,6 +70,7 @@ const host: Record<string, unknown> = {
   },
   listSessions: () => Promise.resolve([]),
   pendingDialogs: () => onPending(),
+  pendingTrust: () => onPendingTrust(),
 };
 
 Object.assign(globalThis, {
@@ -116,4 +125,25 @@ void test('a question closed while the window reloads does not come back', async
   assert.deepEqual(await reload(), ['two']);
   emit({type: 'dialog_closed', id: 'two'});
   assert.deepEqual(store.getState().dialogs, []);
+});
+
+void test('a project waiting to be trusted asks again, once, unless answered while the window reloads', async () => {
+  const project = (id: string): TrustRequest => ({
+    id,
+    cwd: `/work/${id}`,
+    resources: ['settings.json'],
+  });
+  const asking = () => store.getState().trust.map(({id}) => id);
+  onPending = () => Promise.resolve([question('one')]);
+  onPendingTrust = () => {
+    emit({type: 'trust', request: project('shop')});
+    emit({type: 'trust_closed', id: 'site'});
+    return Promise.resolve([project('api'), project('site'), project('shop')]);
+  };
+  assert.deepEqual(await reload(), ['one']);
+  assert.deepEqual(asking(), ['api', 'shop']);
+  emit({type: 'trust', request: project('api')});
+  assert.deepEqual(asking(), ['api', 'shop']);
+  emit({type: 'trust_closed', id: 'api'});
+  assert.deepEqual(asking(), ['shop']);
 });

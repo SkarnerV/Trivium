@@ -37,6 +37,18 @@ export function byWorkspace(sessions: SessionSummary[]): WorkspaceGroup[] {
   return [...groups.values()];
 }
 
+/**
+ * Whether a session's questions wait in its thread: the thread is loaded, or can be at once as the session runs. One
+ * that asks while it starts opens only once it is answered.
+ */
+export const asksInThread = (
+  path: string,
+  sessions: SessionSummary[],
+  views: Readonly<Record<string, unknown>>,
+): boolean =>
+  path in views ||
+  sessions.some(session => session.path === path && session.running);
+
 /** The sessions with something going on: those waiting for the user's answer, and the others that are running. */
 export function activeSessions(
   sessions: SessionSummary[],

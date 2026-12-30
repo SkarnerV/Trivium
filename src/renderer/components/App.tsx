@@ -34,6 +34,7 @@ import {sectionTheme, themeVars} from '../theme.ts';
 import {styleVars} from '../ui/style-vars.ts';
 import {panelOpen} from '../panels.ts';
 import {commandKey, IS_MAC, IS_WINDOWS} from '../platform.ts';
+import {asksInThread} from '../grouping.ts';
 import {installModalFocus} from '../modal-focus.ts';
 import {installSelectAll} from '../select-area.ts';
 import {t} from '../i18n.tsx';
@@ -321,11 +322,11 @@ function useDialogAlerts() {
   useEffect(() => {
     const {selected, split, app, sessions, views} = getState();
     for (const dialog of dialogs) {
-      // A session not on screen yet asks in StartingSessionDialog instead.
+      // A session that is still starting asks in StartingSessionDialog instead.
       if (
         dialog.sessionPath === selected[app] ||
         split[app]?.includes(dialog.sessionPath) ||
-        !views[dialog.sessionPath]
+        !asksInThread(dialog.sessionPath, sessions, views)
       ) {
         continue;
       }

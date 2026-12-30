@@ -15,7 +15,7 @@ type DistributiveOmit<T, K extends keyof T> = T extends unknown
 type DialogInput = DistributiveOmit<DialogRequest, 'id' | 'sessionPath'>;
 
 interface Pending {
-  sessionPath: string;
+  request: DialogRequest;
   resolve: (answer: DialogAnswer | undefined) => void;
 }
 
@@ -55,11 +55,9 @@ export class DialogBroker {
       if (opts?.timeout) {
         timer = setTimeout(() => finish(undefined), opts.timeout);
       }
-      this.pending.set(id, {sessionPath, resolve: finish});
-      this.emit({
-        type: 'dialog',
-        request: {...input, id, sessionPath} as DialogRequest,
-      });
+      const request = {...input, id, sessionPath} as DialogRequest;
+      this.pending.set(id, {request, resolve: finish});
+      this.emit({type: 'dialog', request});
     });
   }
 
@@ -67,15 +65,18 @@ export class DialogBroker {
     this.pending.get(id)?.resolve(answer);
   }
 
+  /** The questions still waiting, oldest first, for a window that loads after they were asked. */
+  requests(): DialogRequest[] {
+    return [...this.pending.values()].map(pending => pending.request);
+  }
+
   hasPending(sessionPath: string): boolean {
-    return [...this.pending.values()].some(
-      pending => pending.sessionPath === sessionPath,
-    );
+    return this.requests().some(request => request.sessionPath === sessionPath);
   }
 
   cancelAll(sessionPath?: string): void {
     for (const [, pending] of this.pending) {
-      if (!sessionPath || pending.sessionPath === sessionPath) {
+      if (!sessionPath || pending.request.sessionPath === sessionPath) {
         pending.resolve(undefined);
       }
     }

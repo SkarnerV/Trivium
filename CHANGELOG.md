@@ -6,6 +6,10 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ## [Unreleased]
 
+### Fixed
+
+- **An agent's question survives a reload.** If the window reloaded while an agent waited for your answer, the question was gone and you could only stop the run. The question now shows again, and answering it lets the agent go on.
+
 ## [0.27.0] - 2026-12-30
 
 ### Added

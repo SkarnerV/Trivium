@@ -562,9 +562,10 @@ function handleEvent(event: HostEvent): void {
       setState(s => ({git: {...s.git, [event.path]: event.git}}));
       break;
     case 'dialog':
-      setState(s => ({dialogs: [...s.dialogs, event.request]}));
+      setState(s => ({dialogs: withDialogs(s.dialogs, [event.request])}));
       break;
     case 'dialog_closed':
+      closedMeanwhile?.add(event.id);
       setState(s => ({dialogs: s.dialogs.filter(d => d.id !== event.id)}));
       break;
     case 'notice':
@@ -2557,6 +2558,26 @@ export async function updateSettings(
   }
 }
 
+/** The first questions, then those of the others not among them. */
+const withDialogs = (first: DialogRequest[], others: DialogRequest[]) => [
+  ...first,
+  ...others.filter(({id}) => !first.some(dialog => dialog.id === id)),
+];
+
+/** The questions closed while the pending ones are being read, which may still list them. */
+let closedMeanwhile: Set<string> | undefined;
+
+/** Shows the questions asked before the window reloaded again; their sessions still wait for the answers. */
+async function restoreDialogs(): Promise<void> {
+  const closed = (closedMeanwhile = new Set<string>());
+  const pending = await attempt(() => trivium.pendingDialogs());
+  closedMeanwhile = undefined;
+  if (pending) {
+    const open = pending.filter(({id}) => !closed.has(id));
+    setState(s => ({dialogs: withDialogs(open, s.dialogs)}));
+  }
+}
+
 export async function init(): Promise<void> {
   trivium.onEvent(handleEvent);
   const [settings, theme] = await Promise.all([
@@ -2615,6 +2636,8 @@ export async function init(): Promise<void> {
   }
   reportVisible();
   await refreshModels();
+  // Before the session on screen opens: one that asks while it starts opens only once it is answered.
+  await restoreDialogs();
   const {app, selected} = getState();
   const path = selected[app];
   if (path && getState().sessions.some(session => session.path === path)) {

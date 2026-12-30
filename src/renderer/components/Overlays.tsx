@@ -1,7 +1,7 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import type {SessionSummary, TrustChoice} from '../../shared/protocol.ts';
 import {baseName, relativeTime, shortPath} from '../format.ts';
-import {byWorkspace} from '../grouping.ts';
+import {asksInThread, byWorkspace} from '../grouping.ts';
 import {
   ArchiveIcon,
   ChatIcon,
@@ -331,7 +331,9 @@ export function ConfirmDialog() {
  */
 export function StartingSessionDialog() {
   const request = useStore(s =>
-    s.dialogs.find(dialog => !s.views[dialog.sessionPath]),
+    s.dialogs.find(
+      dialog => !asksInThread(dialog.sessionPath, s.sessions, s.views),
+    ),
   );
   const allowButton = useRef<HTMLButtonElement>(null);
   useEffect(() => allowButton.current?.focus(), [request?.id]);

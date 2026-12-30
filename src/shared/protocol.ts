@@ -1816,6 +1816,8 @@ export interface TriviumApi {
   ): Promise<void>;
   /** Sets one of the options another agent offers in its session, such as its mode. */
   setAgentOption(path: string, option: string, value: string): Promise<void>;
+  /** The questions still waiting for an answer, oldest first, as a reloaded window has lost those it showed. */
+  pendingDialogs(): Promise<DialogRequest[]>;
   answerDialog(id: string, answer: DialogAnswer): Promise<void>;
   /** Accepts changes; all files when `files` is omitted. */
   keepChanges(path: string, files?: string[]): Promise<FileChange[]>;

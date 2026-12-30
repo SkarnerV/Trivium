@@ -781,8 +781,8 @@ void test('a worktree can start from another branch, without tracking the remote
     writeFileSync(join(repo, 'README.md'), '# Feature\n');
     git('commit', '-qam', 'Feature');
     git('switch', '-q', 'main');
-    git('clone', '-q', repo, join(root, 'copy'));
     const copy = join(root, 'copy');
+    git('clone', '-q', '-c', 'core.autocrlf=false', repo, copy);
     const made = await addWorktree(copy, 'trivium/next', {
       name: 'origin/feature',
       kind: 'remote',

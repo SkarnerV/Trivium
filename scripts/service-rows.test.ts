@@ -70,7 +70,12 @@ void test('a task keeps its row and key while it starts, runs and stops', () => 
     ...idle,
     apps: [{sessionPath: 's1', label: 'web', state: 'waiting'}],
   });
-  const running = serviceRows('s1', list, [service({launch: 'web'})], idle);
+  const running = serviceRows(
+    's1',
+    list,
+    [service({launch: 'web', ports: [5173]})],
+    idle,
+  );
   const stopping = serviceRows(
     's1',
     list,
@@ -86,6 +91,7 @@ void test('a task keeps its row and key while it starts, runs and stops', () => 
     ['task:web', 'task:web', 'task:web'],
   );
   assert.equal(running[0]?.serviceId, 'svc');
+  assert.deepEqual(running[0]?.ports, [5173]);
   assert.equal(runningCount(starting), 0);
   assert.equal(runningCount(running), 1);
 });

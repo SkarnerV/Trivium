@@ -57,8 +57,9 @@
       "x": 0,
       "y": 1360,
       "w": 560,
-      "h": 372,
-      "title": "The header's button and list"
+      "h": 610,
+      "title": "The control center (try it)",
+      "is_interactive": true
     },
     "States.dc.html": {
       "x": 720,

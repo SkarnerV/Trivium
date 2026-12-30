@@ -35,7 +35,9 @@
             --line: #e7ebf2;
             --tray: #f6f8fb;
             --add: #146c3c;
+            --add-bg: #e8f6ee;
             --del: #b4232a;
+            --del-bg: #fdeeee;
             --warn: #a65a08;
           }
           .tv.dark {
@@ -56,7 +58,9 @@
             --line: #1f232b;
             --tray: #17191e;
             --add: #5cc98a;
+            --add-bg: #13291d;
             --del: #f2797e;
+            --del-bg: #351719;
             --warn: #e9a94b;
           }
           .tv button {
@@ -83,6 +87,19 @@
             padding: 1px 5px;
             border-radius: 4px;
             background: var(--soft);
+          }
+          .hd-spin {
+            animation: hd-spin 1.1s linear infinite;
+          }
+          @keyframes hd-spin {
+            to {
+              transform: rotate(360deg);
+            }
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .hd-spin {
+              animation: none;
+            }
           }
         </style>
       </helmet>
@@ -333,60 +350,93 @@
                 <button
                   type="button"
                   class="quiet"
-                  aria-haspopup="menu"
+                  aria-haspopup="dialog"
                   aria-expanded="{{ menuOpen }}"
                   aria-label="{{ pillAria }}"
+                  title="Launch, subagents, changes and files"
                   onClick="{{ toggleMenu }}"
                   style="{{ pillStyle }}"
                 >
-                  <svg
-                    aria-hidden="true"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path
-                      d="M10 4a2 2 0 1 0 4 0a2 2 0 1 0-4 0M12 6v11M4 17v-4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4M2 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0M10 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0M18 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0"
-                    ></path></svg
-                  >{{ pillText }}
+                  <sc-if
+                    value="{{ pillMark.d }}"
+                    hint-placeholder-val="{{ true }}"
+                    ><svg
+                      aria-hidden="true"
+                      class="{{ pillMark.cls }}"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.75"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="{{ pillMark.style }}"
+                    >
+                      <path d="{{ pillMark.d }}"></path></svg></sc-if
+                  ><sc-if
+                    value="{{ pillText }}"
+                    hint-placeholder-val="{{ true }}"
+                    ><span>{{ pillText }}</span></sc-if
+                  ><span
+                    style="
+                      position: relative;
+                      flex: none;
+                      display: flex;
+                      color: var(--muted);
+                    "
+                    ><svg
+                      aria-hidden="true"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M3.5 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M3.5 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0M11 7h9M11 17h9"
+                      ></path></svg
+                    ><sc-if
+                      value="{{ appRuns }}"
+                      hint-placeholder-val="{{ false }}"
+                      ><span
+                        aria-hidden="true"
+                        style="
+                          position: absolute;
+                          top: -2px;
+                          right: -3px;
+                          width: 7px;
+                          height: 7px;
+                          border-radius: 50%;
+                          background: var(--add);
+                          box-shadow: 0 0 0 2px var(--surface);
+                        "
+                      ></span></sc-if
+                  ></span>
                 </button>
                 <sc-if
                   value="{{ menuOpen }}"
                   hint-placeholder-val="{{ false }}"
                 >
                   <div
-                    role="menu"
-                    aria-label="Subagents in this session"
                     style="
                       position: absolute;
                       top: 50px;
                       right: 16px;
                       z-index: 30;
-                      box-sizing: border-box;
-                      width: min(440px, calc(100% - 32px));
-                      padding: 6px;
-                      border-radius: 12px;
-                      background: var(--surface);
-                      box-shadow:
-                        0 16px 40px rgba(22, 23, 27, 0.14),
-                        0 0 0 1px var(--edge);
+                      width: min(400px, calc(100% - 32px));
                     "
                   >
-                    <sc-for
-                      list="{{ menuRows }}"
-                      as="r"
-                      hint-placeholder-count="5"
-                      ><dc-import
-                        name="Row"
-                        row="{{ r }}"
-                        hint-size="100%,32px"
-                      ></dc-import
-                    ></sc-for>
+                    <dc-import
+                      name="Menu"
+                      bare="{{ true }}"
+                      services="{{ services }}"
+                      agents="{{ menuRows }}"
+                      hint-size="100%,410px"
+                    ></dc-import>
                   </div>
                 </sc-if>
               </header>
@@ -1092,7 +1142,14 @@
       data-props='{"stage":{"editor":"enum","options":["working","approval","done"],"default":"working"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"startOpen":{"editor":null},"startMenu":{"editor":null},"$preview":{"width":1440,"height":900}}'
     >
       class Component extends DCLogic {
-        state = { open: undefined, menu: undefined, group: undefined, stage: undefined, stopped: {} };
+        state = { open: undefined, menu: undefined, group: undefined, stage: undefined, stopped: {}, web: "ready", api: "ready" };
+        timers = [];
+        componentWillUnmount() { this.timers.forEach(clearTimeout); }
+        launch(id) {
+          const on = this.state[id] === "running";
+          this.setState({ [id]: on ? "stopping" : "starting" });
+          this.timers.push(setTimeout(() => this.setState({ [id]: on ? "ready" : "running" }), 900));
+        }
         agents(stage) {
           const done = stage === "done";
           const list = {
@@ -1152,6 +1209,7 @@
               const parts = [["approval", "needs approval"], ["working", "working"], ["queued", "queued"], ["done", "done"], ["stopped", "stopped"]].map((p) => { const n = count(p[0], order); return n ? n + " " + p[1] : ""; }).filter(Boolean);
           const asking = all.idle.state === "approval";
           const working = count("working", order);
+          const running = ["web", "api"].filter((id) => this.state[id] === "running").length;
           const menuOpen = this.state.menu === undefined ? Boolean(this.props.startMenu) : this.state.menu;
           const groupOpen = this.state.group === undefined ? !done : this.state.group;
           let shown = {};
@@ -1183,9 +1241,12 @@
             rows: order.map((id) => row(id)),
             menuOpen, toggleMenu: () => this.setState({ menu: !menuOpen }),
             menuRows: [row("map"), row("docs"), row("idle"), row("tests", { depth: 1 }), row("review")],
-            pillText: asking ? "1 needs approval" : working ? working + " working" : "4 subagents",
-            pillAria: "Subagents: 4, " + (asking ? "1 needs approval" : working + " working"),
-            pillStyle: "flex: none; display: flex; align-items: center; gap: 7px; min-height: 30px; padding: 0 11px; border: 1px solid var(--edge); border-radius: 15px; font-size: 12px; white-space: nowrap; " + (asking ? "font-weight: 500; color: var(--warn)" : "color: var(--ink-2)"),
+            pillText: asking ? "1 needs approval" : working ? working + " working" : "",
+            pillAria: ["Control center", asking ? "1 needs approval" : working ? working + " working" : "", running ? running + (running === 1 ? " service" : " services") + " running" : ""].filter(Boolean).join(", "),
+            appRuns: running > 0,
+            services: [["web", "Web app", ":5173"], ["api", "API", ":3000"]].map((s) => ({ name: s[1], port: s[2], state: this.state[s[0]], act: () => this.launch(s[0]) })),
+            pillMark: asking ? { d: "M8 2.25a5.75 5.75 0 1 1 0 11.5a5.75 5.75 0 0 1 0-11.5zM8 5v3.4M8 10.9v.01", cls: "", style: "flex: none; color: var(--warn)" } : working ? { d: "M8 2.25A5.75 5.75 0 1 1 2.25 8", cls: "hd-spin", style: "flex: none; color: var(--accent)" } : { d: "" },
+            pillStyle: "flex: none; display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 28px; min-height: 28px; padding: 0 6px 0 " + (asking || working ? 8 : 6) + "px; border: 0; border-radius: 8px; white-space: nowrap; " + (menuOpen ? "background: var(--tray); " : "") + (asking ? "font-weight: 500; color: var(--warn)" : "color: var(--ink-2)"),
             asking: asking && open !== "idle", finished: done, busy: !done,
             allow: () => this.setState({ stage: "working" }),
             reject: () => this.setState({ stage: "working" }),

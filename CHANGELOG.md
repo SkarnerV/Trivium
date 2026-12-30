@@ -6,6 +6,10 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ## [Unreleased]
 
+### Changed
+
+- **One button in the session header.** The control center takes the place of the search, Launch, summary cards and subagents buttons. Its list launches and stops the project's apps, shows the session's subagents, and opens Source Control, Files and Find in conversation. The button says how many subagents are at work, and has a green dot while a service runs. `Ctrl+F` (`⌘F` on macOS) still opens Find, and Shift-click still opens a subagent in a new window.
+
 ## [0.27.0] - 2026-12-30
 
 ### Added

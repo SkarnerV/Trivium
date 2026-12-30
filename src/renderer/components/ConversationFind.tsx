@@ -1,17 +1,18 @@
 import {
+  type Ref,
   type RefObject,
   useDeferredValue,
   useEffect,
+  useImperativeHandle,
   useRef,
   useState,
 } from 'react';
 import {findRanges, reveal} from '../find-text.ts';
 import {t} from '../i18n.tsx';
-import {SearchIcon} from '../icons.tsx';
 import {finder} from '../json-structure.ts';
 import {MODAL} from '../modal-focus.ts';
-import {commandKey, keyCombo} from '../platform.ts';
-import {FIND_BUTTON, FindBar} from './FindBar.tsx';
+import {commandKey} from '../platform.ts';
+import {FindBar} from './FindBar.tsx';
 
 // Marked over the text, not in it, so a long conversation isn't drawn again for each letter typed. The conversations
 // of a split view share these two; the `found` variants in tailwind.css color them.
@@ -27,8 +28,6 @@ interface Matches {
 }
 
 const NONE: Matches = {ranges: [], at: 0};
-
-const KEYS = ['⌘', 'F'];
 
 /** Steps and replies that arrive while the bar is open are searched this often, in ms. */
 const REFRESH = 200;
@@ -53,14 +52,21 @@ function sameMatch(ranges: Range[], {ranges: old, at}: Matches): number {
   return same < 0 ? Math.max(0, Math.min(at, ranges.length - 1)) : same;
 }
 
+/** Opens the find bar from elsewhere, as Ctrl+F does. */
+export interface FindHandle {
+  show: () => void;
+}
+
 /**
- * Finds text in the conversation that `scroller` holds: a button, and once it or Ctrl+F (⌘F on macOS) is pressed, a
- * bar. A file open in the side panel answers Ctrl+F first when the user is working there.
+ * Finds text in the conversation that `scroller` holds: a bar, once Ctrl+F (⌘F on macOS) is pressed or the control
+ * center opens it. A file open in the side panel answers Ctrl+F first when the user is working there.
  */
 export function ConversationFind({
+  ref,
   scroller,
   focused,
 }: {
+  ref: Ref<FindHandle>;
   scroller: RefObject<HTMLElement | null>;
   /** The conversation the keyboard acts on, the only one unless the view is split. */
   focused: boolean;
@@ -81,6 +87,7 @@ export function ConversationFind({
     // The bar may not be drawn yet; focus it once it is.
     requestAnimationFrame(() => input.current?.select());
   };
+  useImperativeHandle(ref, () => ({show}));
   const close = () => {
     setOpen(false);
     setQuery('');
@@ -167,18 +174,7 @@ export function ConversationFind({
   }, [matches, scroller]);
 
   if (!open) {
-    const label = t('Find in conversation');
-    return (
-      <button
-        type="button"
-        className={FIND_BUTTON}
-        aria-label={label}
-        title={`${label} (${keyCombo(KEYS)})`}
-        onClick={show}
-      >
-        <SearchIcon size={15} />
-      </button>
-    );
+    return null;
   }
   const total = matches.ranges.length;
   return (

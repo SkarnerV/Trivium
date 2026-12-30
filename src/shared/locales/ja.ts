@@ -909,9 +909,11 @@ export default {
   'Choose what the panel shows': 'パネルに表示する内容を選ぶ',
   'Panel views': 'パネルの表示',
   'Show in panel': 'パネルに表示',
-  'Session summary': 'セッションの概要',
-  'Show summary cards': '概要カードを表示',
-  'Hide summary cards': '概要カードを隠す',
+  'Control center': 'コントロールセンター',
+  'Launch, subagents, changes and files':
+    '起動、サブエージェント、変更、ファイル',
+  'Subagents': 'サブエージェント',
+  '{n} earlier': '以前の {n} 件',
   'detached at {commit}': '{commit} で切り離し',
   'detached': '切り離し',
   'Binary file.': 'バイナリファイルです。',
@@ -1019,11 +1021,6 @@ export default {
   'Show its branch, files and patch': 'ブランチ、ファイル、パッチを表示',
   'Show its branch, files and patch in the Agents tab':
     'エージェントタブでブランチ、ファイル、パッチを表示',
-  'This turn': 'このターン',
-  'Earlier': '以前',
-  'Background': 'バックグラウンド',
-  'Subagents in this session': 'このセッションのサブエージェント',
-  'No subagent is working now.': '作業中のサブエージェントはありません。',
   'Click opens its session beside the thread. Shift-click opens a new window.':
     'クリックするとスレッドの横にセッションを開きます。Shift キーを押しながらクリックすると新しいウインドウで開きます。',
   'Saved {name}': '{name} を保存しました',
@@ -1825,12 +1822,7 @@ export default {
   'Its result arrives as its own message': '結果は別のメッセージとして届きます',
   'Completed': '完了',
   'Open main thread': 'メインスレッドを開く',
-  'Click opens the session beside the thread':
-    'クリックでスレッドの横にセッションを開く',
-  '+ click: new window': '+ クリック：新しいウィンドウ',
   '{n} file': '{n} 個のファイル',
-  '{n} subagent': '{n} 個のサブエージェント',
-  '{n} subagents': '{n} 個のサブエージェント',
   '{n}% context': 'コンテキスト {n}%',
   "This agent can't be stopped on its own. Stop the whole run instead.":
     'このエージェントだけを停止することはできません。実行全体を停止してください。',
@@ -1946,7 +1938,6 @@ export default {
   'in {commit}': '{commit} 内',
   '{files} changed': '{files}を変更',
   '{files} · {changed} changed': '{files} · {changed} 件変更',
-  '{n} staged': '{n} 件ステージ済み',
   "Changes that aren't staged are lost, and new files are deleted. This can't be undone.":
     'ステージしていない変更は失われ、新しいファイルは削除されます。元に戻せません。',
   "Changes that aren't staged are lost. This can't be undone.":

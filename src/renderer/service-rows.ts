@@ -9,7 +9,7 @@ export type ServiceRowState =
   'idle' | 'starting' | 'running' | 'stopping' | 'failed' | 'unknown';
 
 /**
- * One service as the Launch menu and the Services tab list it: a task from tasks.json, whether it runs or not, a
+ * One service as the control center and the Services tab list it: a task from tasks.json, whether it runs or not, a
  * Compose project a task brought up, or a process a command left running.
  */
 export interface ServiceRow {
@@ -28,6 +28,8 @@ export interface ServiceRow {
   error?: string;
   /** Where it serves pages. */
   url?: string;
+  /** What it listens on, while it runs. */
+  ports?: number[];
   /** The Compose task that starts before it. */
   after?: string;
   /** The task its button launches. */
@@ -55,6 +57,7 @@ function serviceRow(service: ServiceInfo): ServiceRow {
     command: service.command,
     output: service.output,
     url: service.url,
+    ports: service.ports,
     serviceId: service.id,
   };
 }
@@ -120,7 +123,7 @@ export function serviceRows(
   ];
 }
 
-/** How many of the rows are up, which turns the Launch button green. */
+/** How many of the rows are up, which puts a green dot on the control center's button. */
 export const runningCount = (rows: readonly ServiceRow[]): number =>
   rows.filter(row => row.state === 'running' || row.state === 'stopping')
     .length;

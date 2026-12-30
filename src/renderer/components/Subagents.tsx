@@ -24,7 +24,7 @@ import {t} from '../i18n.tsx';
 
 /*
  * The thread shows each subagent as a row that opens its own session (AgentAvatar, SubagentRow, SubagentGroup,
- * SubagentNoticeLine); the header's menu lists the same rows for the whole session.
+ * SubagentNoticeLine); the control center lists the whole session's, a line each, with the same words.
  */
 
 /** A subagent whose own session can be opened: its session file, and enough to title it before it loads. */
@@ -262,6 +262,59 @@ function StatusIcon({status}: {status: AgentStatus}) {
   );
 }
 
+const MARKS: Record<AgentStatus, {path: string; color: string}> = {
+  running: {path: 'M8 2.25A5.75 5.75 0 1 1 2.25 8', color: 'text-accent'},
+  pending: {
+    path: 'M8 2.25a5.75 5.75 0 1 1 0 11.5a5.75 5.75 0 0 1 0-11.5z',
+    color: 'text-ink-3',
+  },
+  waiting: {
+    path: 'M8 2.25a5.75 5.75 0 1 1 0 11.5a5.75 5.75 0 0 1 0-11.5zM6.6 6.2v3.6M9.4 6.2v3.6',
+    color: 'text-ink-3',
+  },
+  done: {path: 'M3.5 8.5l3 3 6-7', color: 'text-add'},
+  error: {path: 'M4.5 4.5l7 7M11.5 4.5l-7 7', color: 'text-del'},
+  stopped: {path: 'M5 5h6v6H5z', color: 'text-ink-3'},
+};
+
+/**
+ * How a subagent is doing, as the shape that ends its line in the control center: a ring while it works, which turns
+ * unless the user asked for less motion.
+ */
+export function StatusMark({status}: {status: AgentStatus}) {
+  if (
+    status === 'running' &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    return (
+      <span
+        className="grid size-3.5 flex-none place-items-center"
+        aria-hidden="true"
+      >
+        <span className="launch-spin" />
+      </span>
+    );
+  }
+  const {path, color} = MARKS[status];
+  return (
+    <svg
+      aria-hidden="true"
+      className={`flex-none ${color}`}
+      width="14"
+      height="14"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeDasharray={status === 'pending' ? '1.6 3' : undefined}
+    >
+      <path d={path} />
+    </svg>
+  );
+}
+
 /** The card a thread row shows while hovered or focused: which agent, its model, how it is doing, its branch and its work. */
 function RowCard({
   child,
@@ -323,23 +376,12 @@ export function targetOf(child: SubagentChild): SubagentTarget | undefined {
     : undefined;
 }
 
-/**
- * One subagent: its mark, name and what it is doing now (or its answer's first line once done). Clicking opens its
- * own session; Shift-click opens it in a new window. In the thread a finished row leaves out its status word and
- * shows a card while hovered; in the header's menu every row says how it is doing, and the menu has its own button
- * for a new window.
- */
-export function SubagentRow({
-  child: reported,
-  background = false,
-  claims,
-  place = 'thread',
-}: {
-  child: SubagentChild;
-  background?: boolean;
-  claims?: string[];
-  place?: 'thread' | 'menu';
-}) {
+/** What a row says of a subagent, wherever it is listed: what it is doing or how it ended, for how long, and what opens it. */
+export function useSubagentRow(
+  reported: SubagentChild,
+  background: boolean,
+  claims?: string[],
+) {
   const opener = useContext(SubagentOpenerContext);
   // A background child works on after its launch step ends, until its result says otherwise; so does one left running.
   const later =
@@ -368,7 +410,46 @@ export function SubagentRow({
     child.status === 'stopped';
   const time =
     finished || child.status === 'running' ? duration(child.durationMs) : '';
-  const menu = place === 'menu';
+  return {
+    child,
+    alone,
+    target,
+    opener,
+    text,
+    asCode,
+    warn,
+    status,
+    finished,
+    time,
+  };
+}
+
+/**
+ * One subagent: its mark, name and what it is doing now (or its answer's first line once done). Clicking opens its
+ * own session; Shift-click opens it in a new window. A finished row leaves out its status word, and a row shows a
+ * card while hovered.
+ */
+export function SubagentRow({
+  child: reported,
+  background = false,
+  claims,
+}: {
+  child: SubagentChild;
+  background?: boolean;
+  claims?: string[];
+}) {
+  const {
+    child,
+    alone,
+    target,
+    opener,
+    text,
+    asCode,
+    warn,
+    status,
+    finished,
+    time,
+  } = useSubagentRow(reported, background, claims);
   const opens = Boolean(target && opener);
   const content = (
     <>
@@ -393,17 +474,15 @@ export function SubagentRow({
       {alone && !finished && !child.waitingOn ? (
         <span className="agent-pill">{t('Runs on its own')}</span>
       ) : (
-        (menu || status !== 'done') && (
+        status !== 'done' && (
           <span className={`agent-status is-${status}`}>
             {statusWord(status)}
           </span>
         )
       )}
       <span className="agent-row-time">{time}</span>
-      {opens && !menu && <Chevron open={false} />}
-      {!menu && (
-        <RowCard child={child} status={status} time={time} opens={opens} />
-      )}
+      {opens && <Chevron open={false} />}
+      <RowCard child={child} status={status} time={time} opens={opens} />
     </>
   );
   if (!target || !opener) {
@@ -450,19 +529,17 @@ export function AvatarStack({
   agents,
   size = 24,
   max = 3,
-  more = true,
 }: {
   agents: string[];
   size?: number;
   max?: number;
-  more?: boolean;
 }) {
   return (
     <span className="avatar-stack" aria-hidden="true">
       {agents.slice(0, max).map((agent, index) => (
         <AgentAvatar key={index} agent={agent} size={size} />
       ))}
-      {more && agents.length > max && (
+      {agents.length > max && (
         <span
           className="avatar-more"
           style={{['--avatar' as string]: `${size}px`}}

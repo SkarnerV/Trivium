@@ -1,8 +1,8 @@
 # Subagents on any agent
 
-**A proposal: nothing here is built yet.** It goes with the Claude Design canvas
+**A proposal, of which the control center is built** (`ControlCenter.tsx`). It goes with the Claude Design canvas
 [Trivium subagents on any agent](https://claude.ai/artifact/LPj5jVHmqi5eo2ojxGPdGt), whose sources are in
-[canvas/](canvas/). It builds on running sessions on any ACP agent, which is on the `acp-agents` branch, and replaces
+[canvas/](canvas/), without the two header layouts that weren't picked. It builds on running sessions on any ACP agent, which is on the `acp-agents` branch, and replaces
 the subagent views described in [orchestrator-ui](../orchestrator-ui/design.md).
 
 ## Why
@@ -21,7 +21,7 @@ It can come about in two ways, and both look the same on screen:
 
 1. **The logo says who, the mark at the end says how it goes.** The logo is the agent's, as in the model menu, or its
    initial without one. pi keeps its robot. Role icons go.
-2. **One row, everywhere**: in the thread, in the header's list and inside another subagent. It has a name, what it is
+2. **One row, everywhere**: in the thread, in the control center and inside another subagent. It has a name, what it is
    doing now or what it found, a time and the mark. One line, like the steps around it.
 3. **Amber means that you are needed.** Only a permission request is amber. A question to the main agent is not.
 4. **What isn't known isn't shown.** No model, no tokens, no role: the line is left out, with nothing in its place.
@@ -33,6 +33,12 @@ It can come about in two ways, and both look the same on screen:
 7. **Another agent gets tasks only if the user allows it.** Handing over a task sends the project's code to another
    provider and uses its plan. The switch is in Settings › Agent › Edit and starts off. There is no picker in the
    message box: "have Codex write it" is enough, as the main agent is told which agents take tasks.
+8. **One button in the header, the control center.** Search, Launch, the summary cards and the subagents each had a
+   button there, in three different looks. Now there is one, always in the same place, and what it opens has all of
+   them. Two others were drawn: a toolbar of four alike icons, where a permission request is only a dot, and news in
+   words beside three icons, which stays the wider of the two.
+9. **Launch is first in it, and runs from there.** Each service has the button it has today, so launching the app is
+   still two clicks: open, run. Being first, it stays put however many subagents there are.
 
 ## On screen
 
@@ -42,13 +48,21 @@ It can come about in two ways, and both look the same on screen:
   has its parent's name, which goes back to it. The bar at the bottom has the model, how it is doing, and Stop.
 - **Asking** (`Approval`, `Ask`): the row, the header's button and the sidebar all say so, and the question's own title
   opens the subagent.
-- **The header's button** (`Menu`): "2 working", "1 needs approval" or "4 subagents". It counts the session's own, not
-  theirs, but an approval counts at any depth. Its list has the same rows, with nested ones indented.
+- **The control center's button** (`Main`, `Menu`): today's summary icon, with a green dot while a service runs. Before
+  it, in words and with the rows' own mark, "1 needs approval" or else "2 working", and nothing once none is at work: one
+  that is queued, or waits for the main agent, isn't. It counts the session's own subagents, not theirs, but an approval
+  counts at any depth. No border.
+- **The control center** (`Menu`), from the top:
+  - **Launch:** a row for each service, with its port while it runs and a button to launch or stop it. The list stays
+    open meanwhile. The name opens the command and log in the Services tab. Without a service there is no such part.
+  - **Subagents:** the same rows as in the thread, with nested ones indented. Those from before the user's last message
+    fold into "2 earlier", unless they still work in the background.
+  - **Source Control**, **Files** and **Find in conversation:** a line each. The first two open their tab in the panel.
 - **Pointing at a row** (`Details`): the agent, model, thinking level, branch, tools and tokens, as far as known.
 
 Gone from today's views: role icons, the stack of marks, the tray around the rows, the "Runs on its own" pill on rows,
-the All/Working filter, the hints at the foot of the list, and the status that stood both above and below an open
-subagent.
+the All/Working filter, the hints at the foot of the list, the status that stood both above and below an open subagent,
+and the header's own buttons for search, Launch and the summary cards.
 
 | When                               | The row says                    | Mark         |
 | ---------------------------------- | ------------------------------- | ------------ |
@@ -80,9 +94,11 @@ pi's children keep what they have: the name is the label, or the first line of t
 ## What it takes
 
 1. **The views**, for pi's children as they are now. This needs no new data and can ship first.
-2. **An ACP agent's own subagents**: announce `clientCapabilities.subagents`, and give each child session its own
+2. **The control center**, from what the header's four buttons already knew. **Built**, for pi's children: the approval
+   and nested rows come with step 3. Its rows are the new ones, while the thread still has the old ones until step 1.
+3. **An ACP agent's own subagents**: announce `clientCapabilities.subagents`, and give each child session its own
    transcript beside its parent's. The SDK in use has the types.
-3. **Tasks for another agent**: a tool for pi's main agent that starts an ACP session, and the switch in Settings.
+4. **Tasks for another agent**: a tool for pi's main agent that starts an ACP session, and the switch in Settings.
    `pi-subagents` can already run Codex, Claude Code and Cursor
    through their command lines, but only those by name, one task at a time, and with Codex's approvals off, so it is not
    the way to any ACP agent or to a permission request.

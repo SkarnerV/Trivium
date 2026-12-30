@@ -24,6 +24,9 @@ thing per place: a name and a button.
 
 ## Launch button
 
+**Now in the control center:** the rows are the first thing in the list that the header's one button opens, and that
+button has the green dot, so the icon below is gone. See [subagents](../subagents/design.md). The rest still holds.
+
 An icon in the session header (`Launch.tsx`), shown when there is something to launch, something running or a mistake
 in `tasks.json`. It opens a menu 200px wide, which stays open while services start and stop. A name in it opens the
 Services tab on that service's command and log.

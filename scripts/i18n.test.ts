@@ -229,8 +229,10 @@ void test('calling a session a thread leaves names, placeholders and what people
     );
     // The conversation such a text calls the thread is the main one, once the other is a thread as well.
     assert.equal(
-      t('Click opens the session beside the thread'),
-      'Click opens the thread beside the main thread',
+      t(
+        'Click opens its session beside the thread. Shift-click opens a new window.',
+      ),
+      'Click opens its thread beside the main thread. Shift-click opens a new window.',
     );
     setLocale('zh-CN', true);
     assert.equal(t('New session'), '新线程');
@@ -243,8 +245,10 @@ void test('calling a session a thread leaves names, placeholders and what people
     setLocale('ja', true);
     assert.equal(t('New session'), '新しいスレッド');
     assert.equal(
-      t('Click opens the session beside the thread'),
-      'クリックでメインスレッドの横にスレッドを開く',
+      t(
+        'Click opens its session beside the thread. Shift-click opens a new window.',
+      ),
+      'クリックするとメインスレッドの横にスレッドを開きます。Shift キーを押しながらクリックすると新しいウインドウで開きます。',
     );
     setLocale('en');
     assert.equal(worded('Rename this session'), 'Rename this session');

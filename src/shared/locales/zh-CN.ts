@@ -857,9 +857,10 @@ export default {
   'Choose what the panel shows': '选择面板显示的内容',
   'Panel views': '面板视图',
   'Show in panel': '在面板中显示',
-  'Session summary': '会话概要',
-  'Show summary cards': '显示概要卡片',
-  'Hide summary cards': '隐藏概要卡片',
+  'Control center': '控制中心',
+  'Launch, subagents, changes and files': '启动、子 Agent、更改和文件',
+  'Subagents': '子 Agent',
+  '{n} earlier': '更早的 {n} 个',
   'detached at {commit}': '分离于 {commit}',
   'detached': '分离状态',
   'Binary file.': '二进制文件。',
@@ -963,11 +964,6 @@ export default {
   'Show its branch, files and patch': '显示它的分支、文件和补丁',
   'Show its branch, files and patch in the Agents tab':
     '在代理标签页中显示它的分支、文件和补丁',
-  'This turn': '本轮',
-  'Earlier': '更早',
-  'Background': '后台',
-  'Subagents in this session': '此会话中的子 Agent',
-  'No subagent is working now.': '现在没有正在工作的子 Agent。',
   'Click opens its session beside the thread. Shift-click opens a new window.':
     '点击可在对话旁打开它的会话。按住 Shift 点击可在新窗口中打开。',
   'Saved {name}': '已保存 {name}',
@@ -1730,11 +1726,7 @@ export default {
   'Its result arrives as its own message': '其结果会作为单独的消息送达',
   'Completed': '已完成',
   'Open main thread': '打开主线程',
-  'Click opens the session beside the thread': '点击在对话旁打开该会话',
-  '+ click: new window': '+ 点击：新窗口',
   '{n} file': '{n} 个文件',
-  '{n} subagent': '{n} 个子代理',
-  '{n} subagents': '{n} 个子代理',
   '{n}% context': '已用 {n}% 上下文',
   "This agent can't be stopped on its own. Stop the whole run instead.":
     '无法单独停止这个代理。请停止整个运行。',
@@ -1843,7 +1835,6 @@ export default {
   'in {commit}': '在 {commit} 中',
   '{files} changed': '{files}已更改',
   '{files} · {changed} changed': '{files} · {changed} 个已更改',
-  '{n} staged': '{n} 个已暂存',
   "Changes that aren't staged are lost, and new files are deleted. This can't be undone.":
     '未暂存的更改会丢失，新文件会被删除。此操作无法撤销。',
   "Changes that aren't staged are lost. This can't be undone.":

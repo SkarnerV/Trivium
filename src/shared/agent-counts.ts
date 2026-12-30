@@ -8,7 +8,7 @@ import type {
 
 /**
  * How many children are running or waiting now. The main process counts with it for the sidebar of a session that
- * is not on screen, and the renderer for the pane header and an open session's sidebar row, so both agree.
+ * is not on screen, and the renderer for an open session's sidebar row, so both agree.
  */
 export function agentCounts(runs: Run[] = []): {
   running: number;

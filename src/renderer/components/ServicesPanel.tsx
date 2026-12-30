@@ -36,7 +36,7 @@ export function useServices(path: string): ServiceInfo[] {
   return useStore(s => s.services[path] ?? NONE);
 }
 
-/** A session's services as the Launch menu and the Services tab list them, running or not. */
+/** A session's services as the control center and the Services tab list them, running or not. */
 export function useServiceRows(path: string): ServiceRow[] {
   const list = useStore(s => s.launchTasks[path]);
   const launch = useStore(s => s.launch);

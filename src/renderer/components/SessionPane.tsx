@@ -39,8 +39,8 @@ import {AttachmentChips, MentionChips, useAttachments} from './Attachments.tsx';
 import {useMentionTarget} from './SelectionMention.tsx';
 import {splitMentions, withMentions} from '../select-area.ts';
 import {Composer} from './Composer.tsx';
-import {ConversationFind} from './ConversationFind.tsx';
-import {LaunchButton} from './Launch.tsx';
+import {ControlCenter} from './ControlCenter.tsx';
+import {ConversationFind, type FindHandle} from './ConversationFind.tsx';
 import {ImageTile} from './ImageTile.tsx';
 import {Markdown} from './Markdown.tsx';
 import {RunError} from './RunError.tsx';
@@ -51,8 +51,7 @@ import {
   SubagentOpenerContext,
 } from './Subagents.tsx';
 import {SubagentDrawer} from './SubagentSession.tsx';
-import {backgroundSubagents, SubagentsMenu} from './SubagentsMenu.tsx';
-import {SummaryButton} from './SummaryCards.tsx';
+import {backgroundSubagents} from '../session-subagents.ts';
 import {AgentSession} from '../agent-context.ts';
 
 /** "PDF", "TS file" or "Image": the extension says more than the word "file". */
@@ -640,13 +639,11 @@ export function SessionPane({
     view.path,
     `${view.runs.length}:${lastRun?.answer.length}:${lastRun?.steps.length}:${lastRun?.compacted}:${dialogs.length}`,
   );
+  const find = useRef<FindHandle>(null);
   const subagent = useStore(s => s.subagentShown[view.path]);
   // Worktrees and the project folder are Code's, in a session with a project.
   const agents = view.app === 'code' && !view.chat;
-  const background = useMemo(
-    () => backgroundSubagents(view.runs, view.running),
-    [view.runs, view.running],
-  );
+  const background = useMemo(() => backgroundSubagents(view.runs), [view.runs]);
   const opener = useMemo<SubagentOpener>(
     () => ({
       current: subagent?.file,
@@ -662,49 +659,55 @@ export function SessionPane({
         data-session-path={view.path}
         aria-label={split ? view.title : undefined}
       >
-        <header className="pane-head drag">
-          {split?.tabs ? (
-            <SplitTabs tabs={split.tabs} current={view.path} />
-          ) : (
-            <div className="crumb">
-              <span className="project-name" title={view.cwd}>
-                {view.chat ? t('Chats') : baseName(view.cwd)}
-              </span>
-              <span className="project-name">/</span>
-              <h1 className="ellipsis">{view.title}</h1>
-            </div>
-          )}
-          {view.runs.length > 0 && (
-            <ConversationFind
-              key={view.path}
-              scroller={scroll.ref}
-              focused={!split || split.focused}
-            />
-          )}
-          <SubagentsMenu runs={view.runs} running={view.running} />
-          <LaunchButton view={view} tasks={agents} />
-          {/* The summary cards say what changed and open it in the panel. */}
-          <SummaryButton view={view} />
-          {split && (
-            <button
-              type="button"
-              className="icon-btn pane-close"
-              aria-label={t(
-                split.tabs ? 'Close split view' : 'Close this pane',
+        <ControlCenter
+          view={view}
+          tasks={agents}
+          onFind={view.runs.length > 0 ? () => find.current?.show() : undefined}
+        >
+          {button => (
+            <header className="pane-head drag">
+              {split?.tabs ? (
+                <SplitTabs tabs={split.tabs} current={view.path} />
+              ) : (
+                <div className="crumb">
+                  <span className="project-name" title={view.cwd}>
+                    {view.chat ? t('Chats') : baseName(view.cwd)}
+                  </span>
+                  <span className="project-name">/</span>
+                  <h1 className="ellipsis">{view.title}</h1>
+                </div>
               )}
-              title={t(split.tabs ? 'Close split view' : 'Close this pane')}
-              // With tabs, closing keeps the session showing.
-              onClick={() =>
-                closePane(
-                  split.tabs?.find(tab => tab.path !== view.path)?.path ??
-                    view.path,
-                )
-              }
-            >
-              <CloseIcon size={14} />
-            </button>
+              {view.runs.length > 0 && (
+                <ConversationFind
+                  ref={find}
+                  key={view.path}
+                  scroller={scroll.ref}
+                  focused={!split || split.focused}
+                />
+              )}
+              {button}
+              {split && (
+                <button
+                  type="button"
+                  className="icon-btn pane-close"
+                  aria-label={t(
+                    split.tabs ? 'Close split view' : 'Close this pane',
+                  )}
+                  title={t(split.tabs ? 'Close split view' : 'Close this pane')}
+                  // With tabs, closing keeps the session showing.
+                  onClick={() =>
+                    closePane(
+                      split.tabs?.find(tab => tab.path !== view.path)?.path ??
+                        view.path,
+                    )
+                  }
+                >
+                  <CloseIcon size={14} />
+                </button>
+              )}
+            </header>
           )}
-        </header>
+        </ControlCenter>
         <div className="thread-frame">
           <div className="scroller" ref={scroll.ref} onScroll={scroll.onScroll}>
             <div className="scroll-row">

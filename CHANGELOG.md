@@ -14,6 +14,7 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 ### Fixed
 
 - **The message box stays beside an open subagent.** Opening a subagent's session next to the thread covered part of the message box, including its send button. The box now moves aside with the thread.
+- **An agent's question survives a reload.** If the window reloaded while an agent waited for your answer, the question was gone and you could only stop the run. The question now shows again, and answering it lets the agent go on.
 
 ## [0.27.0] - 2026-12-30
 

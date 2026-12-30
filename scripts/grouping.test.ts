@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type {DialogRequest, SessionSummary} from '../src/shared/protocol.ts';
-import {activeSessions, byWorkspace} from '../src/renderer/grouping.ts';
+import {
+  activeSessions,
+  asksInThread,
+  byWorkspace,
+} from '../src/renderer/grouping.ts';
 
 const session = (title: string, cwd: string, chat = false) =>
   ({title, cwd, chat, path: `/sessions/${title}.jsonl`}) as SessionSummary;
@@ -84,4 +88,17 @@ void test('active sessions are those asking something, then the others running',
     running.map(item => item.title),
     ['runs'],
   );
+});
+
+void test('a session asks in its thread once it is loaded or runs, not while it starts', () => {
+  const sessions = [
+    {...session('runs', '/work/shop'), running: true},
+    {...session('starts', '/work/shop'), running: false},
+  ];
+  const asks = (title: string, views = {}) =>
+    asksInThread(`/sessions/${title}.jsonl`, sessions, views);
+  assert.equal(asks('runs'), true);
+  assert.equal(asks('starts'), false);
+  assert.equal(asks('starts', {'/sessions/starts.jsonl': {}}), true);
+  assert.equal(asks('unlisted'), false);
 });

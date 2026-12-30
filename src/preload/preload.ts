@@ -57,6 +57,7 @@ const api: TriviumApi = {
   completeCommand: call('completeCommand') as TriviumApi['completeCommand'],
   setModel: call('setModel') as TriviumApi['setModel'],
   setAgentOption: call('setAgentOption') as TriviumApi['setAgentOption'],
+  pendingDialogs: call('pendingDialogs') as TriviumApi['pendingDialogs'],
   answerDialog: call('answerDialog') as TriviumApi['answerDialog'],
   keepChanges: call('keepChanges') as TriviumApi['keepChanges'],
   revertChanges: call('revertChanges') as TriviumApi['revertChanges'],

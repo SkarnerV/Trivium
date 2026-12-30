@@ -674,6 +674,7 @@ function registerIpc(): void {
     (path: string, option: string, value: string) =>
       host.setAgentOption(path, String(option), String(value)),
   );
+  handle('trivium:pendingDialogs', () => broker.requests());
   handle('trivium:answerDialog', (id: string, answer: DialogAnswer) =>
     broker.answer(id, answer),
   );

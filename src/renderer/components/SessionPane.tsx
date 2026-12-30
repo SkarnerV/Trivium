@@ -754,7 +754,14 @@ export function SessionPane({
             </button>
           )}
         </div>
-        <Composer key={view.path} view={view} focus={!split || split.focused} />
+        {/* An open subagent sets this margin, which the message box's own centring would override. */}
+        <div className="shrink-0">
+          <Composer
+            key={view.path}
+            view={view}
+            focus={!split || split.focused}
+          />
+        </div>
         {subagent && <SubagentDrawer parent={view.path} target={subagent} />}
       </main>
     </SubagentOpenerContext.Provider>

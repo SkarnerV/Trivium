@@ -6,6 +6,10 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ## [Unreleased]
 
+### Fixed
+
+- **The message box stays beside an open subagent.** Opening a subagent's session next to the thread covered part of the message box, including its send button. The box now moves aside with the thread.
+
 ## [0.27.0] - 2026-12-30
 
 ### Added

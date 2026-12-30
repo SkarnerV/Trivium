@@ -2666,6 +2666,34 @@ export default {
   'Work with {agent}': '{agent} と一緒に作業',
   'Queue a message for after this run': 'この実行の後に送るメッセージを入力',
   "{agent} can't read images.": '{agent} は画像を読めません。',
+  'It reads the whole conversation, except thinking.':
+    '思考を除く会話全体を読みます。',
+  '{to} remembers its own part. Only about {limit} tokens can be handed over, so it gets {kept} of the {total} messages and steps since.':
+    '{to} は自分が担当した部分を覚えています。引き継げるのは約 {limit} トークンまでなので、その後の {total} 件のメッセージとステップのうち {kept} 件を受け取ります。',
+  '{to} remembers its own part and gets the {total} messages and steps since. They fit the limit of about {limit} tokens.':
+    '{to} は自分が担当した部分を覚えていて、その後の {total} 件のメッセージとステップを受け取ります。約 {limit} トークンの上限に収まります。',
+  'Only about {limit} tokens can be handed over, so {to} gets {kept} of {total} messages and steps: your first request, the latest messages and the last changes.':
+    '引き継げるのは約 {limit} トークンまでなので、{to} は {total} 件のメッセージとステップのうち {kept} 件を受け取ります。最初の依頼、最新のメッセージ、最後の変更が優先されます。',
+  'All {total} messages and steps fit the limit of about {limit} tokens. Thinking and images are left out.':
+    '{total} 件のメッセージとステップは、すべて約 {limit} トークンの上限に収まります。思考と画像は渡しません。',
+  'Long ones are shortened: {n}.': '長いものは短縮されます：{n} 件。',
+  'It can look up the rest in a file.': '残りはファイルで確認できます。',
+  '{to} has no memory of the conversation above, and gets it with your next message':
+    '{to} は上の会話を覚えていません。次のメッセージと一緒に渡されます',
+  '{to} had no memory of the conversation above, and was given it':
+    '{to} は上の会話を覚えていなかったため、内容を渡しました',
+  'Your next message hands this conversation over from {from} to {to}':
+    '次のメッセージで、この会話を {from} から {to} に引き継ぎます',
+  'Conversation above handed over from {from} to {to}':
+    '上の会話を {from} から {to} に引き継ぎました',
+  "{to} asks for permission by its own rules. Trivium's don't apply to it, and .env files aren't blocked.":
+    '{to} は独自のルールで許可を求めます。Trivium のルールは適用されず、.env ファイルもブロックされません。',
+  'wait for the run to finish, or stop it':
+    '実行が終わるのを待つか、停止してください',
+  'Subagents or commands of this session still work in the background. Wait for them, or stop them, before another agent takes over.':
+    'このセッションのサブエージェントかコマンドが、まだバックグラウンドで動いています。別のエージェントに引き継ぐ前に、終わるのを待つか停止してください。',
+  'Wait for the run to finish, or stop it, before another agent takes over.':
+    '別のエージェントに引き継ぐ前に、実行が終わるのを待つか停止してください。',
   "{agent} doesn't know the messages above":
     '{agent} は上のメッセージを知りません',
   'Retrying sends your message again at the end. Files stay as they are.':

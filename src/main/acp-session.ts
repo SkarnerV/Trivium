@@ -11,14 +11,17 @@ import {
   type StopReason,
 } from '@agentclientprotocol/sdk';
 import type {ImageContent, UserMessage} from '@earendil-works/pi-ai';
+import type {AgentMessage} from '@earendil-works/pi-agent-core';
 import type {
   AgentSessionEvent,
+  SessionEntry,
   SessionManager,
 } from '@earendil-works/pi-coding-agent';
 import {
   type AgentConfig,
   agentModelKey,
   type AgentOption,
+  BUILT_IN_AGENT,
   optionFor,
   type SessionAgent,
   SESSION_MODES,
@@ -26,6 +29,7 @@ import {
 import {t} from '../shared/i18n.ts';
 import type {
   ContextInfo,
+  Handover,
   SendOutcome,
   SlashCommand,
 } from '../shared/protocol.ts';
@@ -39,7 +43,18 @@ import {
 import {type AgentLink, needsSignIn, within} from './acp-process.ts';
 import {AcpReply} from './acp-reply.ts';
 import {cleanTitle} from './assist.ts';
-import {AGENT_STARTED_OVER, messageFiles} from './transcript.ts';
+import {
+  type AgentRecord,
+  beforeSwitch,
+  recordFor,
+  wasSwitched,
+} from './handover.ts';
+import {
+  branchMessages,
+  HANDOVER,
+  handoverMessage,
+  messageFiles,
+} from './transcript.ts';
 
 /** How long an agent may take to open a session, such as one it has to read a long history for. */
 const OPEN_MS = 60_000;
@@ -51,10 +66,16 @@ const MAX_FILE = 2 * 1024 * 1024;
 const ENTRY = 'trivium.agent';
 
 interface Saved {
+  /** The agent's id. Entries from before a session could change agents have none. */
+  agent?: string;
   /** The agent's name, for when it is no longer in Settings. */
   name: string;
   /** The agent's own id for the session, once it has one. */
   session?: string;
+  /** The session of Trivium's that is, as a fork copies this entry but can't share the agent's memory. */
+  of?: string;
+  /** The entry of the last message the agent was given. It knows all up to there, and what it wrote itself. */
+  seen?: string;
   /** The values of the agent's options, by their ids. */
   values: Record<string, string>;
 }
@@ -70,6 +91,10 @@ const isSaved = (data: unknown): data is Saved =>
 /** What the session needs of the host. */
 export interface AcpSessionHost {
   agents: Pick<AcpAgents, 'get' | 'connect' | 'learn' | 'report'>;
+  /** What the thread calls an agent, by its id; pi without one. */
+  nameOf?: (agent: string | undefined) => string;
+  /** Writes the whole conversation where an agent that is given only part of it can read the rest, and says where. */
+  keepRecord?: () => Promise<string>;
   /** Has the user pick an answer; undefined when they close the question, or once the signal aborts. */
   ask: (
     question: string,
@@ -91,6 +116,8 @@ export interface AcpSessionHost {
 /** One message to the agent, and the run it starts. */
 interface Turn {
   stop: AbortController;
+  /** The entry of the message. */
+  entry?: string;
   /** Set once the agent has the message: what it says before that is not its answer. */
   reply?: AcpReply;
   /** The agent that has the message, and what ends it when it doesn't stop. */
@@ -220,6 +247,10 @@ export class AcpSession {
   } = {};
   /** The agent's own id for this session. */
   private remoteId: string | undefined;
+  /** The entry of the last message it was given in that session. */
+  private seen: string | undefined;
+  /** What it is to be told with the next message, as last worked out, and for what. */
+  private telling: {key: string; record?: AgentRecord} = {key: ''};
   /** What the agent was called when it was last here, for once the user has removed it. */
   private lastName: string;
   private saved = '';
@@ -245,13 +276,31 @@ export class AcpSession {
     this.host = host;
     this.agentId = agentId;
     this.sessionManager = manager;
-    const entry = manager
-      .getBranch()
-      .findLast(each => each.type === 'custom' && each.customType === ENTRY);
-    const saved =
-      entry?.type === 'custom' && isSaved(entry.data) ? entry.data : undefined;
+    const switched = wasSwitched(manager);
+    const mine = (entries: SessionEntry[]) =>
+      entries.flatMap(entry =>
+        entry.type === 'custom' &&
+        entry.customType === ENTRY &&
+        isSaved(entry.data) &&
+        (entry.data.agent === undefined
+          ? !switched || entry.data.name === this.config?.name
+          : entry.data.agent === agentId)
+          ? [{id: entry.id, data: entry.data}]
+          : [],
+      );
+    const branch = manager.getBranch();
+    const latest = mine(branch).at(-1);
+    const saved = latest?.data;
     this.lastName = this.config?.name ?? saved?.name ?? agentId;
-    this.remoteId = saved?.session;
+    // Where the conversation went back to before the agent's last message, its memory has what is no longer said here.
+    if (
+      saved &&
+      latest?.id === mine(manager.getEntries()).at(-1)?.id &&
+      (saved.of ?? this.sessionId) === this.sessionId
+    ) {
+      this.remoteId = saved.session;
+      this.seen = saved.agent === undefined ? beforeSwitch(branch) : saved.seen;
+    }
     this.values = saved?.values ?? {...this.config?.defaults};
     if (chosen) {
       this.expect('model', chosen.model);
@@ -337,8 +386,11 @@ export class AcpSession {
   private save(): void {
     this.lastName = this.name;
     const data: Saved = {
+      agent: this.agentId,
       name: this.name,
       session: this.remoteId,
+      of: this.sessionId,
+      seen: this.seen,
       values: this.values,
     };
     const text = JSON.stringify(data);
@@ -435,11 +487,14 @@ export class AcpSession {
     }
     const fresh = opened === undefined;
     if (!opened) {
+      if (this.remoteId !== undefined) {
+        // What it was given is gone with its memory.
+        this.seen = undefined;
+      }
       this.remoteId = undefined;
       const started = await link.agent.request(session.new, setup);
       this.remoteId = started.sessionId;
       opened = started;
-      this.startedOver();
     }
     // An agent may have told of its options already, rather than in its answer.
     this.offered = {
@@ -463,28 +518,51 @@ export class AcpSession {
     keep(this.host.agents).catch(this.host.failed);
   }
 
-  /** Marks the thread where the agent lost its memory of what is above, if it ever answered there. */
-  private startedOver(): void {
-    const answered = this.sessionManager
-      .getBranch()
-      .some(
-        entry =>
-          entry.type === 'message' &&
-          entry.message.role === 'assistant' &&
-          entry.message.content.length > 0,
-      );
-    if (!answered) {
-      return;
-    }
-    const message = {
-      role: 'custom' as const,
-      customType: AGENT_STARTED_OVER,
-      content: '',
-      display: true,
-      timestamp: Date.now(),
+  /** What the conversation has, up to one of its entries, that the agent wasn't given or didn't write. */
+  private unseen(until?: string): AgentMessage[] {
+    const branch = this.sessionManager.getBranch(until);
+    const from = branch.findIndex(entry => entry.id === this.seen) + 1;
+    return branchMessages(
+      branch.slice(from, until === undefined ? undefined : -1),
+    );
+  }
+
+  /** The record of that for the agent; undefined when it knows everything. */
+  private record(until?: string): AgentRecord | undefined {
+    const {name, options} = this;
+    const chosen = (category: 'model' | 'thought_level') => {
+      const option = optionFor(options, category);
+      return option?.choices.find(({value}) => value === option.value)?.name;
     };
-    this.sessionManager.appendCustomMessageEntry(AGENT_STARTED_OVER, '', true);
-    this.emit({type: 'message_start', message});
+    return recordFor(
+      this.unseen(until),
+      {
+        id: this.agentId,
+        name,
+        model: chosen('model'),
+        level: chosen('thought_level'),
+        remembers: this.remoteId !== undefined && this.seen !== undefined,
+        window: this.context?.window,
+      },
+      id => this.host.nameOf?.(id) ?? id ?? BUILT_IN_AGENT,
+    );
+  }
+
+  /** What the agent will be given of the conversation with the next message, for the thread to say beforehand. */
+  get handover(): Handover | undefined {
+    if (this.turn) {
+      return undefined;
+    }
+    const key = JSON.stringify([
+      this.sessionManager.getLeafId(),
+      this.seen,
+      this.modelKey,
+      this.thinkingLevel,
+    ]);
+    if (this.telling.key !== key) {
+      this.telling = {key, record: this.record()};
+    }
+    return this.telling.record?.handover;
   }
 
   /**
@@ -656,7 +734,7 @@ export class AcpSession {
   private async run(message: UserMessage, turn: Turn): Promise<void> {
     this.emit({type: 'agent_start'});
     this.emit({type: 'message_start', message});
-    this.sessionManager.appendMessage(message);
+    turn.entry = this.sessionManager.appendMessage(message);
     this.emit({type: 'message_end', message});
     let cancelled = false;
     let error: string | undefined;
@@ -672,6 +750,10 @@ export class AcpSession {
       error = failure instanceof Error ? failure.message : String(failure);
     }
     clearTimeout(turn.overdue);
+    if (!turn.link && !this.record(turn.entry)) {
+      // It never got this message, which went with the run. It isn't told of it as something it missed.
+      this.saw(turn);
+    }
     const aborted = cancelled || turn.stop.signal.aborted;
     this.end(turn, error, aborted);
   }
@@ -685,21 +767,53 @@ export class AcpSession {
     turn.stop.signal.throwIfAborted();
     turn.link = link;
     turn.reply = this.reply();
+    const blocks = promptBlocks(
+      message.content,
+      Boolean(promptCapabilities?.image),
+    );
+    const record = this.record(turn.entry);
+    // An agent knows its own command only where it opens the message. The record waits for the next one.
+    const [first] = blocks;
+    const isCommand =
+      first?.type === 'text' &&
+      this.commands.some(
+        ({name}) => first.text.split(/\s/, 1)[0] === `/${name}`,
+      );
     try {
+      if (record && !isCommand) {
+        const {handover} = record;
+        const file =
+          handover.kept < handover.total || handover.cut
+            ? await this.host.keepRecord?.()
+            : undefined;
+        turn.stop.signal.throwIfAborted();
+        this.sessionManager.appendCustomEntry(HANDOVER, {handover});
+        this.emit({
+          type: 'message_start',
+          message: handoverMessage({handover}),
+        });
+        blocks.unshift({type: 'text', text: record.text(file)});
+      } else if (!record) {
+        this.saw(turn);
+      }
       const {stopReason} = await link.agent.request(
         methods.agent.session.prompt,
-        {
-          sessionId: this.remoteId ?? '',
-          prompt: promptBlocks(
-            message.content,
-            Boolean(promptCapabilities?.image),
-          ),
-        },
+        {sessionId: this.remoteId ?? '', prompt: blocks},
       );
+      if (record && !isCommand) {
+        // Not before: one that failed may not have the record, and gets it again.
+        this.saw(turn);
+      }
       return stopReason;
     } catch (error) {
       throw await this.failure(link, error);
     }
+  }
+
+  /** Notes that the agent knows the conversation up to the message of this turn. */
+  private saw({entry}: Turn): void {
+    this.seen = entry;
+    this.save();
   }
 
   private reply(): AcpReply {
@@ -800,6 +914,17 @@ export class AcpSession {
   /** The agent's own title stands until the user, or the helper model, gives the session another. */
   private entitle(title: string | undefined): void {
     const {sessionName} = this;
+    const [first] = this.sessionManager
+      .getBranch()
+      .flatMap(entry =>
+        entry.type === 'message' && entry.message.role === 'assistant'
+          ? [entry.message]
+          : [],
+      );
+    // One that took over names what it was given, not what the conversation began with.
+    if (first && first.provider !== this.agentId) {
+      return;
+    }
     if (
       title &&
       title !== sessionName &&

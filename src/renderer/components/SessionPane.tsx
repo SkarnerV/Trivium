@@ -41,6 +41,7 @@ import {splitMentions, withMentions} from '../select-area.ts';
 import {Composer} from './Composer.tsx';
 import {ControlCenter} from './ControlCenter.tsx';
 import {ConversationFind, type FindHandle} from './ConversationFind.tsx';
+import {HandoverNotice} from './HandoverNotice.tsx';
 import {ImageTile} from './ImageTile.tsx';
 import {Markdown} from './Markdown.tsx';
 import {RunError} from './RunError.tsx';
@@ -456,6 +457,7 @@ export function RunBlock({
   // A subagent's own session (no view) counts its steps by tool, as its window and drawer do.
   return (
     <div className="run">
+      {run.handover && <HandoverNotice handover={run.handover} />}
       {run.startedOver && view?.agent && (
         <div className="compacted" role="separator">
           <span>
@@ -637,7 +639,7 @@ export function SessionPane({
   );
   const scroll = useStickToBottom(
     view.path,
-    `${view.runs.length}:${lastRun?.answer.length}:${lastRun?.steps.length}:${lastRun?.compacted}:${dialogs.length}`,
+    `${view.runs.length}:${lastRun?.answer.length}:${lastRun?.steps.length}:${lastRun?.compacted}:${dialogs.length}:${view.handover?.to}`,
   );
   const find = useRef<FindHandle>(null);
   const subagent = useStore(s => s.subagentShown[view.path]);
@@ -730,6 +732,9 @@ export function SessionPane({
                     </PreviewSession.Provider>
                   </PreviewOpener.Provider>
                 </AgentSession.Provider>
+                {view.handover && (
+                  <HandoverNotice handover={view.handover} next />
+                )}
                 {dialogs.map(request => (
                   <AskCard key={request.id} request={request} />
                 ))}

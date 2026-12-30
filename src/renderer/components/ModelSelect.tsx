@@ -8,6 +8,7 @@ import {
 import {
   type AgentInfo,
   agentModels,
+  BUILT_IN_AGENT,
   parseAgentKey,
   type SessionAgent,
   sessionModels,
@@ -36,7 +37,7 @@ const EFFORT_LABELS: Record<string, string> = {
 };
 
 /** What a thinking level is called: by the agent that runs the model, or for pi's by Trivium. */
-const effortLabel = (level: string, model: ModelOption | undefined) =>
+export const effortLabel = (level: string, model: ModelOption | undefined) =>
   model?.levelNames?.[level] ??
   (EFFORT_LABELS[level] ? t(EFFORT_LABELS[level]) : level);
 
@@ -168,35 +169,39 @@ export function ModelSelect({
 }
 
 /** What the agent built into Trivium, pi, is called. */
-const BUILT_IN = 'Trivium';
 
 /** Scrolls a long strip to a logo. */
 const reveal = (logo: HTMLButtonElement | null): void => {
   logo?.scrollIntoView({block: 'nearest'});
 };
 
-/** The agents a new session can run on, pi first, each a logo that shows its models. */
+/** The agents a session can run on, pi first, each a logo that shows its models. */
 function AgentStrip({
   agents,
   shown,
+  only,
   onShow,
 }: {
   agents: AgentInfo[];
   /** The agent whose models show, by id; pi when unset. */
   shown: string | undefined;
+  /** The rest can't be picked now, which `why` tells. */
+  only?: {id: string | undefined; why: string};
   onShow: (id: string | undefined) => void;
 }) {
   const logo = (name: string, mark: ReactNode, id?: string) => {
     const isShown = id === shown;
+    const isOff = only !== undefined && only.id !== id;
     return (
       <button
-        key={id ?? BUILT_IN}
+        key={id ?? BUILT_IN_AGENT}
         ref={isShown ? reveal : undefined}
         type="button"
         aria-label={name}
-        title={name}
+        title={isOff ? `${name}: ${only.why}` : name}
         aria-pressed={isShown}
-        className={`relative grid h-9 w-full flex-none place-items-center rounded-lg border-0 p-0 text-ink-2 ${isShown ? 'bg-soft' : 'bg-transparent hover:bg-tab'}`}
+        disabled={isOff}
+        className={`relative grid h-9 w-full flex-none place-items-center rounded-lg border-0 p-0 text-ink-2 ${isShown ? 'bg-soft' : 'bg-transparent enabled:hover:bg-tab disabled:opacity-40'}`}
         onClick={() => onShow(id)}
       >
         {mark}
@@ -215,7 +220,7 @@ function AgentStrip({
       aria-label={t('Agent')}
       className="absolute inset-y-0 left-0 flex w-11.25 flex-col gap-1 overflow-y-auto rounded-l-xl border-r border-line bg-tray p-1"
     >
-      {logo(BUILT_IN, <TriviumIcon size={20} />)}
+      {logo(BUILT_IN_AGENT, <TriviumIcon size={20} />)}
       {agents.map(agent =>
         logo(
           agent.name,
@@ -228,31 +233,38 @@ function AgentStrip({
 }
 
 /**
- * Search models and adjust the active model's thinking effort in one menu. Once another agent is ready, a new session
- * picks the agent here too, with the model.
+ * Search models and adjust the active model's thinking effort in one menu. Once another agent is ready, the agent is
+ * picked here too, with the model. In a session that has begun, that one takes over from the next message on.
  */
 export function ModelMenu({
   value,
   level,
   agent,
+  busy = false,
   onChange,
 }: {
   value?: string;
   level?: string;
-  /** The other agent that runs the session. It can't change, so only its models show. */
+  /** The other agent that runs the session, whose models are those it has there. */
   agent?: SessionAgent;
+  /** A run is going, in the middle of which no other agent can take over. */
+  busy?: boolean;
   onChange: (key: string, level: string) => void;
 }) {
   const own = useSessionModels(agent);
+  const builtIn = useStore(s => s.models);
   const agents = useStore(s => s.agents);
-  const used = parseAgentKey(value)?.agent;
+  const used = agent?.id ?? parseAgentKey(value)?.agent;
   const known = agents.find(other => other.id === used);
   const user = known ?? agent;
-  const ready = agents.filter(other => !agent && other.state === 'ready');
+  const ready = agents.filter(
+    other => other.state === 'ready' || (agent && other.id === used),
+  );
   const [picked, setPicked] = useState<string>();
+  const showsUsed = picked === used;
   const shown = ready.find(other => other.id === picked);
-  const showsUsed = Boolean(agent) || shown?.id === used;
-  const models = shown ? agentModels(shown) : own;
+  const models =
+    agent && showsUsed ? own : shown ? agentModels(shown) : builtIn;
   const model = (known && !agent ? agentModels(known) : own).find(
     m => m.key === value,
   );
@@ -291,7 +303,7 @@ export function ModelMenu({
   const index = Math.max(0, levels.indexOf(effort));
   const last = levels.length - 1;
   const names = levels.map(l => effortLabel(l, model));
-  const from = shown ?? agent;
+  const from = shown ?? (showsUsed ? agent : undefined);
   return (
     <div ref={root} className={`dd dd-ghost model-menu${open ? ' open' : ''}`}>
       <button
@@ -338,10 +350,22 @@ export function ModelMenu({
           }}
         >
           {ready.length > 0 && (
-            <AgentStrip agents={ready} shown={shown?.id} onShow={setPicked} />
+            <AgentStrip
+              agents={ready}
+              shown={picked}
+              only={
+                busy
+                  ? {
+                      id: used,
+                      why: t('wait for the run to finish, or stop it'),
+                    }
+                  : undefined
+              }
+              onShow={setPicked}
+            />
           )}
           <OptionList
-            key={shown?.id}
+            key={picked}
             value={value ?? ''}
             options={modelOptions(models, showsUsed ? value : undefined)}
             label={t('Model')}

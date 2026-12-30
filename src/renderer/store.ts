@@ -749,7 +749,7 @@ function patchView(
 function showStatus(status: SessionStatus): void {
   const {path, rev, running, compacting, context, queue, title, suggestion} =
     status;
-  const {goal, goalWaiting} = status;
+  const {goal, goalWaiting, handover} = status;
   if (
     rev <= Math.max(statusRevs.get(path) ?? 0, getState().views[path]?.rev ?? 0)
   ) {
@@ -771,6 +771,7 @@ function showStatus(status: SessionStatus): void {
     suggestion,
     goal,
     goalWaiting,
+    handover,
   }));
   void sendNextQueued(path);
 }
@@ -2087,6 +2088,13 @@ export async function changeModel(
         : {};
     });
   const before = getState().views[path];
+  if (parseAgentKey(key)?.agent !== before?.agent?.id) {
+    // The session goes on with another agent, and a new view of it says on what.
+    const switched = await attempt(() =>
+      trivium.setModel(path, key, level).then(() => true),
+    );
+    return switched === true;
+  }
   // Another agent answers with a view of what it settled on, which may be a level of its own. Until then this shows.
   if (before?.agent) {
     show(key, level);

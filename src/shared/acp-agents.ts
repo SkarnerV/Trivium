@@ -9,6 +9,9 @@ import type {ModelOption} from './protocol.ts';
 export const REGISTRY_URL =
   'https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json';
 
+/** What the agent that ships with Trivium, pi, is called beside the others. */
+export const BUILT_IN_AGENT = 'Trivium';
+
 /** The tool with which Trivium's own agent adds another, in a chat. */
 export const ADD_AGENT_TOOL = 'add_agent';
 

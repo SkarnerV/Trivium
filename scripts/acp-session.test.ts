@@ -268,7 +268,7 @@ void test('a run on another agent thinks, reads, edits, asks and answers, and is
   // The agent goes on where it was.
   const {asked} = await again.echo();
   assert.deepEqual(asked, ['Name the reader in the greeting']);
-  assert.equal(again.run().startedOver, undefined);
+  assert.equal(again.run().handover, undefined);
   assert.equal(agents.get(ID)?.state, 'ready');
   again.session.dispose();
 });
@@ -402,7 +402,7 @@ void test('a run stops when told to, whatever the agent is doing', async () => {
   assert.equal(run().status, 'aborted');
   await until(() => !alive(working), 'it is ended');
   assert.equal((await say('files')).status, 'done');
-  assert.equal(run().startedOver, undefined);
+  assert.equal(run().handover, undefined);
   session.dispose();
 });
 
@@ -441,18 +441,29 @@ void test('an agent that wants the user signed in says where, in the thread and 
   session.dispose();
 });
 
-void test("an agent that can't go back to a session starts over, and the thread says where", async () => {
+void test("an agent that can't go back to a session is given the record of it, and the thread says so", async () => {
   const {create, reopen} = await setUp('--forgets');
   const {session, say, runs} = create();
   await say('files');
-  assert.equal(runs()[0]?.startedOver, undefined);
+  assert.equal(runs()[0]?.handover, undefined);
   session.dispose();
   const again = reopen({session});
-  assert.deepEqual((await again.echo()).asked, []);
-  assert.equal(again.runs()[0]?.startedOver, undefined);
-  assert.equal(again.runs()[1]?.startedOver, true);
+  const {asked, sent} = await again.echo();
+  assert.deepEqual(asked, []);
+  assert.match(
+    JSON.stringify(sent[0]),
+    /your own memory of it is gone.*User: files.*\[write one\.txt\].*Agent: Both files are written/,
+  );
+  assert.deepEqual(sent[1], {type: 'text', text: 'echo'});
+  const {handover} = again.runs()[1] ?? {};
+  assert.equal(handover?.from, 'Scripted');
+  assert.equal(handover?.to, 'Scripted');
+  assert.equal(handover?.how, 'record');
+  // Once is enough, as long as it runs.
+  assert.equal((await again.echo()).sent.length, 1);
+  assert.equal(again.runs()[2]?.handover, undefined);
   again.session.dispose();
-  assert.equal(reopen({session}).runs()[1]?.startedOver, true);
+  assert.deepEqual(reopen({session}).runs()[1]?.handover, handover);
 });
 
 void test('an agent that tells a session again does not add it to the thread twice', async () => {
@@ -463,7 +474,7 @@ void test('an agent that tells a session again does not add it to the thread twi
   const again = reopen({session});
   assert.deepEqual((await again.echo()).asked, ['files']);
   assert.equal(again.runs().length, 2);
-  assert.equal(again.runs()[1]?.startedOver, undefined);
+  assert.equal(again.runs()[1]?.handover, undefined);
   assert.match(again.runs()[1]?.answer ?? '', /^\{"sent"/);
   again.session.dispose();
 });

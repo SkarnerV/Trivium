@@ -20,8 +20,11 @@ those in the same window, without Trivium deciding which ones.
 3. **The agent comes with the model.** Once an agent is ready, the model menu of a new session gets a strip of logos,
    pi first. A logo shows that agent's models, and picking a model picks the agent. With pi alone the menu is as it
    was. Everything else about agents is in Settings › Agent.
-4. **A session stays with its agent.** The agent holds the memory of the conversation, so the menu of an open session
-   lists only that agent's models and has no strip.
+4. **A session can change agents, and says what that costs.** An agent holds its own memory of a conversation and can't
+   be given another's. So one that takes over gets a record of what it doesn't know, in front of the user's next
+   message, up to 16,000 tokens (`handover.ts`). The thread says so before and after: who takes over, on which model,
+   how many messages and steps go along and what is left out. pi reads the session file itself. An agent that is picked
+   again goes on in its own session, with only what it missed. The first version kept a session with its agent.
 5. **The agent's own rules.** It asks for permission itself, and its modes stand where Trivium's permission mode is.
    Trivium's rules, such as blocking `.env` files, don't apply, and Settings says so above the list of agents.
 6. **Nothing goes to another provider unasked.** An agent's models can't be asked from outside a session, so titles,
@@ -34,7 +37,8 @@ those in the same window, without Trivium deciding which ones.
   The menu keeps one height while the strip shows, so logos don't move under the pointer. A long strip scrolls, and
   opens at the agent in use. Search covers the agent on show, and the thinking slider shows only beside the chosen
   model.
-- **A session** (`Session`): the model button carries the agent's logo. Permission questions use the question card,
+- **A session** (`Session`): the model button carries the agent's logo, and its menu has the strip too. During a run the
+  other agents are greyed out. Permission questions use the question card,
   with the agent's own answers. Edit, Fork, steering, Work mode, goals and pi's commands are not there, and the `/`
   menu lists `/name` and the agent's own commands.
 - **Settings › Agent** (`Settings`, `States`): each agent's row says Downloading…, Starting…, Ready, Needs sign-in or

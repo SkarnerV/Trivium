@@ -303,6 +303,30 @@ export interface Run {
   compacted?: boolean;
   /** An agent other than pi began again for this run, and knows nothing of the ones before it. */
   startedOver?: boolean;
+  /** Another agent took over with this run, and what it was given of the ones before it. */
+  handover?: Handover;
+}
+
+/** What an agent was given of a conversation as it took over, or will be given with the next message. */
+export interface Handover {
+  /** Who wrote it, by name: one agent, or several. The agent itself, when it has lost its memory of it. */
+  from: string;
+  /** Who takes over, and the model and thinking level it does so on, as the model menu names them. */
+  to: string;
+  model?: string;
+  level?: string;
+  /**
+   * "whole" is all of the conversation, which pi reads itself. "record" is a record of it, up to a limit; "since" is one
+   * of only the part that the agent, which remembers the rest, wasn't there for.
+   */
+  how: 'whole' | 'record' | 'since';
+  /** How many of the messages and steps it is given, of how many there are. */
+  kept: number;
+  total: number;
+  /** How many of those are shortened. */
+  cut: number;
+  /** The most tokens a record may have. */
+  limit: number;
 }
 
 export interface ReplyTiming {
@@ -699,6 +723,8 @@ export interface SessionView {
   goal?: SessionGoal;
   /** Set while the goal is active and waits for something other than the run that is going. */
   goalWaiting?: GoalWaiting;
+  /** Set after the user changed the agent: what the new one is given with the next message. */
+  handover?: Handover;
 }
 
 /** The part of a session's view that changes as its runs come and go. */
@@ -714,6 +740,7 @@ export type SessionStatus = Pick<
   | 'suggestion'
   | 'goal'
   | 'goalWaiting'
+  | 'handover'
 >;
 
 /**

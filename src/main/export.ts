@@ -1,6 +1,6 @@
 import type {AgentMessage} from '@earendil-works/pi-agent-core';
 import {worded} from '../shared/i18n.ts';
-import {splitAttachments} from './transcript.ts';
+import {handoverIn, splitAttachments} from './transcript.ts';
 
 export interface ExportInfo {
   title: string;
@@ -14,7 +14,7 @@ const stamp = (time: Date) =>
   `${time.getFullYear()}-${pad(time.getMonth() + 1)}-${pad(time.getDate())} ${pad(time.getHours())}:${pad(time.getMinutes())}`;
 
 /** What a tool call acted on, in a few words: a path, a command, a query, or its arguments. */
-function toolTarget(args: Record<string, unknown>): string {
+export function toolTarget(args: Record<string, unknown>): string {
   for (const key of [
     'path',
     'file_path',
@@ -61,7 +61,16 @@ export function sessionMarkdown(
       typeof (message as {timestamp?: unknown}).timestamp === 'number'
         ? ` · ${stamp(new Date((message as {timestamp: number}).timestamp))}`
         : '';
-    if (message.role === 'user') {
+    const over = handoverIn(message)?.handover;
+    if (over) {
+      lines.push(
+        '',
+        '---',
+        '',
+        `*Handed over from ${over.from} to ${over.to}${time}*`,
+      );
+      speaker = undefined;
+    } else if (message.role === 'user') {
       const {prompt, attachments} = splitAttachments(message.content);
       lines.push('', `## You${time}`, '', prompt.trim());
       if (attachments?.length) {

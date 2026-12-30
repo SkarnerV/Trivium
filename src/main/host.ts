@@ -59,6 +59,7 @@ import type {
   ExtensionInfo,
   ExtensionSource,
   FileChange,
+  Handover,
   CompareMode,
   GitAction,
   GitCommitDetail,
@@ -92,11 +93,22 @@ import type {
   TrustRequest,
 } from '../shared/protocol.ts';
 import type {Run} from '../shared/protocol.ts';
-import {AGENT_TASK_TOOL, parseAgentKey} from '../shared/acp-agents.ts';
+import {
+  AGENT_TASK_TOOL,
+  BUILT_IN_AGENT,
+  parseAgentKey,
+} from '../shared/acp-agents.ts';
 import {t, worded} from '../shared/i18n.ts';
 import type {AcpAgents} from './acp-agents.ts';
 import {AcpSession} from './acp-session.ts';
 import {AgentTasks, agentTaskTool} from './agent-tasks.ts';
+import {
+  agentOf,
+  handoverToPi,
+  pickAgent,
+  recordFile,
+  writeRecord,
+} from './handover.ts';
 import {
   agentSessionsDir,
   chatsDir,
@@ -205,6 +217,8 @@ import {
 import {
   attachmentsOf,
   branchMessages,
+  HANDOVER,
+  handoverMessage,
   type MessageFile,
   messageFiles,
   RunTracker,
@@ -784,11 +798,11 @@ export class SessionHost {
     const app = unsaved?.app ?? 'code';
     await this.workModes.reopened(manager.getSessionId(), unsaved?.workMode);
     await this.goals.reopened(manager.getSessionId(), unsaved?.goal);
-    // The folder a session's file is in says which agent it is on.
+    const agent = agentOf(manager);
     const live =
-      dirname(dirname(path)) === agentSessionsDir
-        ? this.startOnAgent(app, manager, basename(dirname(path)))
-        : await this.start(app, manager.getCwd(), manager);
+      agent === undefined
+        ? await this.start(app, manager.getCwd(), manager)
+        : this.startOnAgent(app, manager, agent);
     if (unsaved) {
       this.unsaved.delete(path);
       this.appIndex[manager.getSessionId()] = app;
@@ -1069,6 +1083,8 @@ export class SessionHost {
     }
     await this.workModes.forked(live.session.sessionId, manager.getSessionId());
     await this.goals.forked(live.session.sessionId, manager.getSessionId());
+    // Its file may be in the folder of the agent that the conversation began with.
+    pickAgent(manager, undefined);
     const forked = await this.start(live.app, manager.getCwd(), manager);
     return this.holding(forked, async () => {
       this.appIndex[forked.session.sessionId] = live.app;
@@ -1412,14 +1428,18 @@ export class SessionHost {
     modelKey: string,
     thinkingLevel: string,
   ): Promise<void> {
-    const {session} = this.require(path);
+    const live = this.require(path);
+    const {session} = live;
+    const on = parseAgentKey(modelKey);
+    if (
+      on?.agent !==
+      (session instanceof AcpSession ? session.agentInfo.id : undefined)
+    ) {
+      await this.switchAgent(live, modelKey, thinkingLevel);
+      return;
+    }
     if (session instanceof AcpSession) {
-      const on = parseAgentKey(modelKey);
-      // A session stays with the agent that knows it.
-      if (on?.agent !== session.agentInfo.id) {
-        throw new Error(t('Unknown model {model}', {model: modelKey}));
-      }
-      await session.setModel(on.model, thinkingLevel);
+      await session.setModel(on?.model ?? '', thinkingLevel);
       return;
     }
     const model = this.findModel(modelKey);
@@ -1436,6 +1456,101 @@ export class SessionHost {
       thinkingLevel as Parameters<AgentSession['setThinkingLevel']>[0],
     );
     this.emitStatus(this.require(path));
+  }
+
+  /**
+   * Has another agent go on with a session, on the same file. It gets the conversation with the user's next message, not
+   * now: see handover.ts. Nothing may be going on in the session, as the agent it was on is ended.
+   */
+  private async switchAgent(
+    live: Live,
+    modelKey: string,
+    level: string,
+  ): Promise<void> {
+    const {path, app, cwd} = live;
+    const on = parseAgentKey(modelKey);
+    const model = on ? undefined : this.findModel(modelKey);
+    if (on ? !this.agents?.get(on.agent) : !model) {
+      throw new Error(t('Unknown model {model}', {model: modelKey}));
+    }
+    if (this.hasLiveAgents(live) || this.services.hasBackground(path)) {
+      throw new Error(
+        t(
+          'Subagents or commands of this session still work in the background. Wait for them, or stop them, before another agent takes over.',
+        ),
+      );
+    }
+    if (this.inUse(live)) {
+      throw new Error(
+        t(
+          'Wait for the run to finish, or stop it, before another agent takes over.',
+        ),
+      );
+    }
+    const goal = this.goalOf(live);
+    if (goal?.status === 'active') {
+      // Only pi works toward one.
+      this.changeGoal(live, pausedGoal(goal, 'stopped'));
+    }
+    const {sessionManager: manager} = live.session;
+    const before = agentOf(manager);
+    const next = async (): Promise<Live> => {
+      this.unload(live);
+      // It goes on from what is in memory, also when nothing was written yet.
+      this.unsaved.delete(path);
+      pickAgent(manager, on?.agent);
+      try {
+        if (on) {
+          return this.startOnAgent(app, manager, on.agent, {
+            model: on.model,
+            thinkingLevel: level,
+          });
+        }
+        const thinkingLevel =
+          model &&
+          getSupportedThinkingLevels(model).find(each => each === level);
+        if (model) {
+          // Otherwise pi would look for the model of the last answer, which the other agent gave.
+          manager.appendModelChange(model.provider, model.id);
+        }
+        if (thinkingLevel) {
+          manager.appendThinkingLevelChange(thinkingLevel);
+        }
+        return await this.start(app, cwd, manager, {model, thinkingLevel});
+      } catch (error) {
+        pickAgent(manager, before);
+        // The window loads it again, as it was.
+        this.emit({type: 'unloaded', paths: [path]});
+        throw error;
+      }
+    };
+    const loading = next().finally(() => this.loading.delete(path));
+    this.loading.set(path, loading);
+    const now = await loading;
+    await this.holding(now, () => this.emitView(now));
+    this.scheduleList();
+  }
+
+  /** What the thread calls an agent, by its id; pi without one. */
+  private nameOf(agent: string | undefined): string {
+    return agent === undefined
+      ? BUILT_IN_AGENT
+      : (this.agents?.get(agent)?.name ?? agent);
+  }
+
+  /** What the agent of a session at rest will be given of the conversation with the next message, once it was changed. */
+  private handoverOf({session}: Live): Handover | undefined {
+    if (session instanceof AcpSession) {
+      return session.handover;
+    }
+    return handoverToPi(
+      session.sessionManager.getBranch(),
+      {
+        name: session.model?.name ?? session.model?.id,
+        level: session.supportsThinking() ? session.thinkingLevel : undefined,
+      },
+      agent => this.nameOf(agent),
+    );
   }
 
   /** Changes one of the other options of the agent a session is on, such as its mode. */
@@ -2313,6 +2428,7 @@ export class SessionHost {
           await rm(join(triviumDir, 'changes', `${id}.json`), {force: true});
           // Drafts that can't be deleted are no reason to keep the session.
           await deleteDesigns(id).catch(() => {});
+          await rm(recordFile(id), {force: true}).catch(() => {});
           // And what it kept to tell what the session's commands changed.
           for (const kept of ['git', 'blobs']) {
             await rm(join(triviumDir, 'changes', `${id}.${kept}`), {
@@ -3014,6 +3130,12 @@ export class SessionHost {
         changed: () => void this.emitView(live).catch(() => {}),
         counted: () => this.emitStatusOf(live),
         failed: error => this.failed(error),
+        nameOf: agent => this.nameOf(agent),
+        keepRecord: () =>
+          writeRecord(
+            manager.getSessionId(),
+            branchMessages(manager.getBranch()),
+          ),
       },
       agentId,
       manager,
@@ -3438,6 +3560,9 @@ export class SessionHost {
       this.onSettled(live, event);
       return;
     }
+    if (event.type === 'message_start' && event.message.role === 'user') {
+      this.noteHandover(live);
+    }
     // Before the tracker, so the finished reply it shows carries its first token's time.
     this.timeFirstToken(live, event);
     if (live.tracker.apply(event)) {
@@ -3516,6 +3641,22 @@ export class SessionHost {
         this.emitStatus(live);
         this.scheduleList();
         break;
+    }
+  }
+
+  /** Writes down that pi took over from another agent, in front of the first message it gets since. */
+  private noteHandover(live: Live): void {
+    if (live.session instanceof AcpSession) {
+      return;
+    }
+    const handover = this.handoverOf(live);
+    if (handover) {
+      const entry = {handover, next: true};
+      live.session.sessionManager.appendCustomEntry(HANDOVER, entry);
+      live.tracker.apply({
+        type: 'message_start',
+        message: handoverMessage(entry),
+      });
     }
   }
 
@@ -3680,6 +3821,7 @@ export class SessionHost {
       title: this.titleFor(live),
       suggestion: live.suggestion,
       ...this.goalStatus(live),
+      handover: this.isRunning(live) ? undefined : this.handoverOf(live),
     };
   }
 
@@ -3722,6 +3864,7 @@ export class SessionHost {
       changes,
       suggestion: live.suggestion,
       ...this.goalStatus(live),
+      handover: this.isRunning(live) ? undefined : this.handoverOf(live),
       // Another agent has its own modes instead of these.
       ...(session instanceof AcpSession
         ? {}

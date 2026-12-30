@@ -7,6 +7,7 @@ import {
 } from '@earendil-works/pi-coding-agent';
 import type {
   DiffLine,
+  Handover,
   ReplyTiming,
   Run,
   Step,
@@ -29,7 +30,43 @@ import {
  * live events, so a reopened session looks like it did while it ran.
  */
 
-/** The message that marks where an agent other than pi began again without its memory of the messages above. */
+/** The entry that says what an agent was given of the messages above as it took over (handover.ts). */
+export const HANDOVER = 'trivium.handover';
+
+/** What such an entry holds. */
+export interface HandoverEntry {
+  handover: Handover;
+  /** It stands before the message it goes with, rather than after. */
+  next?: boolean;
+}
+
+const isHandover = (data: unknown): data is HandoverEntry =>
+  typeof data === 'object' && data !== null && 'handover' in data;
+
+/** A handover as the thread is told of it. The message goes to no model. */
+export const handoverMessage = (
+  details: HandoverEntry,
+  timestamp = Date.now(),
+): AgentMessage => ({
+  role: 'custom',
+  customType: HANDOVER,
+  content: '',
+  display: true,
+  details,
+  timestamp,
+});
+
+export const handoverIn = (message: AgentMessage): HandoverEntry | undefined =>
+  message.role === 'custom' &&
+  message.customType === HANDOVER &&
+  isHandover(message.details)
+    ? message.details
+    : undefined;
+
+/**
+ * The message that marked where an agent other than pi began again without its memory of the messages above. Sessions
+ * from before agents were given a record of those have it.
+ */
 export const AGENT_STARTED_OVER = 'trivium.agent-started-over';
 
 const startedOver = (message: AgentMessage): boolean =>
@@ -76,6 +113,7 @@ interface RunState {
   compacted?: boolean;
   /** The agent knows nothing of the runs before this one. */
   startedOver?: boolean;
+  handover?: Handover;
 }
 
 type ContentPart = {
@@ -104,7 +142,13 @@ function textOf(content: unknown): string {
  * sees. Each compaction stays in place as its summary message, which the transcript shows as a divider.
  */
 export function branchMessages(entries: SessionEntry[]): AgentMessage[] {
-  return entries.flatMap(entry => sessionEntryToContextMessages(entry));
+  return entries.flatMap(entry =>
+    entry.type === 'custom' &&
+    entry.customType === HANDOVER &&
+    isHandover(entry.data)
+      ? [handoverMessage(entry.data, Date.parse(entry.timestamp))]
+      : sessionEntryToContextMessages(entry),
+  );
 }
 
 /** Makes a small preview of an image sent with a prompt. The host supplies it, since resizing needs Electron. */
@@ -400,6 +444,8 @@ export class RunTracker {
   private tools = new Map<string, ToolState>();
   private messageSeq = 0;
   private currentAssistantKey: string | undefined;
+  /** What the agent was given that answers the next message. */
+  private handover: Handover | undefined;
   private readonly thumbnail: Thumbnail | undefined;
   /** Full images by id, for preview and download. These are the strings already in the session's messages. */
   private images = new Map<string, ImagePart>();
@@ -481,6 +527,7 @@ export class RunTracker {
         if (
           event.message.role === 'user' ||
           startedOver(event.message) ||
+          handoverIn(event.message) ||
           noticeOf(event.message)
         ) {
           this.applyMessage(event.message, true);
@@ -626,6 +673,15 @@ export class RunTracker {
       }
       return;
     }
+    const over = handoverIn(message);
+    if (over) {
+      if (over.next) {
+        this.handover = over.handover;
+      } else if (current) {
+        current.handover = over.handover;
+      }
+      return;
+    }
     // A background subagent's result starts a run of its own, as a user message would.
     const notice = noticeOf(message);
     if (!live && current && timestamp && message.role !== 'user' && !notice)
@@ -659,7 +715,9 @@ export class RunTracker {
         segments: [],
         status: live ? 'running' : 'done',
         startedAt: live ? Date.now() : timestamp,
+        handover: this.handover,
       });
+      this.handover = undefined;
       return;
     }
     if (message.role === 'assistant') {
@@ -826,6 +884,7 @@ export class RunTracker {
       reply: run.reply,
       compacted: run.compacted,
       startedOver: run.startedOver,
+      handover: run.handover,
     };
   }
 }

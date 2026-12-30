@@ -12,6 +12,7 @@ import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
 import test, {after} from 'node:test';
 import {sessionMarkdown} from '../src/main/export.ts';
+import {handoverMessage} from '../src/main/transcript.ts';
 import {builtInPackages} from '../src/shared/recommended.ts';
 import type {
   HostEvent,
@@ -235,18 +236,16 @@ void test("a session on another agent has that agent's models and modes, and non
   assert.equal(shown()?.model, `agent:${ID}/guest`);
   assert.equal(shown()?.thinkingLevel, 'low');
   await assert.rejects(
-    host.setModel(view.path, 'scripted/helper', 'off'),
+    host.setModel(view.path, 'scripted/gone', 'off'),
     /Unknown model/,
   );
   await assert.rejects(
     host.setModel(view.path, 'agent:custom.other/large', 'off'),
     /Unknown model/,
   );
-  // A session on pi doesn't take another agent's models either.
   const own = await create('scripted/helper');
   assert.equal(own.agent, undefined);
   assert.ok(own.permissions);
-  await assert.rejects(host.setModel(own.path, LARGE, 'high'), /Unknown model/);
   await assert.rejects(create('agent:custom.gone/x'), /Unknown model/);
   await until('its commands', () => host.commands(view.path).length > 1);
   assert.deepEqual(
@@ -455,6 +454,182 @@ void test("in a chat, Trivium's own agent adds another once the user allows it",
   pick('Allow once');
 });
 
+/** What a session shows now, and what its last run says to have been handed over with it. */
+const shownNow = async (path: string) => {
+  const view = await app.host.openSession(path);
+  return {view, last: view.runs.at(-1)};
+};
+
+void test('a conversation goes on with another agent and back, and the thread says what each was given', async () => {
+  const {host, say} = app;
+  model.scripts.set('colour', [() => ({text: 'Teal it is.'})]);
+  model.scripts.set('recall', [
+    messages => ({
+      text: `I have: ${messages
+        .filter(({role}) => role === 'user' || role === 'assistant')
+        .map(messageText)
+        .join(' | ')}`,
+    }),
+  ]);
+  const {path} = await create('scripted/helper');
+  await say(path, '@@colour@@ Pick a colour');
+  assert.equal((await shownNow(path)).view.handover, undefined);
+
+  // Picked, but nothing sent yet: the thread says beforehand what will be.
+  await host.setModel(path, LARGE, 'high');
+  const {view} = await shownNow(path);
+  assert.equal(view.agent?.name, 'Scripted');
+  assert.equal(view.model, LARGE);
+  assert.equal(view.permissions, undefined);
+  assert.equal(view.runs.length, 1, 'the conversation is still there');
+  const planned = {
+    from: 'Trivium',
+    to: 'Scripted',
+    model: 'Acme Large',
+    level: 'High',
+    how: 'record',
+    kept: 2,
+    total: 2,
+    cut: 0,
+    limit: 16_000,
+  };
+  assert.deepEqual(view.handover, planned);
+
+  await say(path, 'echo');
+  let {last, view: after} = await shownNow(path);
+  assert.deepEqual(last?.handover, planned);
+  assert.equal(after.handover, undefined);
+  assert.match(
+    last?.answer ?? '',
+    /Another agent \(Trivium\) worked on it before you.*Pick a colour.*Teal it is\./,
+  );
+  await say(path, 'echo again');
+  ({last} = await shownNow(path));
+  assert.equal(last?.handover, undefined, 'it knows the rest itself');
+  assert.doesNotMatch(last?.answer ?? '', /"sent":\[[^\]]*<record>/);
+
+  // pi reads the session itself, so it has everything.
+  await host.setModel(path, 'scripted/helper', 'off');
+  ({view: after} = await shownNow(path));
+  assert.equal(after.agent, undefined);
+  assert.equal(after.model, 'scripted/helper');
+  assert.equal(after.handover?.how, 'whole');
+  assert.equal(after.handover?.from, 'Scripted');
+  await say(path, '@@recall@@ What do you know?');
+  ({last, view: after} = await shownNow(path));
+  assert.equal(last?.handover?.to, 'Trivium');
+  assert.equal(after.handover, undefined);
+  assert.match(last?.answer ?? '', /Teal it is\..*\| echo \|/);
+
+  // Back again, the agent goes on in its own session and hears only what it missed.
+  await host.setModel(path, LARGE, 'high');
+  await say(path, 'echo a last time');
+  ({last} = await shownNow(path));
+  assert.equal(last?.handover?.how, 'since');
+  assert.equal(last?.handover?.kept, 2);
+  assert.match(
+    last?.answer ?? '',
+    /Since your last answer.*What do you know\?/,
+  );
+  assert.match(last?.answer ?? '', /"asked":\[".*echo","echo again"\]/);
+});
+
+void test('changing the agent and back without a message leaves no trace in the thread', async () => {
+  const {host, say} = app;
+  const {path} = await create();
+  await say(path, 'files');
+  await host.setModel(path, 'scripted/helper', 'off');
+  assert.ok((await shownNow(path)).view.handover);
+  await host.setModel(path, LARGE, 'high');
+  assert.equal((await shownNow(path)).view.handover, undefined);
+  await say(path, 'echo');
+  const {last} = await shownNow(path);
+  assert.equal(last?.handover, undefined);
+  assert.match(last?.answer ?? '', /"asked":\["files"\]/);
+  // Before the first message there is nothing to hand over.
+  const fresh = await create();
+  await host.setModel(fresh.path, 'scripted/helper', 'off');
+  assert.equal((await shownNow(fresh.path)).view.handover, undefined);
+});
+
+void test('a long conversation is handed over in part, with a file that has the rest', async () => {
+  const {host, say} = app;
+  model.scripts.set('long', [() => ({text: `Long. ${'z'.repeat(7000)}`})]);
+  const {path} = await create('scripted/helper');
+  for (let n = 0; n < 12; n++) {
+    await say(path, `@@long@@ Part ${n} ${'q'.repeat(7000)}`);
+  }
+  await host.setModel(path, LARGE, 'high');
+  const planned = (await shownNow(path)).view.handover;
+  assert.ok(planned && planned.kept < planned.total);
+  assert.equal(planned.total, 24);
+  await say(path, 'echo');
+  const {last} = await shownNow(path);
+  assert.deepEqual(last?.handover, planned);
+  assert.match(last?.answer ?? '', /Part 0 q/, 'the first request');
+  assert.match(last?.answer ?? '', /Part 11 q/, 'the latest one');
+  assert.doesNotMatch(last?.answer ?? '', /Part 2 q/);
+  const file = join(
+    folders.home,
+    'handovers',
+    `${(await host.openSession(path)).id}.md`,
+  );
+  assert.ok(last?.answer.includes(JSON.stringify(file).slice(1, -1)));
+  assert.match(readFileSync(file, 'utf8'), /Part 2 q/);
+  await host.deleteSessions([path], each => rm(each));
+  assert.equal(existsSync(file), false);
+});
+
+void test('no agent takes over in the middle of a run', async () => {
+  const {host, settled} = app;
+  const {path} = await create();
+  await host.send(path, 'wait', 'prompt');
+  await assert.rejects(
+    host.setModel(path, 'scripted/helper', 'off'),
+    /Wait for the run to finish/,
+  );
+  await host.abort(path);
+  await settled(path);
+  await host.setModel(path, 'scripted/helper', 'off');
+  assert.equal((await shownNow(path)).view.agent, undefined);
+});
+
+void test('a fork of a conversation that several agents had is on pi, and shares no memory with it', async () => {
+  const {host, say} = app;
+  model.scripts.set('fork', [() => ({text: 'Yes.'})]);
+  const {path} = await create();
+  await say(path, 'files');
+  await host.setModel(path, 'scripted/helper', 'off');
+  await say(path, '@@fork@@ one');
+  await say(path, '@@fork@@ two');
+  const {view} = (await host.fork(path, 2)) ?? assert.fail();
+  assert.equal(view.agent, undefined);
+  assert.equal(view.runs.length, 2);
+  await host.setModel(view.path, LARGE, 'high');
+  await say(view.path, 'echo');
+  const {last} = await shownNow(view.path);
+  assert.equal(last?.handover?.how, 'record');
+  assert.match(last?.answer ?? '', /"asked":\[\]/);
+});
+
+void test('an agent whose part of the conversation was taken back starts from the record, not from its memory', async () => {
+  const {host, say, settled} = app;
+  model.scripts.set('edited', [() => ({text: 'Changed.'})]);
+  const {path} = await create();
+  await say(path, 'files');
+  await host.setModel(path, 'scripted/helper', 'off');
+  await say(path, '@@edited@@ on pi');
+  await host.editMessage(path, 0, '@@edited@@ from the start');
+  await settled(path);
+  assert.equal((await host.openSession(path)).runs.length, 1);
+  await host.setModel(path, LARGE, 'high');
+  await say(path, 'echo');
+  const {last} = await shownNow(path);
+  assert.equal(last?.handover?.how, 'record');
+  assert.match(last?.answer ?? '', /from the start/);
+  assert.match(last?.answer ?? '', /"asked":\[\]/);
+});
+
 /** What the main agent's scripted model does with one task: hands it over, then repeats what came back. */
 const handsOver = (name: string, input: Record<string, unknown>) =>
   model.scripts.set(name, [
@@ -632,6 +807,9 @@ void test('one task can be stopped without the others, and Stop ends them all', 
 void test('sessions on another agent are listed, named, exported, archived and deleted like any other', async () => {
   const {path} = await create(LARGE, 'files');
   await app.settled(path);
+  const {path: switched} = await create(LARGE, 'files');
+  await app.settled(switched);
+  await app.host.setModel(switched, 'scripted/helper', 'off');
   app.quit();
   // After a restart, each is only a file.
   const next = await start();
@@ -645,6 +823,25 @@ void test('sessions on another agent are listed, named, exported, archived and d
     assert.equal((await find())?.title, 'Two files');
     const markdown = sessionMarkdown(host.exportInfo(path));
     assert.match(markdown, /# Two files/);
+    assert.match(
+      sessionMarkdown({
+        ...host.exportInfo(path),
+        messages: [
+          handoverMessage({
+            handover: {
+              from: 'Trivium',
+              to: 'Scripted',
+              how: 'record',
+              kept: 1,
+              total: 1,
+              cut: 0,
+              limit: 1,
+            },
+          }),
+        ],
+      }),
+      /\*Handed over from Trivium to Scripted · /,
+    );
     assert.match(markdown, /- `(?:write|edit)` one\.txt/);
     await host.archiveSessions([path], true);
     assert.equal((await find())?.archived, true);
@@ -669,6 +866,13 @@ void test('sessions on another agent are listed, named, exported, archived and d
     });
     assert.deepEqual(trashed, [path]);
     assert.equal(await find(), undefined);
+
+    // One that changed agents is still on the last of them, though its file is where it was.
+    const moved = await host.openSession(switched);
+    assert.equal(moved.agent, undefined);
+    assert.equal(moved.model, 'scripted/helper');
+    assert.equal(moved.handover?.from, 'Scripted');
+    assert.equal(dirname(switched), join(folders.home, 'sessions', ID));
     await assert.rejects(host.openSession(path), /no longer exists/);
   } finally {
     next.quit();

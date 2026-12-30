@@ -721,6 +721,7 @@ export function Composer({
         value: view.model,
         level: view.thinkingLevel,
         agent: view.agent,
+        busy: stoppable,
         onChange: (key, level) => void changeModel(view.path, key, level),
       }}
       add={{

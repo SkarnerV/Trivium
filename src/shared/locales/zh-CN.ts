@@ -2539,6 +2539,33 @@ export default {
   'Work with {agent}': '与 {agent} 一起工作',
   'Queue a message for after this run': '排队一条消息在本次运行后发送',
   "{agent} can't read images.": '{agent} 无法读取图片。',
+  'It reads the whole conversation, except thinking.':
+    '它会读取整段对话，但不包括思考过程。',
+  '{to} remembers its own part. Only about {limit} tokens can be handed over, so it gets {kept} of the {total} messages and steps since.':
+    '{to} 记得自己参与的部分。最多只能移交约 {limit} 个 token，因此之后的 {total} 条消息和步骤中，它会收到 {kept} 条。',
+  '{to} remembers its own part and gets the {total} messages and steps since. They fit the limit of about {limit} tokens.':
+    '{to} 记得自己参与的部分，并会收到之后的 {total} 条消息和步骤，都在约 {limit} 个 token 的上限之内。',
+  'Only about {limit} tokens can be handed over, so {to} gets {kept} of {total} messages and steps: your first request, the latest messages and the last changes.':
+    '最多只能移交约 {limit} 个 token，因此 {to} 会收到 {total} 条消息和步骤中的 {kept} 条：你最初的请求、最新的消息和最近的更改。',
+  'All {total} messages and steps fit the limit of about {limit} tokens. Thinking and images are left out.':
+    '全部 {total} 条消息和步骤都在约 {limit} 个 token 的上限之内。思考过程和图片不会移交。',
+  'Long ones are shortened: {n}.': '较长的内容已缩短：{n} 条。',
+  'It can look up the rest in a file.': '其余内容它可以在文件中查阅。',
+  '{to} has no memory of the conversation above, and gets it with your next message':
+    '{to} 不记得上面的对话，发送下一条消息时会一并提供给它',
+  '{to} had no memory of the conversation above, and was given it':
+    '{to} 不记得上面的对话，已提供给它',
+  'Your next message hands this conversation over from {from} to {to}':
+    '你的下一条消息会把这段对话从 {from} 移交给 {to}',
+  'Conversation above handed over from {from} to {to}':
+    '上面的对话已从 {from} 移交给 {to}',
+  "{to} asks for permission by its own rules. Trivium's don't apply to it, and .env files aren't blocked.":
+    '{to} 按自己的规则请求许可。Trivium 的规则对它不起作用，也不会阻止它访问 .env 文件。',
+  'wait for the run to finish, or stop it': '请等待运行结束，或先停止运行',
+  'Subagents or commands of this session still work in the background. Wait for them, or stop them, before another agent takes over.':
+    '此会话还有子代理或命令在后台工作。请等它们完成或先停止它们，再换其他智能体接手。',
+  'Wait for the run to finish, or stop it, before another agent takes over.':
+    '请等待运行结束，或先停止运行，再换其他智能体接手。',
   "{agent} doesn't know the messages above": '{agent} 不知道以上的消息',
   'Retrying sends your message again at the end. Files stay as they are.':
     '重试会在末尾再次发送你的消息。文件保持不变。',

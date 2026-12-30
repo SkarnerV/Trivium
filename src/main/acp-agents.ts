@@ -390,6 +390,7 @@ export class AcpAgents {
       args,
       env: input.env,
       defaults: input.defaults,
+      ...(input.tasks === undefined ? {} : {tasks: input.tasks}),
     };
     const start = ({command, args, env}: AgentConfig) =>
       JSON.stringify([command, args, env]);

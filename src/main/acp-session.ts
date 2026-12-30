@@ -31,6 +31,7 @@ import type {
 } from '../shared/protocol.ts';
 import type {AcpAgents} from './acp-agents.ts';
 import {
+  type AgentCall,
   permissionAnswers,
   permissionQuestion,
   readOptions,
@@ -75,6 +76,8 @@ export interface AcpSessionHost {
     answers: string[],
     signal: AbortSignal,
   ) => Promise<string | undefined>;
+  /** What Trivium's own rules say to a tool call the agent asks leave for. Unset, or "ask", leaves it to the user. */
+  rule?: (call: AgentCall) => 'allow' | 'ask' | 'deny';
   /** Called before each run, which waits for it. */
   beforeRun: () => Promise<void>;
   /** The window shows the agent's options or commands, and they changed. */
@@ -177,7 +180,10 @@ function endedEarly(reason: StopReason): string | undefined {
 }
 
 /** Waits for this, but not once the user has stopped the run. */
-function unlessStopped<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+export function unlessStopped<T>(
+  work: Promise<T>,
+  signal: AbortSignal,
+): Promise<T> {
   return Promise.race([
     work,
     new Promise<never>((_, reject) => {
@@ -345,6 +351,11 @@ export class AcpSession {
   /** Starts the agent, so that it is ready for the first message. One that can't start says so when that is sent. */
   prepare(): void {
     void this.open().catch(() => {});
+  }
+
+  /** Resolves once the agent runs with this session open and has the options chosen here, as far as it offers them. */
+  async ready(): Promise<void> {
+    await this.open();
   }
 
   /** The agent with this session open, started if it isn't running. */
@@ -809,13 +820,25 @@ export class AcpSession {
     if (!turn?.reply || sessionId !== this.remoteId) {
       return cancelled;
     }
+    const call = turn.reply.tool(toolCall);
+    const rule = this.host.rule?.(call) ?? 'ask';
+    if (rule !== 'ask') {
+      const kinds =
+        rule === 'allow'
+          ? ['allow_once', 'allow_always']
+          : ['reject_once', 'reject_always'];
+      const ruled = kinds.flatMap(kind =>
+        options.filter(option => option.kind === kind),
+      )[0]?.optionId;
+      if (ruled !== undefined || rule === 'deny') {
+        return ruled === undefined
+          ? cancelled
+          : {outcome: {outcome: 'selected', optionId: ruled}};
+      }
+    }
     const answers = permissionAnswers(options);
     const answer = await this.host.ask(
-      permissionQuestion(
-        this.name,
-        turn.reply.tool(toolCall),
-        this.sessionManager.getCwd(),
-      ),
+      permissionQuestion(this.name, call, this.sessionManager.getCwd()),
       [...answers.keys()],
       AbortSignal.any([signal, turn.stop.signal]),
     );

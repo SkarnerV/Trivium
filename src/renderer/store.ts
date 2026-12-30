@@ -54,7 +54,7 @@ import {
 import {addAgentPrompt} from './add-agent.ts';
 import {canvasWrites, type DrawnDiagram} from './preview.ts';
 import type {BranchCompareState} from './branch-compare.ts';
-import type {SubagentTarget} from './components/Subagents.tsx';
+import type {SubagentTarget} from './session-subagents.ts';
 import {
   type Split,
   placeInSplit,

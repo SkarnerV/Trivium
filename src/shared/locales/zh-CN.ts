@@ -2529,6 +2529,10 @@ export default {
   'What this agent offers. New sessions start with these.':
     '该智能体提供的选项。新会话以这些值开始。',
   'Remove agent': '移除智能体',
+  'Takes tasks from Trivium': '接受 Trivium 分派的任务',
+  "In a session on Trivium's own agent, ask for {agent} by name and it works as a subagent. It sees the task and your project, and uses its own plan.":
+    '在 Trivium 自己的智能体的会话中按名称指定 {agent}，它就会作为子代理工作。它会看到任务和你的项目，并使用它自己的套餐。',
+  'Give {agent} this task?\n\n{task}': '把这个任务交给 {agent}？\n\n{task}',
   'Version {version}, from the ACP Registry':
     '版本 {version}，来自 ACP Registry',
   'Search {agent} models': '搜索 {agent} 的模型',

@@ -1,3 +1,4 @@
+import type {SubagentTarget} from '../session-subagents.ts';
 import {useEffect, useMemo, useState} from 'react';
 import type {
   Run,
@@ -26,7 +27,6 @@ import {
   firstLine,
   type SubagentOpener,
   SubagentOpenerContext,
-  type SubagentTarget,
   statusWord,
 } from './Subagents.tsx';
 

@@ -8,6 +8,7 @@ import type {
 import {randomUUID} from 'node:crypto';
 import {existsSync, mkdirSync, renameSync, writeFileSync} from 'node:fs';
 import {basename, dirname, join, resolve} from 'node:path';
+import {AGENT_TASK_TOOL} from '../shared/acp-agents.ts';
 import {commandNotice} from './long-commands.ts';
 
 /**
@@ -123,10 +124,29 @@ export function launchesSubagents(
   args: Record<string, unknown>,
 ): boolean {
   return (
-    name === 'subagent' &&
-    !args.action &&
-    (typeof args.agent === 'string' || args.workflow !== undefined)
+    name === AGENT_TASK_TOOL ||
+    (name === 'subagent' &&
+      !args.action &&
+      (typeof args.agent === 'string' || args.workflow !== undefined))
   );
+}
+
+const isTask = (details: unknown): details is {child: SubagentChild} =>
+  typeof record(record(details).child).agent === 'string';
+
+/** The subagent of a task for another agent, which Trivium keeps with the call as it is shown (agent-tasks.ts). */
+function taskChild(
+  details: unknown,
+  toolStatus: Step['status'],
+): SubagentChild | undefined {
+  if (!isTask(details)) {
+    return undefined;
+  }
+  const {child} = details;
+  // A call that was broken off never said how its agent ended, which was with it.
+  return child.status === 'running' && toolStatus !== 'running'
+    ? {...child, status: 'stopped', current: undefined}
+    : child;
 }
 
 /** "read src/auth.ts" as pi-subagents summarizes a finished call, split into tool and target. */
@@ -281,6 +301,10 @@ export function subagentOf(
   toolStatus: Step['status'],
   parentSessionFile?: string,
 ): Subagent {
+  const task = taskChild(details, toolStatus);
+  if (task) {
+    return {children: [task], background: false};
+  }
   const info = (
     details && typeof details === 'object' ? details : {}
   ) as DetailsLike;

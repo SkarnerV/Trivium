@@ -12,6 +12,9 @@ export const REGISTRY_URL =
 /** The tool with which Trivium's own agent adds another, in a chat. */
 export const ADD_AGENT_TOOL = 'add_agent';
 
+/** The tool with which pi's main agent gives another agent a task. */
+export const AGENT_TASK_TOOL = 'agent_task';
+
 /** One value of an option, such as a model. */
 export interface AgentChoice {
   value: string;
@@ -69,6 +72,8 @@ export interface AgentConfig {
   levels: Record<string, AgentOption | null>;
   /** It takes images in a message. */
   images: boolean;
+  /** Sessions on pi may give it tasks. That sends it what they say of the project, so it is off until the user allows it. */
+  tasks?: boolean;
 }
 
 /** An agent as Settings and the model menu show it. */
@@ -87,6 +92,8 @@ export interface AgentInput {
   command: string[];
   env: Record<string, string>;
   defaults: Record<string, string>;
+  /** Left as it was when unset. */
+  tasks?: boolean;
 }
 
 /** An agent in the ACP Registry that this computer can run. */

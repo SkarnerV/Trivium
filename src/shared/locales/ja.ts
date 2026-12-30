@@ -2655,6 +2655,11 @@ export default {
   'What this agent offers. New sessions start with these.':
     'このエージェントが提供する項目。新しいセッションはこの設定で始まります。',
   'Remove agent': 'エージェントを削除',
+  'Takes tasks from Trivium': 'Trivium からタスクを受ける',
+  "In a session on Trivium's own agent, ask for {agent} by name and it works as a subagent. It sees the task and your project, and uses its own plan.":
+    'Trivium 自身のエージェントのセッションで {agent} を名前で指定すると、サブエージェントとして働きます。タスクとプロジェクトの内容が渡り、エージェント自身のプランを使います。',
+  'Give {agent} this task?\n\n{task}':
+    '{agent} にこのタスクを任せますか？\n\n{task}',
   'Version {version}, from the ACP Registry':
     'バージョン {version}（ACP Registry から）',
   'Search {agent} models': '{agent} のモデルを検索',

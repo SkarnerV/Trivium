@@ -1,6 +1,7 @@
 # Subagents on any agent
 
-**A proposal, of which the control center is built** (`ControlCenter.tsx`). It goes with the Claude Design canvas
+**A proposal, of which the control center (`ControlCenter.tsx`) and tasks for another agent (`agent-tasks.ts`) are
+built.** It goes with the Claude Design canvas
 [Trivium subagents on any agent](https://claude.ai/artifact/LPj5jVHmqi5eo2ojxGPdGt), whose sources are in
 [canvas/](canvas/), without the two header layouts that weren't picked. It builds on running sessions on any ACP agent, which is on the `acp-agents` branch, and replaces
 the subagent views described in [orchestrator-ui](../orchestrator-ui/design.md).
@@ -99,6 +100,8 @@ pi's children keep what they have: the name is the label, or the first line of t
 3. **An ACP agent's own subagents**: announce `clientCapabilities.subagents`, and give each child session its own
    transcript beside its parent's. The SDK in use has the types.
 4. **Tasks for another agent**: a tool for pi's main agent that starts an ACP session, and the switch in Settings.
+   **Built**: the main agent waits for the answer, and the agent's logo stands in today's rows. Tasks in the background
+   and a second message to the same subagent are not there yet.
    `pi-subagents` can already run Codex, Claude Code and Cursor
    through their command lines, but only those by name, one task at a time, and with Codex's approvals off, so it is not
    the way to any ACP agent or to a permission request.

@@ -4,6 +4,7 @@ import type {
   ExtensionContext,
   ToolCallEventResult,
 } from '@earendil-works/pi-coding-agent';
+import {AGENT_TASK_TOOL} from '../shared/acp-agents.ts';
 import type {PermissionModeId} from '../shared/permissions.ts';
 import type {BackgroundRuns} from './background-runs.ts';
 import {
@@ -44,11 +45,14 @@ const STARTS = new Set([
   'schedule.resume',
 ]);
 
-/** Whether a `subagent` call starts a child of any kind. */
+/** Whether a call starts a child of any kind. */
 export function startsChild(
   toolName: string,
   input: Record<string, unknown>,
 ): boolean {
+  if (toolName === AGENT_TASK_TOOL) {
+    return true;
+  }
   if (toolName !== 'subagent') {
     return false;
   }
@@ -76,6 +80,12 @@ export function writerOf(
 ): string | undefined {
   if (!startsChild(toolName, input)) {
     return undefined;
+  }
+  if (toolName === AGENT_TASK_TOOL) {
+    // Nothing says beforehand whether another agent will only read.
+    return typeof input.agent === 'string' && input.agent.trim()
+      ? input.agent.trim()
+      : 'another agent';
   }
   const action = subagentAction(input);
   if (action) {
@@ -162,7 +172,11 @@ export function writerLock(options: {
           writing.add(event.toolCallId);
           return undefined;
         }
-        if (options.permission() === 'ask') {
+        // Another agent's requests reach the user, so they can approve what it does.
+        if (
+          options.permission() === 'ask' &&
+          event.toolName !== AGENT_TASK_TOOL
+        ) {
           return {
             block: true,
             reason: `Blocked: the permission mode is Always ask, and no one can answer for a subagent, so every edit and command of ${writer} would be refused. Make the changes yourself, so the user can approve each one, or ask them to choose another permission mode.`,

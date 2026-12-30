@@ -1,6 +1,14 @@
 import {agentSteps} from '../shared/agent-counts.ts';
 import type {Run, SubagentChild} from '../shared/protocol.ts';
 
+/** A subagent whose own session can be opened: its session file, and enough to title it before it loads. */
+export interface SubagentTarget {
+  file: string;
+  agent: string;
+  label?: string;
+  task: string;
+}
+
 /** A subagent of the session, and whether it was started to run in the background. */
 export interface SessionSubagent {
   /** The same for as long as the session shows it. */

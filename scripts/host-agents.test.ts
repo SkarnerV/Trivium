@@ -455,6 +455,180 @@ void test("in a chat, Trivium's own agent adds another once the user allows it",
   pick('Allow once');
 });
 
+/** What the main agent's scripted model does with one task: hands it over, then repeats what came back. */
+const handsOver = (name: string, input: Record<string, unknown>) =>
+  model.scripts.set(name, [
+    () => ({tools: [{name: 'agent_task', input}]}),
+    messages => ({text: messageText(messages.at(-1) ?? {role: 'tool'})}),
+  ]);
+const onPi = async (text: string) => {
+  const {path} = await create('scripted/helper');
+  const view = await app.say(path, text);
+  return {path, run: view.runs.at(-1) ?? assert.fail()};
+};
+const allowTasks = (tasks: boolean) => {
+  const agent = app.agents.get(ID) ?? assert.fail();
+  return app.agents.save(
+    {
+      name: agent.name,
+      command: [agent.command, ...agent.args],
+      env: agent.env,
+      defaults: agent.defaults,
+      tasks,
+    },
+    ID,
+  );
+};
+
+void test("pi's main agent gives another agent a task only once the user allows it", async () => {
+  handsOver('early', {agent: 'Scripted', task: 'echo'});
+  const {run} = await onPi('@@early@@');
+  assert.match(run.answer, /Scripted isn't allowed to take tasks/);
+  assert.ok(
+    model.seen.some(
+      ({script, tools}) => script === 'early' && tools.includes('agent_task'),
+    ),
+  );
+});
+
+void test('a task runs on the agent, model and thinking level that were asked for, and shows as a subagent', async () => {
+  await allowTasks(true);
+  await app.settings.update({permissionMode: 'bypass'});
+  handsOver('task', {
+    agent: 'scripted',
+    task: 'echo this back',
+    model: 'Guest 2',
+    thinking: 'High',
+  });
+  const {path, run} = await onPi('@@task@@');
+  assert.match(run.answer, /^Scripted \(guest, high thinking\) answered:/);
+  assert.match(run.answer, /"asked":\[\]/, 'it knows only the task');
+  const [child] =
+    run.steps.find(step => step.subagent)?.subagent?.children ?? [];
+  assert.equal(child?.agent, 'Scripted');
+  assert.equal(child?.status, 'done');
+  assert.equal(child?.model, 'guest');
+  assert.equal(child?.task, 'echo this back');
+  // Its own session opens beside the thread, and is no session of the sidebar's.
+  const file = child?.sessionFile ?? assert.fail();
+  const own = app.host.subagentSession(path, file);
+  assert.equal(own.runs[0]?.prompt, 'echo this back');
+  assert.equal(own.stoppable, false);
+  const listed = await app.host.listSessions();
+  assert.ok(listed.some(session => session.path === path));
+  assert.ok(!listed.some(session => session.path === file));
+});
+
+void test('a model or level the agent does not have is refused with those it has', async () => {
+  handsOver('wrong', {agent: 'Scripted', task: 'echo', model: 'lar:high'});
+  assert.match(
+    (await onPi('@@wrong@@')).run.answer,
+    /no model "lar:high"\. Did you mean: large\./,
+  );
+  handsOver('level', {
+    agent: 'Scripted',
+    task: 'echo',
+    model: 'small',
+    thinking: 'high',
+  });
+  assert.match(
+    (await onPi('@@level@@')).run.answer,
+    /small has no thinking level/,
+  );
+});
+
+void test("an agent's requests follow the permission mode, and reach the user where that asks", async () => {
+  const {settings, events, pick} = app;
+  const questions = () =>
+    events.flatMap(event =>
+      event.type === 'dialog' && event.request.kind === 'select'
+        ? [event.request.title]
+        : [],
+    );
+  handsOver('asks', {agent: 'Scripted', task: 'ask'});
+  await settings.update({permissionMode: 'auto'});
+  let before = questions().length;
+  assert.match((await onPi('@@asks@@')).run.answer, /The tests pass/);
+  assert.equal(questions().length, before);
+
+  await settings.update({permissionMode: 'ask'});
+  before = questions().length;
+  pick('Allow once');
+  const first = await create('scripted/helper');
+  // The first question is Trivium's own, about the task, whose answers read otherwise.
+  pick('Allow');
+  await app.host.send(first.path, '@@asks@@', 'prompt');
+  await until('the question about the task', () => questions()[before]);
+  pick('Reject');
+  await app.settled(first.path);
+  const {runs} = await app.host.openSession(first.path);
+  assert.deepEqual(questions().slice(before), [
+    'Give Scripted this task?\n\nask',
+    'Let Scripted run this command?\n\nnpm test',
+  ]);
+  assert.match(runs[0]?.answer ?? '', /I left the tests out/);
+
+  await settings.update({permissionMode: 'plan'});
+  assert.match((await onPi('@@asks@@')).run.answer, /Plan mode/);
+  await settings.update({permissionMode: 'bypass'});
+  pick('Allow once');
+});
+
+void test('one task can be stopped without the others, and Stop ends them all', async () => {
+  const {host, settled} = app;
+  const input = (task: string) => ({
+    name: 'agent_task',
+    input: {agent: 'Scripted', task},
+  });
+  model.scripts.set('two', [
+    () => ({tools: [input('wait'), input('echo')]}),
+    messages => ({
+      text: messages.slice(-2).map(messageText).join('\n---\n'),
+    }),
+  ]);
+  const view = await create('scripted/helper');
+  const children = async () =>
+    (await host.openSession(view.path)).runs
+      .flatMap(run => run.steps)
+      .flatMap(step => step.subagent?.children ?? []);
+  /** The session file of the task that waits to be stopped, once its agent is at work. */
+  const waiting = async () => {
+    for (let tries = 0; tries < 1000; tries++) {
+      for (const {task, sessionFile} of await children()) {
+        if (
+          task === 'wait' &&
+          sessionFile &&
+          host.subagentSession(view.path, sessionFile).stoppable
+        ) {
+          return sessionFile;
+        }
+      }
+      await new Promise(done => setTimeout(done, 20));
+    }
+    return assert.fail('the task never started');
+  };
+  await host.send(view.path, '@@two@@', 'prompt');
+  await host.stopSubagent(view.path, await waiting());
+  await settled(view.path);
+  const {runs} = await host.openSession(view.path);
+  assert.match(runs[0]?.answer ?? '', /The user stopped Scripted/);
+  assert.match(runs[0]?.answer ?? '', /answered:/);
+  assert.deepEqual(
+    (await children()).map(child => [child.task, child.status]),
+    [
+      ['wait', 'stopped'],
+      ['echo', 'done'],
+    ],
+  );
+
+  handsOver('long', {agent: 'Scripted', task: 'wait'});
+  await host.send(view.path, '@@long@@', 'prompt');
+  await waiting();
+  await host.abort(view.path);
+  await settled(view.path);
+  assert.equal((await children()).at(-1)?.status, 'stopped');
+});
+
 void test('sessions on another agent are listed, named, exported, archived and deleted like any other', async () => {
   const {path} = await create(LARGE, 'files');
   await app.settled(path);

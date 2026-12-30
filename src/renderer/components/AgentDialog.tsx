@@ -293,6 +293,7 @@ function AgentForm({
   );
   const [env, setEnv] = useState(formatPairs(agent?.env ?? {}, '='));
   const [defaults, setDefaults] = useState(agent?.defaults ?? {});
+  const [tasks, setTasks] = useState(agent?.tasks ?? false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
   const form = useRef<HTMLFormElement>(null);
@@ -315,6 +316,7 @@ function AgentForm({
           command: splitCommand(command),
           env: parsePairs(env, '='),
           defaults,
+          tasks,
         },
         agent?.id,
       );
@@ -436,6 +438,33 @@ function AgentForm({
                 );
               })}
             </div>
+          </div>
+        )}
+        {agent && (
+          <div className="flex items-center gap-4">
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-base font-semibold">
+                {t('Takes tasks from Trivium')}
+              </span>
+              <span className={HELP}>
+                {t(
+                  "In a session on Trivium's own agent, ask for {agent} by name and it works as a subagent. It sees the task and your project, and uses its own plan.",
+                  {agent: agent.name},
+                )}
+              </span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={tasks}
+              aria-label={t('Takes tasks from Trivium')}
+              className={`relative h-5.5 w-9 flex-none rounded-full border-0 p-0 ${tasks ? 'bg-accent' : 'bg-line'}`}
+              onClick={() => setTasks(!tasks)}
+            >
+              <span
+                className={`absolute top-0.5 left-0.5 size-4.5 rounded-full bg-surface motion-safe:transition-transform ${tasks ? 'translate-x-3.5' : ''}`}
+              />
+            </button>
           </div>
         )}
       </div>

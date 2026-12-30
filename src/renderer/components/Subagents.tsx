@@ -21,19 +21,14 @@ import {AgentSession} from '../agent-context.ts';
 import {claimsOf, noticeWord} from '../agents.ts';
 import {Markdown} from './Markdown.tsx';
 import {t} from '../i18n.tsx';
+import type {SubagentTarget} from '../session-subagents.ts';
+import {useStore} from '../store.ts';
+import {AgentTile} from './PageParts.tsx';
 
 /*
  * The thread shows each subagent as a row that opens its own session (AgentAvatar, SubagentRow, SubagentGroup,
  * SubagentNoticeLine); the control center lists the whole session's, a line each, with the same words.
  */
-
-/** A subagent whose own session can be opened: its session file, and enough to title it before it loads. */
-export interface SubagentTarget {
-  file: string;
-  agent: string;
-  label?: string;
-  task: string;
-}
 
 /** Opens a subagent's session beside the thread, or in a window of its own. */
 export interface SubagentOpener {
@@ -82,6 +77,10 @@ const ICONS: [RegExp, typeof BotIcon][] = [
   [/work|writ|delegat|implement|fix|build|code|edit/i, PenIcon],
 ];
 
+/** The agent the user added by this name, when a task went to one rather than to a child of pi. */
+export const useOwnAgent = (name: string) =>
+  useStore(s => s.agents.find(agent => agent.name === name));
+
 /** The agent's round mark, with a dot in its corner for how it is doing. */
 export function AgentAvatar({
   agent,
@@ -92,6 +91,7 @@ export function AgentAvatar({
   status?: AgentStatus;
   size?: number;
 }) {
+  const own = useOwnAgent(agent);
   const Icon = ICONS.find(([pattern]) => pattern.test(agent))?.[1] ?? BotIcon;
   return (
     <span
@@ -99,7 +99,11 @@ export function AgentAvatar({
       style={{['--avatar' as string]: `${size}px`}}
       aria-hidden="true"
     >
-      <Icon size={Math.round(size * 0.54)} width={2.2} />
+      {own ? (
+        <AgentTile agent={own} className="size-3.5" />
+      ) : (
+        <Icon size={Math.round(size * 0.54)} width={2.2} />
+      )}
       {status && <span className="agent-avatar-dot" />}
     </span>
   );

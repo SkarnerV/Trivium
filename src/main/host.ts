@@ -92,10 +92,11 @@ import type {
   TrustRequest,
 } from '../shared/protocol.ts';
 import type {Run} from '../shared/protocol.ts';
-import {parseAgentKey} from '../shared/acp-agents.ts';
+import {AGENT_TASK_TOOL, parseAgentKey} from '../shared/acp-agents.ts';
 import {t, worded} from '../shared/i18n.ts';
 import type {AcpAgents} from './acp-agents.ts';
 import {AcpSession} from './acp-session.ts';
+import {AgentTasks, agentTaskTool} from './agent-tasks.ts';
 import {
   agentSessionsDir,
   chatsDir,
@@ -224,6 +225,8 @@ interface Live {
   /** pi's, or one on another agent, which has no part in extensions, subagents, goals or work modes. */
   session: AgentSession | AcpSession;
   tracker: RunTracker;
+  /** The tasks its main agent gave to other agents. */
+  tasks?: AgentTasks;
   changes: ChangeTracker;
   /** From agent_start to agent_settled. pi is busy from before that, which isRunning counts in. */
   running: boolean;
@@ -2107,8 +2110,9 @@ export class SessionHost {
       .findLast(
         item => item.sessionFile && resolve(item.sessionFile) === target,
       );
-    // Only a child in a workflow or a background run can be stopped without stopping the turn.
-    const stoppable = stopTarget(steps, target) !== undefined;
+    // Only a task of another agent, or a child in a workflow or a background run, can be stopped without the turn.
+    const stoppable =
+      live?.tasks?.has(target) || stopTarget(steps, target) !== undefined;
     if (!existsSync(target)) {
       return {runs: [], missing: true, child, stoppable};
     }
@@ -2140,6 +2144,10 @@ export class SessionHost {
   async stopSubagent(parent: string, file: string): Promise<void> {
     const target = this.subagentFile(parent, file);
     const live = this.live.get(parent);
+    if (live?.tasks?.has(target)) {
+      live.tasks.stop(target);
+      return;
+    }
     const stop =
       live &&
       stopTarget(agentSteps(this.decorate(live, live.tracker.all())), target);
@@ -2344,6 +2352,7 @@ export class SessionHost {
     clearTimeout(live.gitTimer);
     clearTimeout(live.agentTimer);
     live.unsubscribe();
+    live.tasks?.dispose();
     live.session.dispose();
     // Reopening reads the manifests again from the session's history; a deleted session's patches go with it.
     live.handoffs.clear();
@@ -3132,6 +3141,22 @@ export class SessionHost {
         );
       },
     });
+    const {agents} = this;
+    const tasks =
+      app === 'code' && !isChat(cwd) && agents
+        ? new AgentTasks({
+            agents,
+            sessionFile: () => sessionPath,
+            permission: () => this.permissionMode(),
+            ask: (question, answers, signal) =>
+              createUiContext(
+                this.broker,
+                () => sessionPath,
+                () => {},
+              ).select(question, answers, {signal}),
+            failed: error => this.failed(error),
+          })
+        : undefined;
     const resourceLoader = this.resourceLoader(app, cwd, settingsManager, {
       events,
       sessionPath: () => sessionPath,
@@ -3196,6 +3221,14 @@ export class SessionHost {
         // Only in a chat: which agents Trivium has is no project's business, nor that of the files in one.
         ...(app === 'code' && isChat(cwd) && this.agents
           ? [{name: 'agents', factory: agentTool(this.agents)}]
+          : []),
+        ...(agents && tasks
+          ? [
+              {
+                name: 'agent-tasks',
+                factory: agentTaskTool(tasks, () => agents.list()),
+              },
+            ]
           : []),
         ...(app === 'code' && this.browser
           ? [
@@ -3303,6 +3336,7 @@ export class SessionHost {
         this.thumbnail,
         sessionManager.getSessionFile() ?? path,
       ),
+      tasks,
       changes,
       running: false,
       compacting: false,
@@ -3413,7 +3447,9 @@ export class SessionHost {
       (event.type === 'tool_execution_start' ||
         event.type === 'tool_execution_update' ||
         event.type === 'tool_execution_end') &&
-      (event.toolName === 'subagent' || event.toolName === SUPERVISOR_TOOL)
+      (event.toolName === 'subagent' ||
+        event.toolName === AGENT_TASK_TOOL ||
+        event.toolName === SUPERVISOR_TOOL)
     ) {
       this.noteAgents(live);
     }

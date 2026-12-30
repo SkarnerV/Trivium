@@ -5,7 +5,7 @@ import type {
   ExtensionContext,
   ToolCallEventResult,
 } from '@earendil-works/pi-coding-agent';
-import {ADD_AGENT_TOOL} from '../shared/acp-agents.ts';
+import {ADD_AGENT_TOOL, AGENT_TASK_TOOL} from '../shared/acp-agents.ts';
 import {joinCommand} from '../shared/connectors.ts';
 import type {PermissionModeId} from '../shared/permissions.ts';
 import {t} from '../shared/i18n.ts';
@@ -416,6 +416,30 @@ function decideAgent(
   };
 }
 
+/**
+ * A task for another agent sends it what the task says and has it work here, where it asks for leave itself: by these
+ * rules, as far as it asks. So handing one over is asked about where commands are, and allowing it covers that agent.
+ */
+function decideTask(
+  mode: PermissionModeId,
+  input: Record<string, unknown>,
+  approved: Approvals,
+): Decision {
+  const agent = typeof input.agent === 'string' ? input.agent.trim() : '';
+  const prefix = `${AGENT_TASK_TOOL} ${agent}`;
+  if (mode === 'auto' || mode === 'bypass' || approved.commands.has(prefix)) {
+    return {action: 'allow'};
+  }
+  return {
+    action: 'ask',
+    title: t('Give {agent} this task?\n\n{task}', {
+      agent,
+      task: typeof input.task === 'string' ? input.task : '',
+    }),
+    remember: {kind: 'command', prefix},
+  };
+}
+
 const PLAN_REASON =
   "Blocked: the permission mode is Plan mode, so no file may be changed. Don't try it another way; put the change in your plan, and the user picks another mode to have it made.";
 
@@ -473,6 +497,7 @@ function decidePlan(
   if (
     WRITE_TOOLS.has(toolName) ||
     toolName === ADD_AGENT_TOOL ||
+    toolName === AGENT_TASK_TOOL ||
     (toolName === 'subagent' && subagentChanges(input, cwd))
   ) {
     return {action: 'deny', reason: PLAN_REASON};
@@ -541,6 +566,9 @@ export function decide(
   }
   if (toolName === ADD_AGENT_TOOL) {
     return decideAgent(mode, input);
+  }
+  if (toolName === AGENT_TASK_TOOL) {
+    return decideTask(mode, input, approved);
   }
   if (!FILE_TOOLS.has(toolName)) {
     return allow;

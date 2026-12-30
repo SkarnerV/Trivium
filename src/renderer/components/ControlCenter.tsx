@@ -33,6 +33,7 @@ import {
 } from '../store.ts';
 import {transition} from '../transition.ts';
 import {applyStyleVars} from '../ui/style-vars.ts';
+import {AgentTile} from './PageParts.tsx';
 import {
   editTasks,
   rowName,
@@ -47,6 +48,7 @@ import {
   statusWord,
   type SubagentOpener,
   SubagentOpenerContext,
+  useOwnAgent,
   useSubagentRow,
 } from './Subagents.tsx';
 
@@ -122,12 +124,17 @@ function SubagentLine({
   const {child, target, opener, text, asCode, warn, status, time} =
     useSubagentRow(reported, background);
   const task = firstLine(child.task);
+  const own = useOwnAgent(child.agent);
   const tone =
     status === 'error' ? 'text-del' : warn ? 'text-warn' : 'text-ink-3';
   const content = (
     <>
       <span className="flex flex-none text-ink-2">
-        <BotIcon size={16} />
+        {own ? (
+          <AgentTile agent={own} className="size-4" />
+        ) : (
+          <BotIcon size={16} />
+        )}
       </span>
       <span className="max-w-1/2 min-w-18 flex-none truncate font-medium">
         {child.label ?? (task || child.agent)}

@@ -6,6 +6,10 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 ## [Unreleased]
 
+### Added
+
+- **Codex, Claude and other agents as subagents.** In a session on pi, ask for an agent you added by name, with a model and thinking level if you like, and it does the task as a subagent: “spawn Codex on GPT-6 Luna, medium”. Before, that failed. Open its session, stop it, and answer what it asks as with any other. Turn it on for each agent in Settings → Agent → Edit, as the task and your project then go to that agent.
+
 ### Changed
 
 - **One button in the session header.** The control center takes the place of the search, Launch, summary cards and subagents buttons. Its list launches and stops the project's apps, shows the session's subagents, and opens Source Control, Files and Find in conversation. The button says how many subagents are at work, and has a green dot while a service runs. `Ctrl+F` (`⌘F` on macOS) still opens Find, and Shift-click still opens a subagent in a new window.

@@ -675,6 +675,7 @@ export default {
   'Un-settle session': '取消已处理标记',
   'Un-settle {title}': '取消 {title} 的已处理标记',
   'No active sessions.': '没有进行中的会话。',
+  'Nothing needs you now.': '现在没有需要你处理的会话。',
   'Archive {project} in {mode}?': '归档{mode}中的 {project}？',
   '{what} moves to Archived, so you can restore it from there.':
     '{what}将移到“已归档”，之后可以从那里还原。',

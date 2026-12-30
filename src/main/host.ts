@@ -654,9 +654,12 @@ export class SessionHost {
 
   /** Counted as the renderer counts: a background child only while there is evidence it runs (background-runs.ts). */
   private attentionOf(live: Live) {
+    const runs = live.tracker.all();
+    const last = runs.at(-1)?.status;
     return {
       needsYou: this.broker.hasPending(live.path),
-      agents: agentsOf(live.tracker.all(), live.background),
+      agents: agentsOf(runs, live.background),
+      ended: last === 'running' ? undefined : last,
     };
   }
 

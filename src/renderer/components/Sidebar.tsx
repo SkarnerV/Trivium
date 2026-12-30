@@ -16,6 +16,7 @@ import type {
 import {duration, relativeTime} from '../format.ts';
 import {byWorkspace, type WorkspaceGroup, workspaceName} from '../grouping.ts';
 import {
+  AlertIcon,
   ArchiveIcon,
   ChatIcon,
   CheckIcon,
@@ -32,6 +33,7 @@ import {
   PinOffIcon,
   PlusIcon,
   SearchIcon,
+  ServerIcon,
   SplitIcon,
   TrashIcon,
   UndoIcon,
@@ -61,7 +63,7 @@ import {
 import {MODAL} from '../modal-focus.ts';
 import {SESSION_DRAG_TYPE, type Split} from '../split.ts';
 import {THEMES} from '../theme.ts';
-import {canSettle, threadList} from '../threads.ts';
+import {askingPaths, canSettle, threadList} from '../threads.ts';
 import {t} from '../i18n.tsx';
 import {ContextMenu, type MenuEntry, type MenuItem} from './ContextMenu.tsx';
 import {QuotaButton} from './Quota.tsx';
@@ -69,6 +71,7 @@ import {RailStatus} from './RailStatus.tsx';
 import {Resizer} from './Resizer.tsx';
 import {serviceCount} from './ServicesPanel.tsx';
 import {SessionName} from './SessionName.tsx';
+import {StatusMark} from './Subagents.tsx';
 
 interface ProjectGroup extends WorkspaceGroup {
   pinned: boolean;
@@ -327,6 +330,23 @@ function RowAction({
       );
 }
 
+/** What an unread session in the thread inbox says of its last run, with the mark a subagent that ended so has. */
+const ENDED = {
+  done: {word: 'Finished', mark: 'done', tone: 'text-add'},
+  error: {word: 'Failed', mark: 'error', tone: 'text-del'},
+  aborted: {word: 'Stopped', mark: 'stopped', tone: 'text-muted'},
+} as const;
+
+function EndedWord({ended}: {ended: keyof typeof ENDED}) {
+  const {word, mark, tone} = ENDED[ended];
+  return (
+    <span className={`flex items-center gap-1 text-sm font-medium ${tone}`}>
+      <StatusMark status={mark} />
+      {t(word)}
+    </span>
+  );
+}
+
 function SessionRow({
   session,
   active,
@@ -334,6 +354,7 @@ function SessionRow({
   pinned,
   startedAt,
   thread,
+  onRenamed,
 }: {
   session: SessionSummary;
   active: boolean;
@@ -343,6 +364,8 @@ function SessionRow({
   startedAt?: number;
   /** Set in the thread inbox, where the row says which project it is in and settles instead of archiving. */
   thread?: ThreadRow;
+  /** Set when it is to show with its name open to change; called once that is over. */
+  onRenamed?: () => void;
 }) {
   const now = useNow(session.running ? 1000 : 60_000);
   const services = useStore(s => s.services[session.path]?.length ?? 0);
@@ -350,14 +373,15 @@ function SessionRow({
   const needsYou = useStore(
     s =>
       session.app === 'code' &&
-      s.dialogs.some(dialog => dialog.sessionPath === session.path),
+      (session.needsYou === true ||
+        s.dialogs.some(dialog => dialog.sessionPath === session.path)),
   );
   const agents = view
     ? agentCounts(view.runs).running
     : (session.agents?.running ?? 0);
   const [menu, setMenu] = useState<{x: number; y: number}>();
   const closeMenu = useCallback(() => setMenu(undefined), []);
-  const [renaming, setRenaming] = useState(false);
+  const [renaming, setRenaming] = useState(onRenamed !== undefined);
   const row = useRef<HTMLButtonElement>(null);
   const settled = thread?.settledAt !== undefined;
   // Active in the thread inbox, its title has a line to itself, over its project, what the row marks and the time.
@@ -392,6 +416,7 @@ function SessionRow({
         indented={!twoLines}
         onDone={keyboard => {
           setRenaming(false);
+          onRenamed?.();
           if (keyboard) {
             requestAnimationFrame(() => row.current?.focus());
           }
@@ -439,7 +464,11 @@ function SessionRow({
       >
         {twoLines ? (
           <>
-            <span className="w-full truncate">{session.title}</span>
+            <span
+              className={`w-full truncate ${needsYou || session.unread ? 'font-medium text-ink' : ''}`}
+            >
+              {session.title}
+            </span>
             <span className="min-w-0 flex-1 truncate text-sm text-muted">
               {workspaceName(session)}
             </span>
@@ -464,20 +493,28 @@ function SessionRow({
         )}
         {services > 0 && (
           <span
-            className="service-dot"
+            className={thread ? 'flex flex-none text-add' : 'service-dot'}
             role="img"
             aria-label={serviceCount(services)}
             title={t('{services} running', {services: serviceCount(services)})}
-          />
+          >
+            {thread && <ServerIcon size={12} />}
+          </span>
         )}
-        {needsYou ? (
+        {/* The thread inbox says in words what is the user's turn; a dot there would need its colour learned. */}
+        {needsYou && thread ? (
+          <span className="flex flex-none items-center gap-1.25 text-sm font-medium text-warn">
+            <AlertIcon size={13} />
+            {t('Needs you')}
+          </span>
+        ) : needsYou ? (
           <span className="running-meta attn">
             <span className="live-dot attn" />
             {t('Needs you')}
           </span>
         ) : session.running ? (
           <span className="running-meta">
-            <span className="live-dot" />
+            {!thread && <span className="live-dot" />}
             {agents > 0 && (
               <span
                 className="agents-count"
@@ -491,6 +528,12 @@ function SessionRow({
               </span>
             )}
             {startedAt ? duration(now - startedAt) : ''}
+          </span>
+        ) : twoLines && session.unread ? (
+          // One element, which makes room for the button on a hovered row: Settle is a tick as well.
+          <span className="session-meta flex items-center gap-1.75">
+            <EndedWord ended={session.ended ?? 'done'} />
+            {relativeTime(session.modified, now)}
           </span>
         ) : (
           <>
@@ -692,17 +735,93 @@ function ProjectSection({
   );
 }
 
-/** Every project's active sessions as one list, with the settled ones folded at the bottom. */
+/** Sessions folded into one line at the bottom of the thread inbox, set like the Settings row it sits over. */
+function ThreadFold({
+  icon,
+  name,
+  count,
+  open,
+  onToggle,
+  children,
+}: {
+  icon: ReactNode;
+  name: string;
+  count: number;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex max-h-1/2 flex-col gap-0.5" aria-label={name}>
+      <div className="project-head">
+        <button
+          type="button"
+          className="project-toggle gap-2.25 font-normal"
+          aria-expanded={open}
+          onClick={onToggle}
+        >
+          <span className="grid size-4 flex-none place-items-center">
+            {icon}
+          </span>
+          <span className="flex-1">{name}</span>
+          <span className="text-xs text-muted tabular-nums">{count}</span>
+        </button>
+      </div>
+      {open && (
+        <div className="project -mr-1.5 min-h-0 overflow-y-auto pr-1.5">
+          {children}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Every project's sessions as one list of those that are the user's turn. The ones at work and the settled ones are
+ * folded at the bottom.
+ */
 function ThreadInbox({selected, split}: {selected?: string; split?: Split}) {
   const sessions = useStore(s => s.sessions);
   const marks = useStore(s => s.threadMarks);
   const pinnedSessions = useStore(s => s.pinnedSessions);
   const views = useStore(s => s.views);
-  // Not kept like a project's fold: the sidebar always opens on the sessions still to finish.
-  const [open, setOpen] = useState(false);
+  const dialogs = useStore(s => s.dialogs);
+  // Not kept like a project's fold: the sidebar always opens on the sessions still to finish. One fold is open at a
+  // time, which leaves that list at least half of the height.
+  const [open, setOpen] = useState<'working' | 'settled'>();
+  const toggle = (fold: 'working' | 'settled') => () =>
+    setOpen(open === fold ? undefined : fold);
+  const [renaming, setRenaming] = useState<string>();
   const [limit, setLimit] = useState(SETTLED_PAGE);
   const now = useNow(60_000);
-  const {active, settled} = threadList(sessions, marks, pinnedSessions, now);
+  const {active, working, settled} = threadList(
+    sessions,
+    marks,
+    pinnedSessions,
+    askingPaths(dialogs),
+    now,
+  );
+  // F2 renames the session on screen, whose row listens for it. Folded away at work it has none, so this shows it.
+  const tucked =
+    open !== 'working' && working.some(({path}) => path === selected);
+  useEffect(() => {
+    if (!tucked) {
+      return;
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (
+        event.key === 'F2' &&
+        !event.defaultPrevented &&
+        !document.querySelector(MODAL)
+      ) {
+        event.preventDefault();
+        setOpen('working');
+        setRenaming(selected);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tucked, selected]);
   const hidden = settled.length - limit;
   const row = (session: SessionSummary, thread: ThreadRow) => (
     <SessionRow
@@ -713,6 +832,9 @@ function ThreadInbox({selected, split}: {selected?: string; split?: Split}) {
       pinned={!!pinnedSessions[session.path]}
       startedAt={views[session.path]?.runs.at(-1)?.startedAt}
       thread={thread}
+      onRenamed={
+        session.path === renaming ? () => setRenaming(undefined) : undefined
+      }
     />
   );
   return (
@@ -723,46 +845,45 @@ function ThreadInbox({selected, split}: {selected?: string; split?: Split}) {
       >
         {active.map(session => row(session, {}))}
         {!active.length && (
-          <p className="sb-empty">{t('No active sessions.')}</p>
+          <p className="sb-empty">
+            {t(
+              working.length ? 'Nothing needs you now.' : 'No active sessions.',
+            )}
+          </p>
         )}
       </section>
-      {settled.length > 0 && (
-        <section
-          className="flex max-h-1/2 flex-col gap-0.5"
-          aria-label={t('Settled')}
+      {working.length > 0 && (
+        <ThreadFold
+          icon={<StatusMark status="running" />}
+          name={t('Working')}
+          count={working.length}
+          open={open === 'working'}
+          onToggle={toggle('working')}
         >
-          {/* Set like the Settings row, which it sits over in the sidebar. */}
-          <div className="project-head">
+          {working.map(session => row(session, {}))}
+        </ThreadFold>
+      )}
+      {settled.length > 0 && (
+        <ThreadFold
+          icon={<CheckIcon size={16} />}
+          name={t('Settled')}
+          count={settled.length}
+          open={open === 'settled'}
+          onToggle={toggle('settled')}
+        >
+          {settled
+            .slice(0, limit)
+            .map(({session, at}) => row(session, {settledAt: at}))}
+          {hidden > 0 && (
             <button
               type="button"
-              className="project-toggle gap-2.25 font-normal"
-              aria-expanded={open}
-              onClick={() => setOpen(!open)}
+              className="show-more"
+              onClick={() => setLimit(limit + SETTLED_PAGE)}
             >
-              <CheckIcon size={16} />
-              <span className="flex-1">{t('Settled')}</span>
-              <span className="text-xs text-muted tabular-nums">
-                {settled.length}
-              </span>
+              {t('Show {n} more', {n: Math.min(hidden, SETTLED_PAGE)})}
             </button>
-          </div>
-          {open && (
-            <div className="project -mr-1.5 min-h-0 overflow-y-auto pr-1.5">
-              {settled
-                .slice(0, limit)
-                .map(({session, at}) => row(session, {settledAt: at}))}
-              {hidden > 0 && (
-                <button
-                  type="button"
-                  className="show-more"
-                  onClick={() => setLimit(limit + SETTLED_PAGE)}
-                >
-                  {t('Show {n} more', {n: Math.min(hidden, SETTLED_PAGE)})}
-                </button>
-              )}
-            </div>
           )}
-        </section>
+        </ThreadFold>
       )}
     </>
   );

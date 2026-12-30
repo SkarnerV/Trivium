@@ -712,6 +712,24 @@ test('a new session shows at once, and its first message that fails is reported'
   assert.equal(last(failing.path)?.running, false);
 });
 
+void test('the list says how the last run of a loaded session ended, and nothing of it while one runs', async () => {
+  const path = await open();
+  const ended = async () =>
+    (await host.listSessions()).find(session => session.path === path)?.ended;
+  assert.equal(await ended(), undefined);
+  await host.send(path, 'hello', 'prompt');
+  await settled(path);
+  assert.equal(await ended(), 'done');
+  const reply = longRun();
+  await host.send(path, '@@long@@', 'prompt');
+  assert.equal(await ended(), undefined);
+  const stopped = host.abort(path);
+  reply.open();
+  await stopped;
+  await settled(path);
+  assert.equal(await ended(), 'aborted');
+});
+
 void test('when a session started stays the same once its first message is saved', async () => {
   const before = Date.now();
   const path = await open();

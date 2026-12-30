@@ -718,6 +718,7 @@ export default {
   'Un-settle session': '対応済みを解除',
   'Un-settle {title}': '{title} の対応済みを解除',
   'No active sessions.': '進行中のセッションはありません。',
+  'Nothing needs you now.': '今、対応が必要なセッションはありません。',
   'Archive {project} in {mode}?': '{mode} の {project} をアーカイブしますか？',
   '{what} moves to Archived, so you can restore it from there.':
     '{what}は「アーカイブ済み」に移動し、そこから元に戻せます。',

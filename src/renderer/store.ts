@@ -62,7 +62,12 @@ import {
   visibleSessions,
   withoutSessions,
 } from './split.ts';
-import {nextThread, threadList, type ThreadMark} from './threads.ts';
+import {
+  askingPaths,
+  nextThread,
+  threadList,
+  type ThreadMark,
+} from './threads.ts';
 import {transition} from './transition.ts';
 import {
   type ColorScheme,
@@ -2322,8 +2327,14 @@ function withEntry<T>(
 }
 
 /** The thread inbox as the sidebar lists it now. */
-const inbox = ({sessions, threadMarks, pinnedSessions}: State) =>
-  threadList(sessions, threadMarks, pinnedSessions, Date.now());
+const inbox = ({sessions, threadMarks, pinnedSessions, dialogs}: State) =>
+  threadList(
+    sessions,
+    threadMarks,
+    pinnedSessions,
+    askingPaths(dialogs),
+    Date.now(),
+  );
 
 /**
  * Moves a session to the settled ones in the thread inbox, unpinned. One that was on screen makes way for the other
@@ -2334,7 +2345,7 @@ export function settleSession(path: string): void {
   const {app, selected, split, threadMarks, pinnedSessions} = before;
   const inSplit = split[app]?.includes(path) ?? false;
   const shown = selected[app] === path && !inSplit;
-  const next = nextThread(inbox(before).active, path);
+  const next = nextThread(inbox(before), path);
   setState(s => ({
     threadMarks: {...s.threadMarks, [path]: {settled: true, at: Date.now()}},
     pinnedSessions: withEntry(s.pinnedSessions, path, undefined),

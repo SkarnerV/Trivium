@@ -9,6 +9,7 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 ### Changed
 
 - **One button in the session header.** The control center takes the place of the search, Launch, summary cards and subagents buttons. Its list launches and stops the project's apps, shows the session's subagents, and opens Source Control, Files and Find in conversation. The button says how many subagents are at work, and has a green dot while a service runs. `Ctrl+F` (`⌘F` on macOS) still opens Find, and Shift-click still opens a subagent in a new window.
+- **Working threads step aside (thread inbox, beta).** While a thread's agent works, the thread is folded away under Working, above Settled at the bottom of the sidebar. It comes back at the top of the list when it's done or asks you something, so the list shows only the threads that are your turn. There, a thread you haven't opened since says how it ended in words, such as Finished or Failed, in place of a dot. The list now starts with the latest message instead of the newest thread.
 
 ## [0.27.0] - 2026-12-30
 

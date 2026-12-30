@@ -35,6 +35,9 @@ const session = (
   ...rest,
 });
 
+/** No session has a question on screen. */
+const NOBODY: ReadonlySet<string> = new Set();
+
 const settledSince = (days: number): ThreadMark => ({
   settled: true,
   at: daysAgo(days),
@@ -49,17 +52,48 @@ const shape = (
   marks: Record<string, ThreadMark> = {},
   pinned: Record<string, boolean> = {},
 ) => {
-  const {active, settled} = threadList(sessions, marks, pinned, NOW);
+  const {active, settled} = threadList(sessions, marks, pinned, NOBODY, NOW);
   return [
     active.map(item => item.path),
     settled.map(item => [item.session.path, (NOW - item.at) / DAY]),
   ];
 };
 
-void test('active sessions start with the newest and keep their places as messages arrive', () => {
+void test('active sessions start with the latest message', () => {
   const [a, b, c] = [session('a', 5), session('b', 3), session('c', 1)];
   assert.deepEqual(shape([a, b, c]), [['c', 'b', 'a'], []]);
-  assert.deepEqual(shape([{...a, modified: NOW}, b, c]), [['c', 'b', 'a'], []]);
+  assert.deepEqual(shape([{...a, modified: NOW}, b, c]), [['a', 'c', 'b'], []]);
+});
+
+void test('a session is away while its agent works, and first once it is done', () => {
+  const groups = (
+    sessions: SessionSummary[],
+    asking = NOBODY,
+    pinned: Record<string, boolean> = {},
+  ) => {
+    const {active, working} = threadList(sessions, {}, pinned, asking, NOW);
+    return [active, working].map(group => group.map(({path}) => path));
+  };
+  const idle = [session('new', 1), session('old', 6)];
+  const works = session('works', 9, 0, {running: true});
+  assert.deepEqual(groups([...idle, works]), [['new', 'old'], ['works']]);
+  assert.deepEqual(groups([...idle, {...works, running: false}]), [
+    ['works', 'new', 'old'],
+    [],
+  ]);
+  // A question is the user's turn, whether the list of sessions or the question on screen says so first.
+  for (const [list, asking] of [
+    [[...idle, {...works, needsYou: true}], NOBODY],
+    [[...idle, works], new Set(['works'])],
+  ] as const) {
+    assert.deepEqual(groups([...list], asking, {new: true}), [
+      ['works', 'new', 'old'],
+      [],
+    ]);
+  }
+  // At work they keep their places, whichever wrote last.
+  const both = [works, session('later', 2, 1, {running: true})];
+  assert.deepEqual(groups(both), [[], ['later', 'works']]);
 });
 
 void test('a settled session stays settled until a message newer than that', () => {
@@ -97,14 +131,19 @@ void test('a session that works, asks something or is pinned stays active', () =
     session('pinned', 42, 30),
   ];
   assert.deepEqual(shape(list, marks, {pinned: true}), [
-    ['pinned', 'works', 'asks'],
+    ['asks', 'pinned'],
     [],
   ]);
+  const {working} = threadList(list, marks, {}, NOBODY, NOW);
+  assert.deepEqual(
+    working.map(({path}) => path),
+    ['works'],
+  );
 });
 
-void test('a session that came back goes above those started before it did, below pinned ones', () => {
+void test('a session that came back goes above those last written to before it did, below pinned ones', () => {
   const list = [
-    session('old', 30, 0),
+    session('old', 30, 20),
     session('new', 1),
     session('middle', 4),
     session('pinned', 6),
@@ -144,9 +183,12 @@ void test('a session can be settled unless it works, asks something or is still 
   assert.equal(canSettle(session('a', 1, 1, {messageCount: 0})), false);
 });
 
-void test('the next session is the one below, or the first after the last', () => {
-  const list = ['a', 'b', 'c'].map(path => session(path, 1));
-  assert.equal(nextThread(list, 'a'), 'b');
-  assert.equal(nextThread(list, 'c'), 'a');
-  assert.equal(nextThread([session('a', 1)], 'a'), undefined);
+void test('the next session is the one below, or the first after the last, and one at work only without another', () => {
+  const active = ['a', 'b', 'c'].map(path => session(path, 1));
+  const working = [session('works', 1, 1, {running: true})];
+  assert.equal(nextThread({active, working}, 'a'), 'b');
+  assert.equal(nextThread({active, working}, 'c'), 'a');
+  const last = {active: [session('a', 1)]};
+  assert.equal(nextThread({...last, working}, 'a'), 'works');
+  assert.equal(nextThread({...last, working: []}, 'a'), undefined);
 });

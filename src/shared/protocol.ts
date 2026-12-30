@@ -36,6 +36,8 @@ export interface SessionSummary {
   messageCount: number;
   running: boolean;
   unread: boolean;
+  /** How its last run ended, while the session is loaded and nothing runs. */
+  ended?: Exclude<Run['status'], 'running'>;
   /** Started without a project, in Trivium's own chats folder. */
   chat: boolean;
   /** Out of the sidebar, in the Archived panel. */

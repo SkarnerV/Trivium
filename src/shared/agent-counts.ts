@@ -125,6 +125,7 @@ export function agentSteps(runs: Run[]): Step[] {
     ...child,
     status: NOTICE_STATUS[notice.status] ?? 'error',
     current: undefined,
+    unreported: undefined,
     output: notice.text,
     durationMs: notice.durationMs,
   });

@@ -711,6 +711,14 @@ test('a detached child that never reports back ends with its time limit, and non
   await runs.refresh();
   assert.equal(runs.state('run-1'), 'gone');
   assert.equal(runs.windowsOpen(), 0);
+  // Another agent's task has no limit, and may change files until it ends.
+  runs.detached('task-1', Number.POSITIVE_INFINITY, 'Codex');
+  clock += 24 * 60 * 60_000;
+  await runs.refresh();
+  assert.equal(runs.liveWriter(), 'Codex (run task-1)');
+  await runs.finished(['task-1'], new Map([['task-1', 'stopped']]));
+  assert.equal(runs.state('task-1'), 'stopped');
+  assert.equal(runs.liveWriter(), undefined);
   const reopened = new BackgroundRuns({
     closeWindow: async () => {},
     onChange: () => {},

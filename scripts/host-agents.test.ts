@@ -20,7 +20,13 @@ import type {
   SessionView,
 } from '../src/shared/protocol.ts';
 import {addAgentPrompt} from '../src/renderer/add-agent.ts';
-import {messageText, ModelServer} from './real/model-server.ts';
+import {agentSteps} from '../src/renderer/agents.ts';
+import {sessionSubagents} from '../src/renderer/session-subagents.ts';
+import {
+  type ModelMessage,
+  messageText,
+  ModelServer,
+} from './real/model-server.ts';
 
 /**
  * Sessions on an agent other than pi, as the window has them from the host: the scripted agent as a program of its own,
@@ -107,12 +113,15 @@ async function until<T>(
 /** Trivium as it starts, with what its window would show. */
 async function start() {
   const events: HostEvent[] = [];
-  let answer = 'Allow once';
+  let answer: string | undefined = 'Allow once';
   const emit = (event: HostEvent) => {
     events.push(event);
     if (event.type === 'dialog' && event.request.kind === 'select') {
       const {id} = event.request;
-      setImmediate(() => broker.answer(id, {value: answer}));
+      const value = answer;
+      if (value !== undefined) {
+        setImmediate(() => broker.answer(id, {value}));
+      }
     }
   };
   const broker = new DialogBroker(emit);
@@ -157,8 +166,22 @@ async function start() {
     agents,
     settings,
     events,
-    /** What the user picks when asked. */
-    pick: (value: string) => (answer = value),
+    /** What the user picks when asked; undefined leaves the questions open. */
+    pick: (value: string | undefined) => (answer = value),
+    /** Answers a question that was left open, once it is asked. */
+    answer: async (title: RegExp, value: string) => {
+      const asked = await until(`the question ${String(title)}`, () =>
+        broker
+          .requests()
+          .find(request => 'title' in request && title.test(request.title)),
+      );
+      broker.answer(asked.id, {value});
+    },
+    /** The questions that are open. */
+    asked: () =>
+      broker
+        .requests()
+        .flatMap(request => ('title' in request ? [request.title] : [])),
     settled: (path: string): Promise<SessionStatus> =>
       until('the run to settle', () => {
         const last = statuses(path).at(-1);
@@ -802,6 +825,254 @@ void test('one task can be stopped without the others, and Stop ends them all', 
   await host.abort(view.path);
   await settled(view.path);
   assert.equal((await children()).at(-1)?.status, 'stopped');
+});
+
+/** Says back what the main agent was last told: a tool's result, or a message. */
+const repeats = (messages: ModelMessage[]) => ({
+  text: messageText(messages.at(-1) ?? {role: 'tool'}),
+});
+const gives = (task: string) => () => ({
+  tools: [
+    {name: 'agent_task', input: {agent: 'Scripted', task, background: true}},
+  ],
+});
+/** All that the main agent was sent with its latest request, and not a helper model's, which has no tools. */
+const sent = (): string =>
+  (model.seen.findLast(({tools}) => tools.length)?.messages ?? [])
+    .map(messageText)
+    .join('\n');
+/** The subagents of a session as its thread shows them. */
+const subagents = async (path: string, host = app.host) =>
+  agentSteps((await host.openSession(path)).runs).flatMap(
+    step => step.subagent?.children ?? [],
+  );
+/** The session once it has this many runs and the last is over: what a task's end started, too. */
+const once = async (path: string, runs: number): Promise<SessionView> => {
+  for (let tries = 0; tries < 1000; tries++) {
+    const view = await app.host.openSession(path);
+    if (view.runs.length >= runs && !view.running) {
+      return view;
+    }
+    await new Promise(done => setTimeout(done, 20));
+  }
+  return assert.fail('its end started no run');
+};
+
+void test('a task in the background leaves the session free, and its answer starts a run', async () => {
+  const {host, settings, say, settled, answer} = app;
+  await settings.update({permissionMode: 'ask'});
+  app.pick(undefined);
+  model.scripts.set('aside', [gives('Greet the reader'), repeats]);
+  model.scripts.set('meanwhile', [
+    () => ({
+      tools: [{name: 'bash', input: {command: 'echo done > aside.txt'}}],
+    }),
+    () => ({text: 'Written.'}),
+    // The answer comes as a message, which this script then gets too.
+    repeats,
+  ]);
+  model.scripts.set('look', [
+    () => ({tools: [{name: 'agent_task_status', input: {}}]}),
+    repeats,
+  ]);
+  const {path} = await create('scripted/helper');
+  await host.send(path, '@@aside@@', 'prompt');
+  await answer(/Give Scripted this task/, 'Allow');
+  await settled(path);
+  const [launched] = (await host.openSession(path)).runs;
+  assert.match(
+    launched?.answer ?? '',
+    /^Scripted \(large, \w+ thinking\) works on it in the background now, as task \w{8}\./,
+  );
+
+  // It works on while nothing runs here: its row keeps up, and what it asks reaches the user.
+  await until('its question', () => app.asked().length === 1);
+  const [child] = await subagents(path);
+  assert.equal(child?.status, 'running');
+  assert.deepEqual(child.current, {tool: 'bash', target: 'npm test'});
+  assert.ok(child.liveSince);
+  assert.equal(child.tools, 3);
+  const file = child.sessionFile ?? assert.fail();
+  assert.equal(host.subagentSession(path, file).stoppable, true);
+  assert.equal(
+    sessionSubagents((await host.openSession(path)).runs).working,
+    1,
+  );
+  await assert.rejects(host.setModel(path, LARGE, 'high'), /still work/);
+
+  // The user goes on talking, and Stop is not for the task.
+  assert.match(
+    (await say(path, '@@look@@')).runs[1]?.answer ?? '',
+    /now bash npm test/,
+  );
+  await host.send(path, '@@meanwhile@@', 'prompt');
+  await answer(/Run this command/, 'Allow');
+  await settled(path);
+  assert.equal((await host.openSession(path)).runs[2]?.answer, 'Written.');
+  await host.abort(path);
+  assert.equal((await subagents(path))[0]?.status, 'running');
+
+  await answer(/Let Scripted run this command/, 'Allow once');
+  const view = await once(path, 4);
+  assert.equal(view.runs.length, 4);
+  const {notice, answer: said} = view.runs[3] ?? assert.fail();
+  assert.equal(notice?.agent, 'Scripted');
+  assert.equal(notice.status, 'completed');
+  assert.match(notice.text, /now names the reader/);
+  assert.match(
+    said,
+    /^Background task \w{8}, which Scripted had, is done after \d+s\.\nThe task: Greet the reader\n\nIts answer:\n\nThe greeting/,
+  );
+  const [done] = await subagents(path);
+  assert.equal(done?.status, 'done');
+  assert.equal(done.tools, 3);
+  assert.equal(host.subagentSession(path, file).stoppable, false);
+  // What the main agent did in between doesn't hide what the task changed before it.
+  for (const name of ['greeting.txt', 'aside.txt']) {
+    assert.ok(
+      view.changes.some(change => change.path.endsWith(name)),
+      name,
+    );
+  }
+  await settings.update({permissionMode: 'bypass'});
+  app.pick('Allow once');
+  // Another agent that takes over is told how it ended.
+  await host.setModel(path, LARGE, 'high');
+  assert.match(
+    (await say(path, 'echo')).runs.at(-1)?.answer ?? '',
+    /\[background Scripted completed\]/,
+  );
+});
+
+void test('a task in the background is stopped by the user or the main agent, and one that fails says why', async () => {
+  const {host, say} = app;
+  const {path} = await create('scripted/helper');
+  model.scripts.set('idle', [gives('wait'), repeats]);
+  model.scripts.set('after', [repeats]);
+  await say(path, '@@idle@@');
+  const [first] = await subagents(path);
+  await host.stopSubagent(path, first?.sessionFile ?? assert.fail());
+  for (let tries = 0; (await subagents(path))[0]?.status !== 'stopped';) {
+    assert.ok(++tries < 500);
+    await new Promise(done => setTimeout(done, 20));
+  }
+  assert.equal((await host.openSession(path)).runs.length, 1, 'starts no run');
+  // It is written down by now, so that a restart doesn't turn it into one that vanished.
+  assert.match(readFileSync(path, 'utf8'), /trivium-task-noted/);
+  await say(path, '@@after@@');
+  assert.match(sent(), /which Scripted had, was stopped by the user\./);
+
+  model.scripts.set('ends', [
+    gives('wait'),
+    messages => ({
+      tools: [
+        {
+          name: 'agent_task_status',
+          input: {
+            stop: /as task (\w{8})/.exec(
+              messageText(messages.at(-1) ?? assert.fail()),
+            )?.[1],
+          },
+        },
+      ],
+    }),
+    repeats,
+  ]);
+  assert.match(
+    (await say(path, '@@ends@@')).runs.at(-1)?.answer ?? '',
+    /^Stopped Scripted\./,
+  );
+  assert.deepEqual(
+    (await subagents(path)).map(child => child.status),
+    ['stopped', 'stopped'],
+  );
+
+  model.scripts.set('breaks', [gives('crash'), repeats, repeats]);
+  await host.send(path, '@@breaks@@', 'prompt');
+  const last = (await once(path, 5)).runs.at(-1);
+  assert.equal(last?.notice?.status, 'failed');
+  assert.match(last.answer, /failed after \d+s\.[^]*The reason: .*crash/);
+  assert.equal((await subagents(path)).at(-1)?.status, 'error');
+});
+
+void test('a task goes with the message that led to it, once that is edited', async () => {
+  const {host, say, settled} = app;
+  const {path} = await create('scripted/helper');
+  model.scripts.set('first', [gives('wait'), repeats]);
+  model.scripts.set('second', [() => ({text: 'Never mind.'})]);
+  await say(path, '@@second@@');
+  await say(path, '@@first@@');
+  const [child] = await subagents(path);
+  const file = child?.sessionFile ?? assert.fail();
+  await host.editMessage(path, 1, '@@second@@');
+  await settled(path);
+  for (let tries = 0; host.subagentSession(path, file).stoppable;) {
+    assert.ok(++tries < 500, 'it works on unseen');
+    await new Promise(done => setTimeout(done, 20));
+  }
+  assert.deepEqual(await subagents(path), []);
+  assert.doesNotMatch(sent(), /Background task/);
+
+  // Back to between its call and the message about its end, which is said again.
+  await app.settings.update({permissionMode: 'ask'});
+  app.pick(undefined);
+  model.scripts.set('held', [gives('ask'), repeats]);
+  model.scripts.set('third', [() => ({text: 'Fine.'}), repeats]);
+  await host.send(path, '@@held@@', 'prompt');
+  await app.answer(/Give Scripted this task/, 'Allow');
+  await settled(path);
+  await say(path, '@@third@@');
+  await app.answer(/Let Scripted run this command/, 'Allow once');
+  assert.ok((await once(path, 5)).runs[4]?.notice);
+  await host.editMessage(path, 3, '@@second@@ instead');
+  await settled(path);
+  assert.match(sent(), /which Scripted had, is done after/);
+  assert.match(sent(), /The tests pass/);
+  assert.equal((await subagents(path))[0]?.status, 'done');
+  await app.settings.update({permissionMode: 'bypass'});
+  app.pick('Allow once');
+});
+
+void test('a task that Trivium was closed on is not shown at work, and the main agent hears of it', async () => {
+  const {path} = await create('scripted/helper');
+  model.scripts.set('cut', [gives('wait'), repeats]);
+  model.scripts.set('kept', [gives('echo'), repeats, repeats]);
+  model.scripts.set('then', [() => ({text: 'I see.'})]);
+  await app.say(path, '@@cut@@');
+  assert.equal((await subagents(path))[0]?.status, 'running');
+  // The answer of the other is lost with the message that brought it, as when Trivium breaks off right then.
+  const {path: other} = await create('scripted/helper');
+  await app.host.send(other, '@@kept@@', 'prompt');
+  await once(other, 2);
+  const next = await (async () => {
+    app.quit();
+    const lines = readFileSync(other, 'utf8').split('\n');
+    const at = lines.findIndex(line => line.includes('trivium-task-ended'));
+    assert.ok(at > 0);
+    writeFileSync(other, `${lines.slice(0, at).join('\n')}\n`);
+    return start();
+  })();
+  try {
+    const {host, say} = next;
+    const [child] = await subagents(path, host);
+    assert.equal(child?.status, 'stopped');
+    assert.ok(child.unreported);
+    const [kept] = await subagents(other, host);
+    assert.equal(kept?.status, 'done');
+    assert.match(kept.output ?? '', /"sent"/);
+    const listed = await host.listSessions();
+    assert.ok(listed.every(session => !session.agents?.running));
+    const heard = async (session: string) => {
+      const view = await say(session, '@@then@@');
+      assert.equal(view.runs.length, 2);
+      return sent();
+    };
+    assert.match(await heard(path), /never reported back/);
+    assert.match(await heard(other), /is done\.[^]*Its answer:\n\n\{"sent"/);
+  } finally {
+    next.quit();
+    Object.assign(app, await start());
+  }
 });
 
 void test('sessions on another agent are listed, named, exported, archived and deleted like any other', async () => {

@@ -131,7 +131,12 @@ export function launchesSubagents(
   );
 }
 
-const isTask = (details: unknown): details is {child: SubagentChild} =>
+/** A task in the background ended by itself: the main agent is told and goes on. */
+export const TASK_ENDED = 'trivium-task-ended';
+/** One was stopped, or ended unseen: the main agent reads it with the user's next message. */
+export const TASK_NOTED = 'trivium-task-noted';
+
+export const isTask = (details: unknown): details is {child: SubagentChild} =>
   typeof record(record(details).child).agent === 'string';
 
 /** The subagent of a task for another agent, which Trivium keeps with the call as it is shown (agent-tasks.ts). */
@@ -143,10 +148,30 @@ function taskChild(
     return undefined;
   }
   const {child} = details;
-  // A call that was broken off never said how its agent ended, which was with it.
-  return child.status === 'running' && toolStatus !== 'running'
+  // A call that was broken off never said how its agent ended, which was with it, unless it had left that to go on.
+  return child.status === 'running' &&
+    !child.detached &&
+    toolStatus !== 'running'
     ? {...child, status: 'stopped', current: undefined}
     : child;
+}
+
+/** The answer of a task in the background, or why there is none, which opens the run it starts. */
+function taskNotice(details: unknown): SubagentNotice | undefined {
+  if (!isTask(details)) {
+    return undefined;
+  }
+  const {agent, runId, status, durationMs, output, error, sessionFile} =
+    details.child;
+  return {
+    agent,
+    runId,
+    runIds: runId ? [runId] : [],
+    status: status === 'done' ? 'completed' : 'failed',
+    durationMs,
+    text: output ?? error ?? '',
+    sessionFile,
+  };
 }
 
 /** "read src/auth.ts" as pi-subagents summarizes a finished call, split into tool and target. */
@@ -616,6 +641,9 @@ export function noticeOf(message: {
 }): SubagentNotice | undefined {
   if (message.role === 'custom' && message.customType === SUPERVISOR_REQUEST) {
     return questionOf(message);
+  }
+  if (message.role === 'custom' && message.customType === TASK_ENDED) {
+    return taskNotice(message.details);
   }
   if (message.role !== 'custom' || message.customType !== 'subagent-notify') {
     return commandNotice(message);

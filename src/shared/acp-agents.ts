@@ -17,6 +17,8 @@ export const ADD_AGENT_TOOL = 'add_agent';
 
 /** The tool with which pi's main agent gives another agent a task. */
 export const AGENT_TASK_TOOL = 'agent_task';
+/** The tool with which it looks at the tasks that go on in the background, or stops one. */
+export const AGENT_TASK_STATUS_TOOL = 'agent_task_status';
 
 /** One value of an option, such as a model. */
 export interface AgentChoice {

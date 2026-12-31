@@ -22,6 +22,7 @@ import {
   noticeOf,
   subagentOf,
   supervisorReply,
+  TASK_NOTED,
 } from './subagents.ts';
 
 /**
@@ -680,6 +681,10 @@ export class RunTracker {
       } else if (current) {
         current.handover = over.handover;
       }
+      return;
+    }
+    // That a task in the background was stopped, which is no part of the run before it.
+    if (message.role === 'custom' && message.customType === TASK_NOTED) {
       return;
     }
     // A background subagent's result starts a run of its own, as a user message would.

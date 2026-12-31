@@ -10,6 +10,7 @@ All notable changes to Trivium are listed here. Versions follow [Semantic Versio
 
 - **Change the agent in the middle of a conversation.** Start with Codex and go on with Trivium's own agent or Claude, or the other way round: pick a model of another agent in the message box, between two runs. The new agent gets the conversation with your next message, up to about 16,000 tokens. The thread tells you before you send, and marks the place afterwards: from which agent to which, on what model, how many messages and steps went along and what was left out. An agent you come back to gets only what it missed.
 - **Codex, Claude and other agents as subagents.** In a session on pi, ask for an agent you added by name, with a model and thinking level if you like, and it does the task as a subagent: “spawn Codex on GPT-6 Luna, medium”. Before, that failed. Open its session, stop it, and answer what it asks as with any other. Turn it on for each agent in Settings → Agent → Edit, as the task and your project then go to that agent.
+- **Their tasks can run in the background.** Ask for that, as in “have Codex review this in the background”, and you can go on talking meanwhile. The task's row shows what the agent is doing and for how long. Its answer comes as a message of its own, and the main agent goes on from there. Stop a task from its row or by asking the main agent; Stop in the message box leaves it running. Editing the message a task came from ends it, and so does closing Trivium, which the thread then shows.
 
 ### Changed
 

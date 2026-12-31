@@ -5,6 +5,7 @@ import type {ChangeTracker} from './changes.ts';
 import type {HandoffCache} from './handoffs.ts';
 import {
   detachedRuns,
+  isTask,
   launchesSubagents,
   SUPERVISOR_REQUEST,
 } from './subagents.ts';
@@ -59,7 +60,8 @@ export function noticeStatuses(details: unknown): Map<string, string> {
  * - A subagent launch (Code only): snapshot before it. A foreground launch adopts when its tool call ends. A background
  *   launch ends its tool call at once, so it opens a window in `background` instead, which adopts and closes when the
  *   run's notice arrives, its status shows it ended, or the window's time runs out (see background-runs.ts). A
- *   foreground child that asks its supervisor something is left running when its call ends: it opens one too.
+ *   foreground child that asks its supervisor something is left running when its call ends: it opens one too. Another
+ *   agent with a task in the background has its window from agent-tasks.ts, which sees it end.
  */
 export function delegationHooks(options: {
   app: AppId;
@@ -138,7 +140,7 @@ export function delegationHooks(options: {
             }
             background.detached!(run.runId, run.timeoutMs, writer);
           }
-        } else {
+        } else if (!isTask(details) || !details.child.detached) {
           await options.afterSubagents();
         }
         await options.onChanges().catch(() => {});

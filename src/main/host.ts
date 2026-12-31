@@ -88,6 +88,7 @@ import type {
   SkillImport,
   SkillInfo,
   SlashCommand,
+  SubagentChild,
   SubagentSession,
   TrustChoice,
   TrustRequest,
@@ -101,7 +102,7 @@ import {
 import {t, worded} from '../shared/i18n.ts';
 import type {AcpAgents} from './acp-agents.ts';
 import {AcpSession} from './acp-session.ts';
-import {AgentTasks, agentTaskTool} from './agent-tasks.ts';
+import {AgentTasks, agentTaskTool, taskMessage} from './agent-tasks.ts';
 import {
   agentOf,
   handoverToPi,
@@ -259,6 +260,8 @@ interface Live {
   gitTimer?: ReturnType<typeof setTimeout>;
   /** Set while a recount of this session's agents is waiting to run. */
   agentTimer?: ReturnType<typeof setTimeout>;
+  /** Set while what its tasks in the background are doing waits to be shown. */
+  taskTimer?: ReturnType<typeof setTimeout>;
   /** When the reply being written sent its first token. */
   firstTokenAt?: number;
   /** Runs started since it loaded, so a suggestion asked for after one run is dropped once the next begins. */
@@ -705,9 +708,35 @@ export class SessionHost {
     }, AGENTS_MS);
   }
 
-  /** What the views show beyond the transcript: captured handoffs, and whether background runs still go. */
+  /** What the views show beyond the transcript: captured handoffs, whether background runs still go, and what tasks do. */
   private decorate(live: Live, runs: Run[]): Run[] {
-    return markBackground(live.handoffs.attach(runs), live.background);
+    const marked = markBackground(live.handoffs.attach(runs), live.background);
+    return live.tasks?.attach(marked) ?? marked;
+  }
+
+  /** Shows what tasks in the background are doing. They may have begun many runs ago, so those runs are sent again. */
+  private noteTasks(live: Live): void {
+    live.taskTimer ??= setTimeout(() => {
+      live.taskTimer = undefined;
+      if (!this.isCurrent(live)) {
+        return;
+      }
+      const runs = this.decorate(live, live.tracker.all());
+      for (const [index, run] of runs.slice(0, live.sentRuns + 1).entries()) {
+        const works = run.steps.some(step =>
+          step.subagent?.children.some(child => child.liveSince),
+        );
+        if (works) {
+          this.emit({
+            type: 'run',
+            path: live.path,
+            rev: ++this.rev,
+            index,
+            run,
+          });
+        }
+      }
+    }, AGENTS_MS);
   }
 
   recentProjects(): string[] {
@@ -1009,11 +1038,13 @@ export class SessionHost {
       if (result.cancelled) {
         return undefined;
       }
+      const messages = branchMessages(live.session.sessionManager.getBranch());
       live.tracker = new RunTracker(
-        branchMessages(live.session.sessionManager.getBranch()),
+        messages,
         this.thumbnail,
         live.session.sessionManager.getSessionFile() ?? path,
       );
+      this.followTasks(live.tasks, live.session, messages);
       // The shorter transcript must reach the window before the new run's events do.
       this.emit({type: 'view', view: this.view(live, changes)});
       this.scheduleList();
@@ -2467,6 +2498,7 @@ export class SessionHost {
     clearTimeout(live.flushTimer);
     clearTimeout(live.gitTimer);
     clearTimeout(live.agentTimer);
+    clearTimeout(live.taskTimer);
     live.unsubscribe();
     live.tasks?.dispose();
     live.session.dispose();
@@ -2967,6 +2999,7 @@ export class SessionHost {
     for (const live of this.live.values()) {
       live.dispatcher.close();
       live.unsubscribe();
+      live.tasks?.dispose();
       live.session.dispose();
     }
     this.live.clear();
@@ -3277,6 +3310,18 @@ export class SessionHost {
                 () => {},
               ).select(question, answers, {signal}),
             failed: error => this.failed(error),
+            left: (id, agent) =>
+              background.detached(id, Number.POSITIVE_INFINITY, agent),
+            moved: () => {
+              const live = this.live.get(sessionPath);
+              if (live) {
+                this.noteTasks(live);
+              }
+            },
+            ended: (child, told) =>
+              void this.taskEnded(sessionPath, child, told).catch(
+                (error: unknown) => this.failed(error),
+              ),
           })
         : undefined;
     const resourceLoader = this.resourceLoader(app, cwd, settingsManager, {
@@ -3520,6 +3565,7 @@ export class SessionHost {
         session.dispose();
       },
     });
+    this.followTasks(tasks, session, history);
     live.holds--;
     if (!this.isCurrent(live)) {
       // Deleted meanwhile.
@@ -3527,6 +3573,73 @@ export class SessionHost {
       this.requireCurrent(live);
     }
     return live;
+  }
+
+  /** Has the main agent hear, with the user's next message, how tasks ended that it still counts on. */
+  private followTasks(
+    tasks: AgentTasks | undefined,
+    session: AgentSession,
+    messages: AgentMessage[],
+  ): void {
+    for (const child of tasks?.follow(messages) ?? []) {
+      const {message, options} = taskMessage(child, true);
+      void session
+        .sendCustomMessage(message, options)
+        .catch((error: unknown) => this.failed(error));
+    }
+  }
+
+  /** Tells a session that a task it left with another agent has ended, unless its main agent stopped that itself. */
+  private async taskEnded(
+    path: string,
+    child: SubagentChild,
+    told: boolean,
+  ): Promise<void> {
+    const live = this.live.get(path);
+    if (!live || live.session instanceof AcpSession || !child.runId) {
+      return;
+    }
+    const {session} = live;
+    const {message, options} = taskMessage(child);
+    const tell = () => {
+      if (told) {
+        return;
+      }
+      void session
+        .sendCustomMessage(message, options)
+        .catch((error: unknown) => {
+          this.failed(error);
+          this.emitStatusOf(live);
+        });
+    };
+    // One the user stopped is written down at once, as their next message may already be on its way.
+    if (!options.triggerTurn) {
+      tell();
+    }
+    const how =
+      child.status === 'done'
+        ? 'completed'
+        : child.status === 'error'
+          ? 'failed'
+          : 'stopped';
+    // What it changed is the session's, which is looked up before the main agent goes on and changes more.
+    await this.holding(live, () =>
+      live.background.finished(
+        [child.runId],
+        new Map([[child.runId ?? '', how]]),
+      ),
+    );
+    if (!this.isCurrent(live)) {
+      return;
+    }
+    this.scheduleGit(live);
+    if (options.triggerTurn) {
+      tell();
+    }
+    await this.emitView(live);
+    this.noteAgents(live);
+    // One the user stopped starts no run, and a goal may be waiting for it.
+    this.goalAtRest(live, 'interrupted');
   }
 
   /** Tells a session that a command it left in the background has ended. */

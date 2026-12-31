@@ -259,7 +259,10 @@ export class BackgroundRuns {
     this.schedule();
   }
 
-  /** A foreground child left running by its call, in this process: it runs until its notice arrives or its time is up. */
+  /**
+   * A child left running by its call, in this process: it runs until its notice arrives or its time is up. Another
+   * agent's task has no such time.
+   */
   detached(id: string, timeoutMs?: number, writer?: string): void {
     const now = this.now();
     this.runs.set(id, {

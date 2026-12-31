@@ -9,6 +9,7 @@ import {BUILT_IN_AGENT} from '../shared/acp-agents.ts';
 import type {Handover} from '../shared/protocol.ts';
 import {agentSessionsDir, triviumDir} from './apps.ts';
 import {toolTarget} from './export.ts';
+import {noticeOf, TASK_NOTED} from './subagents.ts';
 import {branchMessages, HANDOVER, messageFiles} from './transcript.ts';
 
 /**
@@ -148,6 +149,14 @@ export function itemsOf(messages: AgentMessage[], whole = false): Item[] {
           .join('\n'),
       );
       continue;
+    }
+    // What went on in the background says how it ended in a message of its own.
+    const notice = noticeOf(message);
+    if (notice) {
+      const name = notice.command ?? notice.agent;
+      add('command', `[background ${name} ${notice.status}]\n`, notice.text);
+    } else if (message.role === 'custom' && message.customType === TASK_NOTED) {
+      add('command', '', wordsOf(message.content));
     }
     if (message.role !== 'assistant') {
       continue;

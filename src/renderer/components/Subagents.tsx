@@ -19,6 +19,7 @@ import {
 import type {SupervisorQuestion} from '../../shared/agent-counts.ts';
 import {AgentSession} from '../agent-context.ts';
 import {claimsOf, noticeWord} from '../agents.ts';
+import {useNow} from '../hooks.ts';
 import {Markdown} from './Markdown.tsx';
 import {t} from '../i18n.tsx';
 import type {SubagentTarget} from '../session-subagents.ts';
@@ -168,7 +169,11 @@ function rowActivity(
       code: true,
     };
   }
-  return {text: t(child.tools ? 'Thinking' : 'Starting'), code: false};
+  // One in the background had begun by the time its call ended.
+  return {
+    text: t(child.tools || child.liveSince ? 'Thinking' : 'Starting'),
+    code: false,
+  };
 }
 
 /** What it is using now, how many tools it called and the tokens it spent, in one line. */
@@ -400,7 +405,10 @@ export function useSubagentRow(
     text,
     code: asCode,
     warn,
-  } = alone && child.status === 'running' && !child.waitingOn
+  } = alone &&
+  child.status === 'running' &&
+  !child.waitingOn &&
+  !child.liveSince
     ? {
         text: t('Its result arrives as its own message'),
         code: false,
@@ -412,8 +420,12 @@ export function useSubagentRow(
     child.status === 'done' ||
     child.status === 'error' ||
     child.status === 'stopped';
-  const time =
-    finished || child.status === 'running' ? duration(child.durationMs) : '';
+  const now = useNow(child.liveSince ? 1000 : 0);
+  const time = child.liveSince
+    ? duration(Math.max(0, now - child.liveSince))
+    : finished || child.status === 'running'
+      ? duration(child.durationMs)
+      : '';
   return {
     child,
     alone,

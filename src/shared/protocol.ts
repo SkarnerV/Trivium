@@ -137,10 +137,13 @@ export interface SubagentChild {
   /** A workflow child's own run, which its handoff manifest belongs to; or a detached child's. */
   runId?: string;
   /**
-   * It asked the main agent something, so its call ended while it works on, in this process, until its completion
-   * notice. Its status is then the host's: running while there is evidence of life.
+   * Its call ended while it works on, in this process, until its completion notice: it asked the main agent something,
+   * or it is another agent with a task in the background. Its status is then the host's: running while there is
+   * evidence of life.
    */
   detached?: boolean;
+  /** When it began (epoch milliseconds), while it works on after its call and this keeps up with what it does. */
+  liveSince?: number;
   role?: 'mutation' | 'review' | 'scout' | 'gate';
   worktree?: boolean;
   timedOut?: boolean;
